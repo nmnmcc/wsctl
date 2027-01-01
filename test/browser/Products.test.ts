@@ -5,7 +5,7 @@ import type { Page } from "playwright-core";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, thereAre, visitor, wide } from "./person.ts";
-import { at, fillCart, firstOf, looks, Office, services } from "./walk.ts";
+import { answerTo, at, fillCart, firstOf, looks, Office, services } from "./walk.ts";
 
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
 const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
@@ -46,10 +46,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
       /** What the store answers for the product. */
-      const inStore = Effect.map(
-        asked(() => office.request.get(at("/store/web-hosting/agency"))),
-        (response) => response.status(),
-      );
+      const inStore = Effect.map(answerTo(office, at("/store/web-hosting/agency")), (response) => response.status());
 
       yield* go(page, "/admin/products?edit=new");
       yield* fill(page, "name.en", "Agency");

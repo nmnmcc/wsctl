@@ -6,11 +6,12 @@ import type { ProductInput } from "#domain/Products";
 import { ProductStatus } from "#domain/Vocabulary";
 import { inquiry, operation } from "#server/Operation";
 import * as Products from "#server/Products";
+import type * as Shoppers from "#server/Shoppers";
 import * as Store from "#server/Store";
 
 import * as World from "../support/world.ts";
 
-const guest: Store.Visitor = { customerId: null, language: "en" };
+const guest: Shoppers.Visitor = { customerId: null, language: "en" };
 
 const recommending = (id: ProductId, recommended: ProductInput["recommended"]) =>
   Effect.gen(function* () {

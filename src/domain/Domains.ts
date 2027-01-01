@@ -22,12 +22,12 @@ import { inParts, ordering } from "./Page.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, OrderName, ServiceName } from "./Reference.ts";
-import { ContactsInput, Registrant } from "./Registrant.ts";
+import { ContactsChange, Party, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
 import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
 import { Invoiced, ToldTotal } from "./Tax.ts";
-import { CurrencyCode, Extension, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Extension, HostName, isGeneric, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
@@ -61,7 +61,7 @@ export const DomainsChange = Schema.Union([
   Schema.TaggedStruct("Nameservers", { nameservers: Schema.NullOr(Delegation) }),
   Schema.TaggedStruct("Lock", { isLocked: Schema.Boolean }),
   Schema.TaggedStruct("AutoRenew", { isAutomatic: Schema.Boolean }),
-  Schema.TaggedStruct("Contacts", { contacts: ContactsInput }),
+  Schema.TaggedStruct("Contacts", { contacts: ContactsChange }),
 ]);
 export type DomainsChange = typeof DomainsChange.Type;
 
@@ -216,13 +216,6 @@ export const asOrdered: Arrival = { nameservers: null, hasNewRegistrant: false, 
 /** A registry has to give a domain away so many days after it was asked, unless the present registrar objects. */
 const daysToObject = 5;
 
-/**
- * Whether the rules for generic domains hold for an extension, which are the same everywhere. The registries of countries,
- * whose extensions have two letters, have their own. Which are those of countries among the others in their own letters, the
- * name does not say.
- */
-const isGeneric = (name: HostName): boolean => /\.(?!xn--)[^.]{3,}$/.test(name);
-
 /** The last day on which a domain comes, once only its present registrar can still object. */
 export const comesBy = (name: HostName, progress: TransferProgress | null): CalendarDate | null =>
   progress?.step === "release" && progress.since !== null && isGeneric(name)
@@ -254,12 +247,19 @@ export const Information = Schema.Struct({
 });
 export type Information = typeof Information.Type;
 
-/** Whether the registrant has proven that they read their mail. */
+/** What the registrant of a domain still has to confirm, and who has to agree to a new one. */
 export const Verification = Schema.Struct({
-  /** Nothing if the registry does not ask for it. */
+  /** Whether they have proven that they read their mail. Nothing if the registry does not ask for it. */
   isVerified: Schema.NullOr(Schema.Boolean),
-  /** Whether the registrant has been changed, and someone still has to agree. */
-  isChanging: Schema.Boolean,
+  /** Another registrant that somebody still has to agree to. Nothing if there is none. */
+  change: Schema.NullOr(
+    Schema.Struct({
+      /** When it comes to nothing unless they do. Nothing if the registrar does not tell. */
+      until: Schema.NullOr(Schema.DateTimeUtc),
+      /** Who has not agreed yet, with the address that the registrar has written to, as far as it is known. */
+      waitsFor: Schema.Array(Schema.Struct({ party: Party, email: Schema.NullOr(Schema.String) })),
+    }),
+  ),
 });
 export type Verification = typeof Verification.Type;
 
@@ -343,6 +343,11 @@ export const DomainView = Schema.Struct({
   underWay: Schema.NullOr(TransferUnderWay),
   /** Whether it will be locked against transfers once it has come from another registrar. Nothing if that is up to the new one. */
   locksThen: Schema.NullOr(Schema.Boolean),
+  /**
+   * The first day on which another registrar can get it: generic domains stay where they are for 60 days after they were
+   * registered, came from another registrar or got another registrant. Nothing once it has come, or if nothing keeps the domain.
+   */
+  movableFrom: Schema.NullOr(CalendarDate),
 });
 export type DomainView = typeof DomainView.Type;
 

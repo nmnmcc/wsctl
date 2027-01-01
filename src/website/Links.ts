@@ -22,7 +22,7 @@ const values = (attribute: RegExp, html: string): ReadonlyArray<string> =>
   );
 
 /** Where a page leads, what it is made of, and the picture that stands for it elsewhere. */
-const links = / (?:href|src|property="og:image" content)="([^"]*)"/g;
+const links = /(?<=<[a-z][^<>]*) (?:href|src|property="og:image" content)="([^"]*)"/g;
 
 const source = `${repository}/blob/main/`;
 

@@ -294,6 +294,12 @@ export const pages = {
   EditPromotion: Component.lazy("EditPromotion", () =>
     import("./pages/catalog/EditPromotion.ts").then((file) => file.EditPromotion),
   ),
+  Bundles: Component.lazy("Bundles", () => import("./pages/catalog/Bundles.ts").then((file) => file.Bundles)),
+  NewBundle: Component.lazy("NewBundle", () => import("./pages/catalog/NewBundle.ts").then((file) => file.NewBundle)),
+  Bundle: Component.lazy("Bundle", () => import("./pages/catalog/Bundle.ts").then((file) => file.Bundle)),
+  EditBundle: Component.lazy("EditBundle", () =>
+    import("./pages/catalog/EditBundle.ts").then((file) => file.EditBundle),
+  ),
   TrackingLinks: Component.lazy("TrackingLinks", () =>
     import("./pages/catalog/TrackingLinks.ts").then((file) => file.TrackingLinks),
   ),
@@ -573,6 +579,10 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewPromotion: (route) => pages.NewPromotion(h, of(route)),
     Promotion: (route) => pages.Promotion(h, of(route)),
     EditPromotion: (route) => pages.EditPromotion(h, of(route)),
+    Bundles: (route) => pages.Bundles(h, of(route)),
+    NewBundle: (route) => pages.NewBundle(h, of(route)),
+    Bundle: (route) => pages.Bundle(h, of(route)),
+    EditBundle: (route) => pages.EditBundle(h, of(route)),
     TrackingLinks: (route) => pages.TrackingLinks(h, of(route)),
     TrackingLink: (route) => pages.TrackingLink(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),

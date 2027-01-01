@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { InvoicesFigures, InvoicesInFile, MonthlyInvoices, OwnInvoicesInFile, SharedInvoices } from "../Documents.ts";
 import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { ClearanceId, CorrectionId, InvoiceId, QuoteId, TransactionId } from "../Ids.ts";
+import { ClearanceId, CorrectionId, InvoiceId, PayoutId, QuoteId, TransactionId } from "../Ids.ts";
 import {
   AreaOfStaff,
   CustomerAccess,
@@ -37,6 +37,13 @@ const ofCorrection = HttpApiEndpoint.get("correction", "/corrections/:id/documen
 /** The quote as PDF. */
 const ofQuote = HttpApiEndpoint.get("quote", "/quotes/:id/document", { params: { id: QuoteId }, success, error });
 
+/** The invoice about a payout of commission as PDF, which was written in the place of the affiliate. Only some get one. */
+const ofPayout = HttpApiEndpoint.get("selfBilling", "/commission-payouts/:id/document", {
+  params: { id: PayoutId },
+  success,
+  error,
+});
+
 /** The e-invoice of an invoice or of what corrects it, which those of accounts that receive e-invoices have. */
 const xml = HttpApiSchema.StreamUint8Array({ contentType: "application/xml" });
 /** The invoice as XML that accounting programs read, in the syntax that is asked for. */
@@ -65,6 +72,7 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
     electronicOfInvoice.annotate(NeedsOfCustomer, "billing"),
     electronicOfCorrection.annotate(NeedsOfCustomer, "billing"),
     ofQuote.annotate(NeedsOfCustomer, "quotes"),
+    ofPayout.annotate(NeedsOfCustomer, "affiliate"),
     /** The receipt for a payment of the account as PDF, or for the part that one invoice got of it. What was paid back has none. */
     HttpApiEndpoint.get("receipt", "/payments/:id/receipt", {
       params: { id: TransactionId },
@@ -99,6 +107,7 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
     electronicOfInvoice,
     electronicOfCorrection,
     ofQuote,
+    ofPayout,
     /** What was written for a national system for invoices about a document, as it was sent there. */
     HttpApiEndpoint.get("clearance", "/clearances/:id/file", { params: { id: ClearanceId }, success, error }),
     /** The receipt for a payment that has arrived, as PDF. What was paid to the customer, or taken out of the books, has none. */

@@ -77,6 +77,7 @@ export const Pictures = Html.component({
         announcement: titles.Announcements,
         network_issue: titles.NetworkIssues,
         product: titles.Products,
+        bundle: titles.Bundles,
         mail: titles.MailTemplates,
         ready_text: titles.CannedReplies,
         quote: titles.Quotes,

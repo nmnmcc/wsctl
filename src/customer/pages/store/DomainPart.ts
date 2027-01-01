@@ -80,6 +80,8 @@ export const DomainPart = <M, C extends View.Children<M>[number]>(
           .children(
             // What the registry wants more for can only be had year by year.
             !Option.exists(known, ({ premium }) => premium) &&
+              // A bundle says for how long its domains are, or its page asks that.
+              domain.bundled === undefined &&
               TermChoice(
                 h,
                 words,

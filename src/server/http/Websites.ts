@@ -1,38 +1,116 @@
 /**
  * What the own websites of the operator get from wsctl: a script that shows
  * names, descriptions and prices of the store on their pages, and answers of
- * the store to the browsers that show them. Other sites do not get these
- * answers.
+ * the store to the browsers that show them. Those that sell also get what it
+ * takes to sign in, to order and to pay. Other sites do not get these answers.
  */
-import { Array, Effect, Schema, String } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Array, Effect, Option, Record, Schema, String } from "effect";
+import { Cookies, Headers, HttpEffect, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
+import { accountHeader, customerCookie, fromHeader, knownCookie, signInCookie } from "#domain/api/Access";
+import { proofHeader } from "#domain/Captcha";
 import { Language } from "#domain/Language";
 import { languagesOffered } from "#domain/Settings";
 import { addressIn } from "#domain/Site";
+import { keptHeaders } from "#domain/Websites";
 
+import { AtWebsite } from "../AtWebsite.ts";
+import type { Database } from "../database/Database.ts";
 import { office } from "../Operation.ts";
 import { Site } from "../Site.ts";
 import { Tallies } from "../Tallies.ts";
 
 /** The answers of the store that are the same for everyone, and only read. */
-const isStore = (url: string): boolean => /\/api\/store(\/|\?|$)/.test(url) && !String.includes("/quotes")(url);
+const isStore = (url: string): boolean => /^\/api\/store(\/|\?|$)/.test(url) && !String.includes("/quotes")(url);
 
-/** Lets the browser give an answer of the store to a page of one of the websites. Nothing with cookies. */
-export const shared = HttpRouter.middleware(
-  (httpEffect) =>
-    Effect.gen(function* () {
-      const response = yield* httpEffect;
-      const { headers, method, url } = yield* HttpServerRequest.HttpServerRequest;
-      const origin = headers["origin"];
-      if (origin === undefined || method !== "GET" || !isStore(url)) return response;
-      const { settings } = yield* office;
-      if (!Array.some(settings.websites, (website) => website.origin === origin)) return response;
-      yield* Tallies.use(({ ask }) => ask(origin));
-      return HttpServerResponse.setHeaders(response, { "access-control-allow-origin": origin, vary: "origin" });
+/** What such a page keeps in a header of its own, by the cookie in which the pages of wsctl have the same. */
+const kept = [
+  [keptHeaders.session, customerCookie.key],
+  [keptHeaders.signIn, signInCookie.key],
+  [keptHeaders.known, knownCookie.key],
+] as const;
+
+const readBy = (origin: string) => ({ "access-control-allow-origin": origin, vary: "origin" });
+
+/** What a page of a website that sells may send and read, which its browser asks before the first call. */
+const allowed = {
+  "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE",
+  "access-control-allow-headers": Array.join(
+    ["content-type", "idempotency-key", accountHeader, fromHeader, proofHeader, ...Array.map(kept, ([name]) => name)],
+    ", ",
+  ),
+  "access-control-max-age": "600",
+};
+const exposed = Array.join(["retry-after", ...Array.map(kept, ([name]) => name)], ", ");
+
+/** A request with what the page has kept where everything else looks for it. Whatever else it tells of who asks is not read. */
+const asHere = (request: HttpServerRequest.HttpServerRequest) => {
+  const cookies = Array.flatMap(kept, ([name, key]) => {
+    const value = request.headers[name] ?? "";
+    return value === "" ? [] : [`${key}=${encodeURIComponent(value)}`];
+  });
+  return request.modify({
+    headers: Headers.set(
+      Headers.removeMany(request.headers, ["authorization", "cookie"]),
+      "cookie",
+      Array.join(cookies, "; "),
+    ),
+  });
+};
+
+/** An answer that a page of a website that sells can read, with what it has to keep, as its browser keeps no cookie for it. */
+const readable = (response: HttpServerResponse.HttpServerResponse, origin: string) => {
+  const said = Array.flatMap(kept, ([name, key]) =>
+    Option.match(Cookies.get(response.cookies, key), {
+      onNone: () => [],
+      onSome: ({ value }) => [[name, value] as const],
     }),
-  { global: true },
-);
+  );
+  return HttpServerResponse.setHeaders(HttpServerResponse.replaceCookies(response, Cookies.empty), {
+    ...readBy(origin),
+    ...Record.fromEntries(said),
+    "access-control-expose-headers": exposed,
+  });
+};
+
+/**
+ * Lets the browser give the answers of the store to a page of one of the websites, and to one of a website that sells also
+ * those of the calls that it may make for whoever is there. It stands before the API alone.
+ */
+export const shared = HttpRouter.middleware(
+  Effect.gen(function* () {
+    const { url: own } = yield* Site;
+    const services = yield* Effect.context<Database | Tallies>();
+    return (httpEffect) =>
+      Effect.gen(function* () {
+        const request = yield* HttpServerRequest.HttpServerRequest;
+        const { headers, method, url } = request;
+        const origin = headers["origin"];
+        // The pages here have cookies. If they were taken for another website, nobody could take that back.
+        if (origin === undefined || origin === own.origin) return yield* httpEffect;
+        const { settings } = yield* Effect.provideContext(office, services);
+        const found = Array.findFirst(settings.websites, (website) => website.url.origin === origin);
+        if (Option.isNone(found)) return yield* httpEffect;
+        const { sells } = found.value;
+        if (sells && method === "OPTIONS") {
+          return HttpServerResponse.empty({ status: 204, headers: { ...readBy(origin), ...allowed } });
+        }
+        if (!sells && (method !== "GET" || !isStore(url))) return yield* httpEffect;
+        yield* Effect.provideContext(
+          Tallies.use(({ ask }) => ask(origin)),
+          services,
+        );
+        if (!sells) return HttpServerResponse.setHeaders(yield* httpEffect, readBy(origin));
+        const response = yield* httpEffect.pipe(
+          Effect.provideService(HttpServerRequest.HttpServerRequest, asHere(request)),
+          Effect.provideService(AtWebsite, origin),
+        );
+        // The cookies are only there once everything else has had its say.
+        yield* HttpEffect.appendPreResponseHandler((_, answer) => Effect.succeed(readable(answer, origin)));
+        return response;
+      });
+  }),
+).layer;
 
 const Wanted = Schema.Struct({ store: Schema.String, languages: Schema.Array(Language), language: Language });
 const encode = Schema.encodeEffect(Schema.fromJsonString(Wanted));

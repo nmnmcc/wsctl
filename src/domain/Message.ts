@@ -49,6 +49,7 @@ import {
   PassId,
   PayableId,
   PayMethodId,
+  PayoutId,
   PriceChangeId,
   ProductId,
   ProjectId,
@@ -417,10 +418,18 @@ export const Message = Schema.TaggedUnion({
   TaskWaiting: { taskId: ProjectTaskId },
   /** Says what was answered to such a task. */
   TaskAnswered: { messageId: ProjectMessageId },
-  CommissionPaid: { amount: Money },
+  /** Comes with the invoice that was written for the affiliate, if they get one. */
+  CommissionPaid: { amount: Money, payoutId: PayoutId },
   /** Money is to be sent to the bank account of the customer. */
   PayoutRequested: { amount: Money, account: AccountEnding },
-  PayoutSent: { amount: Money, account: AccountEnding, reference: Schema.String },
+  PayoutSent: {
+    amount: Money,
+    /** Nothing if it was not sent to a bank account that the customer has named. */
+    account: Schema.NullOr(AccountEnding),
+    reference: Schema.String,
+    /** What was paid out of commission. It comes with the invoice that was written for the affiliate, if they get one. */
+    payoutId: Schema.NullOr(PayoutId),
+  },
   PayoutDeclined: { amount: Money, reason: Schema.String },
   /** What an affiliate earns from a day on. */
   AffiliateTerms: { affiliateId: AffiliateId, startsOn: CalendarDate },
@@ -446,6 +455,8 @@ export const Message = Schema.TaggedUnion({
     kind: MailingKind,
     /** Files of the account that go along. */
     files: Schema.optionalKey(Schema.Array(CustomerFileId)),
+    /** The campaign that it belongs to, whose files go along. */
+    campaignId: Schema.optionalKey(CampaignId),
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },

@@ -265,6 +265,9 @@ period, unless `data-wsctl-cycle` names another, such as `annually`. The block o
 description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the
 links are plain HTML and need no script.
 
+If customers are to order and pay on your website as well, tick that beside its address, and write [a store of your
+own](own-store.md).
+
 ## Links into the store
 
 A link on your website, in a mail or in an advertisement can lead to a product with everything chosen. Open the product in
@@ -291,6 +294,9 @@ two of these:
 So `https://my.example.com/store/hosting/starter?cycle=annually&promotion=SPRING` offers a plan by the year with a code. The IDs
 stand in the links that you copy. A promotion code also works in links to the store, to a section of it, to `/domain-search`
 and to `/checkout`.
+
+A [bundle](billing.md#bundles) has an address of its own, such as `https://my.example.com/bundles/first-website`. What its
+customers choose is not in the link.
 
 With `to=checkout`, customers see the form of the product only if something is left to be filled in, such as a domain, or if
 it cannot be ordered so. Whoever follows the link twice has the product in the cart once.

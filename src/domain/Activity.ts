@@ -197,6 +197,7 @@ export const RecordKind = Schema.Literals([
   "ticketStatus",
   "tld",
   "trackingLink",
+  "bundle",
   "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -486,6 +487,8 @@ export const Activity = Schema.TaggedUnion({
 
   DomainEdited: { ...Domain, changes: Schema.optionalKey(Schema.Array(DomainChange)) },
   DomainActed: { ...Domain, action: DomainAction },
+  /** Whoever had to agree to another registrant has done so, or the domain keeps the one that it had. */
+  RegistrantSettled: { ...Domain, isAgreed: Schema.Boolean },
   /** The records tell what a domain had before, so that it can be had again. */
   ZoneChanged: { ...Domain, ...ZoneChange.fields },
   /** Records were copied to where it is hosted here, before it was led there. */
@@ -518,6 +521,9 @@ export const Activity = Schema.TaggedUnion({
   /** Staff have paid it by themselves. */
   CommissionSettled: { amount: Money, reference: Text },
   AffiliateCodeChanged: { from: Text, to: Text },
+  /** An affiliate has agreed that you write the invoices about their commission, with the taxes that they charge. */
+  SelfBillingAgreed: { taxNumber: Text, isTaxed: Schema.Boolean },
+  SelfBillingEnded: {},
   /** Staff have stopped an affiliate, who earns nothing until they go on. */
   AffiliateStopped: {},
   AffiliateResumed: {},

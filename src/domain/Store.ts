@@ -6,14 +6,16 @@ import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "e
 
 import { Address } from "./Address.ts";
 import { Amount, Price, subtract } from "./Amount.ts";
+import { BundleContent } from "./Bundles.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { isOrderable, KeptCart, Years } from "./Cart.ts";
+import { BundledPart, isOrderable, KeptCart, Years } from "./Cart.ts";
 import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Reason } from "./Errors.ts";
 import { DomainPrices, LateTerm, NameLength, NameLetters } from "./Extensions.ts";
 import {
+  BundleId,
   DomainId,
   ExtensionCategoryId,
   OptionId,
@@ -126,6 +128,26 @@ const product = {
 /** How much a product has of a trait. Without a text it simply has it. */
 const TraitValue = Schema.NullOr(FoundText);
 
+/** What a bundle costs with as little as possible chosen, beside what its parts cost one by one. */
+const bundled = {
+  /** What its parts cost by themselves, and what they cost together, at first. */
+  usual: Price,
+  price: Price,
+  /** Whether it can cost more, by what the customer chooses. */
+  isFrom: Schema.Boolean,
+};
+
+const ofBundle = { id: BundleId, slug: Slug, name: FoundText, description: FoundText };
+
+/** A bundle in its section of the store. */
+export const StoreBundleEntry = Schema.Struct({
+  ...ofBundle,
+  ...bundled,
+  /** The names of its products, and nothing for each domain. */
+  contents: Schema.Array(Schema.NullOr(FoundText)),
+});
+export type StoreBundleEntry = typeof StoreBundleEntry.Type;
+
 /** A section of the store with what is sold there. */
 export const StoreGroup = Schema.Struct({
   id: ProductGroupId,
@@ -142,6 +164,8 @@ export const StoreGroup = Schema.Struct({
       traits: Schema.Record(TraitId, TraitValue),
     }),
   ),
+  /** What is offered there together for less. */
+  bundles: Schema.Array(StoreBundleEntry),
 });
 export type StoreGroup = typeof StoreGroup.Type;
 
@@ -245,6 +269,39 @@ export const StoreProduct = Schema.Struct({
   usage: Schema.Array(UsageOffer),
 });
 export type StoreProduct = typeof StoreProduct.Type;
+
+/** A part of a bundle as customers see it. */
+export const StoreBundlePart = Schema.TaggedUnion({
+  Product: {
+    /** The product with only that to choose what the bundle leaves open. */
+    product: StoreProduct,
+    /** What is chosen already, for the cart. */
+    given: Schema.Struct(Struct.omit(BundleContent.cases.Product.fields, ["_tag", "productId"])),
+    /** What is chosen already, in words. */
+    includes: Schema.Array(Schema.String),
+    /** Whether it is set up for the first domain of the bundle, so that nobody is asked for another one. */
+    takesDomain: Schema.Boolean,
+  },
+  Domain: BundleContent.cases.Domain.fields,
+});
+export type StoreBundlePart = typeof StoreBundlePart.Type;
+
+/** A bundle with everything that can be chosen for its parts. What the choices come to is told by a quote. */
+export const StoreBundle = Schema.Struct({
+  ...ofBundle,
+  /** The section in which it is offered, if it is in one. */
+  group: Schema.NullOr(Schema.Struct({ slug: Slug, name: FoundText })),
+  currency: Currency,
+  taxes: ListedTaxes,
+  parts: Schema.Array(StoreBundlePart),
+  /** The last day on which it can be ordered. */
+  endsOn: Schema.NullOr(CalendarDate),
+  /** Whether renewals cost as much less as the first payment. */
+  recurring: Schema.Boolean,
+  /** What it costs. Nothing if nobody can order it now. */
+  offer: Schema.NullOr(Schema.Struct(bundled)),
+});
+export type StoreBundle = typeof StoreBundle.Type;
 
 /** What goes well with some products, for whoever looks at them or orders them. */
 export const Recommended = Schema.Struct({
@@ -380,9 +437,12 @@ const QuotedLine = Schema.Struct({
   name: Schema.String,
   /** What else there is to say of it, such as its period, and what was chosen for it. */
   details: Schema.Array(Schema.String),
-  /** Before what a promotion takes off it. */
+  /** Before what a promotion or a bundle takes off it. */
   amount: Amount,
 });
+
+/** Whether a bundle has its price only as long as this is in the cart. */
+const bundling = { isBundled: Schema.Boolean } as const;
 
 /** Why it cannot be ordered, if it cannot. It has no lines then, and the sums are those of the rest. */
 const refusal = { refusal: Schema.NullOr(Reason) } as const;
@@ -394,6 +454,7 @@ const QuotedProductLine = Schema.Struct({
   addonId: Schema.NullOr(ProductId),
   /** How often it is paid, which a set-up fee is only once. */
   cycle: Cycle,
+  ...bundling,
 });
 
 /** A line of a domain that is ordered. */
@@ -401,6 +462,7 @@ const QuotedDomainLine = Schema.Struct({
   ...QuotedLine.fields,
   /** The extra that it is for, or nothing if it is for the domain itself. */
   extra: Schema.NullOr(DomainExtra),
+  ...bundling,
 });
 
 /** What is paid again and again after an order, each time for everything that is renewed together. */
@@ -424,7 +486,7 @@ const Returning = Schema.Struct({
 const FirstYear = Schema.Struct({
   /** Each line of the quote in the same order, with its renewals, and what is added to the order or taken off it. */
   items: Schema.Array(Schema.Struct(Struct.pick(QuotedLine.fields, ["name", "amount"]))),
-  /** What a promotion takes off all of them. */
+  /** What a promotion and bundles take off all of them. */
   off: Amount,
   taxes: Schema.Array(Charged),
   total: Amount,
@@ -495,6 +557,17 @@ export const CartQuote = Schema.Struct({
       /** The share that it takes off, if it is one and not an amount. */
       rate: Schema.NullOr(Rate),
       refusal: Schema.NullOr(Reason),
+    }),
+  ),
+  /** The bundles that parts of the cart name, each with what it takes off their lines, or why it takes nothing off. */
+  bundles: Schema.Array(
+    Schema.Struct({
+      ...Struct.pick(BundledPart.fields, ["bundleId", "set"]),
+      /** What its address in the store ends with, and its name. Nothing if there is no such bundle. */
+      slug: Schema.NullOr(Slug),
+      name: Schema.String,
+      off: Amount,
+      ...refusal,
     }),
   ),
   /** What the rules of the operator add to the order or take off it as a whole, and why. It is negative if they take something off. */

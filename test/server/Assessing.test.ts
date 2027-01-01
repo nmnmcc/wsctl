@@ -12,11 +12,12 @@ import type { Placement } from "#domain/Orders";
 import type { QuoteInput } from "#domain/Quotes";
 import { Rate, zero } from "#domain/Rate";
 import { taxesOf } from "#domain/Tax";
-import { CountryCode, Email } from "#domain/Text";
+import { CountryCode, Email, HostName, Slug } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Billing from "#server/Billing";
+import * as Bundles from "#server/Bundles";
 import * as Connections from "#server/Connections";
 import { Database } from "#server/database/Database";
 import * as DomainExtras from "#server/DomainExtras";
@@ -28,6 +29,7 @@ import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Outlook from "#server/Outlook";
+import * as PromotionTrials from "#server/PromotionTrials";
 import * as Quotes from "#server/Quotes";
 import * as ServiceChanges from "#server/ServiceChanges";
 import * as Store from "#server/Store";
@@ -198,6 +200,125 @@ layer(World.layer, { buildPerTest: true })("The taxes that a service computes", 
       // Kinds of products are asked about by their codes.
       World.isTaxed(yield* invoice(bill.customerId, { amount: 10_00, taxClassId: books }, { amount: 1_00 }), 10);
       assert.include((yield* asked).at(-1), "81100 1000");
+    }),
+  );
+
+  test.effect("are on what a bundle leaves of the prices of its parts, in its cart and on its invoices", () =>
+    Effect.gen(function* () {
+      const { books } = yield* shop();
+      const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
+      const guide = yield* World.addAddon(plan, 20_00, 0, "monthly", { taxClassId: books });
+      const addons = [{ productId: guide, quantity: 1 }];
+      const slug = Slug.make("start");
+      const bundleId = yield* operation(
+        Bundles.add({
+          name: { en: "Good start" },
+          slug,
+          description: {},
+          groupId: null,
+          parts: [
+            {
+              content: { _tag: "Product", productId: plan, cycle: "monthly", quantity: 1, choices: [], addons },
+              discount: null,
+            },
+            { content: { _tag: "Domain", extensions: [], kinds: [], years: 1, extras: [] }, discount: null },
+          ],
+          // Three quarters of the 132.00 that all of it costs by itself.
+          sums: { [World.usd]: Amount.make(99_00) },
+          recurring: true,
+          startsOn: null,
+          endsOn: null,
+          maxUses: null,
+        }),
+      );
+      const { id: customer } = yield* World.addCustomer("Ada", { address: seattle });
+      const visitor = { customerId: customer, language: "en" } as const;
+      // Nobody is asked as long as somebody only looks.
+      const offered = yield* inquiry(Store.bundle(slug, { ...visitor, prices: "with_taxes" }));
+      World.isWith(offered, { offer: { usual: Amount.make(132_00), price: Amount.make(99_00), isFrom: false } });
+      World.isWith(offered.taxes, { areIncluded: false });
+      assert.deepStrictEqual(yield* asked, []);
+
+      const bundled = { bundleId, set: "one" };
+      const { cart } = placement({
+        products: [
+          {
+            ...World.cartProduct(plan),
+            domain: HostName.make("example.com"),
+            addons,
+            bundled: { ...bundled, part: 0 },
+          },
+        ],
+        domains: [World.cartDomain("example.com", { bundled: { ...bundled, part: 1 } })],
+      });
+      const quote = yield* inquiry(Store.quote(cart, visitor));
+      // 10.35 % of 75.00 and 9.00, and nothing on the guide for 15.00.
+      assert.deepStrictEqual<unknown>(Array.map(quote.taxes, Struct.pick(["rate", "amount"])), [
+        { rate: null, amount: 8_69 },
+      ]);
+      World.isWith(quote, { isEstimate: false, total: 107_69 });
+      assert.deepStrictEqual<unknown>(Array.map(quote.bundles, Struct.pick(["off", "refusal"])), [
+        { off: 33_00, refusal: null },
+      ]);
+      const { invoice: bill } = yield* World.order(customer, cart, null, { total: quote.total });
+      World.isTaxed(bill, 8_69, {
+        subtotal: 99_00,
+        total: quote.total,
+        assessed: { service: "taxjar", reference: "" },
+      });
+      const question = "sales tax 98104: 81100 1500,  8400";
+      assert.deepStrictEqual(yield* asked, [question, question]);
+
+      yield* World.pay(bill, "first");
+      yield* World.work;
+      yield* World.liveThrough("2025-02-15");
+      // Each month costs 90.00 from then on, a sixth of which is for the guide.
+      const [renewal] = yield* World.unpaid(customer);
+      World.isTaxed(renewal, 7_76, { subtotal: 90_00 });
+    }),
+  );
+
+  test.effect("are an estimate where staff try a promotion, for which nobody is asked either", () =>
+    Effect.gen(function* () {
+      yield* shop();
+      const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
+      const { id: customerId } = yield* World.addCustomer("Ada", { address: seattle });
+      const country = CountryCode.make("US");
+      const tried = yield* Effect.forEach(
+        [
+          { _tag: "Newcomer", country, currency: World.usd } as const,
+          { _tag: "Customer", customerId } as const,
+          { _tag: "Newcomer", country: CountryCode.make("DE"), currency: World.usd } as const,
+        ],
+        (buyer) =>
+          inquiry(
+            PromotionTrials.tryOut({
+              buyer,
+              on: CalendarDate.make("2025-01-15"),
+              products: [{ productId: plan, cycle: "monthly", addons: [] }],
+              domains: [],
+              promotion: {
+                discount: { _tag: "Percent", rate: Rate.make(50_000) },
+                products: [],
+                groups: [],
+                cycles: [],
+                domains: null,
+                startsOn: null,
+                endsOn: null,
+                presentCustomersOnly: false,
+                recurring: false,
+                renewals: null,
+                newCustomersOnly: false,
+              },
+            }),
+          ),
+      );
+      assert.deepStrictEqual<unknown>(Array.map(tried, Struct.pick(["isEstimate", "total"])), [
+        { isEstimate: true, total: 53_00 },
+        { isEstimate: true, total: 53_00 },
+        { isEstimate: false, total: 50_00 },
+      ]);
+      assert.deepStrictEqual(yield* asked, []);
     }),
   );
 

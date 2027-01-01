@@ -82,8 +82,16 @@ export const TransferChecks = <M>(
               },
               {
                 name: arrival.result,
-                cell: ({ isPassed }) =>
-                  Status(h, isPassed ? "good" : "bad", isPassed ? arrival.passed : arrival.failed),
+                cell: ({ from, isPassed }) =>
+                  Status(
+                    h,
+                    isPassed ? "good" : "bad",
+                    isPassed
+                      ? arrival.passed
+                      : from === null
+                        ? arrival.failed
+                        : words.messages.registry.transferable(format.day(from)),
+                  ),
               },
             ],
           }),

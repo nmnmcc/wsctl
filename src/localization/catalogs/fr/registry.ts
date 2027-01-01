@@ -69,15 +69,28 @@ export const registry: RegistryWords = {
     others: "Autres contacts",
     also: "Aussi pour",
     changes: { title: "Modifications", field: "Champ", before: "Avant", after: "Après" },
-    effects: { consent: "Accord, s’il est exigé", lock: "Verrou de transfert", lockedFor: "jusqu’à 60 jours" },
+    effects: {
+      consent: "Accord, s’il est exigé",
+      notice: "Notification",
+      lock: "Verrou de transfert",
+      lockedFor: (days) =>
+        plural(days, {
+          one: `jusqu’à ${days.text} jour`,
+          many: `jusqu’à ${days.text} de jours`,
+          other: `jusqu’à ${days.text} jours`,
+        }),
+      refuse: "Refuser le verrou de transfert",
+    },
     saved: "Contacts enregistrés",
   },
   verification: {
     waiting: (email) => `${email} non confirmée ; sans confirmation, le domaine s’arrête après 15 jours`,
     changing: "Changement de titulaire en attente d’accord",
+    until: (day) => `jusqu’au ${day}`,
     resend: "Renvoyer",
     sent: "E-mail envoyé",
   },
+  transferable: (day) => `Transférable à partir du ${day}`,
   /** The records of a domain as a file that other name servers read. */
   zone: {
     import: "Importer",

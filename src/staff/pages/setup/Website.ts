@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { SelectField } from "#components/Control";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
@@ -159,6 +160,7 @@ export const Website = Html.component({
                     empty: { text: texts.frame.none.websites, add: null },
                     columns: [
                       { name: own.address, cell: ({ url }) => h.a.attr("href", url).children(url) },
+                      { name: own.sells, cell: ({ sells }) => (sells ? words.messages.common.yes : "–") },
                       {
                         name: own.script,
                         isBeside: true,
@@ -274,7 +276,20 @@ export const Website = Html.component({
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
-                        fields.lines(fields.cell("websites"), { ...saying(texts)("websites"), rows: 4 }),
+                        fields.entries(fields.cell("websites"), {
+                          ...saying(texts)("websites"),
+                          add: own.add,
+                          blank: { url: "", sells: false },
+                          entry: (website) =>
+                            h.div.class("stack").children(
+                              fields.text(Form.at(website, "url"), {
+                                label: own.address,
+                                type: "url",
+                                hint: own.addressHint,
+                              }),
+                              fields.checkbox(Form.at(website, "sells"), { label: own.sellsHere }),
+                            ),
+                        }),
                         fields.finish(words.messages.common.save, StaffRoute.Website.href({ search: {} })),
                       );
                     },

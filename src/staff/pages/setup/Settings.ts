@@ -152,6 +152,9 @@ const blankAccounts: Accounts = {
   noted: "",
   fees: "",
   grants: "",
+  commission: "",
+  commissionAbroad: "",
+  inputTax: "",
 };
 type Unit = keyof StaffTexts["setup"]["settings"]["units"];
 type From = keyof StaffTexts["setup"]["settings"]["from"];
@@ -936,6 +939,13 @@ export const Settings = Html.component({
                     account(accounts, "elsewhere"),
                     account(accounts, "noted"),
                     account(accounts, "fees"),
+                  ),
+                  fields.group(
+                    "affiliates",
+                    { label: ownBooks.groups.affiliates },
+                    account(accounts, "commission"),
+                    account(accounts, "commissionAbroad"),
+                    account(accounts, "inputTax"),
                   ),
                 ),
               ),

@@ -39,6 +39,9 @@ export const domainIn = (text: string): string =>
     String.replace(/^www\.(?=[^.]+\.)/, ""),
   );
 
+/** A name with an extension, for which something has its price before anybody has chosen a name. */
+export const exampleIn = (extension: Extension): HostName => HostName.make(`example${extension}`);
+
 /** The words of a text, of nothing but letters, digits and hyphens within them. */
 const wordsIn = (text: string): ReadonlyArray<string> =>
   pipe(

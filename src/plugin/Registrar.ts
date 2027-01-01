@@ -15,6 +15,7 @@
 import type { Effect } from "effect";
 
 import type { Ability } from "#domain/Modules";
+import { type RegistrantTerms, usualTerms } from "#domain/Registrant";
 import type { RecordKind } from "#domain/Zone";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Asked, Basics, Extras } from "#server/modules/Registrar";
@@ -23,9 +24,9 @@ import { opening, type RegistrarKind, type Services, type Settings } from "./Kin
 
 export type { Cost } from "#domain/Costs";
 export { FieldKey } from "#domain/CustomFields";
-export type { Information, Verification } from "#domain/Domains";
+export type { Information } from "#domain/Domains";
 export type { Ability } from "#domain/Modules";
-export type { RecordedContacts, Registrant, Role } from "#domain/Registrant";
+export type { Party, RecordedContacts, Registrant, RegistrantTerms, Role } from "#domain/Registrant";
 export type { RegistryField, RegistryValues } from "#domain/RegistryFields";
 export { SigningKey } from "#domain/Signing";
 export { Extension, extensionOf, HostName, type NameLanguage } from "#domain/Text";
@@ -52,6 +53,7 @@ export type {
   Registration,
   Renewal,
   Transfer,
+  Verification,
 } from "#server/modules/Registrar";
 export * as Attributes from "#server/modules/registrars/Attributes";
 export * from "#server/modules/registrars/Common";
@@ -82,6 +84,7 @@ export const make = <
 >({
   abilities,
   fields = {},
+  onNewRegistrant = usualTerms,
   open,
   recordKinds,
   settings,
@@ -93,6 +96,11 @@ export const make = <
   readonly recordKinds?: Kinds;
   /** What the registries of some extensions ask beside the contacts, by the extension, such as `.co.uk`. */
   readonly fields?: Asked;
+  /**
+   * What it does when a generic domain gets another registrant. Without it that is what ICANN asks of all registrars: both
+   * have to agree, and the domain is locked for 60 days.
+   */
+  readonly onNewRegistrant?: RegistrantTerms;
   readonly open: (
     settings: S["Type"],
   ) => Effect.Effect<
@@ -107,6 +115,7 @@ export const make = <
     abilities: kept.length > 0 ? [...abilities, "records"] : abilities,
     recordKinds: kept,
     fields,
+    onNewRegistrant,
     open: opening(settings, open),
   };
 };

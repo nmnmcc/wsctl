@@ -11,6 +11,7 @@ import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
 import { type CustomerId, InvoiceId, JointPaymentId, type OrderId, PayableId } from "#domain/Ids";
 import type { InvoiceGathering } from "#domain/Payments";
+import { sellsAt } from "#domain/Websites";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -145,6 +146,8 @@ export const nameOf = (invoices: ReadonlyArray<Parameters<typeof Ledger.nameOf>[
 export interface Payment {
   readonly id: PayableId;
   readonly order?: OrderId | undefined;
+  /** The page of a website that sells to which they come back instead. */
+  readonly returnTo?: URL | undefined;
 }
 
 /** The first payment of an order. */
@@ -157,7 +160,10 @@ export const ofOrder = Effect.fn("Payables.ofOrder")(function* (order: OrderId) 
 }, inquiry);
 
 /** The page where the customer pays it, and goes on when it is paid. */
-export const pageOf = Effect.fn("Payables.pageOf")(function* ({ id, order }: Payment) {
+export const pageOf = Effect.fn("Payables.pageOf")(function* ({ id, order, returnTo }: Payment) {
+  const { settings } = yield* Office;
+  // Nobody is led to a website that does not sell for the operator, or does no more.
+  if (returnTo !== undefined && sellsAt(settings.websites, returnTo.origin)) return new URL(returnTo);
   const { read } = yield* Database;
   const columns = { id: true, customerId: true } as const;
   const invoice = yield* read.query.invoices.findFirst({ where: { id: InvoiceId.make(id) }, columns });

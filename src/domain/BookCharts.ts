@@ -24,6 +24,9 @@ export const bookCharts = {
     elsewhere: "1360",
     noted: "1590",
     fees: "4970",
+    commission: "4760",
+    commissionAbroad: "3123",
+    inputTax: "1576",
   },
   /** The chart of DATEV in the order of the annual accounts. */
   "SKR 04": {
@@ -41,6 +44,9 @@ export const bookCharts = {
     elsewhere: "1460",
     noted: "1370",
     fees: "6855",
+    commission: "6770",
+    commissionAbroad: "5923",
+    inputTax: "1406",
   },
   /** The plan comptable général, which the law prescribes in France, with six digits. */
   PCG: {
@@ -55,5 +61,8 @@ export const bookCharts = {
     elsewhere: "512000",
     noted: "471000",
     fees: "627000",
+    commission: "622200",
+    commissionAbroad: "622200",
+    inputTax: "445660",
   },
 } satisfies Readonly<Record<string, typeof BookAccounts.Encoded>>;

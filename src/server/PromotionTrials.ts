@@ -3,20 +3,19 @@ import { Array, Effect, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
+import { exampleIn } from "#domain/DomainIdeas";
 import { PromotionCode, type PromotionTrial, type PromotionTrialResult } from "#domain/Promotions";
-import { type Extension, HostName } from "#domain/Text";
+import * as Tax from "#domain/Tax";
 
+import * as CartPricing from "./CartPricing.ts";
 import { Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
-import * as Store from "./Store.ts";
+import * as Shoppers from "./Shoppers.ts";
 
 const lowered = (listed: Amount.Amount, off: Amount.Amount) => ({ listed, off, price: Amount.subtract(listed, off) });
 
 /** Its lines name a promotion, and this one has no code yet. */
 const noCode = PromotionCode.make("TRIAL");
-
-/** A name of no meaning, as the price of a domain is that of its extension. */
-const nameIn = (extension: Extension) => HostName.make(`example${extension}`);
 
 const together = <A>(all: ReadonlyArray<A>, amountOf: (one: A) => Amount.Amount) =>
   Amount.sumAll(Array.map(all, amountOf));
@@ -72,7 +71,7 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
   };
   const reckoned = Effect.gen(function* () {
     const { language } = office.settings;
-    const { buyer: found, currency } = yield* Store.shopperOf(
+    const { buyer: found, currency } = yield* Shoppers.shopperOf(
       who._tag === "Customer"
         ? { customerId: who.customerId, language }
         : {
@@ -86,7 +85,8 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
     const buyer = { ...found, seesHidden: true };
     const usable = yield* Pricing.expectUsable(draft, buyer, on).pipe(Pricing.judged("promotion"));
     const promotion = Result.isSuccess(usable) ? draft : null;
-    const quoted = yield* Pricing.quoted(
+    const priced = yield* CartPricing.pricedBy(
+      yield* Pricing.decidersFor(buyer),
       {
         products: Array.map(products, ({ addons, cycle, productId }) => ({
           productId,
@@ -98,7 +98,7 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
           addons: Array.map(addons, (addon) => ({ productId: addon, quantity: 1 })),
         })),
         domains: Array.map(domains, ({ extension, kind, years }) => ({
-          name: nameIn(extension),
+          name: exampleIn(extension),
           kind,
           years,
           authCode: null,
@@ -113,16 +113,17 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
       buyer,
       [],
     );
-    const services = Array.flatMap(yield* Effect.forEach(quoted.products, Effect.fromResult), (item) => [
+    const services = Array.flatMap(yield* Effect.forEach(priced.products, Effect.fromResult), (item) => [
       item,
       ...item.addons,
     ]);
-    const names = yield* Effect.forEach(quoted.domains, Effect.fromResult);
+    const names = yield* Effect.forEach(priced.domains, Effect.fromResult);
     const rule = Result.isFailure(usable)
       ? usable.failure
-      : Result.isFailure(quoted.promotion)
-        ? quoted.promotion.failure
+      : Result.isFailure(priced.promotion)
+        ? priced.promotion.failure
         : null;
+    const totals = Tax.estimate(buyer.taxes, priced.lines);
     return {
       currency,
       rule: rule?.rule ?? null,
@@ -138,9 +139,9 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
           setup: Amount.zero,
         })),
       ],
-      taxes: Array.map(quoted.taxes, Struct.pick(["amount", "name"])),
-      taxInclusive: quoted.taxInclusive,
-      total: quoted.totals.total,
+      taxes: Array.map(Tax.charges(totals, buyer.wording.translate), Struct.pick(["amount", "name"])),
+      taxInclusive: buyer.taxes.inclusive,
+      ...Struct.pick(totals, ["isEstimate", "total"]),
       renewals: renewalsOf(services, promotion, buyer),
     } satisfies PromotionTrialResult;
   });

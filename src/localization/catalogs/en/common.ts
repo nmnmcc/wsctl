@@ -48,6 +48,7 @@ const shape: Readonly<Record<Shape, string>> = {
   certificate_fingerprint: "SHA-256: 32 pairs of 0–9 and A–F, with colons between them",
   key_digest: "40 to 128 characters from 0–9 and A–F",
   file_extension: "Format: .pdf",
+  fixed_term: "Only with a fixed term",
   file_size: "File too large",
   file_type: "File type not accepted",
   needs_consent: "Only news or an offer, since an email about a cart needs consent",
@@ -149,6 +150,7 @@ export const common = {
   signOutThere: "Sign out",
   /** Of wsctl itself. */
   source: "Source code (AGPL)",
+  noWarranty: "No warranty",
   save: "Save",
   saved: "Saved",
   /** Of something that failed after somebody has gone on, before the reason. */

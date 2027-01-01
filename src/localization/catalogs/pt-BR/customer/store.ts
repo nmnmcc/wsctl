@@ -55,6 +55,16 @@ export const store: CustomerTexts["store"] = {
     }),
   addons: "Adicionais",
   recommended: "Produtos complementares",
+  /** Products and domains that are sold together at a price of their own. */
+  bundles: {
+    title: "Combos",
+    one: "Combo",
+    contents: "Conteúdo",
+    /** What the parts cost by themselves. */
+    apart: (price: string): string => `${price} separadamente`,
+    endsOn: "Disponível até",
+    renewals: { title: "Renovações", reduced: "Com o mesmo desconto", usual: "Pelo preço normal" },
+  },
   put: "Adicionar ao carrinho",
   copyReferral: "Copiar link de afiliado",
   /** Parts of the form in which something is not as the link to the page wants it. */
@@ -254,6 +264,8 @@ export const store: CustomerTexts["store"] = {
     more: "Mais opções",
     moreOf: (name: string): string => `Mais opções para ${name}`,
     removed: (name: string): string => `Removido: ${name}`,
+    unbundled: (name: string, bundle: string, amount: string): string =>
+      `Removido: ${name}, desconto de ${amount} (${bundle}) perdido`,
     years: (n: Count): string => plural(n, { one: `${n.text} ano`, many: `${n.text} anos`, other: `${n.text} anos` }),
     checkOut: "Finalizar pedido",
     checkOutFor: (amount: string): string => `Finalizar pedido, ${amount}`,

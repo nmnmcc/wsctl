@@ -26,6 +26,7 @@ import {
   TicketId,
   HeldId,
   TrackingLinkId,
+  BundleId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
@@ -547,6 +548,8 @@ export const StaffOrderView = Schema.Struct({
   affiliate: Schema.NullOr(CustomerName),
   /** The link that counts it. */
   trackingLink: Schema.NullOr(Schema.Struct({ id: TrackingLinkId, name: Schema.String })),
+  /** The bundles that are in it. */
+  bundles: Schema.Array(Schema.Struct({ id: BundleId, name: TranslatedLine })),
   /** The address from which the customer placed it. Nothing, if staff did. */
   ip: Schema.NullOr(Schema.String),
   checks: OrderChecks,
@@ -635,6 +638,8 @@ export const OrderCountsFilter = Schema.Struct({
   promotionId: Schema.optionalKey(PromotionId),
   /** Only those that count for this link. */
   trackingLinkId: Schema.optionalKey(TrackingLinkId),
+  /** Only those with this bundle. */
+  bundleId: Schema.optionalKey(BundleId),
   payment: Schema.optionalKey(orAllBut(PaymentState)),
   /** Only what customers have placed from there. */
   network: Schema.optionalKey(Network),

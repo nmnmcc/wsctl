@@ -10,6 +10,7 @@ import * as ConditionSets from "../ConditionSets.ts";
 import * as FollowUps from "../FollowUps.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Senders from "../Senders.ts";
+import { download, keeping } from "./Files.ts";
 import { receiptsFile } from "./ReceiptsFile.ts";
 import { send } from "./Sheets.ts";
 
@@ -26,7 +27,11 @@ export const CampaignsLive = HttpApiBuilder.group(Api, "campaigns", (handlers) =
     include: ({ params }) => operation(Campaigns.exclude(params.id, params.customer, false)),
     add: ({ payload }) => operation(Campaigns.add(payload)),
     edit: ({ params, payload }) => operation(Campaigns.edit(params.id, payload)),
-    copy: ({ params }) => operation(Campaigns.copy(params.id)),
+    copy: ({ params, payload }) => operation(Campaigns.copy(params.id, payload)),
+    addFiles: ({ params, payload }) =>
+      keeping({ input: null, ...payload }, (_, files) => Campaigns.addFiles(params.id, files), "mails"),
+    file: ({ params }) => Effect.map(inquiry(Campaigns.file(params.id, params.fileId)), download),
+    removeFile: ({ params }) => operation(Campaigns.removeFile(params.id, params.fileId)),
     start: ({ params, payload }) => operation(Campaigns.start(params.id, payload.at)),
     resume: ({ params, payload }) => operation(Campaigns.resume(params.id, payload)),
     step: ({ params, payload }) => operation(Campaigns.step(params.id, payload.step)),

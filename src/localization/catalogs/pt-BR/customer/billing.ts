@@ -282,6 +282,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "Disponível para saque",
     maturing: "Não confirmada",
     paidOut: "Paga",
+    gift: "Bônus de adesão",
+    withCommission: (amount) => `${amount}, disponível com a primeira comissão`,
     customers: "Clientes",
     visits: "Visitas",
     lately: (visits: string, orders: string, takenBack: string) =>
@@ -311,5 +313,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "Nenhum saque",
     asCredit: "Como crédito",
     asCreditOrToBank: "Como crédito ou em conta bancária",
+    billedBy: (company) => `Autofaturas emitidas por ${company}`,
+    taxNumber: "Identificação fiscal",
+    isTaxed: "Imposto somado à comissão",
   },
 };

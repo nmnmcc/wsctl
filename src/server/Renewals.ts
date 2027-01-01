@@ -44,6 +44,7 @@ import { during, named } from "#localization/Counted";
 
 import * as Assessing from "./Assessing.ts";
 import * as Billables from "./Billables.ts";
+import * as CartPricing from "./CartPricing.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given, matching, searchable } from "./database/Search.ts";
@@ -896,7 +897,7 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ services: ids }:
   });
 });
 
-type WantedCart = Pick<Cart, "renewals" | "renewedNames" | "renewedServices"> & Pricing.WantedCart;
+type WantedCart = Pick<Cart, "renewals" | "renewedNames" | "renewedServices"> & CartPricing.WantedCart;
 
 /** Prices what a cart renews, whose lines are summed up with those of what is new. */
 const renewing = Effect.fnUntraced(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
@@ -925,7 +926,7 @@ const renewing = Effect.fnUntraced(function* (wanted: WantedCart, buyer: Pricing
 /** Prices everything in a cart, what is new and what is renewed, as far as what is new can be ordered. */
 export const quoted = Effect.fn("Renewals.quoted")(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
   const { lines, ...renewed } = yield* renewing(wanted, buyer);
-  return { ...(yield* Pricing.quoted(wanted, buyer, lines)), ...renewed };
+  return { ...(yield* CartPricing.quoted(wanted, buyer, lines)), ...renewed };
 });
 export type QuotedCart = Effect.Success<ReturnType<typeof quoted>>;
 
@@ -935,7 +936,7 @@ export const cart = Effect.fn("Renewals.cart")(function* (wanted: WantedCart, bu
   const byName = yield* Effect.forEach(renewedNames, ({ renewal }) => Effect.fromResult(renewal));
   const [own, others] = Array.partition(byName, (one) => (one._tag === "Own" ? Result.succeed(one) : Result.fail(one)));
   return {
-    ...(yield* Pricing.cart(wanted, buyer, lines)),
+    ...(yield* CartPricing.cart(wanted, buyer, lines)),
     renewals: [...renewals, ...own],
     renewalsForOthers: others,
     renewedServices,

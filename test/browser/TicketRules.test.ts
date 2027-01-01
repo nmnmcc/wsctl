@@ -5,7 +5,7 @@ import { Array, Effect, Schema, Struct } from "effect";
 import { TicketRuleView } from "#domain/TicketRules";
 
 import { asked, cutOff, listenTo, narrow, opened, settled, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -18,7 +18,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const rules = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/ticket-rules")));
+        const response = yield* answerTo(office, at("/api/staff/ticket-rules"));
         return yield* Schema.decodeUnknownEffect(Schema.Array(TicketRuleView))(yield* asked(() => response.json()));
       });
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());

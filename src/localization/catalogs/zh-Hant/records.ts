@@ -29,6 +29,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – 開通費`,
   unused: (name) => `${name}，未使用的天數`,
   promotion: (code, name) => `優惠碼 ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle}：${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) => `註冊網域 ${domain}，${n.text} 年`,
   transfer: (domain, n) => `轉入網域 ${domain}，延長 ${n.text} 年`,
@@ -194,6 +195,7 @@ export const records: Messages["records"] = {
   ticketStatus: "工單狀態",
   tld: "網域後綴",
   trackingLink: "追蹤連結",
+  bundle: "組合包",
   user: "使用者",
 };
 
@@ -430,6 +432,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交網域 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交網域 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒絕接受網域 ${format.host(domain)} 的移交：${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `網域 ${format.host(domain)} 的註冊人變更已完成`
+      : `未獲同意，網域 ${format.host(domain)} 的註冊人維持不變`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -482,6 +488,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `發現與註冊商的差異：${format.number(domains)} 個網域`,
   AffiliateJoined: () => "加入推廣計畫",
   AffiliateCodeChanged: ({ from, to }) => `將推廣代碼從 ${from} 改為 ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `同意自開帳單，稅號 ${taxNumber}，${isTaxed ? "另加稅款" : "不收稅款"}`,
+  SelfBillingEnded: () => "停止自開帳單",
   AffiliateStopped: () => "停用推廣夥伴",
   AffiliateResumed: () => "恢復推廣夥伴",
   PayoutRequested: ({ account, amount, kind }) =>

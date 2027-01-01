@@ -27,7 +27,7 @@ export const listedIn = (groups: Storefront["groups"]): ReadonlyArray<Listed> =>
   );
 
 /** Whether it is called like what somebody looks for. */
-export const isNamed = ({ name }: Listed, wanted: string): boolean =>
+export const isNamed = ({ name }: Pick<Listed, "name">, wanted: string): boolean =>
   String.includes(String.toLowerCase(wanted))(String.toLowerCase(name.text));
 
 /** The taxes on the prices above, and whether these contain them, or that there are none and why. */

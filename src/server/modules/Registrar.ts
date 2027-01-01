@@ -1,11 +1,11 @@
 /** What wsctl asks of a company that registers domains. */
-import type { Effect, Redacted } from "effect";
+import type { DateTime, Effect, Redacted } from "effect";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
-import type { Information, Verification } from "#domain/Domains";
+import type { Information } from "#domain/Domains";
 import type { Ability } from "#domain/Modules";
-import type { RecordedContacts, Role } from "#domain/Registrant";
+import type { Party, RecordedContacts, RegistrantTerms, Role } from "#domain/Registrant";
 import type { RegistryField, RegistryValues } from "#domain/RegistryFields";
 import type { SigningKey } from "#domain/Signing";
 import type { Extension, HostName, NameLanguage } from "#domain/Text";
@@ -80,6 +80,14 @@ export interface Holding {
   readonly isLocked: boolean | null;
 }
 
+/** What the registrant of a domain still has to confirm, and who has to agree to a new one. */
+export interface Verification {
+  /** Whether they have proven that they read their mail. Nothing if the registry does not ask for it. */
+  readonly isVerified: boolean | null;
+  /** Another registrant that somebody still has to agree to, until the domain keeps the one that it has. */
+  readonly change: { readonly until: DateTime.Utc | null; readonly waitsFor: ReadonlyArray<Party> } | null;
+}
+
 /** What every registrar can do. */
 export interface Basics {
   /** Whether it is the sandbox of the registrar, in which nothing is registered in truth. */
@@ -112,12 +120,19 @@ export interface Extras {
     /**
      * Gives a domain these contacts, and tells what the registry asks beside
      * them as far as that can change. What is not given stays as it is there.
+     * Whoever has the domain may refuse the lock that a new registrant brings,
+     * if the registrar says that they can.
      */
-    readonly set: (name: HostName, contacts: Contacts, fields: RegistryValues) => Effect.Effect<void, ModuleError>;
+    readonly set: (
+      name: HostName,
+      contacts: Contacts,
+      fields: RegistryValues,
+      refusesLock: boolean,
+    ) => Effect.Effect<void, ModuleError>;
   };
   readonly verification: {
     readonly get: (name: HostName) => Effect.Effect<Verification, ModuleError>;
-    /** Asks the registrant once more. */
+    /** Asks once more whoever has not answered yet. */
     readonly resend: (name: HostName) => Effect.Effect<void, ModuleError>;
   };
   readonly records: {
@@ -183,6 +198,8 @@ export interface Nature {
   /** The kinds of records that it keeps. It cannot hold others, and whoever edits a zone is not offered them. */
   readonly recordKinds: ReadonlyArray<RecordKind>;
   readonly fields: Asked;
+  /** What it does when a generic domain gets another registrant. */
+  readonly onNewRegistrant: RegistrantTerms;
 }
 
 /** A company that registers domains, of a plugin. */

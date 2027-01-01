@@ -12,6 +12,7 @@ import * as tables from "#server/database/schema/index";
 import * as Merging from "#server/Merging";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Products from "#server/Products";
+import type * as Shoppers from "#server/Shoppers";
 import * as StockWaits from "#server/StockWaits";
 import * as Store from "#server/Store";
 
@@ -23,7 +24,7 @@ const wanted = (quantity = 1) => ({ quantity, choices: [] });
 const lovelace = Email.make("ada@example.com");
 const rafael = Email.make("rafael@example.com");
 const stranger = (quantity = 1) => ({ ...wanted(quantity), email: rafael, language: "en" as const });
-const guest: Store.Visitor = { language: "en", customerId: null };
+const guest: Shoppers.Visitor = { language: "en", customerId: null };
 
 /** A server of which there is none any more. */
 const soldOut = World.addProduct({ prices: { monthly: 1000 }, values: { quantities: "several", stock: 0 } });

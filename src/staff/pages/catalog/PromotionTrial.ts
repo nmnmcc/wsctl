@@ -17,7 +17,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { Cycle } from "#domain/Cycle";
 import type { ExtensionEntry } from "#domain/ExtensionPrices";
 import { CustomerId, ProductId } from "#domain/Ids";
-import { Currency } from "#domain/Money";
+import { Currency, perhaps } from "#domain/Money";
 import { mostOff, PromotionTrial, type PromotionTrialResult } from "#domain/Promotions";
 import { CountryCode, Extension } from "#domain/Text";
 import { DomainKind } from "#domain/Vocabulary";
@@ -283,8 +283,9 @@ export const TriedPromotion = Html.component({
       ];
 
       const outcome = (result: PromotionTrialResult) => {
-        const { currency, items, renewals, rule, taxes, taxInclusive, total } = result;
+        const { currency, isEstimate, items, renewals, rule, taxes, taxInclusive, total } = result;
         const money = (amount: Amount) => format.money({ amount, currency });
+        const expected = (amount: Amount) => format.money(perhaps(isEstimate, { amount, currency }));
         const most = mostOff(result);
         const prices = <Row extends Priced>() =>
           [
@@ -322,10 +323,10 @@ export const TriedPromotion = Html.component({
               sums: [
                 ...Array.map(taxes, ({ amount, name }) => ({
                   label: taxInclusive ? own.includes(name) : name,
-                  value: money(amount),
+                  value: expected(amount),
                   isTotal: false,
                 })),
-                { label: own.total, value: money(total), isTotal: true },
+                { label: own.total, value: expected(total), isTotal: true },
               ],
             }),
           Array.isReadonlyArrayNonEmpty(renewals) &&

@@ -51,12 +51,13 @@ const RetirementEffects = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const own = texts.catalog.products;
-      return Loaded(h, words, h.queries.outlook, ({ pendingOrders, promotions }) => {
+      return Loaded(h, words, h.queries.outlook, ({ bundles, pendingOrders, promotions }) => {
         const effects = Array.filter(
           [
             { icon: "renew", name: own.continuing, count: h.props.services },
             { icon: "order", name: own.pendingOrders, count: pendingOrders },
             { icon: "coupon", name: own.namedBy, count: promotions },
+            { icon: "cart", name: own.inBundles, count: bundles },
           ] as const,
           ({ count }) => count > 0,
         );

@@ -25,6 +25,8 @@ import * as tables from "./database/schema/index.ts";
 import { Account, accountMoney, known, first, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PayoutRequests from "./PayoutRequests.ts";
+import * as SelfBilling from "./SelfBilling.ts";
+import * as Shoppers from "./Shoppers.ts";
 import { affiliateLink } from "./Site.ts";
 import * as Store from "./Store.ts";
 import * as Taxes from "./Taxes.ts";
@@ -66,7 +68,7 @@ export const view = Effect.gen(function* () {
   );
   const isTakenBack = or(eq(commissions.reversed, true), eq(commissions.amount, Amount.zero));
   return {
-    ...Struct.pick(affiliate, ["code", "payable", "maturing", "paidOut"]),
+    ...Struct.pick(affiliate, ["code", "payable", "maturing", "paidOut", "gift", "billing"]),
     link: yield* affiliateLink(affiliate.code),
     customers,
     lately: {
@@ -114,7 +116,7 @@ const promoted = Effect.gen(function* () {
     where: { id: { in: Array.map(offered, Struct.get("id")) } },
     columns: { id: true, name: true, commission: true, taxable: true, taxClassId: true },
   });
-  const { taxes } = yield* Taxes.of(Store.unknown);
+  const { taxes } = yield* Taxes.of(Shoppers.unknown);
   const { withProduct } = yield* Affiliates.termsOn(today);
   return yield* Effect.forEach(
     Array.flatMap(offered, ({ group, id, offers: [{ cycle, price }], slug }) =>
@@ -145,6 +147,7 @@ const promoted = Effect.gen(function* () {
 
 /** What the account earns with whom it brings, or would earn if it joined. */
 export const program = Effect.gen(function* () {
+  const { currency } = yield* Account;
   const { settings, today } = yield* Office;
   const { toBank, usual } = yield* Affiliates.termsOn(today);
   return {
@@ -152,7 +155,9 @@ export const program = Effect.gen(function* () {
     remembersFor: settings.affiliatesRememberedFor,
     maturesAfter: settings.commissionMaturesAfter,
     minimum: yield* accountMoney(yield* Affiliates.minimumNow),
+    gift: yield* accountMoney(yield* Currencies.local(settings.affiliatesGift, currency)),
     toBank,
+    isBilled: yield* SelfBilling.areWritten,
     products: yield* promoted,
   } satisfies AffiliateProgram;
 }).pipe(Effect.withSpan("OwnAffiliate.program"));

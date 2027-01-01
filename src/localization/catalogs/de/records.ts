@@ -34,6 +34,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – Einrichtungsgebühr`,
   unused: (name) => `${name}, ungenutzte Tage`,
   promotion: (code, name) => `Aktion ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle} – ${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) => `Registrierung von ${domain} für ${years(n)}`,
   transfer: (domain, n) => `Transfer von ${domain}, verlängert um ${years(n)}`,
@@ -200,6 +201,7 @@ export const records: Messages["records"] = {
   ticketStatus: "Status für Anfragen",
   tld: "Domainendung",
   trackingLink: "Tracking-Link",
+  bundle: "Bundle",
   user: "Person",
 };
 
@@ -500,6 +502,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `Domain ${format.host(domain)} bis ${format.day(until)} ${to} angeboten`,
   DomainOfferWithdrawn: ({ domain, to }) => `Angebot der Domain ${format.host(domain)} an ${to} zurückgenommen`,
   DomainOfferDeclined: ({ domain, to }) => `Übernahme der Domain ${format.host(domain)} abgelehnt: ${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `Wechsel von Domaininhaber/‑in der Domain ${format.host(domain)} abgeschlossen`
+      : `Bisherige Inhaberdaten der Domain ${format.host(domain)} mangels Zustimmung beibehalten`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -556,6 +562,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Abweichungen bei Registraren gefunden: ${plural(format.count(domains), { one: `${format.number(domains)} Domain`, other: `${format.number(domains)} Domains` })}`,
   AffiliateJoined: () => "Am Partnerprogramm teilgenommen",
   AffiliateCodeChanged: ({ from, to }) => `Partnercode von ${from} in ${to} geändert`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `Gutschriften vereinbart, Steuernummer ${taxNumber}, ${isTaxed ? "mit Umsatzsteuer" : "ohne Umsatzsteuer"}`,
+  SelfBillingEnded: () => "Abrechnung per Gutschrift beendet",
   AffiliateStopped: () => "Partnerkonto angehalten",
   AffiliateResumed: () => "Partnerkonto fortgesetzt",
   PayoutRequested: ({ account, amount, kind }) =>

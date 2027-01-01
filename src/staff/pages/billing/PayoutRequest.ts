@@ -105,7 +105,7 @@ export const PayoutRequest = Html.component({
 
       return LoadedPage(h, words, h.queries.request, (request) => {
         const { account, closed, createdAt, customer, source } = request;
-        const amount = format.money(request.amount);
+        const amount = format.money(closed === null ? request.due : request.amount);
         const mayAct = closed === null && visit.may("billing.change");
         const form = mayAct ? search.form : undefined;
         return Page(h, {

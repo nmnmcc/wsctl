@@ -1,5 +1,5 @@
 /** The contacts of a domain, as the registry has them and as they shall be. */
-import { Array, Equal, Option, Schema, Struct } from "effect";
+import { Array, Equal, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
@@ -7,7 +7,15 @@ import { ToastProvider } from "effect/ui/kit";
 import { Address } from "#domain/Address";
 import { DomainOutcome } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
-import { ContactsInput, nameOf, type Registrant, Role } from "#domain/Registrant";
+import {
+  ContactsInput,
+  identity,
+  isSamePerson,
+  nameOf,
+  type Registrant,
+  type RegistrantTerms,
+  Role,
+} from "#domain/Registrant";
 import { HostName } from "#domain/Text";
 
 import { WrittenAddress } from "../Address.ts";
@@ -37,6 +45,8 @@ const Wanted = Schema.Struct({
   contacts: ContactsInput,
   /** The other domains that get the same ones. */
   also: Schema.Array(DomainId),
+  /** Whether whoever has it refuses the lock that another registrant brings. */
+  refusesLock: Schema.Boolean,
 });
 
 /** One domain needs fewer rights than several at once, and says by itself why it was refused. */
@@ -46,10 +56,12 @@ const Give: Form.Sender<
   ChangeMany | SetContacts
 > = {
   success: Schema.Union([ChangeMany.success, SetContacts.success]),
-  make: ({ also, contacts, id }) =>
-    Array.isReadonlyArrayEmpty(also)
+  make: ({ also, contacts: chosen, id, refusesLock }) => {
+    const contacts = { ...chosen, refusesLock };
+    return Array.isReadonlyArrayEmpty(also)
       ? SetContacts.make({ params: { id }, payload: contacts })
-      : ChangeMany.make({ payload: { ids: [id, ...also], change: { _tag: "Contacts", contacts } } }),
+      : ChangeMany.make({ payload: { ids: [id, ...also], change: { _tag: "Contacts", contacts } } });
+  },
 };
 
 const ContactsForm = Form.about("ContactsForm", DomainId, {
@@ -63,8 +75,6 @@ const others = Role.pick(["admin", "tech", "billing"]).literals;
 
 type Written = typeof Registrant.Encoded;
 
-/** Who it is to a registry. A change of these is one of the person, whatever became of the rest. */
-const identity = ["givenName", "familyName", "organization", "email"] as const;
 const parts = [...identity, "phone", "address"] as const;
 
 const addressOf = Schema.decodeUnknownOption(Address);
@@ -105,19 +115,27 @@ const Differences = <M>(h: Html.H<M>, words: Wording, before: Written, after: Wr
   );
 };
 
-/** What registries may do before they take somebody else, at the address that they know and at the new one. */
-const consequencesOf = ({ messages }: Wording, before: Written, after: Written): ReadonlyArray<Effect> => {
+/** What the registrar does before it takes somebody else, at the address that the registry knows and at the new one, and after it. */
+const consequencesOf = (
+  { format, messages }: Wording,
+  { asks, lock }: RegistrantTerms,
+  before: Written,
+  after: Written,
+  refusesLock: boolean,
+): ReadonlyArray<Effect> => {
   const { effects: own } = messages.registry.contacts;
-  return Equal.equals(Struct.pick(before, identity), Struct.pick(after, identity))
-    ? []
-    : [
-        ...Array.map(Array.dedupe([before.email, after.email]), (email) => ({
-          icon: "mail" as const,
-          name: own.consent,
-          end: email,
-        })),
-        { icon: "lock", name: own.lock, end: own.lockedFor },
-      ];
+  const emails = { former: before.email, next: after.email };
+  const mayAgree = Array.map(asks, (party) => emails[party]);
+  return [
+    ...Array.map(Array.dedupe([emails.former, emails.next]), (email) => ({
+      icon: "mail" as const,
+      name: Array.contains(mayAgree, email) ? own.consent : own.notice,
+      end: email,
+    })),
+    ...(lock === null || (refusesLock && lock.canBeRefused)
+      ? []
+      : [{ icon: "lock" as const, name: own.lock, end: own.lockedFor(format.count(lock.days)) }]),
+  ];
 };
 
 const Message = UiSchema.TaggedEnum({ Sent: { outcomes: Schema.Array(DomainOutcome) } });
@@ -148,16 +166,18 @@ export const Contacts = Html.component({
       const { beside, id } = h.props;
       const { common, registry } = words.messages;
       const own = registry.contacts;
-      return Loaded(h, words, h.queries.contacts, ({ contacts, hasOthers, usual }) =>
+      return Loaded(h, words, h.queries.contacts, ({ contacts, hasOthers, onNewRegistrant: terms, usual }) =>
         ContactsForm(h, {
-          props: { subject: id, initial: { contacts, also: [] }, success: null },
+          props: { subject: id, initial: { contacts, also: [], refusesLock: false }, success: null },
           onEmit: { Sent: ({ result }) => Message.Sent({ outcomes: result ?? [] }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const wanted = fields.cell("contacts");
             const { registrant } = wanted.value;
             const before = form.known.contacts.registrant;
-            const effects = consequencesOf(words, before, registrant);
+            const isAnother = terms !== null && !isSamePerson(before, registrant);
+            const refusal = fields.cell("refusesLock");
+            const effects = isAnother ? consequencesOf(words, terms, before, registrant, refusal.value) : [];
             return fields.beside(
               h.div.class("stack").children(
                 h.div
@@ -241,6 +261,9 @@ export const Contacts = Html.component({
                       ),
                     ),
                 Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects),
+                isAnother &&
+                  terms.lock?.canBeRefused === true &&
+                  h.div.class("card").children(fields.checkbox(refusal, { label: own.effects.refuse })),
                 // In a narrow window all of this stands below the fields, and is to be read before.
                 fields.save(),
               ),

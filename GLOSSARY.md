@@ -31,6 +31,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | pro forma invoice                    | Proformarechnung                        | facture pro forma              | fatura pro forma          | 仮請求書           | 形式账单    | 形式帳單      |
 | credit note                          | Rechnungskorrektur                      | avoir                          | nota de crédito           | 返還請求書         | 贷项通知单  | 貸項通知單    |
 | debit note                           | Nachbelastung                           | note de débit                  | nota de débito            | 追加請求書         | 借项通知单  | 借項通知單    |
+| self-billing invoice                 | Gutschrift                              | autofacturation                | autofatura                | 仕入明細書         | 自开账单    | 自開帳單      |
 | e-invoice                            | E-Rechnung                              | facture électronique           | fatura eletrônica         | 電子請求書         | 电子账单    | 電子帳單      |
 | Peppol ID                            | Peppol-ID                               | identifiant Peppol             | identificador Peppol      | Peppol ID          | Peppol 标识 | Peppol 識別碼 |
 | access point                         | Zugangspunkt                            | point d’accès                  | ponto de acesso           | アクセスポイント   | 接入点      | 存取點        |
@@ -71,6 +72,8 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | payment under way                    | Zahlung unterwegs                       | paiement en cours              | pagamento em andamento    | 入金待ち           | 付款处理中  | 付款處理中    |
 | deposit (part of a quote due first)  | Anzahlung                               | acompte                        | entrada                   | 前払い金           | 预付款      | 預付款        |
 | ticket                               | Anfrage                                 | demande                        | chamado                   | お問い合わせ       | 工单        | 工單          |
+| bundle (sold together)               | Bundle                                  | offre groupée                  | combo                     | セット             | 组合包      | 組合包        |
+| tracking link                        | Tracking-Link                           | lien de suivi                  | link de rastreamento      | 計測リンク         | 跟踪链接    | 追蹤連結      |
 | affiliate programme                  | Partnerprogramm                         | programme d’affiliation        | programa de afiliados     | アフィリエイト     | 推广计划    | 推廣計畫      |
 
 ## What private customers can withdraw from
@@ -213,6 +216,7 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `fr`               | onditions d’utilisation                                           | conditions générales                          |
 | `ja`               | 2段階                                                             | 2 段階認証                                    |
 | `pt-BR`            | (?<!de )\b[Ll]ogin\b(?!\.\| key)                                  | acesso, entrar                                |
+| `pt-BR`            | \ba a z\b                                                         | “a” a “z”                                     |
 | `de`               | /-in                                                              | /‑in, with a hyphen at which no line ends     |
 | `zh-Hant`          | 加值(?!稅)                                                        | 儲值                                          |
 | `zh-Hant`          | 控制台                                                            | 控制面板                                      |

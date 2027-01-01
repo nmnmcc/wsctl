@@ -28,6 +28,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Duration, Effect, HashSet, Number as Num, Option, Order, pipe, Stream, Struct } from "effect";
 
 import {
+  type CampaignCopy,
   type CampaignEntry,
   type CampaignFilter,
   type CampaignInput,
@@ -36,6 +37,7 @@ import {
   type CampaignStatus,
   type CampaignStep,
   type CampaignView,
+  openStatus,
   type Reach,
   type Reached,
   type ReachedInSteps,
@@ -51,14 +53,16 @@ import {
   undoWithin,
 } from "#domain/Campaigns";
 import { eachOf } from "#domain/Conditions";
-import type { CampaignId, CustomerId, MailId, PromotionId } from "#domain/Ids";
+import type { CampaignFileId, CampaignId, CustomerId, MailId, PromotionId } from "#domain/Ids";
 import { needsConsent } from "#domain/Message";
 import { oneMore, pageOf } from "#domain/Page";
 import type { Receipt, ReceiptFilter, ReceiptSelection } from "#domain/Receipts";
+import { maxAttachments } from "#domain/Support";
 import { variablesOf } from "#domain/Templates";
 import type { Halt } from "#domain/Trouble";
 
 import { actingAdmin, Actor, system } from "./Actor.ts";
+import { requireOpen, sending, type StoredFile } from "./Attachments.ts";
 import { ofCustomers } from "./Conditions.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -76,6 +80,7 @@ import { troubleOf } from "./Trouble.ts";
 
 const {
   campaignExclusions: exclusions,
+  campaignFiles,
   campaignRecipients: recipients,
   campaigns,
   customers,
@@ -345,6 +350,10 @@ const entry = {
   with: { admin: { columns: { name: true } } },
 } as const;
 
+/** The states in which somebody looks for campaigns. A template is no mailing, so whoever wants one asks for them. */
+const statesOf = (stage: CampaignFilter["stage"]) =>
+  stage === undefined ? { ne: "template" as const } : { in: [...stageOf[stage]] };
+
 /** So many of those written last that a filter asks for. */
 export const newest = Effect.fn("Campaigns.newest")(function* (
   { stage, ...filter }: Omit<CampaignFilter, "before">,
@@ -354,7 +363,7 @@ export const newest = Effect.fn("Campaigns.newest")(function* (
   return yield* read.query.campaigns.findMany({
     columns: { id: true, name: true },
     where: {
-      ...(stage === undefined ? {} : { status: { in: [...stageOf[stage]] } }),
+      status: statesOf(stage),
       RAW: (row) => isSought(row, filter),
     },
     orderBy: { id: "desc" },
@@ -369,7 +378,7 @@ export const list = Effect.fn("Campaigns.list")(function* ({ before, stage, ...f
       ...entry,
       where: {
         id: after(before),
-        ...(stage === undefined ? {} : { status: { in: [...stageOf[stage]] } }),
+        status: statesOf(stage),
         RAW: (row) => isSought(row, filter),
       },
       orderBy: { id: "desc" },
@@ -400,7 +409,11 @@ export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
   const { admin, ...campaign } = yield* asked(
     read.query.campaigns.findFirst({
       where: { id },
-      with: { admin: { columns: { name: true } }, promotion: { columns: { id: true, code: true } } },
+      with: {
+        admin: { columns: { name: true } },
+        promotion: { columns: { id: true, code: true } },
+        files: { columns: { id: true, name: true, size: true, scan: true }, orderBy: { id: "asc" } },
+      },
     }),
   );
   const { promotionId } = campaign;
@@ -540,15 +553,15 @@ const savedAs = (id: CampaignId, name: string) =>
   ({ _tag: "RecordSaved", record: "campaign", name, recordId: id }) as const;
 const saved = (id: CampaignId, name: string) => audit(savedAs(id, name));
 
-/** Adds a draft. A copy has the sender of what it was made from, whatever the templates say by now. */
-const insert = Effect.fnUntraced(function* (input: CampaignInput) {
+/** Adds one that can be changed. A copy has the sender of what it was made from, whatever the templates say by now. */
+const insert = Effect.fnUntraced(function* (input: CampaignInput, status: CampaignCopy["as"]) {
   const writer = yield* Writer;
   yield* checkAll(input.draft, variablesOf("Customer"));
   const { id } = yield* known(
     first(
       writer
         .insert(campaigns)
-        .values({ ...input, adminId: yield* actingAdmin })
+        .values({ ...input, status, adminId: yield* actingAdmin })
         .returning({ id: campaigns.id }),
     ),
   );
@@ -558,7 +571,7 @@ const insert = Effect.fnUntraced(function* (input: CampaignInput) {
 
 export const add = Effect.fn("Campaigns.add")(function* (input: CampaignInput) {
   yield* Senders.check(input.sender);
-  return yield* insert(input);
+  return yield* insert(input, "draft");
 });
 
 /** A campaign in one of some states. Nobody else changes it until the operation ends. */
@@ -574,7 +587,7 @@ const held = Effect.fnUntraced(function* (id: CampaignId, states: ReadonlyArray<
 /** What can still be changed of a campaign is all of it, or nothing. One that is planned is taken back first. */
 export const edit = Effect.fn("Campaigns.edit")(function* (id: CampaignId, input: CampaignInput) {
   const writer = yield* Writer;
-  const { sender } = yield* held(id, ["draft"]);
+  const { sender } = yield* held(id, openStatus.literals);
   yield* Senders.check(input.sender, sender);
   yield* checkAll(input.draft, variablesOf("Customer"));
   yield* writer.update(campaigns).set(input).where(eq(campaigns.id, id));
@@ -597,11 +610,45 @@ export const exclude = Effect.fn("Campaigns.exclude")(function* (
   yield* saved(id, name);
 });
 
-/** Makes a new draft of one that may have been sent. */
-export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId) {
+/** Puts files into a campaign, which has no more than go along with a mail. */
+const enclose = Effect.fnUntraced(function* (campaignId: CampaignId, files: ReadonlyArray<StoredFile>) {
+  const writer = yield* Writer;
+  if (Array.isReadonlyArrayNonEmpty(files)) {
+    yield* writer.insert(campaignFiles).values(Array.map(files, (each) => ({ ...each, campaignId })));
+  }
+  const all = yield* writer.$count(campaignFiles, eq(campaignFiles.campaignId, campaignId));
+  return yield* all > maxAttachments ? refuse("attachments_too_many") : Effect.void;
+});
+
+export const addFiles = Effect.fn("Campaigns.addFiles")(function* (id: CampaignId, files: ReadonlyArray<StoredFile>) {
+  const { name } = yield* held(id, openStatus.literals);
+  yield* enclose(id, files);
+  yield* saved(id, name);
+});
+
+const fileOf = Effect.fnUntraced(function* (campaignId: CampaignId, id: CampaignFileId) {
   const { read } = yield* Database;
+  return yield* asked(read.query.campaignFiles.findFirst({ where: { id, campaignId } }));
+});
+
+export const file = Effect.fn("Campaigns.file")(function* (campaignId: CampaignId, id: CampaignFileId) {
+  return yield* sending(yield* fileOf(campaignId, id));
+});
+
+export const removeFile = Effect.fn("Campaigns.removeFile")(function* (campaignId: CampaignId, id: CampaignFileId) {
+  const writer = yield* Writer;
+  const { name } = yield* held(campaignId, openStatus.literals);
+  yield* fileOf(campaignId, id);
+  yield* writer.delete(campaignFiles).where(eq(campaignFiles.id, id));
+  yield* saved(campaignId, name);
+});
+
+/** Makes a new draft or a template of one that may have been sent. */
+export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId, { as }: CampaignCopy) {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
   const campaign = yield* asked(read.query.campaigns.findFirst({ where: { id } }));
-  return yield* insert(
+  const made = yield* insert(
     Struct.pick(campaign, [
       "name",
       "sender",
@@ -614,7 +661,17 @@ export const copy = Effect.fn("Campaigns.copy")(function* (id: CampaignId) {
       "minutes",
       "failureLimit",
     ]),
+    as,
   );
+  // Nobody moves or deletes them until the copy is there.
+  const files = yield* writer
+    .select(Struct.pick(campaignFiles, ["name", "scan", "size", "storedAs", "storeId"]))
+    .from(campaignFiles)
+    .where(eq(campaignFiles.campaignId, id))
+    .orderBy(campaignFiles.id)
+    .for("share");
+  yield* enclose(made, files);
+  return made;
 });
 
 export const remove = Effect.fn("Campaigns.remove")(function* (id: CampaignId) {
@@ -653,10 +710,11 @@ const mailTo = (
   {
     conditions,
     draft,
+    id,
     kind,
     sender,
     substitute,
-  }: Pick<Campaign, "conditions" | "draft" | "kind" | "sender" | "substitute">,
+  }: Pick<Campaign, "conditions" | "draft" | "id" | "kind" | "sender" | "substitute">,
   customerId: CustomerId,
   mailId: MailId,
 ) =>
@@ -673,6 +731,7 @@ const mailTo = (
     templateId: null,
     sender,
     kind,
+    campaignId: id,
   });
 
 /** Orders the mails of the next portion, and ends the campaign after the last one. */
@@ -795,9 +854,15 @@ const begin = Effect.fnUntraced(function* (campaign: Campaign) {
 
 /** Plans when a campaign begins. Until then, and so for two minutes at least, it can be taken back. */
 export const start = Effect.fn("Campaigns.start")(function* (id: CampaignId, at: DateTime.Utc | null) {
+  const { read } = yield* Database;
   const { now } = yield* Office;
+  const campaign = yield* held(id, ["draft"]);
+  // It would be missing in every mail.
+  yield* Effect.forEach(yield* read.query.campaignFiles.findMany({ where: { campaignId: id } }), requireOpen, {
+    discard: true,
+  });
   const soonest = DateTime.addDuration(now, undoWithin);
-  yield* moved(yield* held(id, ["draft"]), "scheduled", {
+  yield* moved(campaign, "scheduled", {
     startsAt: at === null ? soonest : DateTime.max(at, soonest),
   });
 });

@@ -121,6 +121,10 @@ export const relations = defineRelations(schema, (r) => ({
   campaigns: {
     admin: r.one.admins({ from: r.campaigns.adminId, to: r.admins.id }),
     promotion: r.one.promotions({ from: r.campaigns.promotionId, to: r.promotions.id }),
+    files: r.many.campaignFiles(),
+  },
+  campaignFiles: {
+    campaign: r.one.campaigns({ from: r.campaignFiles.campaignId, to: r.campaigns.id, optional: false }),
   },
   followUps: {
     admin: r.one.admins({ from: r.followUps.adminId, to: r.admins.id }),
@@ -259,6 +263,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.customerGroups.id.through(r.promotionGroups.groupId),
     }),
   },
+  bundles: { group: r.one.productGroups({ from: r.bundles.groupId, to: r.productGroups.id }) },
   ways: { currencies: r.many.wayCurrencies(), groups: r.many.wayGroups() },
   wayCurrencies: { way: r.one.ways({ from: r.wayCurrencies.gateway, to: r.ways.gateway }) },
   wayGroups: { way: r.one.ways({ from: r.wayGroups.gateway, to: r.ways.gateway }) },
@@ -303,6 +308,7 @@ export const relations = defineRelations(schema, (r) => ({
     transactions: r.many.transactions(),
     disputes: r.many.disputes(),
     payoutRequests: r.many.payoutRequests(),
+    affiliate: r.one.affiliates({ from: r.customers.id, to: r.affiliates.customerId }),
     dataRequests: r.many.dataRequests(),
     taxIdChecks: r.many.taxIdChecks(),
     notes: r.many.customerNotes(),
@@ -541,6 +547,10 @@ export const relations = defineRelations(schema, (r) => ({
     invoice: r.one.invoices({ from: r.orders.invoiceId, to: r.invoices.id }),
     promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
     trackingLink: r.one.trackingLinks({ from: r.orders.trackingLinkId, to: r.trackingLinks.id }),
+    bundles: r.many.bundles({
+      from: r.orders.id.through(r.orderBundles.orderId),
+      to: r.bundles.id.through(r.orderBundles.bundleId),
+    }),
     label: r.one.orderLabels({ from: r.orders.labelId, to: r.orderLabels.id }),
     /** Who placed it is one of these two. */
     admin: r.one.admins({ from: r.orders.adminId, to: r.admins.id }),
@@ -753,6 +763,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   payouts: {
     affiliate: r.one.affiliates({ from: r.payouts.affiliateId, to: r.affiliates.id, optional: false }),
+    bill: r.one.selfBillings({ from: r.payouts.id, to: r.selfBillings.payoutId }),
+  },
+  selfBillings: {
+    payout: r.one.payouts({ from: r.selfBillings.payoutId, to: r.payouts.id, optional: false }),
   },
   departments: {
     admins: r.many.admins(),

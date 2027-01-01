@@ -20,7 +20,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, boxOf, Office, services } from "./walk.ts";
+import { answerTo, at, boxOf, Office, services } from "./walk.ts";
 
 /** Writes a to-do down that nobody has yet. */
 const addTodo = Effect.fnUntraced(function* (office: BrowserContext, title: string, dueOn: string | null = null) {
@@ -319,7 +319,7 @@ layer(services, {
       const title = "Renew the contract with the data centre";
       const row = page.locator(".records tbody tr", { hasText: title });
       const isOpen = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/todos")));
+        const response = yield* answerTo(office, at("/api/staff/todos"));
         return String.includes(title)(yield* asked(() => response.text()));
       });
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));

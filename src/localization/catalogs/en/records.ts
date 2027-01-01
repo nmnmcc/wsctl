@@ -33,6 +33,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – setup fee`,
   unused: (name) => `${name}, unused days`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle} – ${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) =>
     `Registration of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
@@ -396,6 +397,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Offered the domain ${format.host(domain)} to ${to}, until ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Withdrew the offer of the domain ${format.host(domain)} to ${to}`,
   DomainOfferDeclined: ({ domain, to }) => `Offer of the domain ${format.host(domain)} declined: ${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `Completed the change of registrant of ${format.host(domain)}`
+      : `Kept the registrant of ${format.host(domain)}, as consent was missing`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -451,6 +456,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Found differences at registrars: ${plural(format.count(domains), { one: `${format.number(domains)} domain`, other: `${format.number(domains)} domains` })}`,
   AffiliateJoined: () => "Joined the affiliate programme",
   AffiliateCodeChanged: ({ from, to }) => `Changed the affiliate code from ${from} to ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `Agreed to self-billing invoices, tax number ${taxNumber}, ${isTaxed ? "with tax" : "without tax"}`,
+  SelfBillingEnded: () => "Ended self-billing invoices",
   AffiliateStopped: () => "Stopped the affiliate",
   AffiliateResumed: () => "Resumed the affiliate",
   PayoutRequested: ({ account, amount, kind }) =>
@@ -945,6 +953,7 @@ export const records: Messages["records"] = {
   ticketStatus: "ticket status",
   tld: "domain extension",
   trackingLink: "tracking link",
+  bundle: "bundle",
   user: "person",
 };
 

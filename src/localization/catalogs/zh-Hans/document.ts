@@ -16,6 +16,8 @@ export const document: Messages["document"] = {
   },
   quote: "报价单",
   proforma: "形式账单",
+  commission: "推广计划佣金",
+  untaxedSupply: "供应方不收取税款",
   receipt: "收据",
   billTo: "付款方",
   quoteFor: "报价对象",

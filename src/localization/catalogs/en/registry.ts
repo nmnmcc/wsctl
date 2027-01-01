@@ -76,15 +76,25 @@ export const registry = {
     also: "Also for",
     changes: { title: "Changes", field: "Field", before: "Before", after: "After" },
     /** What a registry may do before it takes somebody else. */
-    effects: { consent: "Consent, if requested", lock: "Transfer lock", lockedFor: "up to 60 days" },
+    effects: {
+      consent: "Consent, if requested",
+      /** Where nobody has to agree, both of them only hear of it. */
+      notice: "Notification",
+      lock: "Transfer lock",
+      lockedFor: (days: Count) => plural(days, { one: `up to ${days.text} day`, other: `up to ${days.text} days` }),
+      refuse: "Opt out of the transfer lock",
+    },
     saved: "Contacts saved",
   },
   verification: {
     waiting: (email: string) => `${email} not confirmed; without confirmation, the domain stops working after 15 days`,
     changing: "Change of registrant awaiting consent",
+    until: (day: string) => `until ${day}`,
     resend: "Send again",
     sent: "Email sent",
   },
+  /** Since when another registrar can get a domain that a lock keeps where it is. */
+  transferable: (day: string) => `Transferable from ${day}`,
   /** The records of a domain as a file that other name servers read. */
   zone: {
     import: "Import",

@@ -2605,8 +2605,8 @@ a > :has(> .breaking) {
   display: flex;
   margin-block-start: 1.625rem;
 
-  /* The fields of a table have no labels above them. */
-  td > & {
+  /* The fields of a table have no labels above them, and neither has the name of a part. */
+  :is(td, .row-apart) > & {
     margin-block-start: 0;
   }
 }

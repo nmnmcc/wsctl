@@ -37,6 +37,12 @@ export class AreaOfStaff extends Context.Service<AreaOfStaff, StaffNeed>()("wsct
  */
 export class TakesAway extends Context.Service<TakesAway, TakenList | "itself" | "nobody">()("wsctl/api/TakesAway") {}
 
+/**
+ * Whether the pages of a website of the operator that sells can call it for whoever is there. All others are for the pages
+ * of wsctl alone, so that such a website never gets to more than a store needs.
+ */
+export const OnWebsites = Context.Reference<boolean>("wsctl/api/OnWebsites", { defaultValue: () => false });
+
 /** What a call needs by the annotations that apply to it. What the whole group is about is enough only to look. */
 const needOf =
   <Self, Area, Needs>(needs: Context.Key<Self, Needs>, area: Context.Key<Area, Needs>) =>

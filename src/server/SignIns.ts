@@ -14,6 +14,7 @@ import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 import type { CodePurpose, SignInStage, SignInWay } from "#domain/Vocabulary";
 
+import { AtWebsite, isFrom } from "./AtWebsite.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -33,11 +34,18 @@ const patience = Duration.minutes(15);
 const digestOf = (token: Redacted.Redacted, code: string) =>
   Tokens.digestOf(Redacted.make(`${Redacted.value(token)} ${code}`));
 
-/** Those with a token that are not over. */
-const isUnderWay = Effect.fnUntraced(function* (token: Redacted.Redacted, stage: SignInStage) {
+/** What has the token, unless it is over or was begun on another website. */
+const isBegun = Effect.fnUntraced(function* (token: Redacted.Redacted) {
   const { now } = yield* Office;
-  return and(eq(signIns.digest, yield* Tokens.digestOf(token)), eq(signIns.stage, stage), gt(signIns.expiresAt, now));
+  return and(
+    eq(signIns.digest, yield* Tokens.digestOf(token)),
+    isFrom(signIns.origin, yield* AtWebsite),
+    gt(signIns.expiresAt, now),
+  );
 });
+
+const isUnderWay = (token: Redacted.Redacted, stage: SignInStage) =>
+  Effect.map(isBegun(token), (its) => and(its, eq(signIns.stage, stage)));
 
 /**
  * Begins with a code for an address, which may be nobody's. Whoever has it now
@@ -64,6 +72,7 @@ export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (
     codeDigest: yield* digestOf(token, code),
     triesLeft: codeTries,
     sentAt: now,
+    origin: yield* AtWebsite,
     expiresAt: until,
   });
   return { code: Redacted.make(code), until };
@@ -89,7 +98,8 @@ export const goOn = Effect.fn("SignIns.goOn")(function* (person: Person, next: N
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, patience);
-  yield* writer.insert(signIns).values({ digest, ...next, ...Logins.subjectOf(person), email, expiresAt });
+  const origin = yield* AtWebsite;
+  yield* writer.insert(signIns).values({ digest, ...next, ...Logins.subjectOf(person), email, origin, expiresAt });
   return token;
 });
 
@@ -99,20 +109,21 @@ export const introduce = Effect.fn("SignIns.introduce")(function* (email: Email)
   const { now } = yield* Office;
   const { digest, token } = yield* Tokens.make;
   const expiresAt = DateTime.addDuration(now, patience);
-  yield* writer.insert(signIns).values({ digest, stage: "new_account", email, newUserId: sql`uuidv7()`, expiresAt });
+  const origin = yield* AtWebsite;
+  yield* writer
+    .insert(signIns)
+    .values({ digest, stage: "new_account", email, newUserId: sql`uuidv7()`, origin, expiresAt });
   return token;
 });
 
 /** What a browser has begun, if that is not over. */
 export const find = Effect.fn("SignIns.find")(function* (token: Redacted.Redacted) {
   const { read } = yield* Database;
-  const { now } = yield* Office;
-  const digest = yield* Tokens.digestOf(token);
   return yield* first(
     read
       .select()
       .from(signIns)
-      .where(and(eq(signIns.digest, digest), gt(signIns.expiresAt, now))),
+      .where(yield* isBegun(token)),
   );
 });
 

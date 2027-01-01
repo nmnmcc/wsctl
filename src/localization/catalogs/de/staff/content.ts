@@ -139,6 +139,7 @@ export const content: StaffTexts["content"] = {
       network_issue: (count) =>
         plural(count, { one: `${count.text} Störung oder Wartung`, other: `${count.text} Störungen oder Wartungen` }),
       product: (count) => plural(count, { one: `${count.text} Produkt`, other: `${count.text} Produkte` }),
+      bundle: (count) => plural(count, { one: `${count.text} Bundle`, other: `${count.text} Bundles` }),
       mail: (count) => plural(count, { one: `${count.text} E-Mail-Text`, other: `${count.text} E-Mail-Texte` }),
       ready_text: (count) => plural(count, { one: `${count.text} Textbaustein`, other: `${count.text} Textbausteine` }),
       quote: (count) => plural(count, { one: `${count.text} Angebot`, other: `${count.text} Angebote` }),

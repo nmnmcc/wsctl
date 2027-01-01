@@ -24,6 +24,7 @@ import type { Currency, Money } from "#domain/Money";
 import { rangeFrom } from "#domain/Options";
 import * as Proration from "#domain/Proration";
 import type { PlanInOrder } from "#domain/Purchases";
+import type { Choosable } from "#domain/Selling";
 import * as Tax from "#domain/Tax";
 import type {
   CycleShare,
@@ -513,6 +514,24 @@ export const optionsIn = (
     Array.getSomes,
   );
 };
+
+/** What can be chosen for a product in one of its cycles, with what each costs a buyer. */
+export const choosableIn = (
+  product: Pricing.Product,
+  cycle: Cycle.Cycle,
+  buyer: Pricing.Buyer,
+  currency: Currency,
+): Choosable => ({
+  options: optionsIn(product, cycle, buyer, currency),
+  addons: Array.map(product.addons, (addon) => ({
+    ...Struct.pick(addon, ["id", "name", "quantities"]),
+    price: pipe(
+      Pricing.offerIn(addon, cycle),
+      Option.map(({ fees }) => ({ amount: Pricing.charged(fees, buyer, addon).price, currency })),
+      Option.getOrNull,
+    ),
+  })),
+});
 
 /** The plans that a service has or can have, in each cycle that they may have, its own plan first. */
 const reachable = Effect.fnUntraced(function* (situation: Situation) {

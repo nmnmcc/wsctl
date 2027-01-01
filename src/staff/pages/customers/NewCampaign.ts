@@ -1,10 +1,12 @@
-import { Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
+import { Head, Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { anyCustomer } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
@@ -15,12 +17,19 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { blankDraft } from "../setup/Drafts.ts";
 import { AddCampaign, AddForm, CampaignInputs } from "./CampaignForm.ts";
-import { conditionLayers, GetChoices } from "./Conditions.ts";
+import { CopyCampaign } from "./CampaignMenu.ts";
+import { conditionLayers, GetChoices, ListCampaigns } from "./Conditions.ts";
 import { writingLayers } from "./FromTemplate.ts";
 import { ListSenders } from "./Senders.ts";
 import { Opened } from "./Writing.ts";
 
 const { Campaign: address } = Router.navigable(StaffRoute);
+
+/** Another campaign like a template, which is there at once. */
+const BeginButton = Action.make("BeginButton", CampaignId, {
+  command: CopyCampaign,
+  args: (id) => ({ params: { id }, payload: { as: "draft" } as const }),
+});
 
 const Message = UiSchema.TaggedEnum({ Added: { id: CampaignId }, Chosen: { language: Language } });
 
@@ -30,7 +39,10 @@ export const NewCampaign = Html.component({
   model: Opened,
   message: Message,
   reads: { words: Words, texts: Texts },
-  queries: { choices: { query: GetChoices, args: () => ({}) } },
+  queries: {
+    choices: { query: GetChoices, args: () => ({}) },
+    templates: { query: ListCampaigns, args: () => ({ query: { stage: "template" } as const }) },
+  },
 })
   .make({
     init: () => null,
@@ -42,11 +54,29 @@ export const NewCampaign = Html.component({
     view: (h, opened) => {
       const writes = { opened, onSelect: (language: Language) => Message.Chosen({ language }) };
       const { texts, words } = h.reads;
+      const templates = Option.match(AsyncResult.value(h.queries.templates), {
+        onNone: () => [],
+        onSome: Struct.get("entries"),
+      });
       return Page(h, {
         props: { title: texts.titles.NewCampaign },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
+            Array.isReadonlyArrayNonEmpty(templates) &&
+              Part(
+                h,
+                { title: texts.campaigns.views.template },
+                h.div.class("row").children(
+                  ...Array.map(templates, ({ id, name }) =>
+                    BeginButton(h, {
+                      key: id,
+                      props: { subject: id, label: name, object: texts.campaigns.add },
+                      onEmit: { Done: ({ result }) => Message.Added({ id: result }) },
+                    }),
+                  ),
+                ),
+              ),
             Loaded(h, words, h.queries.choices, (choices) =>
               AddForm(h, {
                 props: {
@@ -70,4 +100,6 @@ export const NewCampaign = Html.component({
       });
     },
   })
-  .pipe(Component.provide([AddCampaign.layer, ListSenders.layer, ...conditionLayers, ...writingLayers]));
+  .pipe(
+    Component.provide([AddCampaign.layer, CopyCampaign.layer, ListSenders.layer, ...conditionLayers, ...writingLayers]),
+  );

@@ -49,6 +49,7 @@ import { ContactPermission, type SignInWay } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
 import { Arrival, hasSeen } from "./Arrivals.ts";
+import { AtWebsite, isFrom as isBegunAt } from "./AtWebsite.ts";
 import * as Blocks from "./Blocks.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -142,6 +143,9 @@ const lasts = (now: DateTime.Utc) =>
     sql`not exists (select from ${sessions} ${origins} where ${and(eq(origins.id, sessions.fromId), lte(origins.expiresAt, now))})`,
   );
 
+/** Whether a session was begun where somebody uses it now: on a certain website of the operator, or on the pages here. */
+const isHere = Effect.map(AtWebsite, (origin) => isBegunAt(sessions.origin, origin));
+
 /** Has a session come into an account, where it stays when another one is chosen. */
 const enter = Effect.fnUntraced(function* (digest: Uint8Array, customerId: CustomerId) {
   const writer = yield* Writer;
@@ -171,9 +175,17 @@ const start = Effect.fnUntraced(function* (
   const { device } = yield* Arrival;
   const { digest, token } = yield* Tokens.make;
   const expiresAt = endsAt ?? endOf(realmOf(seat), settings, now, now);
-  yield* writer
-    .insert(sessions)
-    .values({ ...seat, ...how, digest, ip, device, createdAt: now, seenAt: now, expiresAt });
+  yield* writer.insert(sessions).values({
+    ...seat,
+    ...how,
+    digest,
+    ip,
+    device,
+    origin: yield* AtWebsite,
+    createdAt: now,
+    seenAt: now,
+    expiresAt,
+  });
   if (Predicate.isNotNullish(seat.customerId)) yield* enter(digest, seat.customerId);
   return token;
 });
@@ -524,7 +536,7 @@ export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacte
     read
       .select({ adminId: sessions.adminId, userId: sessions.userId })
       .from(sessions)
-      .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), lasts(now))),
+      .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), yield* isHere, lasts(now))),
   );
   return found === undefined
     ? Option.none<Person>()
@@ -611,7 +623,7 @@ const noteErrand = Effect.fnUntraced(function* (id: ErrandId, seenAt: DateTime.U
 /** Signs out, which ends an errand. */
 export const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted) {
   const { now } = yield* Office;
-  const ended = yield* close(eq(sessions.digest, yield* Tokens.digestOf(token)));
+  const ended = yield* close(and(eq(sessions.digest, yield* Tokens.digestOf(token)), yield* isHere));
   if (ended !== undefined && ended.errandId !== null) yield* noteErrand(ended.errandId, now);
 });
 
@@ -622,7 +634,7 @@ export const list = Effect.fn("Sessions.list")(function* (person: Person, here: 
   const digest = yield* Tokens.digestOf(here ?? Redacted.make(""));
   const found = yield* read
     .select({
-      ...Struct.pick(getTableColumns(sessions), ["createdAt", "device", "expiresAt", "id", "ip", "seenAt"]),
+      ...Struct.pick(getTableColumns(sessions), ["createdAt", "device", "expiresAt", "id", "ip", "origin", "seenAt"]),
       country: countryOfAddress(sessions.ip),
       account: { id: customers.id, name: customers.name },
       isHere: sql<boolean>`${eq(sessions.digest, digest)}`,
@@ -796,7 +808,7 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
       // Who came in by a link is in the account that it was for, and no more than that.
-      .where(and(eq(sessions.digest, digest), lasts(now), eq(sessions.isByLink, false))),
+      .where(and(eq(sessions.digest, digest), yield* isHere, lasts(now), eq(sessions.isByLink, false))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<Found<UserSession>>();
   const { isTwoStep: hasTwoSteps, session, user } = found;
@@ -883,7 +895,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .leftJoin(from, isFrom)
       .leftJoin(roles, eq(roles.id, admins.roleId))
       .leftJoin(apiKeys, eq(apiKeys.id, sessions.keyId))
-      .where(and(eq(sessions.digest, digest), lasts(now))),
+      .where(and(eq(sessions.digest, digest), yield* isHere, lasts(now))),
   ).pipe(Effect.orDie);
   // An erased account has no address any more, and nobody gets into it.
   if (found === undefined || found.email === null || found.user === null) return Option.none<Found<CustomerSession>>();
@@ -929,7 +941,8 @@ const finding = <A, R>(find: (digest: Uint8Array) => Effect.Effect<Option.Option
   const remembered = remembering<Option.Option<Found<A>>>();
   return Effect.fnUntraced(function* (token: Redacted.Redacted) {
     const digest = yield* Tokens.digestOf(token);
-    const found = yield* remembered(`${Base64.encode(digest)} ${(yield* Named) ?? ""}`, find(digest));
+    const place = `${(yield* Named) ?? ""} ${(yield* AtWebsite) ?? ""}`;
+    const found = yield* remembered(`${Base64.encode(digest)} ${place}`, find(digest));
     if (Option.isSome(found)) yield* prolong(found.value.session);
     return found;
   });

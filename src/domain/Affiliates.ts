@@ -1,7 +1,7 @@
 /** Customers who bring others, and the commission that they earn. */
 import { Array, Schema, SchemaIssue } from "effect";
 
-import { Positive } from "./Amount.ts";
+import { type Amount, Positive } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Charge } from "./Charge.ts";
 import { Cycle } from "./Cycle.ts";
@@ -13,7 +13,8 @@ import { expects } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import { some } from "./Several.ts";
-import { OptionalLine, Slug } from "./Text.ts";
+import { compute, Policy } from "./Tax.ts";
+import { Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
 /** What the link of an affiliate ends with, as they choose it themselves. */
@@ -25,6 +26,22 @@ export const AffiliateChoice = Schema.Struct({
 });
 export type AffiliateChoice = typeof AffiliateChoice.Type;
 
+/**
+ * What an affiliate who has a business says to get invoices about their commission, which the operator writes in their
+ * place. Saying it is the agreement that the law wants for that.
+ */
+export const SelfBilling = Schema.Struct({
+  /** The number under which tax authorities know the business, such as a VAT number. */
+  taxNumber: Line.check(Schema.isMaxLength(40)),
+  /** Whether the business charges taxes. Small ones often charge none. */
+  isTaxed: Schema.Boolean,
+});
+export type SelfBilling = typeof SelfBilling.Type;
+
+/** Whether an affiliate gets such invoices, or nothing if they get none, as somebody without a business does. */
+export const SelfBillingChoice = Schema.Struct({ billing: Schema.NullOr(SelfBilling) });
+export type SelfBillingChoice = typeof SelfBillingChoice.Type;
+
 /** What an affiliate has earned, in the currency of the account. */
 const balance = {
   /** Can be paid out now. Negative if commission was taken back after it was paid out. */
@@ -32,6 +49,8 @@ const balance = {
   /** Those who were brought could still get their money back. */
   maturing: Money,
   paidOut: Money,
+  /** What they got for joining. It is a part of `maturing` until some commission can be paid out, and then of `payable`. */
+  gift: Money,
 };
 
 /** What an affiliate earns with each payment of someone they brought. */
@@ -86,8 +105,12 @@ export const AffiliateProgram = Schema.Struct({
   maturesAfter: Schema.Int,
   /** Less is not paid out. */
   minimum: Money,
+  /** What whoever joins now gets for it. It can be paid out with the first commission. */
+  gift: Money,
   /** Whether it can be sent to a bank account, and not only become credit. */
   toBank: Schema.Boolean,
+  /** Whether affiliates who have a business can get invoices about their commission, which the operator writes. */
+  isBilled: Schema.Boolean,
   products: Schema.Array(PromotedProduct),
 });
 export type AffiliateProgram = typeof AffiliateProgram.Type;
@@ -113,6 +136,8 @@ export const AffiliateView = Schema.Struct({
   }),
   /** What they can have sent to a bank account, and what waits to be sent. */
   payouts: OwnPayouts,
+  /** What they have said to get invoices about their commission, or nothing if they get none. */
+  billing: Schema.NullOr(SelfBilling),
   /** Whether staff have stopped them: their link brings them nothing, and they get nothing paid out until they go on. */
   isStopped: Schema.Boolean,
 });
@@ -177,7 +202,16 @@ export type CommissionFilter = typeof CommissionFilter.Type;
 
 export const PayoutEntry = Schema.Struct({
   id: PayoutId,
+  /** What it took of the commission. */
   amount: Money,
+  /** The invoice about it that the operator has written in the place of the affiliate, if they get such ones. */
+  bill: Schema.NullOr(
+    Schema.Struct({
+      number: Schema.String,
+      /** What the affiliate got, with the taxes that they charge. */
+      total: Money,
+    }),
+  ),
   /** Under which it was paid, or nothing if it became credit. */
   reference: Schema.NullOr(Schema.String),
   paidOn: CalendarDate,
@@ -206,6 +240,8 @@ export const AffiliateEntry = Schema.Struct({
       isSepa: Schema.Boolean,
     }),
   ),
+  /** The taxes that come on top of what they are paid, or nothing if they get no invoices about it. */
+  taxes: Schema.NullOr(Policy),
 });
 export type AffiliateEntry = typeof AffiliateEntry.Type;
 
@@ -224,6 +260,8 @@ export const StaffAffiliateView = Schema.Struct({
   usual: AffiliateTerms,
   /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
   toBank: Schema.NullOr(Schema.Boolean),
+  /** What they have said to get invoices about their commission, or nothing if they get none. */
+  billing: Schema.NullOr(SelfBilling),
   /** The next days on which more can be paid out, and how much that is by itself. */
   ahead: Schema.Array(Schema.Struct({ on: CalendarDate, amount: Money })),
   createdAt: Schema.DateTimeUtc,
@@ -338,10 +376,14 @@ export const CommissionPayouts = Schema.Struct({
 );
 export type CommissionPayouts = typeof CommissionPayouts.Type;
 
+/** What an affiliate gets for some commission: the taxes that they charge come on top. */
+export const dueWith = (taxes: Policy | null, amount: Amount): Amount =>
+  taxes === null ? amount : compute(taxes, [{ amount, taxable: true, taxClassId: null, tax: null }]).total;
+
 /** Who is to get a transfer, for a file that the bank takes or a spreadsheet, and what it says. */
 export const TransferFile = Schema.Struct({
   affiliates: some(AffiliateId),
-  /** How much each of them gets, in the same order. */
+  /** How much commission each of them gets, in the same order. The taxes that they charge come on top. */
   amounts: Schema.Array(Positive),
   /** What stands on the transfers. */
   reference: OptionalLine,

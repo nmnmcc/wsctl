@@ -15,10 +15,11 @@ import * as Settings from "./Settings.ts";
 /** How many documents of each kind have their number from here. Those of an import brought theirs along. */
 const issued = Effect.gen(function* () {
   const { read } = yield* Database;
-  const [invoices, proformas, kinds] = yield* Effect.all(
+  const [invoices, proformas, selfBillings, kinds] = yield* Effect.all(
     [
       read.$count(tables.invoices, and(eq(tables.invoices.isFinal, true), isNull(tables.invoices.past))),
       read.$count(tables.invoices, and(isNotNull(tables.invoices.proforma), isNull(tables.invoices.past))),
+      read.$count(tables.selfBillings),
       read
         .select({ kind: tables.corrections.kind, count: count() })
         .from(tables.corrections)
@@ -36,6 +37,7 @@ const issued = Effect.gen(function* () {
     proforma: proformas,
     credit_note: ofKind("credit_note"),
     debit_note: ofKind("debit_note"),
+    self_billing: selfBillings,
   } satisfies Record<DocumentKind, number>;
 });
 

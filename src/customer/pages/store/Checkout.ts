@@ -58,7 +58,7 @@ import { Empty } from "./Empty.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
 import { forOwner, HandedOn, HandedOnPart, HandOnForm, titleOf, waysOn } from "./HandOn.ts";
 import { canPoint, LeadChoice, Leading, leadOf, Pointing } from "./LeadChoice.ts";
-import { type Line, linesIn, Removal } from "./Lines.ts";
+import { alone, type Line, linesIn, Removal } from "./Lines.ts";
 import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
 import { beginningOrder, ChosenWay, keptFor, type OrderWay, orderWays, wayChosen } from "./Ordering.ts";
@@ -306,7 +306,7 @@ export const Checkout = Html.component({
       Removed: ($, { removal: taken }) =>
         $.set({ ...$.model, removed: taken })
           .send(Basket, changing(taken.out))
-          .send(ToastProvider, undoable($.reads.words, removal, $.reads.texts.store.cart.removed(taken.name))),
+          .send(ToastProvider, undoable($.reads.words, removal, taken.told)),
       TookBack: ($) => {
         const { removed } = $.model;
         const next = $.set({ ...$.model, removed: null });
@@ -494,11 +494,12 @@ export const Checkout = Html.component({
                           Chosen: ({ name: chosen }) => Message.Replaced({ domain, by: chosen }),
                           Removed: () =>
                             Message.Removed({
-                              removal: taken ?? {
-                                name: domain.name,
-                                out: Change.DomainRemoved({ name: domain.name }),
-                                back: Change.Put({ items: [], domains: [domain] }),
-                              },
+                              removal:
+                                taken ??
+                                alone(texts.store, Change.Put({ items: [], domains: [domain] }))(
+                                  domain.name,
+                                  Change.DomainRemoved({ name: domain.name }),
+                                ),
                             }),
                         },
                       }),

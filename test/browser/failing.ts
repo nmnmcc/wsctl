@@ -4,7 +4,7 @@ import { Effect, Schedule, Schema } from "effect";
 import type { BrowserContext } from "playwright-core";
 
 import { asked } from "./person.ts";
-import { at, firstOf } from "./walk.ts";
+import { answerTo, at, firstOf } from "./walk.ts";
 
 const WithProduct = Schema.Struct({ item: Schema.Struct({ productId: Schema.String }) });
 
@@ -33,7 +33,7 @@ export const placedOrder = Effect.fn("placedOrder")(function* (
 ) {
   const { id: customerId } = yield* firstOf(office, `customers?search=${customer}`);
   const { id: other } = yield* firstOf(office, "services?search=hanako.example");
-  const like = yield* asked(() => office.request.get(at(`/api/staff/services/${other}`)));
+  const like = yield* answerTo(office, at(`/api/staff/services/${other}`));
   const { item } = yield* Schema.decodeUnknownEffect(WithProduct)(yield* asked(() => like.json()));
   const product = {
     productId: item.productId,

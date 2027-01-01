@@ -1001,6 +1001,7 @@ Domain extensions**.
 | Name servers, transfer lock                                                    | yes                                                    | yes                                 | yes                                               |
 | Contacts                                                                       | yes                                                    | yes                                 | yes                                               |
 | Confirmation of the registrant’s address                                       | no                                                     | yes                                 | yes                                               |
+| [Another registrant](#another-registrant) of a generic domain                  | at once                                                | at once                             | once both sides agree                             |
 | Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                                    | yes                                 | yes                                               |
 | Getting a domain back from redemption                                          | yes                                                    | yes, but not names that are premium | yes, but not names that are premium               |
 | DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | A, AAAA, CNAME, MX, TXT, CAA        | A, AAAA, CNAME, MX, TXT, SRV, NS                  |
@@ -1148,6 +1149,26 @@ change the registrant. Staff can still enter someone else for a single domain.
 
 Registries of generic domains want registrants to confirm their email address, and take a domain out of service if they do
 not within 15 days. The page of a domain says so as long as it is open, and can have the mail sent once more.
+
+#### Another registrant
+
+A generic domain has another registrant as soon as the name, the organization or the email address of the registrant is
+another one, even if it is only spelled differently. The rules of ICANN then ask the former and the new registrant whether they
+agree, and let a registrar keep the domain for 60 days afterwards. The form of the contacts says so before anything is
+saved: which addresses get a mail, and for how many days the domain may stay.
+
+- **ResellerClub** asks both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
+  says whose answer is missing and until when, and can have the mails sent once more. If somebody says no or does not answer in
+  time, wsctl takes the former registrant back into its record. Whoever has the domain can opt out of the lock in the form.
+- **Namecheap** and **NameSilo** agree for both sides, as their terms say, and opt out of the lock. The new registrant is
+  there at once.
+
+wsctl knows from which day on another registrar can get a domain: 60 days after it was registered, after it came to you,
+and after another registrant came with a lock. Until then, that day stands beside the transfer lock and where
+the customer gets the transfer code. The code is given all the same, as the rules of ICANN demand. Whether the other registrar
+takes the domain sooner is up to the registry.
+
+The registries of countries have their own rules. wsctl shows no lock for their domains.
 
 ### What registries ask
 

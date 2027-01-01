@@ -469,6 +469,7 @@ export const billing: StaffTexts["billing"] = {
     fixed: "固定金额",
     recurring: "续费也适用",
     earnedBy: "适用于",
+    gift: "加入奖励",
     edit: "编辑佣金",
     editHint: "自下一笔付款起生效",
     commissions: "佣金记录",
@@ -502,6 +503,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "邮件通知推广伙伴",
     startsOn: "生效日期",
     wasPaid: (amount: string) => `已支付 ${amount}`,
+    isTaxed: "佣金另加税款",
   },
   credits: {
     search: "客户或原因",

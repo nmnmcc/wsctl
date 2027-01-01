@@ -168,6 +168,12 @@ export const content: StaffTexts["content"] = {
           many: `${count.text} de produtos`,
           other: `${count.text} produtos`,
         }),
+      bundle: (count) =>
+        plural(count, {
+          one: `${count.text} combo`,
+          many: `${count.text} de combos`,
+          other: `${count.text} combos`,
+        }),
       mail: (count) =>
         plural(count, {
           one: `${count.text} texto de e-mail`,

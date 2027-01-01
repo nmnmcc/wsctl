@@ -642,6 +642,8 @@ export const namesilo = Registrar.make({
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA"],
   fields: Registrar.Attributes.askedIn(attributes),
+  // Whoever has an account there has agreed to that by the terms: it agrees for both sides, and refuses the lock.
+  onNewRegistrant: { asks: [], lock: null },
   open: (settings) =>
     Effect.map(Http.Http, (http) => {
       const account = connect(http, settings);
@@ -757,7 +759,7 @@ export const namesilo = Registrar.make({
               only(Verifiable),
             );
             // Nothing tells whether somebody still has to agree to a new registrant.
-            if (isRequired === "Yes") return { isVerified: false, isChanging: false };
+            if (isRequired === "Yes") return { isVerified: false, change: null };
             const { fields } = yield* registrantOf(domain);
             const email = String.toLowerCase(fields.em);
             const known = yield* Effect.flatMap(
@@ -768,7 +770,7 @@ export const namesilo = Registrar.make({
               known,
               ({ email_address, verified }) => String.toLowerCase(email_address) === email && verified === "Yes",
             );
-            return { isVerified: isVerified || null, isChanging: false };
+            return { isVerified: isVerified || null, change: null };
           }),
           resend: (domain) =>
             Effect.flatMap(registrantOf(domain), ({ fields }) =>

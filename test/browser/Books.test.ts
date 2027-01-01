@@ -9,7 +9,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 
 import { Installation } from "./installation.ts";
 import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -59,7 +59,7 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       const address = yield* asked(() => file("Not handed over").getAttribute("href"));
-      const answer = yield* asked(() => office.request.get(address ?? ""));
+      const answer = yield* answerTo(office, address ?? "");
       const text = yield* asked(() => answer.text());
       assert.include(text, "transfer-two");
       assert.notInclude(text, "transfer-one");

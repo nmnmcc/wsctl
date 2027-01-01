@@ -11,7 +11,8 @@ mails, and suspends what is not paid.
 
 It is one program and one PostgreSQL database. It is free software under the
 [GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE). There is no license key, and no limit on how many
-customers you have.
+customers you have. It comes
+without any warranty: whoever runs it is responsible for what it issues, charges and sends, and for meeting the law.
 
 You can look at it without installing anything. The [demo](https://nmnmcc.github.io/wsctl/demo/) is a whole wsctl that
 runs in your browser, with its database. You are a customer and one of the staff in it, read every mail that it sends, and
@@ -21,7 +22,7 @@ can let a day or a month pass to see what wsctl does by itself. What you do ther
 
 | Area                              | What there is                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store                             | Products compared side by side, with options, add-ons and quantities, domains to register and transfer, promotions, links that count who follows them, prices in several currencies, orders [checked for fraud](billing.md#fraud-checks)                                                                                                                                                                  |
+| Store                             | Products compared side by side, with options, add-ons and quantities, domains to register and transfer, promotions, [bundles](billing.md#bundles), links that count who follows them, prices in several currencies, orders [checked for fraud](billing.md#fraud-checks), and [a store of your own](own-store.md) on your website                                                                          |
 | Billing                           | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, traffic, disk space, websites, mailboxes and databases by use, quotes, changes of plan, [withdrawal from contracts](billing.md#withdrawal-from-a-contract), PDF documents, [e-invoices](billing.md#e-invoices) in XRechnung, Factur-X and Peppol |
 | Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay, SEPA debits through your own bank and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl                                                                                                               |
 | Panels                            | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl                                                                                                                                                                                                       |
@@ -66,6 +67,11 @@ If you come from another billing system, look here first.
   them](integrations.md#what-services-use) or a program of yours reports them, by the month and [afterwards](billing.md#paying-by-use).
 - **Its [projects](projects.md) are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates.
+- **Its [bundles](billing.md#bundles) are for the store.** Customers order them there. Staff cannot put one into an order that they
+  place for a customer, and send its link instead.
+- **Its [invoices for affiliates](billing.md#invoices-for-affiliates) are written once.** An affiliate cannot object to one on their page, and
+  staff cannot correct one. They do not go out through Peppol or as XRechnung, or into a program for accounting that
+  gets the other documents by itself, and there are none while a national invoice system is in use.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
   [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.

@@ -1,15 +1,18 @@
 /** What plugins decide in place of wsctl: that it holds, is on record with who has decided it, and never happens unseen. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Number, Schema, Struct } from "effect";
+import { Array, Context, Effect, Layer, Number, Order, Ref, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
+import type { BundleInput, BundlePart } from "#domain/Bundles";
 import { addDays } from "#domain/CalendarDate";
-import type { CustomerId, InvoiceId, OrderId, ProductId, ServiceId } from "#domain/Ids";
+import type { Cart } from "#domain/Cart";
+import type { BundleId, CustomerId, InvoiceId, OrderId, ProductId, ServiceId, TaxClassId } from "#domain/Ids";
 import { type ModuleInput, ModuleName } from "#domain/Modules";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
+import { Extension, Slug } from "#domain/Text";
 import * as Decider from "#plugin/Decider";
 import * as Failure from "#plugin/Failure";
 import * as Plugin from "#plugin/Plugin";
@@ -17,10 +20,12 @@ import * as Setting from "#plugin/Setting";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
 import * as Billing from "#server/Billing";
+import * as Bundles from "#server/Bundles";
 import * as Connections from "#server/Connections";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DecisionList from "#server/DecisionList";
+import * as HeldOrders from "#server/HeldOrders";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -57,6 +62,7 @@ const house = Plugin.make({
       about: "The rules of the house.",
       deciders: {
         "by-number": { label: "By number", about: "Many cost less.", settings: { from: { label: "From" } } },
+        season: { label: "Season", about: "Half as much again.", settings: {} },
         counter: { label: "At the counter", about: "Something off.", settings: { amount: { label: "Amount" } } },
         handling: { label: "Handling", about: "Something more.", settings: { amount: { label: "Amount" } } },
         indulgence: { label: "Patience", about: "Ten days more.", settings: {} },
@@ -91,6 +97,13 @@ const house = Plugin.make({
           Domain: ({ first, together }, { from }) =>
             Effect.succeed(together < from ? null : { first: inTenths(first, 5), ...reason("Half for many") }),
           Change: ({ charge }) => Effect.succeed({ charge: inTenths(charge, 5), ...reason("Half for whoever stays") }),
+        },
+      }),
+      season: Decider.make({
+        settings: Schema.Struct({}),
+        open: (rules) => Effect.succeed(rules),
+        decides: {
+          Product: ({ price }) => Effect.succeed({ price: inTenths(price, 15), ...reason("Everybody wants it") }),
         },
       }),
       counter: Decider.make({
@@ -151,6 +164,29 @@ const house = Plugin.make({
       }),
     },
   },
+});
+
+/** What a plugin was asked, in the order in which it was. */
+class Heard extends Context.Service<Heard, Ref.Ref<ReadonlyArray<string>>>()("test/server/Decisions/Heard") {}
+
+/** Notes what it is asked, and never has an answer. */
+const listener = Effect.map(Heard, (heard) => {
+  const note = (what: string) => () => Effect.as(Ref.update(heard, Array.append(what)), null);
+  return Plugin.make({
+    name: "listener",
+    texts: {
+      en: { about: "It listens.", deciders: { listener: { label: "Listener", about: "It listens.", settings: {} } } },
+    },
+    provides: {
+      deciders: {
+        listener: Decider.make({
+          settings: Schema.Struct({}),
+          open: (rules) => Effect.succeed(rules),
+          decides: { Product: note("Product"), Domain: note("Domain"), Cart: note("Cart") },
+        }),
+      },
+    },
+  });
 });
 
 const named = (name: string) => ModuleName.make(name);
@@ -220,6 +256,58 @@ const reduceTax = Effect.fnUntraced(function* (rate: number) {
 });
 
 const failed = { _tag: "Refused", rule: "decision_failed" };
+
+const percent = (part: number) => ({ _tag: "Percent" as const, rate: Rate.Rate.make(part * 1000) });
+
+/** Puts a product for a month and a .com together, and answers the cart of whoever wants both. */
+const together = Effect.fnUntraced(function* (
+  {
+    discounts: [ofProduct = null, ofDomain = null] = [],
+    ...values
+  }: Partial<BundleInput> & {
+    readonly discounts?: ReadonlyArray<BundlePart["discount"]>;
+  },
+  taxClassId: TaxClassId | null = null,
+) {
+  const productId = yield* World.addProduct({
+    prices: { monthly: 1000 },
+    values: { name: { en: "Starter" }, taxClassId },
+  });
+  const count = yield* Database.use(({ read }) => read.$count(tables.bundles));
+  const bundleId = yield* operation(
+    Bundles.add({
+      name: { en: "Good start" },
+      slug: Slug.make(`start-${count}`),
+      description: {},
+      groupId: null,
+      parts: [
+        {
+          content: { _tag: "Product", productId, cycle: "monthly", quantity: 1, choices: [], addons: [] },
+          discount: ofProduct,
+        },
+        {
+          content: { _tag: "Domain", extensions: [Extension.make(".com")], kinds: [], years: 1, extras: [] },
+          discount: ofDomain,
+        },
+      ],
+      sums: null,
+      recurring: false,
+      startsOn: null,
+      endsOn: null,
+      maxUses: null,
+      ...values,
+    }),
+  );
+  return { bundleId, cart: cartWith(bundleId, productId), slug: Slug.make(`start-${count}`) };
+});
+
+const cartWith = (bundleId: BundleId, productId: ProductId): Cart => ({
+  ...nothing,
+  products: [{ ...World.cartProduct(productId), domain: null, bundled: { bundleId, set: "a", part: 0 } }],
+  domains: [{ ...World.cartDomain("one.com"), bundled: { bundleId, set: "a", part: 1 } }],
+});
+
+const costing = (amount: number) => ({ sums: { [World.usd]: units(amount) } });
 
 /** Orders something twice for a month, and answers what is asked for it. */
 const twice = Effect.fnUntraced(function* (customerId: CustomerId, price: number) {
@@ -752,3 +840,138 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
     );
   },
 );
+
+const withListener = World.layer.pipe(
+  Layer.provide(
+    Layer.effect(
+      World.Others,
+      Effect.map(listener, (one) => [house, one]),
+    ),
+  ),
+  Layer.provideMerge(Layer.effect(Heard, Ref.make<ReadonlyArray<string>>([]))),
+);
+
+layer(withListener, { buildPerTest: true })("A bundle whose parts cost what a plugin decides", (test) => {
+  const guest = { language: "en", customerId: null, currency: World.usd } as const;
+  const quoted = (cart: Cart) => inquiry(Store.quote(cart, guest));
+
+  test.effect("costs its sum, divided by what each part would cost by itself", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      const { cart } = yield* together({ ...costing(1200), recurring: true });
+      const { bundles, total } = yield* quoted(cart);
+      // By themselves they would be 900 and 600.
+      assert.deepStrictEqual([total, bundles[0]?.off], [units(1200), units(300)]);
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { total: 1200 });
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 720, recurringAmount: 720 });
+      World.isWith(yield* World.onlyDomain, { firstAmount: 480 });
+      assert.deepStrictEqual(
+        Array.map(yield* decisions, ({ decision: { _tag } }): string => _tag),
+        ["Product", "Domain"],
+      );
+    }),
+  );
+
+  test.effect("costs the same sum when a part has become dearer, and all of that part belongs to it", () =>
+    Effect.gen(function* () {
+      yield* use("season");
+      const { cart } = yield* together({ ...costing(1200), recurring: true });
+      // By themselves they would be 1500 and 1200.
+      World.isWith(yield* quoted(cart), { total: 1200 });
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { total: 1200 });
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 667, recurringAmount: 667 });
+      World.isWith(yield* World.onlyDomain, { firstAmount: 533 });
+    }),
+  );
+
+  test.effect("never costs more than its parts do by themselves", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      const { cart } = yield* together(costing(1999));
+      const { bundles, total } = yield* quoted(cart);
+      assert.deepStrictEqual([total, bundles[0]?.off], [units(1500), units(0)]);
+    }),
+  );
+
+  test.effect("takes off each part what it says of the price that was decided, which counts again later", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      const { cart } = yield* together({ discounts: [percent(20), percent(100)] });
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { total: 720 });
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 720, recurringAmount: 900 });
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      yield* World.liveThrough("2025-02-01");
+      assert.deepStrictEqual(
+        Array.map(yield* World.unpaid(customerId), ({ total }): number => total),
+        [900],
+      );
+    }),
+  );
+
+  test.effect("leaves for the rules of the whole cart what it comes to, with the tax of each part", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* World.addTax(null, 20_000);
+      const reduced = yield* operation(reduceTax(7000));
+      yield* use("counter", { amount: 500 });
+      const { cart } = yield* together(costing(1999), reduced);
+      const { adjustments, bundles, total } = yield* quoted(cart);
+      assert.deepStrictEqual(adjustments, [{ reason: "Taken off", amount: units(-500) }]);
+      assert.strictEqual(bundles[0]?.off, units(201));
+      // 1000 and 1200 become 909 and 1090, and 500 are 227 and 273 of these.
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { subtotal: 1499, total });
+      assert.strictEqual(total, 1499 + Math.round(682 * 0.07) + Math.round(817 * 0.2));
+      const lines = yield* linesOf(invoice.id);
+      assert.strictEqual(Number.sumAll(Array.map(lines, ([, amount]) => amount)), 1499);
+      assert.deepStrictEqual(
+        Array.filter(lines, ([kind]) => kind === "adjustment"),
+        [
+          ["adjustment", -227],
+          ["adjustment", -273],
+        ],
+      );
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 682, recurringAmount: 1000 });
+      World.isWith(yield* World.onlyDomain, { firstAmount: 817 });
+    }),
+  );
+
+  test.effect("is held by a quote at what was decided then", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      yield* use("counter", { amount: 100 });
+      const { bundleId, cart } = yield* together(costing(1200));
+      const { id: customerId } = yield* World.addCustomer();
+      const { order } = yield* World.onAccount(
+        customerId,
+        HeldOrders.hold({ cart, notes: "", referrer: null, registrant: World.registrant }),
+      );
+      yield* use("by-number", { from: 1 }, false);
+      yield* use("counter", { amount: 900 });
+      yield* operation(Bundles.stop(bundleId, { isStopped: true }));
+      const { invoice } = yield* World.onAccount(customerId, HeldOrders.place(order, {}));
+      World.isWith(invoice, { total: 1100 });
+      assert.deepStrictEqual(Array.map(yield* decisions, Struct.get("by")), ["by-number", "by-number", "counter"]);
+    }),
+  );
+
+  test.effect("has each question asked once, and none for what the store lists", () =>
+    Effect.gen(function* () {
+      yield* use("listener");
+      const heard = Ref.get(yield* Heard);
+      const { cart, slug } = yield* together(costing(1200));
+      assert.strictEqual((yield* inquiry(Store.bundle(slug, guest))).offer?.price, units(1200));
+      assert.deepStrictEqual(yield* heard, []);
+      World.isWith(yield* quoted(cart), { total: 1200 });
+      assert.deepStrictEqual(Array.sort(yield* heard, Order.String), ["Cart", "Domain", "Product"]);
+    }),
+  );
+});

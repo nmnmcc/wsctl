@@ -7,12 +7,14 @@ import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema, Struc
 import { SqlClient } from "effect/sql";
 
 import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
+import { SelfBillingChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { ApplicationInput } from "#domain/Applications";
 import { ArticleTextInput } from "#domain/ArticleTexts";
 import { noAction, noTelling, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput, TrustedNetworkInput } from "#domain/Blocks";
+import { BundleInput } from "#domain/Bundles";
 import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
@@ -263,6 +265,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         { countries: ["BR"], days: 7, text: {} },
       ],
       affiliates: true,
+      affiliatesGift: 1000,
+      affiliatesBilled: true,
       commissionToBank: true,
       creditPaidOut: true,
       creditMinimum: 1000,
@@ -298,6 +302,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         noted: "2190",
         fees: "6250",
         grants: "6290",
+        commission: "6270",
+        commissionAbroad: "6275",
+        inputTax: "1410",
       },
       datev: { consultant: 29_098, client: 55_003, yearBegins: 4 },
     }),
@@ -1226,6 +1233,44 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* Effect.forEach(promotions, (one) =>
     Effect.flatMap(given(PromotionInput, one), (payload) => catalog.addPromotion({ payload })),
   );
+  const bundle: typeof BundleInput.Encoded = {
+    name: {
+      en: "First website",
+      de: "Erste Website",
+      fr: "Premier site",
+      ja: "はじめてのウェブサイト",
+      "pt-BR": "Primeiro site",
+      "zh-Hans": "第一个网站",
+      "zh-Hant": "第一個網站",
+    },
+    slug: "first-website",
+    description: {
+      en: "A plan and a name of your own",
+      de: "Ein Tarif und ein eigener Name",
+      fr: "Une formule et un nom à vous",
+      ja: "プランと自分だけのドメイン",
+      "pt-BR": "Um plano e um nome só seu",
+      "zh-Hans": "一个套餐和一个属于您的域名",
+      "zh-Hant": "一個方案和一個屬於您的網域",
+    },
+    groupId: hosting.id,
+    parts: [
+      {
+        content: { _tag: "Product", productId: starter, cycle: null, quantity: 1, choices: [], addons: [] },
+        discount: { _tag: "Percent", rate: 20_000 },
+      },
+      {
+        content: { _tag: "Domain", extensions: ["com", "org"], kinds: ["register"], years: 1, extras: [] },
+        discount: { _tag: "Percent", rate: 50_000 },
+      },
+    ],
+    sums: null,
+    recurring: false,
+    startsOn: null,
+    endsOn: null,
+    maxUses: null,
+  };
+  yield* Effect.flatMap(given(BundleInput, bundle), (payload) => staff.staffBundles.add({ payload }));
   const link = { promotionId: null, days: 30 };
   const links: ReadonlyArray<typeof TrackingLinkInput.Encoded> = [
     { ...link, name: "Flyer at the trade fair", slug: "fair", target: "/domain-search" },
@@ -2079,7 +2124,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
       kind: "offer",
     }),
   });
-  yield* staff.campaigns.add({
+  const moving = yield* staff.campaigns.add({
     payload: yield* given(CampaignInput, {
       name: "New data centre",
       sender: usualSender,
@@ -2096,6 +2141,14 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
       failureLimit: 10,
     }),
   });
+  const files = new FormData();
+  files.append(
+    "files",
+    new File(["First Sunday of next month, 02:00 to 04:00\n"], "dates.txt", { type: "text/plain" }),
+  );
+  yield* staff.campaigns.addFiles({ params: { id: moving }, payload: files });
+  // The next time that servers move, it begins with the same.
+  yield* staff.campaigns.copy({ params: { id: moving }, payload: { as: "template" } });
 });
 
 /** The smallest plan becomes dearer in a few weeks, and who has it already is told today. */
@@ -2425,6 +2478,9 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     { discard: true },
   );
   yield* visitor.customer.affiliate.join({ payload: { code: "lena" } });
+  yield* visitor.customer.affiliate.bill({
+    payload: yield* given(SelfBillingChoice, { billing: { taxNumber: "DE136695976", isTaxed: true } }),
+  });
   // She wants to know more than the copy of her data tells, which she can load herself.
   yield* visitor.customer.ownData.ask({
     payload: { kind: "access", words: "Which other companies have received our address?" },

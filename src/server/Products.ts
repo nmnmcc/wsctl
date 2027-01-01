@@ -44,6 +44,8 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import {
+  bundleProducts,
+  bundles,
   optionGroupProducts,
   orders,
   productAddons,
@@ -628,6 +630,17 @@ export const outlook = Effect.fn("Products.outlook")(function* (id: ProductId) {
     promotions: read.$count(
       promotions,
       and(inArray(promotions.id, named), or(isNull(promotions.endsOn), gte(promotions.endsOn, today))),
+    ),
+    bundles: read.$count(
+      bundles,
+      and(
+        inArray(
+          bundles.id,
+          read.select({ id: bundleProducts.bundleId }).from(bundleProducts).where(eq(bundleProducts.productId, id)),
+        ),
+        eq(bundles.isStopped, false),
+        or(isNull(bundles.endsOn), gte(bundles.endsOn, today)),
+      ),
     ),
   });
 });

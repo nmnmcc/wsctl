@@ -37,7 +37,7 @@ import { asked, audit, first, known, Office, officeWording } from "./Operation.t
 import * as Settings from "./Settings.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const { booksHanded, booksHandovers, creditEntries, customers, invoices, transactions } = tables;
+const { booksHanded, booksHandovers, creditEntries, customers, invoices, payouts, transactions } = tables;
 
 /** The rates by which revenue finds its accounts, and none for what has one in any case. */
 const rates = sql`case when (what ->> 'reverseCharge')::boolean then '[]'
@@ -127,7 +127,8 @@ const beginning = Effect.gen(function* () {
     stream(sql`select least(
       (select min(${invoices.issuedOn}) from ${invoices} where ${invoices.isFinal} and ${invoices.past} is null),
       (select min(${transactions.paidOn}) from ${transactions} where not ${transactions.isPast}),
-      (select min(${dayIn(creditEntries.createdAt, zone)}) from ${creditEntries} where ${isOwnCredit})
+      (select min(${dayIn(creditEntries.createdAt, zone)}) from ${creditEntries} where ${isOwnCredit}),
+      (select min(${payouts.paidOn}) from ${payouts})
     )::text as first`),
   );
   return (yield* Effect.orDie(decodeBeginning(row))).first;
@@ -235,6 +236,7 @@ const subjectOf = (id: BookedId, { what }: Booked) => {
     Struck: ofMoney,
     Granted: (): Subject => ({ document: "", about: null }),
     Moved: ({ invoice }): Subject => ({ document: invoice, about: null }),
+    Commissioned: ({ reference }): Subject => ({ document: reference, about: null }),
   });
 };
 
