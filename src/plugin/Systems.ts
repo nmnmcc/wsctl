@@ -4,7 +4,7 @@
  *
  * @since 0.1.0
  */
-import { NodeCrypto } from "@effect/platform-node";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { Array, Effect, Layer, Ref, Result, Schema, Stream, String, Struct } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 

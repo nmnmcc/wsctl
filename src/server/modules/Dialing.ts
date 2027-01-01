@@ -2,7 +2,7 @@
 import { isIP } from "node:net";
 import { connect, type TLSSocket } from "node:tls";
 
-import { NodeSocket } from "@effect/platform-node";
+import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import { DateTime, Duration, Effect, MutableRef, Option, Schedule, Schema, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 

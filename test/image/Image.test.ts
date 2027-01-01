@@ -3,7 +3,7 @@
  * version, and back. That needs Docker, and only happens if `WSCTL_TEST_IMAGE` names an image.
  */
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
-import { assert, layer } from "@effect/vitest";
+import { assert, layer, type TestContext } from "@effect/vitest";
 import {
   Array,
   Config,
@@ -222,17 +222,33 @@ const tried = Effect.fnUntraced(function* (image: string) {
   assert.strictEqual(yield* name, "Ada");
 });
 
+/** Names what Node.js compiles for commands that end soon, as they know of no database. */
+const compiling = `
+for command in serve status work; do
+  NODE_DEBUG_NATIVE=COMPILE_CACHE wsctl $command 2>&1 | sed -n 's/^.* code cache for \\(.*\\) was not initialized.*$/\\1/p'
+done`;
+
+const ready = Effect.fnUntraced(function* (image: string) {
+  const compiled = (...options: ReadonlyArray<string>) =>
+    does(["run", "--rm", ...options, "--entrypoint=sh", image, "-c", compiling]);
+  assert.include(yield* compiled("--env=NODE_COMPILE_CACHE=/tmp/nothing"), "/src/cli/Serving.ts");
+  assert.strictEqual(yield* compiled(), "");
+});
+
+/** Does something with the image, if there is one. */
+const withImage =
+  <E, R>(act: (image: string) => Effect.Effect<void, E, R>) =>
+  ({ skip }: TestContext) =>
+    Effect.flatMap(
+      Config.option(Config.String("WSCTL_TEST_IMAGE")),
+      Option.match({
+        onNone: () => Effect.sync(() => skip("WSCTL_TEST_IMAGE names no image")),
+        onSome: act,
+      }),
+    );
+
 layer(NodeServices.layer, { excludeTestServices: true })("The image", (it) => {
-  it.effect(
-    "is set up by a link in its log, goes to the next version, and comes back",
-    ({ skip }) =>
-      Effect.flatMap(
-        Config.option(Config.String("WSCTL_TEST_IMAGE")),
-        Option.match({
-          onNone: () => Effect.sync(() => skip("WSCTL_TEST_IMAGE names no image")),
-          onSome: tried,
-        }),
-      ),
-    900_000,
-  );
+  it.effect("has compiled what every command loads, so that none of them has to", withImage(ready));
+
+  it.effect("is set up by a link in its log, goes to the next version, and comes back", withImage(tried), 900_000);
 });

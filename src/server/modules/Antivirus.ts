@@ -6,7 +6,7 @@
  */
 import type { NetConnectOpts } from "node:net";
 
-import { NodeSocket } from "@effect/platform-node";
+import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import { Array, Effect, Layer, Option, pipe, Ref, Stream, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 import * as Socket from "effect/socket/Socket";
