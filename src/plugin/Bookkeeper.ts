@@ -12,7 +12,7 @@ import type { ModuleError } from "#server/modules/ModuleError";
 
 import { type BookkeeperKind, opening, type Services, type Settings } from "./Kinds.ts";
 
-export type { Bill, Bookkeeper, Buyer } from "#server/modules/Bookkeeper";
+export type { Bill, Bookkeeper, Buyer, Payment } from "#server/modules/Bookkeeper";
 
 /**
  * Makes a program for accounting. wsctl first has `customer` tell it who pays,
@@ -20,6 +20,10 @@ export type { Bill, Bookkeeper, Buyer } from "#server/modules/Bookkeeper";
  * What the program refuses is shown to staff as a failed job with what it says,
  * and what could not be reached is tried again. wsctl asks for one document
  * after the other, so that a program that takes few requests has its time.
+ *
+ * A program with a `pay` is then told what each document got of a payment, by
+ * the `id` with which `enter` has answered. One that is opened without it, as
+ * it takes none or as its settings say so, is told of none.
  *
  * **Example** (A program that takes euros)
  *
@@ -50,7 +54,7 @@ export type { Bill, Bookkeeper, Buyer } from "#server/modules/Bookkeeper";
  *           Effect.gen(function* () {
  *             const sum = yield* Money.toDecimal({ amount: total, currency }, 2)
  *             const { id } = yield* put(`bills/${encodeURIComponent(number)}`, { customer, sum })
- *             return { address: `https://books.example.com/${id}` }
+ *             return { id, address: `https://books.example.com/${id}` }
  *           })
  *       }
  *     })

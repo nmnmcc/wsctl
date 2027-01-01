@@ -132,6 +132,7 @@ export const hooks: StaffTexts["hooks"] = {
     DeliveryChanged: "透過 Peppol 傳送的電子帳單狀態已變更",
     DocumentCleared: "國家帳單系統接受或拒絕了單據",
     DocumentSubmitted: "單據已記入會計軟體",
+    PaymentSubmitted: "付款已記入會計軟體",
     SupplierInvoiceReceived: "收到供應商帳單",
     SupplierInvoiceForwarded: "轉寄供應商帳單",
     EarlierDocumentsSubmitted: "已向會計軟體傳送先前的單據",

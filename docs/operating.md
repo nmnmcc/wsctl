@@ -801,14 +801,17 @@ No other format is written. A program for accounting that wsctl speaks to gets t
 ### Straight into a program for accounting
 
 wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
-whoever pays it. [Lexware Office](integrations.md#programs-for-accounting) comes with wsctl, and a
+whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office](integrations.md#programs-for-accounting) comes with wsctl, and a
 [plugin](plugins.md#a-program-for-accounting) can bring another one. Set it up with **Settings → All connections → New
 connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
 
 - **Send earlier documents** on the page of the program has it get those that it lacks since a day of your choice, such as
-  the first of the year. It needs **Change** of billing.
-- The page says how many documents were entered this month, how many wait, and how many failed, and names the last ten with a
-  link to each in the program. Only staff who may see invoices see that.
+  the first of the year, and the payments since that day. It needs **Change** of billing.
+- The page says how many documents and payments were entered this month, how many wait, and how many failed, and names the last
+  ten with a link to each in the program. Only staff who may see invoices see that.
+- A payment goes there after the document that it pays. Money for an invoice is for that first, and then for its debit notes, as
+  the program keeps each of them by itself. What a credit note gives back is told for that. Money that came back another way,
+  such as by a dispute, is told for the invoice, as less than nothing. Each comes with its day, the way on which it came, and its reference.
 - A document that the program refuses is among the [failed jobs](#work-in-the-background), with the reason in the words of the program.
   Have it tried again there once the reason is gone, or enter it by hand. If the program does not answer, wsctl asks
   again for some hours before it gives up.
@@ -816,8 +819,10 @@ connection**. From then on each document goes there once it is issued, mostly wi
   [erased](security.md#erasing-a-customer) the program only learns what the document says.
 - If you use several programs, each of them gets every document.
 
-Not everything goes there: no payments, no drafts and pro forma invoices, no invoices that only sell credit, as that is no revenue, and
-no documents in a currency in which the program keeps no books. The page of the program does not count these. Use either this or the
+Not everything goes there: no drafts and pro forma invoices, no invoices that only sell credit, as that is no revenue, no
+documents in a currency in which the program keeps no books, and no payments to a program that takes none. What a document got from
+the credit of a customer or went back to that is told to none, as no money moved: mark such a document as paid there by hand.
+The page of the program does not count these. Use either this or the
 files above for the same months, or everything is booked twice.
 
 ## Tax returns

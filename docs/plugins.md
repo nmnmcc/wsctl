@@ -739,14 +739,20 @@ written, as wsctl removes what nobody refers to after a day.
 ## A program for accounting
 
 `Bookkeeper.make` takes the settings, the `currencies` in which the program keeps books if it does not take any, and `open`,
-which gives two functions. `customer` has the program know whoever pays, and answers with by what it knows them: wsctl gives that back
+which gives two functions, and a third if the program takes payments. `customer` has the program know whoever pays, and answers with by what it knows them: wsctl gives that back
 with the next document. `enter` enters an invoice, a credit note or a debit note, with what it charges and its PDF, and answers with
-the address at which people find it there. wsctl calls both [for each document](operating.md#straight-into-a-program-for-accounting) that is
+by what the program knows it and the address at which people find it there. wsctl calls both [for each document](operating.md#straight-into-a-program-for-accounting) that is
 issued, one document after the other.
 
 An answer can be lost on its way, and then the same document comes again. So look whether the program has one of this kind and number
 before you enter it. Fail with `Failure.refused` and a reason that says what to do if the program has no place for a
 document: staff read it, and enter the document by hand. Never enter it in a way that is only nearly right.
+
+`pay` tells what a document got of a payment, by what `enter` has answered for it: its day, the amount, the way on which the money came and
+its reference. A document can get several. The amount is negative if money went back: for a credit note that is its refund, and for an
+invoice a payment that is taken back, whose `strikes` is the `id` of that payment if it was noted by mistake. The `id` is the same when
+the payment comes again, so leave it where you find it: a payment must not be there twice. Give no `pay` if the program takes no
+payments, or if the settings say that it should not: then wsctl tells it of none.
 
 The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
 revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.

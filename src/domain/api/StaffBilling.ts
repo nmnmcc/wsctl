@@ -230,9 +230,9 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /**
-     * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, and
-     * those that it did not take. Later ones go there by themselves. Answers how many these are. They go there one after
-     * the other.
+     * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, the
+     * payments since then of those that it has, and what it did not take. Later ones go there by themselves. Answers how many
+     * documents these are, also those of which only a payment was missing. They go there one after the other.
      */
     HttpApiEndpoint.post("submitEarlier", "/bookkeepers/:bookkeeper/submissions", {
       params: { bookkeeper: BookkeeperName },

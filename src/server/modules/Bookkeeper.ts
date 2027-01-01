@@ -4,7 +4,7 @@ import type { Effect } from "effect";
 import type { Whereabouts } from "#domain/Address";
 import type { Amount } from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId } from "#domain/Ids";
+import type { CustomerId, TransactionId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { Phone } from "#domain/Phone";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
@@ -62,6 +62,23 @@ export interface Bill {
   readonly file: { readonly name: string; readonly content: Uint8Array };
 }
 
+/** What a document got of money that moved, or what went back from it. */
+export interface Payment {
+  /** By what it can be told from every other one. It stays the same for good. */
+  readonly id: TransactionId;
+  readonly document: Pick<Bill, "kind" | "number">;
+  readonly paidOn: CalendarDate;
+  /** It is negative if the money went back to the customer, also where a credit note says so. */
+  readonly amount: Amount;
+  readonly currency: Currency;
+  /** What staff call the payment provider or the way by which it came. */
+  readonly through: string;
+  /** By what the payment provider knows it. */
+  readonly reference: string;
+  /** The payment that this one takes out of the books again, such as a direct debit that the bank has returned. */
+  readonly strikes: TransactionId | null;
+}
+
 /** A program for accounting, opened with the settings of the operator. */
 export interface Bookkeeper {
   /** Finds out whether the program lets wsctl in, and changes nothing there. */
@@ -72,10 +89,19 @@ export interface Bookkeeper {
    */
   readonly customer: (buyer: Buyer, known: string | null) => Effect.Effect<string, ModuleError>;
   /**
-   * Enters a bill of a buyer into the books, and answers with where people find it there, if that has an address. An answer
-   * can be lost on its way and the same is asked again, so whoever has a bill of this number and kind already enters nothing.
+   * Enters a bill of a buyer into the books, and answers with by what the program knows it and where people find it there, if
+   * that has an address. An answer can be lost on its way and the same is asked again, so whoever has a bill of this number
+   * and kind already enters nothing.
    */
-  readonly enter: (bill: Bill, customer: string) => Effect.Effect<{ readonly address: string | null }, ModuleError>;
+  readonly enter: (
+    bill: Bill,
+    customer: string,
+  ) => Effect.Effect<{ readonly id: string; readonly address: string | null }, ModuleError>;
+  /**
+   * Notes a payment of a bill that it has, by what it knows the bill. Like a bill, the same payment can be told twice. A
+   * program without this is told of no payments, be it that it takes none or that the operator does not want that.
+   */
+  readonly pay?: (payment: Payment, bill: string) => Effect.Effect<void, ModuleError>;
 }
 
 /** What a program for accounting is, apart from its account. */

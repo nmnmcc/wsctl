@@ -1,9 +1,11 @@
 /**
- * Gives the programs for accounting the documents that they are to get. They go one after the other, the oldest first, so
- * that a program gets no more at once than it takes. First the program is told who pays, and then of the document. What it
- * refuses, or could not be told for hours, is given up, which tells the staff, who have it done again.
+ * Gives the programs for accounting the documents that they are to get, and what these got of payments. They go one after the
+ * other, the oldest first, so that a program gets no more at once than it takes. First the program is told who pays, then of
+ * the document, and then of its payments. What it refuses, or could not be told for hours, is given up, which tells the staff,
+ * who have it done again.
  */
-import { eq, sql } from "drizzle-orm";
+import { and, asc, eq, exists, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Function, Option, Result, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -29,13 +31,15 @@ import { self } from "./Staff.ts";
 import * as Submissions from "./Submissions.ts";
 
 const { submissions } = tables;
+/** The same table, for the document that a payment is of. */
+const entered = alias(submissions, "entered");
 
 const find = (id: SubmissionId) =>
   Database.use(({ read }) =>
     asked(
       read.query.submissions.findFirst({
         where: { id },
-        with: { invoice: { with: { customer: { with: { money: true } } } }, correction: true },
+        with: { invoice: { with: { customer: { with: { money: true } } } }, correction: true, transaction: true },
       }),
     ),
   );
@@ -140,16 +144,17 @@ const knownAs = Effect.fnUntraced(function* ({ bookkeeper, invoice: { customerId
 const change = (id: SubmissionId, what: Partial<typeof submissions.$inferInsert>) =>
   Writer.use((writer) => writer.update(submissions).set(what).where(eq(submissions.id, id)));
 
-/** Has a program get a document, unless it has it. */
-export const submit = Effect.fn("Bookkeeping.submit")(function* (id: SubmissionId) {
-  const found = yield* inquiry(find(id));
-  const { bookkeeper, correction, invoice, invoiceId, state } = found;
-  if (state === "entered") return;
+const concernOf = ({ invoice: { customerId }, invoiceId }: Found) =>
+  ({ customerId, matters: [{ _tag: "Invoice", id: invoiceId }] }) as const;
+
+/** Has a program get a document. */
+const enter = Effect.fnUntraced(function* (found: Found) {
+  const { bookkeeper, correction, id, invoice, invoiceId } = found;
   const { bill, buyer, knownBefore } = yield* inquiry(
     Effect.all({ bill: billOf(found), buyer: buyerOf(found), knownBefore: knownAs(found) }),
   );
   const program = yield* Modules.chosen("bookkeeper", bookkeeper);
-  const concern = { customerId: invoice.customerId, matters: [{ _tag: "Invoice", id: invoiceId }] } as const;
+  const concern = concernOf(found);
   const customer = yield* program
     .customer(buyer, knownBefore)
     .pipe(Modules.logged(bookkeeper, "customer", bill.number, concern));
@@ -158,7 +163,7 @@ export const submit = Effect.fn("Bookkeeping.submit")(function* (id: SubmissionI
   const file = yield* inquiry(
     correction === null ? Documents.invoicePdf(invoiceId) : Documents.correctionPdf(correction.id),
   );
-  const { address } = yield* program
+  const taken = yield* program
     .enter({ ...bill, file: Struct.pick(file, ["name", "content"]) }, customer)
     .pipe(Modules.logged(bookkeeper, "enter", bill.number, concern));
   const label = yield* Modules.nameOf(bookkeeper);
@@ -167,8 +172,9 @@ export const submit = Effect.fn("Bookkeeping.submit")(function* (id: SubmissionI
       const { now } = yield* Office;
       yield* change(id, {
         state: "entered",
+        document: taken.id,
         // What comes from outside becomes a link only if it is one.
-        address: Option.getOrNull(Schema.decodeUnknownOption(WebAddress)(address)),
+        address: Option.getOrNull(Schema.decodeUnknownOption(WebAddress)(taken.address)),
         settledAt: now,
       });
       yield* audit(
@@ -185,6 +191,80 @@ export const submit = Effect.fn("Bookkeeping.submit")(function* (id: SubmissionI
   );
 });
 
+/** By what a program knows the document that a payment is of. Nothing as long as it does not have it. */
+const documentKnown = Effect.fnUntraced(function* ({ bookkeeper, correctionId, invoiceId }: Found) {
+  const { read } = yield* Database;
+  const found = yield* read.query.submissions.findFirst({
+    where: {
+      bookkeeper,
+      invoiceId,
+      correctionId: correctionId ?? { isNull: true },
+      transactionId: { isNull: true },
+      state: "entered",
+    },
+    columns: { document: true },
+  });
+  return found?.document ?? null;
+});
+
+/** Has a program note what a document got of a payment. One that is told of no payments forgets that it was to be. */
+const pay = Effect.fnUntraced(function* (
+  found: Found,
+  amount: Amount.Amount,
+  { gateway, id: transactionId, paidOn, reference, strikeOf }: typeof tables.transactions.$inferSelect,
+) {
+  const { bookkeeper, id, invoice, invoiceId } = found;
+  const program = yield* Modules.chosen("bookkeeper", bookkeeper);
+  const document = yield* inquiry(documentKnown(found));
+  if (program.pay === undefined || document === null) {
+    yield* operation(Writer.use((writer) => writer.delete(submissions).where(eq(submissions.id, id))));
+    return;
+  }
+  const of = documentOf(found);
+  const currency = Struct.pick(invoice.customer.money, ["code", "decimals"]);
+  yield* program
+    .pay(
+      {
+        id: transactionId,
+        document: of,
+        paidOn,
+        amount,
+        currency,
+        through: yield* Modules.nameOf(gateway),
+        reference,
+        strikes: strikeOf,
+      },
+      document,
+    )
+    .pipe(Modules.logged(bookkeeper, "pay", of.number, concernOf(found)));
+  const label = yield* Modules.nameOf(bookkeeper);
+  yield* operation(
+    Effect.gen(function* () {
+      const { now } = yield* Office;
+      yield* change(id, { state: "entered", settledAt: now });
+      yield* audit(
+        {
+          _tag: "PaymentSubmitted",
+          invoiceId,
+          invoice: invoice.number ?? "",
+          amount: { amount, currency },
+          reference,
+          program: label,
+        },
+        invoice.customerId,
+      );
+    }),
+  );
+});
+
+/** Has a program get a document or a payment, unless it has it. */
+export const submit = Effect.fn("Bookkeeping.submit")(function* (id: SubmissionId) {
+  const found = yield* inquiry(find(id));
+  const { amount, state, transaction } = found;
+  if (state === "entered") return;
+  yield* transaction === null || amount === null ? enter(found) : pay(found, amount, transaction);
+});
+
 /** Notes that a program did not get a document, which staff read of among the failed jobs. */
 export const giveUp = Effect.fn("Bookkeeping.giveUp")(function* (id: SubmissionId) {
   const { now } = yield* Office;
@@ -194,19 +274,44 @@ export const giveUp = Effect.fn("Bookkeeping.giveUp")(function* (id: SubmissionI
 /** So many documents of a program are ordered at once. The others wait for their turn. */
 const atOnce = 20;
 
-/** Orders the next documents of each program that is in use. What is ordered already is not ordered again. */
+/**
+ * Orders the next documents and payments of each program that is in use. What is ordered already is not ordered again, and a
+ * payment waits for its document.
+ */
 export const orderNext = operation(
   Effect.gen(function* () {
     const { read } = yield* Database;
     yield* Effect.forEach(
       yield* Modules.bookkeepersInUse,
       Effect.fnUntraced(function* ({ name }) {
-        const next = yield* read.query.submissions.findMany({
-          where: { bookkeeper: name, state: "waiting" },
-          columns: { id: true, invoiceId: true },
-          orderBy: { id: "asc" },
-          limit: atOnce,
-        });
+        const next = yield* read
+          .select({ id: submissions.id, invoiceId: submissions.invoiceId })
+          .from(submissions)
+          .where(
+            and(
+              eq(submissions.bookkeeper, name),
+              eq(submissions.state, "waiting"),
+              or(
+                isNull(submissions.transactionId),
+                exists(
+                  read
+                    .select({ id: entered.id })
+                    .from(entered)
+                    .where(
+                      and(
+                        eq(entered.bookkeeper, submissions.bookkeeper),
+                        eq(entered.invoiceId, submissions.invoiceId),
+                        sql`${entered.correctionId} is not distinct from ${submissions.correctionId}`,
+                        isNull(entered.transactionId),
+                        eq(entered.state, "entered"),
+                      ),
+                    ),
+                ),
+              ),
+            ),
+          )
+          .orderBy(asc(submissions.id))
+          .limit(atOnce);
         yield* Effect.forEach(next, ({ id, invoiceId }) => offer(id, invoiceId), { discard: true });
       }),
       { discard: true },
@@ -214,7 +319,7 @@ export const orderNext = operation(
   }),
 ).pipe(Effect.withSpan("Bookkeeping.orderNext"));
 
-/** Has a program get the documents that it lacks since a day, and answers how many these are. */
+/** Has a program get the documents that it lacks since a day, or the payments of them, and answers how many documents these are. */
 export const submitEarlier = Effect.fn("Bookkeeping.submitEarlier")(function* (
   name: BookkeeperName,
   { since }: EarlierDocuments,
@@ -224,16 +329,17 @@ export const submitEarlier = Effect.fn("Bookkeeping.submitEarlier")(function* (
     () => new Refused({ rule: "module_unavailable" }),
   );
   const ordered = yield* Submissions.orderSince(program, since);
-  if (Array.isReadonlyArrayNonEmpty(ordered)) {
-    yield* Failures.settleFor(ordered);
+  const count = Array.dedupe(Array.map(ordered, ({ document }): string => document)).length;
+  if (count > 0) {
+    yield* Failures.settleFor(Array.map(ordered, Struct.get("id")));
     yield* audit({
       _tag: "EarlierDocumentsSubmitted",
       program: yield* Modules.nameOf(name),
       since,
-      count: ordered.length,
+      count,
     });
   }
-  return ordered.length;
+  return count;
 });
 
 /** What a program has got, for those who may see invoices. */
@@ -243,23 +349,29 @@ export const submittedTo = Effect.fn("Bookkeeping.submittedTo")(function* (bookk
   const { read } = yield* Database;
   const latest = yield* read.query.submissions.findMany({
     where: { bookkeeper, settledAt: { isNotNull: true } },
-    with: { invoice: { columns: { number: true }, with: { customer: ofName } }, correction: true },
+    with: {
+      invoice: { columns: { number: true }, with: { customer: { ...ofName, with: { money: true } } } },
+      correction: true,
+    },
     orderBy: { settledAt: "desc", id: "desc" },
     limit: mostSubmitted,
   });
   return {
     ...(yield* Submissions.countsOf(submissions, eq(submissions.bookkeeper, bookkeeper))),
-    latest: Array.flatMap(latest, ({ correction, invoice, settledAt, ...one }) =>
-      settledAt === null
+    latest: Array.flatMap(latest, ({ amount, correction, invoice, settledAt, ...one }) => {
+      const { money, ...customer } = invoice.customer;
+      const currency = Struct.pick(money, ["code", "decimals"]);
+      return settledAt === null
         ? []
         : [
             {
               ...Struct.pick(one, ["invoiceId", "state", "address"]),
               ...documentOf({ correction, invoice }),
-              customer: invoice.customer,
+              payment: amount === null ? null : { amount, currency },
+              customer,
               settledAt,
             },
-          ],
-    ),
+          ];
+    }),
   } satisfies SubmittedDocuments;
 });

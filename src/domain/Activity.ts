@@ -377,6 +377,8 @@ export const Activity = Schema.TaggedUnion({
     correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
     program: Text,
   },
+  /** What the invoice, or one of its credit and debit notes, got of a payment is noted in a program for accounting. */
+  PaymentSubmitted: { ...Invoice, amount: Money, reference: Text, program: Text },
   /** A national system for invoices has taken the invoice, or one of its credit and debit notes, or refused it. */
   DocumentCleared: {
     ...Invoice,

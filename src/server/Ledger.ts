@@ -48,6 +48,7 @@ import { Registry } from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import type { Vault } from "./security/Vault.ts";
 import type { Site } from "./Site.ts";
+import * as Submissions from "./Submissions.ts";
 import type { Tallies } from "./Tallies.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
@@ -554,13 +555,16 @@ const enter = Effect.fn("Ledger.enter")(function* ({
 });
 
 /** Gives a part of some money to an invoice, or takes it back if the amount is negative. */
-const allocate = (
+const allocate = Effect.fnUntraced(function* (
   { id: transactionId }: Transaction,
   { id: invoiceId }: Invoice,
   amount: Amount.Amount,
   correctionId: CorrectionId | null = null,
-) =>
-  Writer.use((writer) => writer.insert(tables.allocations).values({ transactionId, invoiceId, amount, correctionId }));
+) {
+  const writer = yield* Writer;
+  yield* writer.insert(tables.allocations).values({ transactionId, invoiceId, amount, correctionId });
+  yield* Submissions.orderPayment(invoiceId, transactionId);
+});
 
 /** Whether it is the payment that the invoice waits for. Staff and customers who wait for one do not know its name. */
 const isAwaited = ({ hold }: Invoice, payment: Pick<Payment, "gateway" | "reference">) =>

@@ -228,7 +228,7 @@ export const lexware = Bookkeeper.make({
             },
           );
           if (!isWhole) yield* upload(id, bill.file);
-          return { address: `https://app.lexware.de/permalink/vouchers/view/${id}` };
+          return { id, address: `https://app.lexware.de/permalink/vouchers/view/${id}` };
         }),
       };
     }),

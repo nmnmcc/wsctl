@@ -255,6 +255,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Entered invoice ${number} in ${program}`
       : `Entered ${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} in ${program}`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `Entered payment ${reference} for invoice ${number} in ${program}: ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `Invoice ${number} at ${system}: ${vocabulary.clearanceState[state]}`

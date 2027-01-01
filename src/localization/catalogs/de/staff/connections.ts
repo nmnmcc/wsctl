@@ -44,6 +44,7 @@ export const connections: StaffTexts["connections"] = {
     state: "Status",
   },
   submitted: {
+    payment: (amount) => `Zahlung: ${amount}`,
     entered: "Diesen Monat erfasst",
     waiting: "Wartend",
     failed: "Fehlgeschlagen",

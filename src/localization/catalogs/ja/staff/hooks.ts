@@ -132,6 +132,7 @@ export const hooks: StaffTexts["hooks"] = {
     DeliveryChanged: "Peppol での電子請求書の配信状況の変更",
     DocumentCleared: "国の請求書システムによる書類の受理または却下",
     DocumentSubmitted: "会計ソフトへの書類の登録",
+    PaymentSubmitted: "会計ソフトへの支払いの登録",
     SupplierInvoiceReceived: "仕入先からの請求書の受領",
     SupplierInvoiceForwarded: "仕入先からの請求書の転送",
     EarlierDocumentsSubmitted: "会計ソフトへの過去の書類の送信",

@@ -320,6 +320,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `將帳單 ${number} 記入 ${program}`
       : `將針對帳單 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number} 記入 ${program}`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `將帳單 ${number} 的付款 ${reference} 記入 ${program}：${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `${system} 中的帳單 ${number}：${vocabulary.clearanceState[state]}`

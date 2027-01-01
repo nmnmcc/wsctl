@@ -3,11 +3,12 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Schema, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
+import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { AccountConnection } from "#domain/Connections";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { WayView } from "#domain/Payments";
-import { Email } from "#domain/Text";
+import { CurrencyCode, Email } from "#domain/Text";
 
 import { asked, listenTo, opened, settled, thereAre, wide } from "./person.ts";
 import { answerTo, at, looks, Office, services } from "./walk.ts";
@@ -199,6 +200,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
                 ...about,
                 kind: "credit_note",
                 number: "G-7",
+                payment: null,
                 state: "entered",
                 address: new URL("https://app.lexware.de/g-7"),
               },
@@ -206,6 +208,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
                 ...about,
                 kind: "invoice",
                 number: "R-12",
+                payment: { amount: Amount.make(11_90), currency: { code: CurrencyCode.make("EUR"), decimals: 2 } },
                 state: "failed",
                 address: null,
               },
@@ -225,7 +228,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       // The first page comes from the server with what is on it, and any other asks for that.
       yield* go(page, "/admin/connections/new?kind=bookkeeper");
       yield* asked(() => page.getByRole("link", { name: "Set up: Lexware Office", exact: true }).click());
-      yield* asked(() => page.getByRole("link", { name: "Invoice R-12", exact: true }).waitFor());
+      const paid = page
+        .getByRole("row")
+        .filter({ hasText: "Invoice R-12" })
+        .getByText("Payment: €11.90", { exact: true });
+      yield* asked(() => paid.waitFor());
       const row = page.getByRole("row").filter({ hasText: "Credit note G-7" });
       const leads = asked(() => row.getByRole("link", { name: "Open in the program: G-7" }).getAttribute("href"));
       assert.strictEqual(yield* leads, "https://app.lexware.de/g-7");
