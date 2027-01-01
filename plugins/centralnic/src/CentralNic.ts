@@ -829,8 +829,8 @@ export const centralnic = Registrar.make({
               });
             }),
           );
-          // A transfer takes neither how the domain ends nor what hides its registrant. Where it is done at once the domain can be told of both, and else it has what the
-          // account has for all.
+          // A transfer can be told neither how the domain ends nor that its registrant is hidden. A domain that is there at once is
+          // told now, and one that comes later has what the account sets for all.
           yield* Effect.catchIf(setMode(name, ends), Failure.isRefusal, () => Effect.void);
           if (idProtection) {
             yield* Effect.catchIf(modify(name, { "X-WHOISPRIVACY": 1 }), Failure.isRefusal, warn(name));

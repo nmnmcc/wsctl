@@ -1006,36 +1006,44 @@ Domain extensions**.
 | NameSilo                                                                               | key of the API                                                                  | a key of its own      |
 | OpenSRS                                                                                | username and key of the API                                                     | an account of its own |
 | Enom                                                                                   | login ID, and a token of the API                                                | an account of its own |
+| CentralNic Reseller                                                                    | login and password                                                              | an account of its own |
+| Openprovider                                                                           | username and password                                                           | an account of its own |
 | ResellerClub, NetEarthOne, Resell.biz, ResellerCamp, Stargate and others on LogicBoxes | reseller ID, key of the API, and the customer under whom domains are registered | a demo account        |
+| EPP, for [a registry at which you are a registrar](#registries-over-epp)               | what the registry has given you                                                 | that of the registry  |
 
 **They let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's whitelist under
 API Access, at the key in NameSilo's API Manager, in OpenSRS's Account Settings under IP
 Access Rules, in Enom's settings for resellers (for its test environment on the page of the test
-account), and in the settings for the API of a company on LogicBoxes.
+account), and in the settings for the API of a company on LogicBoxes. Openprovider and CentralNic Reseller can be told to let in no
+others, and registries mostly do so.
 
-At all of them wsctl looks up, registers, transfers and renews domains, changes their name servers, their contacts and the transfer
+At all of them but a registry itself wsctl looks up, registers, transfers and renews domains, changes their name servers, their contacts and the transfer
 lock, [hides the registrant](billing.md#extras-of-domains), keeps DNS records, makes name servers below a domain, [lists your
-domains](first-steps.md#customers-you-already-have), and reads [what is left there](#what-is-left-at-a-registrar). It gets domains
-back from redemption at all but Enom, and reads [what they charge you](billing.md#prices-from-a-registrar) at Namecheap, NameSilo and
-LogicBoxes. Where else they differ:
+domains](first-steps.md#customers-you-already-have), and, at all but CentralNic Reseller, reads [what is left
+there](#what-is-left-at-a-registrar). It gets domains back from redemption at all but Enom, and reads [what they charge
+you](billing.md#prices-from-a-registrar) at all but OpenSRS and Enom. Where else they differ:
 
-| Registrar  | Transfer code            | [Another registrant](#another-registrant) | Confirmation of the registrant’s address | [Names that cost more](billing.md#names-that-cost-more) | [Names in other scripts](billing.md#names-in-other-scripts) | Also                                                                                                  |
-| ---------- | ------------------------ | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Namecheap  | only on its own website  | at once                                   | only on its own website                  | yes, for US dollars                                     | yes                                                         |                                                                                                       |
-| NameSilo   | mailed to the registrant | at once                                   | yes                                      | no                                                      | no                                                          |                                                                                                       |
-| LogicBoxes | shown in wsctl           | once both sides agree                     | yes                                      | yes                                                     | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
-| OpenSRS    | shown in wsctl           | once both sides agree                     | yes                                      | only on its own website                                 | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
-| Enom       | mailed to the registrant | at once                                   | only on its own website                  | yes, for US dollars and one year                        | no                                                          | stops a transfer under way                                                                            |
+| Registrar           | Transfer code            | [Another registrant](#another-registrant) | Confirmation of the registrant’s address | [Names that cost more](billing.md#names-that-cost-more) | [Names in other scripts](billing.md#names-in-other-scripts) | Also                                                                                                  |
+| ------------------- | ------------------------ | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Namecheap           | only on its own website  | at once                                   | only on its own website                  | yes, for US dollars                                     | yes                                                         |                                                                                                       |
+| NameSilo            | mailed to the registrant | at once                                   | yes                                      | no                                                      | no                                                          |                                                                                                       |
+| LogicBoxes          | shown in wsctl           | once both sides agree                     | yes                                      | yes                                                     | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
+| OpenSRS             | shown in wsctl           | once both sides agree                     | yes                                      | only on its own website                                 | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
+| Enom                | mailed to the registrant | at once                                   | only on its own website                  | yes, for US dollars and one year                        | no                                                          | stops a transfer under way                                                                            |
+| CentralNic Reseller | shown in wsctl           | once both sides agree                     | yes                                      | yes, for one year                                       | yes                                                         | stops a transfer under way, deletes domains, hands over domains of the United Kingdom                 |
+| Openprovider        | shown in wsctl           | at once                                   | yes                                      | yes                                                     | yes                                                         | proposes names, deletes domains, hands over domains of the United Kingdom                             |
 
-| Registrar  | [DNS records](#dns-records-and-email-forwarding)       | Forwarding of mail             | Name servers below a domain        | [DNSSEC](#dnssec)       |
-| ---------- | ------------------------------------------------------ | ------------------------------ | ---------------------------------- | ----------------------- |
-| Namecheap  | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | yes                            | one IPv4 address each              | only on its own website |
-| NameSilo   | A, AAAA, CNAME, MX, TXT, CAA                           | up to 5 targets per address    | yes                                | yes                     |
-| LogicBoxes | A, AAAA, CNAME, MX, TXT, SRV, NS                       | yes, but not of a whole domain | yes                                | only on its own website |
-| OpenSRS    | A, AAAA, CNAME, MX, TXT, SRV                           | no                             | one IPv4 and one IPv6 address each | only on its own website |
-| Enom       | A, AAAA, CNAME, MX, TXT, redirects and frames          | yes, but not of a whole domain | one IPv4 address each              | yes                     |
+| Registrar           | [DNS records](#dns-records-and-email-forwarding)            | Forwarding of mail             | Name servers below a domain        | [DNSSEC](#dnssec)       |
+| ------------------- | ----------------------------------------------------------- | ------------------------------ | ---------------------------------- | ----------------------- |
+| Namecheap           | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames      | yes                            | one IPv4 address each              | only on its own website |
+| NameSilo            | A, AAAA, CNAME, MX, TXT, CAA                                | up to 5 targets per address    | yes                                | yes                     |
+| LogicBoxes          | A, AAAA, CNAME, MX, TXT, SRV, NS                            | yes, but not of a whole domain | yes                                | only on its own website |
+| OpenSRS             | A, AAAA, CNAME, MX, TXT, SRV                                | no                             | one IPv4 and one IPv6 address each | only on its own website |
+| Enom                | A, AAAA, CNAME, MX, TXT, redirects and frames               | yes, but not of a whole domain | one IPv4 address each              | yes                     |
+| CentralNic Reseller | A, AAAA, CNAME, MX, TXT, SRV, CAA, NS, redirects and frames | yes, but not of a whole domain | yes                                | yes                     |
+| Openprovider        | A, AAAA, CNAME, MX, TXT, SRV, CAA                           | no                             | one IPv4 and one IPv6 address each | only on its own website |
 
-Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do. Namecheap, NameSilo, OpenSRS and Enom do not tell which domains of a list are locked, and the last three tell what is left there in US dollars. Names that cost more are not brought back from
+Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do. Namecheap, NameSilo, OpenSRS, Enom and CentralNic Reseller do not tell which domains of a list are locked. NameSilo, OpenSRS and Enom tell what is left there in US dollars. Names that cost more are not brought back from
 redemption at NameSilo and LogicBoxes.
 
 Customers tick several domains in their list to lock or unlock them, to switch their automatic renewal on or off, to give them
@@ -1093,6 +1101,61 @@ wsctl follows the documentation of OpenSRS, and was never tried with a real acco
   failure in **Operations → Status → Health** says what Enom says. Have a look at the order on its website.
 
 wsctl follows Enom's documentation, and for the form of some answers programs that others have published, and was never tried with a real account.
+
+### CentralNic Reseller
+
+This is what was RRPproxy. Its environment for tests, OT&E, has a password of its own.
+
+- **Set the renewal mode of your account there to AutoExpire.** wsctl registers domains so that they end with what is paid, and orders each
+  renewal itself. A domain that comes from another registrar takes the mode of the account until wsctl renews it for the first time,
+  and would be renewed at your cost if nobody pays.
+- Registries of some countries, such as `.de`, `.nl`, `.at`, `.ch` and `.it`, know no renewal ahead of time. A domain there is told to go on
+  for one more year when its year ends. Renewals have to be there before the last day: at `.de`, `.nl` and `.eu` one day, at `.es` seven.
+- Names that cost more have to be switched on in your account.
+- It wants one command a second at most, so a registration takes about ten seconds, and a list of many names longer.
+- Domains of `.uk` and `.com.br` cannot be deleted from here, and a domain of `.com.br` gets no other registrant. For `.es` its registry has to agree.
+- It tells what you have used and what you may use, but not what is left of it, so wsctl does not compare that with what is coming.
+
+wsctl follows the documentation of CentralNic Reseller, and for how a command is sent the program that it publishes, and was never tried with a real
+account.
+
+### Openprovider
+
+- The user needs **API access**, which is switched on at Openprovider for each user. Registries want a contract that you sign there first.
+- wsctl registers domains without automatic renewal, and switches it off at a domain that has it. Openprovider may switch it on for a
+  domain of `.uk` or `.nl` that comes shortly before its end.
+- A domain that expires later at the registry is shown with the day on which Openprovider wants to be paid. Many registries of countries let it be
+  renewed in its last four weeks only.
+- Below some extensions another registrant is a trade that costs something. That is done on its website.
+- A domain of `.de` needs name servers that know it already.
+- Of a record wsctl can set six times of validity, and takes the next longer one.
+- What it charges you is between you and Openprovider: do not publish it.
+
+wsctl follows the documentation of Openprovider, and was never tried with a real account.
+
+### Registries over EPP
+
+If you are a registrar at a registry yourself, such as that of your country, wsctl orders domains there directly, in EPP, the protocol
+that most registries speak. Choose **EPP** as the kind of the new connection, one for each registry, and choose it for the extensions of that registry. What
+belongs into the settings is in the papers of the registry: the server and its port, the username and the password, and mostly a certificate
+with its key. If the registry wants a registrar ID that is not the username, it has a field of its own.
+
+wsctl looks up, registers, transfers, renews and deletes domains, brings them back from redemption, changes their contacts, their name servers, the transfer
+lock and the [keys for DNSSEC](#dnssec), makes name servers below a domain, and sells [names that cost more](billing.md#names-that-cost-more) where
+the registry tells the price in the usual way. What a registry asks beside that is one of [your own
+questions](#questions-of-your-own): its parameter is the extension with the names of its elements, such as `idn-1.0[create][table]`, and with `contact.` in front
+it goes with the contact of the registrant.
+
+- A registry keeps no DNS records and forwards no mail, so a domain needs name servers of yours. It does not hide registrants, tells neither
+  its prices nor what you have left there, and lists no domains.
+- Most registries renew by themselves when a domain ends. Delete a domain that nobody pays for in time.
+- Registries send messages, such as about a transfer that somebody else has asked for. wsctl does not fetch them. Look at them in the
+  way that the registry has for that.
+- A contact that changes is made anew there, which some registries take for another registrant.
+- **Letters in contacts** is how the registry takes names and addresses: in the letters a to z only, or in any.
+- Try it in the environment for tests of the registry first. Most registries want to see that before they let you in.
+
+wsctl follows the standards (RFC 5730 to 5734, 3915, 5910 and 8748), was never tried at a real registry, and registries differ.
 
 ### What is left at a registrar
 
@@ -1207,13 +1270,14 @@ another one, even if it is only spelled differently. The rules of ICANN then ask
 agree, and let a registrar keep the domain for 60 days afterwards. The form of the contacts says so before anything is
 saved: which addresses get a mail, and for how many days the domain may stay.
 
-- **LogicBoxes** and **OpenSRS** ask both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
-  says whose answer is missing, at LogicBoxes also until when, and can have the mails sent once more. If somebody says no or does not answer in
+- **LogicBoxes**, **OpenSRS** and **CentralNic Reseller** ask both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
+  says whose answer is missing, at LogicBoxes and CentralNic Reseller also until when, and can have the mails sent once more. If somebody says no or does not answer in
   time, wsctl takes the former registrant back into its record. At LogicBoxes, whoever has the domain can opt out of the lock
   in the form.
 - **Namecheap** and **NameSilo** agree for both sides, as their terms say, and opt out of the lock. The new registrant is
   there at once.
 - **Enom** agrees for both sides as well. Whoever has the domain can opt out of the lock in the form.
+- **Openprovider** tells both sides, agrees for them, and opts out of the lock where the registry lets it.
 
 wsctl knows from which day on another registrar can get a domain: 60 days after it was registered, after it came to you,
 and after another registrant came with a lock. Until then, that day stands beside the transfer lock and where
@@ -1227,20 +1291,24 @@ The registries of countries have their own rules. wsctl shows no lock for their 
 Some registries want to know more than the contacts, such as the legal form of whoever has a name of `.ca` or `.uk`. wsctl [asks it
 like your own fields](fields.md#what-registries-ask), as far as the registrar of the extension describes it:
 
-| Registrar  | Extensions                                                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Namecheap  | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
-| NameSilo   | `.us`, `.ca`, `.eu`                                                                                                                              |
-| LogicBoxes | `.us`, `.ca`, `.com.au`, `.net.au`, `.es`, `.fr`, `.com.br`, and the terms of `.app`, `.dev`, `.page` and others                                 |
-| OpenSRS    | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.fr`, `.it`                                                                   |
-| Enom       | `.us`, `.ca`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`                                                                                               |
+| Registrar           | Extensions                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Namecheap           | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
+| NameSilo            | `.us`, `.ca`, `.eu`                                                                                                                              |
+| LogicBoxes          | `.us`, `.ca`, `.com.au`, `.net.au`, `.es`, `.fr`, `.com.br`, and the terms of `.app`, `.dev`, `.page` and others                                 |
+| OpenSRS             | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.fr`, `.it`                                                                   |
+| Enom                | `.us`, `.ca`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`                                                                                               |
+| CentralNic Reseller | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.fr`, `.it`, `.com.br`                                                        |
+| Openprovider        | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.com.br`                                                                      |
 
 - **Namecheap** takes no answers with a transfer. wsctl asks for them all the same, and tells them with the next change of the
   contacts or of the answers.
 - **LogicBoxes** wants a contact of a kind of its own for `.ca`, `.com.br`, `.es`, `.eu`, `.fr`, `.nl` and `.uk`, which wsctl makes. Whether a
   registrant of `.nl` is a person or a company follows from the contact. Of the contacts of `.es`, whoever looks after the domain
   has to be a person with a number of their own.
-- At **OpenSRS**, whoever looks after the administration of a domain of `.es` also looks after its technology and its bills.
+- At **OpenSRS** and **CentralNic Reseller**, whoever looks after the administration of a domain of `.es` also looks after its technology and its bills.
+- **CentralNic Reseller** and **Openprovider** register domains of `.com.au`, `.net.au` and `.org.au` only with [questions of your
+  own](#questions-of-your-own), and Openprovider those of `.it` as well.
 - Whoever takes a name of `.ca` agrees to version 2.0 of the agreement of its registry at NameSilo and at LogicBoxes, and to version 2.3 at
   Enom.
 - The language of [a name in another script](billing.md#names-in-other-scripts) is asked for every extension, not only for these.
@@ -1259,7 +1327,8 @@ answer the others.
   it takes: those are the values of a choice, and what stands for a checkbox that is ticked or not. Without a parameter,
   the answer stays in wsctl, where staff read it at the domain.
 - At LogicBoxes, a parameter that begins with `contact.` goes with the contact of the registrant, such as `contact.form` for `form`,
-  and every other one with the registration.
+  and every other one with the registration. At Openprovider those that begin with `customer.` go with the contact of the registrant, and
+  with `admin.` with that of whoever looks after the domain.
 - **Can be changed after registration** has the registrar told of a later change, together with the contacts. Without it, the change is
   only noted in wsctl.
 - A question with the key of one that the registrar asks takes its place, such as `us_purpose` with fewer choices. It needs no
@@ -1371,7 +1440,7 @@ comes from another registrar, or is one of the account. Whoever visits it, or `w
 mail goes on to the same names there: to each mailbox and each forward that the website has on that day. Names that it gets
 later are not among them.
 
-- Both need their extra, which the order then has with its price. Visitors are only sent on at Namecheap and at Enom, as
+- Both need their extra, which the order then has with its price. Visitors are only sent on at Namecheap, at Enom and at CentralNic Reseller, as
   wsctl knows no redirects of the others.
 - wsctl sets it up once the domain is there. A domain that comes from elsewhere then uses the name servers of the registrar, so
   what the old ones said of it has no effect any more. The page says so, and proposes neither for such a domain.

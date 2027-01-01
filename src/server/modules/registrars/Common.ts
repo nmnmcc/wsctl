@@ -1,5 +1,5 @@
 /** What the drivers of registrars have in common. */
-import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Schema, Stream, String } from "effect";
+import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Record, Schema, Stream, String } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Information, TransferStep } from "#domain/Domains";
@@ -18,6 +18,70 @@ export const split = (name: HostName): readonly [label: string, extension: strin
   const [label, ...others] = String.split(".")(name);
   return [label, Array.join(others, ".")];
 };
+
+/** What the registry of `.es` calls the provinces, by the codes that addresses have. */
+export const provincesOfSpain: Readonly<Record<string, string>> = {
+  A: "Alicante",
+  AB: "Albacete",
+  AL: "Almeria",
+  AV: "Avila",
+  B: "Barcelona",
+  BA: "Badajoz",
+  BI: "Bizkaia",
+  BU: "Burgos",
+  C: "Coruña, A",
+  CA: "Cadiz",
+  CC: "Caceres",
+  CE: "Ceuta",
+  CO: "Cordoba",
+  CR: "Ciudad Real",
+  CS: "Castellon",
+  CU: "Cuenca",
+  GC: "Palmas, Las",
+  GI: "Girona",
+  GR: "Granada",
+  GU: "Guadalajara",
+  H: "Huelva",
+  HU: "Huesca",
+  J: "Jaen",
+  L: "Lleida",
+  LE: "Leon",
+  LO: "Rioja, La",
+  LU: "Lugo",
+  M: "Madrid",
+  MA: "Malaga",
+  ML: "Melilla",
+  MU: "Murcia",
+  NA: "Navarra",
+  O: "Asturias",
+  OR: "Ourense",
+  P: "Palencia",
+  PM: "Illes Balears",
+  PO: "Pontevedra",
+  S: "Cantabria",
+  SA: "Salamanca",
+  SE: "Sevilla",
+  SG: "Segovia",
+  SO: "Soria",
+  SS: "Gipuzkoa",
+  T: "Tarragona",
+  TE: "Teruel",
+  TF: "Santa Cruz de Tenerife",
+  TO: "Toledo",
+  V: "Valencia",
+  VA: "Valladolid",
+  VI: "Araba",
+  Z: "Zaragoza",
+  ZA: "Zamora",
+};
+
+/** The code of a province that the registry of `.es` names, in whatever letters. What is none stays as it is. */
+export const provinceCode = (named: string): string =>
+  pipe(
+    Record.toEntries(provincesOfSpain),
+    Array.findFirst(([, called]) => String.toLowerCase(called) === String.toLowerCase(named)),
+    Option.match({ onNone: () => named, onSome: ([code]) => code }),
+  );
 
 const countries = new Intl.DisplayNames("en", { type: "region" });
 

@@ -176,7 +176,7 @@ export const texts = Plugin.texts({
       },
       addresses: {
         label: "Escrita dos contatos",
-        choices: { int: "Somente de a a z (int)", loc: "Qualquer uma (loc)", both: "Ambas" },
+        choices: { int: "Somente de “a” a “z” (int)", loc: "Qualquer uma (loc)", both: "Ambas" },
       },
       admin: { label: "Contato administrativo" },
       tech: { label: "Contato técnico" },

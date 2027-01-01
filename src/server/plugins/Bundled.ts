@@ -10,6 +10,7 @@ import avalaraPlugin from "@nmnmcc/wsctl-avalara";
 import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
+import centralnicPlugin from "@nmnmcc/wsctl-centralnic";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
@@ -17,6 +18,7 @@ import efacturaPlugin from "@nmnmcc/wsctl-efactura";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
 import enomPlugin from "@nmnmcc/wsctl-enom";
+import eppPlugin from "@nmnmcc/wsctl-epp";
 import facturePlugin from "@nmnmcc/wsctl-facture";
 import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
@@ -38,6 +40,7 @@ import molliePlugin from "@nmnmcc/wsctl-mollie";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
+import openproviderPlugin from "@nmnmcc/wsctl-openprovider";
 import opensrsPlugin from "@nmnmcc/wsctl-opensrs";
 import patiencePlugin from "@nmnmcc/wsctl-patience";
 import paypalPlugin from "@nmnmcc/wsctl-paypal";
@@ -126,6 +129,9 @@ const plugins = [
   ["@nmnmcc/wsctl-logicboxes", logicboxesPlugin],
   ["@nmnmcc/wsctl-opensrs", opensrsPlugin],
   ["@nmnmcc/wsctl-enom", enomPlugin],
+  ["@nmnmcc/wsctl-centralnic", centralnicPlugin],
+  ["@nmnmcc/wsctl-openprovider", openproviderPlugin],
+  ["@nmnmcc/wsctl-epp", eppPlugin],
   ["@nmnmcc/wsctl-einvoicebe", einvoicebePlugin],
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],

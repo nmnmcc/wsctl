@@ -58,9 +58,9 @@ export const texts = Plugin.texts({
     },
   }),
   "pt-BR": words({
-    about: "Login e senha da API",
+    about: "Acesso e senha da API",
     settings: {
-      account: { label: "Login", hint: "Um usuário da conta é escrito account:user" },
+      account: { label: "Acesso", hint: "Um usuário da conta é escrito account:user" },
       password: { label: "Senha" },
       sandbox: { label: "Ambiente de testes", hint: "OT&E, com senha própria" },
     },

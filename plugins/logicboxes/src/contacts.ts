@@ -3,7 +3,7 @@
  * those of some countries want one of their own, which is told more.
  */
 import { Domain, Registrar } from "@nmnmcc/wsctl/plugin";
-import { Array, Equal, HashSet, Option, Record, Schema, String, Struct, Tuple } from "effect";
+import { Array, Equal, HashSet, Record, Schema, String, Struct } from "effect";
 
 import { ofAdmin, ofRegistrant } from "./attributes.ts";
 
@@ -33,62 +33,6 @@ export const kindOf = (name: Domain.HostName, role: Registrar.Role): string => {
   const end = Array.lastNonEmpty(String.split(".")(extension));
   if (end === "br") return role === "registrant" ? "BrOrgContact" : "BrContact";
   return HashSet.has(elsewhere, extension) ? "Contact" : (kinds[end] ?? "Contact");
-};
-
-/** What the registry of .es calls the provinces, by the codes of them. */
-const provinces: Readonly<Record<string, string>> = {
-  A: "Alicante",
-  AB: "Albacete",
-  AL: "Almeria",
-  AV: "Avila",
-  B: "Barcelona",
-  BA: "Badajoz",
-  BI: "Bizkaia",
-  BU: "Burgos",
-  C: "Coruña, A",
-  CA: "Cadiz",
-  CC: "Caceres",
-  CE: "Ceuta",
-  CO: "Cordoba",
-  CR: "Ciudad Real",
-  CS: "Castellon",
-  CU: "Cuenca",
-  GC: "Palmas, Las",
-  GI: "Girona",
-  GR: "Granada",
-  GU: "Guadalajara",
-  H: "Huelva",
-  HU: "Huesca",
-  J: "Jaen",
-  L: "Lleida",
-  LE: "Leon",
-  LO: "Rioja, La",
-  LU: "Lugo",
-  M: "Madrid",
-  MA: "Malaga",
-  ML: "Melilla",
-  MU: "Murcia",
-  NA: "Navarra",
-  O: "Asturias",
-  OR: "Ourense",
-  P: "Palencia",
-  PM: "Illes Balears",
-  PO: "Pontevedra",
-  S: "Cantabria",
-  SA: "Salamanca",
-  SE: "Sevilla",
-  SG: "Segovia",
-  SO: "Soria",
-  SS: "Gipuzkoa",
-  T: "Tarragona",
-  TE: "Teruel",
-  TF: "Santa Cruz de Tenerife",
-  TO: "Toledo",
-  V: "Valencia",
-  VA: "Valladolid",
-  VI: "Araba",
-  Z: "Zaragoza",
-  ZA: "Zamora",
 };
 
 /** Text that may be written as a number, such as a telephone number. */
@@ -150,10 +94,6 @@ export const fieldsIn = (person: typeof Person.Type): Fields => {
 /** A contact in the form of wsctl. */
 export const personOf = (person: typeof Person.Type) => {
   const fields = fieldsIn(person);
-  const province = Array.findFirst(
-    fields.country === "ES" ? Record.toEntries(provinces) : [],
-    ([, called]) => called === fields.state,
-  );
   return Registrar.recordedOf({
     ...Domain.namesOf(fields.name, fields.country),
     organization: fields.company === noCompany ? "" : fields.company,
@@ -162,7 +102,7 @@ export const personOf = (person: typeof Person.Type) => {
     street: fields["address-line-1"],
     streetMore: fields["address-line-2"],
     city: fields.city,
-    state: Option.match(province, { onNone: () => fields.state, onSome: Tuple.get(0) }),
+    state: fields.country === "ES" ? Registrar.provinceCode(fields.state) : fields.state,
     postcode: fields.zipcode,
     country: fields.country,
   });
@@ -264,7 +204,9 @@ export const wantedFor = (
       fields: {
         ...their,
         company: isRegistrant ? their.company : noCompany,
-        state: (person.address.country === "ES" ? provinces[person.address.area] : undefined) ?? their.state,
+        state:
+          (person.address.country === "ES" ? Registrar.provincesOfSpain[person.address.area] : undefined) ??
+          their.state,
       },
       implied: isRegistrant ? {} : { es_form_juridica: "1" },
     };

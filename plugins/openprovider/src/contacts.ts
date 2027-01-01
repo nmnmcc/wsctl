@@ -47,78 +47,18 @@ export const Customer = Schema.Struct({
 });
 export type Customer = typeof Customer.Type;
 
-/** What the registry of .es calls the provinces, by the codes of them. */
-const provinces: Readonly<Record<string, string>> = {
-  A: "ALICANTE",
-  AB: "ALBACETE",
-  AL: "ALMERIA",
-  AV: "AVILA",
-  B: "BARCELONA",
-  BA: "BADAJOZ",
-  BI: "BIZKAIA",
-  BU: "BURGOS",
-  C: "CORUÑA, A",
-  CA: "CADIZ",
-  CC: "CACERES",
-  CE: "CEUTA",
-  CO: "CORDOBA",
-  CR: "CIUDAD REAL",
-  CS: "CASTELLON",
-  CU: "CUENCA",
-  GC: "PALMAS, LAS",
-  GI: "GIRONA",
-  GR: "GRANADA",
-  GU: "GUADALAJARA",
-  H: "HUELVA",
-  HU: "HUESCA",
-  J: "JAEN",
-  L: "LLEIDA",
-  LE: "LEON",
-  LO: "RIOJA, LA",
-  LU: "LUGO",
-  M: "MADRID",
-  MA: "MALAGA",
-  ML: "MELILLA",
-  MU: "MURCIA",
-  NA: "NAVARRA",
-  O: "ASTURIAS",
-  OR: "OURENSE",
-  P: "PALENCIA",
-  PM: "ILLES BALEARS",
-  PO: "PONTEVEDRA",
-  S: "CANTABRIA",
-  SA: "SALAMANCA",
-  SE: "SEVILLA",
-  SG: "SEGOVIA",
-  SO: "SORIA",
-  SS: "GIPUZKOA",
-  T: "TARRAGONA",
-  TE: "TERUEL",
-  TF: "SANTA CRUZ DE TENERIFE",
-  TO: "TOLEDO",
-  V: "VALENCIA",
-  VA: "VALLADOLID",
-  VI: "ARABA",
-  Z: "ZARAGOZA",
-  ZA: "ZAMORA",
-};
-
 /** The state of an address, in the words that Openprovider checks. */
 const stateOf = ({ address }: Registrar.Registrant, state: string): string => {
   const { area, country } = address;
   // It knows the counties of the United Kingdom by codes only, and an address there does not name one.
   if (country === "GB") return "";
   if (country === "IE") return area === "" ? "" : `IE-${area}`;
-  return country === "ES" ? (provinces[area] ?? state) : state;
+  return country === "ES" ? String.toUpperCase(Registrar.provincesOfSpain[area] ?? state) : state;
 };
 
 const areaOf = (country: string, state: string): string => {
   if (country === "IE") return String.replace(/^IE-/, "")(state);
-  return pipe(
-    Record.toEntries(country === "ES" ? provinces : {}),
-    Array.findFirst(([, called]) => called === String.toUpperCase(state)),
-    Option.match({ onNone: () => state, onSome: ([code]) => code }),
-  );
+  return country === "ES" ? Registrar.provinceCode(state) : state;
 };
 
 /** What Openprovider wants before the postcodes of some countries, where people do not write it. */

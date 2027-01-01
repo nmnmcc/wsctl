@@ -326,9 +326,23 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
 /** The registrars that come with wsctl, each played with what it can do. */
 export const registrarsOf = (all: ReturnType<typeof play>) =>
   ({
+    centralnic: { ...Struct.omit(all, ["consented", "balance", "suggestions"]), contacts: all.consented },
     enom: Struct.omit(all, ["consented", "prices", "release", "removal", "restore", "suggestions", "verification"]),
+    epp: Struct.omit(all, [
+      "balance",
+      "consented",
+      "forwards",
+      "idProtection",
+      "inventory",
+      "prices",
+      "records",
+      "release",
+      "suggestions",
+      "verification",
+    ]),
     namecheap: Struct.omit(all, ["authCode", "consented", "release", "removal", "suggestions", "verification"]),
     namesilo: Struct.omit(all, ["consented", "release", "removal", "suggestions"]),
+    openprovider: Struct.omit(all, ["consented", "forwards", "recall", "signing"]),
     opensrs: { ...Struct.omit(all, ["consented", "forwards", "prices", "signing"]), contacts: all.consented },
     resellerclub: { ...Struct.omit(all, ["consented"]), contacts: all.consented },
   }) satisfies Record<string, Registrar.Registrar>;
