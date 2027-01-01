@@ -5,10 +5,11 @@ import { Amount, NotZero } from "#domain/Amount";
 import { Agreed } from "#domain/Discount";
 import type { DomainExtra } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as DomainExtras from "#server/DomainExtras";
 import * as Domains from "#server/Domains";
-import { inquiry, known, ofAccount } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
@@ -153,7 +154,8 @@ layer(World.layer, { buildPerTest: true })("An extra of a domain", (test) => {
   test.effect("is offered where it has a price and the registrar can do it, and to nobody else's domain", () =>
     Effect.gen(function* () {
       yield* World.charge({ forwards: yearly });
-      const { domain } = yield* World.holding({}, { registrar: "resellerclub" });
+      const { domain } = yield* World.holding();
+      yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ registrar: null })));
       assert.deepStrictEqual(yield* offers(domain), []);
       assert.strictEqual(yield* ruleOf(order(domain, "forwards")), "domain_extra_not_offered");
       assert.strictEqual(yield* ruleOf(order(domain, "idProtection")), "domain_extra_not_offered");
