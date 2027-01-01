@@ -63,6 +63,8 @@ export const sales = {
   },
   sell: {
     addProduct: "Add product",
+    addAny: "Add product or bundle",
+    partOf: (name: string) => `Part of ${name}`,
     addDomain: "Add domain",
     hidden: (name: string) => `${name} (hidden)`,
     ownPrice: "Custom price",

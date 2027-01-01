@@ -388,7 +388,9 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 something new and above the list of orders. Its first field is the customer. Below that stand their country, their currency, the
 taxes that they pay and what they have to pay already. It works like the store, and goes further:
 
-- **Add product** finds one by its name or its group, hidden ones too, and `Enter` takes it.
+- **Add product or bundle** finds one by its name or its group, hidden ones too, and `Enter` takes it. A
+  [bundle](#bundles) brings all of its parts, and its domain is filled in for its product as well. Without bundles the field
+  is called **Add product**.
 - **Custom price** stands in the place of the one of the catalogue, with its own setup fee, and makes it possible to sell
   a product in a billing cycle that the catalogue has no price for. It includes the options that are chosen, and the
   discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
@@ -401,6 +403,7 @@ taxes that they pay and what they have to pay already. It works like the store, 
 - Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 - An **Internal note** stands on the page of the order, where staff alone read it.
+- **Affiliate** is the customer who has brought the order, if there is an [affiliate programme](#affiliates).
 - **Save as quote** orders nothing, and makes a [quote](#a-quote-of-an-order) of it instead.
 
 Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
@@ -3089,6 +3092,8 @@ Customers go through what you have left open, part by part, on one page. The pri
 they take one out, the cart says how much discount that costs, the others stay at the price of each by itself, and **Undo** brings
 the bundle back. If the bundle ends while it is in a cart, the order is refused with the reason, and whoever wants the parts all
 the same takes the bundle off them. A promotion code takes nothing off the parts of a bundle, only off what is ordered beside it.
+Staff find a bundle by its name when they place [an order](#orders-that-staff-place) or write a quote of one, and fill in what it leaves open.
+Once they take a part out, the others cost what each does by itself.
 
 The page of a bundle shows when it was ordered, with what, and what those orders have brought in. An order has its bundles under
 **Source**. A change counts for new orders: whoever has ordered already keeps the price that was agreed. A bundle that

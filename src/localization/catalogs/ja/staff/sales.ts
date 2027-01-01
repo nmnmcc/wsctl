@@ -62,6 +62,8 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "商品を追加",
+    addAny: "商品またはセットを追加",
+    partOf: (name: string) => `「${name}」に含まれる`,
     addDomain: "ドメインを追加",
     hidden: (name: string) => `${name}（非表示）`,
     ownPrice: "別の価格",

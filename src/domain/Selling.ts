@@ -3,12 +3,13 @@ import { Schema, Struct } from "effect";
 
 import { Whereabouts } from "./Address.ts";
 import { Price } from "./Amount.ts";
+import { BundleContent, BundleView } from "./Bundles.ts";
 import { CartAddon, CartDomain, CartProduct, extrasOf, isOrderable, Years } from "./Cart.ts";
 import { Cycle } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { Renewable } from "./Domains.ts";
 import { Reason } from "./Errors.ts";
-import { PayMethodId, TicketId } from "./Ids.ts";
+import { CustomerId, PayMethodId, TicketId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { KeptMethod } from "./Payments.ts";
@@ -38,7 +39,7 @@ const fees = Schema.NullOr(OwnFees).pipe(usually(null));
 export const SoldAddon = Schema.Struct({ ...CartAddon.fields, fees });
 
 export const SoldProduct = Schema.Struct({
-  ...Struct.omit(CartProduct.fields, ["bundled"]),
+  ...CartProduct.fields,
   fees,
   addons: extrasOf(SoldAddon).pipe(usually([])),
 });
@@ -53,7 +54,7 @@ export const OwnDomainFees = Schema.Struct({
 export type OwnDomainFees = typeof OwnDomainFees.Type;
 
 export const SoldDomain = Schema.Struct({
-  ...Struct.omit(CartDomain.fields, ["bundled"]),
+  ...CartDomain.fields,
   fees: Schema.NullOr(OwnDomainFees).pipe(usually(null)),
 });
 export type SoldDomain = typeof SoldDomain.Type;
@@ -116,6 +117,8 @@ export const Sale = Schema.Struct({
   invoicing: Invoicing,
   /** The ticket in which the customer asked for it. */
   ticketId: Schema.optionalKey(TicketId),
+  /** The customer who has brought it as an affiliate. */
+  affiliateId: Schema.NullOr(CustomerId).pipe(usually(null)),
 });
 export type Sale = typeof Sale.Type;
 
@@ -165,12 +168,22 @@ export const SellableProduct = Schema.Struct({
 });
 export type SellableProduct = typeof SellableProduct.Type;
 
+/** A bundle that the customer can have now, with what it leaves to choose. */
+export const SellableBundle = Schema.Struct({
+  ...Struct.pick(BundleView.fields, ["id", "name"]),
+  parts: Schema.Array(BundleContent),
+  /** What it costs at least. */
+  price: Money,
+});
+export type SellableBundle = typeof SellableBundle.Type;
+
 /** What staff can sell to a customer, and what is known about whoever a domain would be registered for. */
 export const Assortment = Schema.Struct({
   currency: Currency,
   /** The taxes that the customer pays on what is taxed. */
   taxes: Policy,
   products: Schema.Array(SellableProduct),
+  bundles: Schema.Array(SellableBundle),
   /** With what the registry of each asks when a name is ordered. */
   extensions: Schema.Array(Schema.Struct({ ...StoreExtension.fields, fields: Schema.Array(RegistryField) })),
   contact: Schema.Struct({

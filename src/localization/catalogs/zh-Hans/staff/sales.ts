@@ -62,6 +62,8 @@ export const sales: StaffTexts["sales"] = {
   },
   sell: {
     addProduct: "添加产品",
+    addAny: "添加产品或组合包",
+    partOf: (name: string) => `属于“${name}”`,
     addDomain: "添加域名",
     hidden: (name: string) => `${name}（已隐藏）`,
     ownPrice: "其他价格",

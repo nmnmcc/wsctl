@@ -24,7 +24,7 @@ export const choicesOf = (settings: typeof Settings.Type): Choices =>
   Array.filter(Record.values(settings), ({ quantity }) => quantity > 0);
 
 /** The options as they are set. Of one that is not chosen there is as little as can be, with its first value at hand. */
-export const settingsOf = (options: ReadonlyArray<ServiceOption>, choices: Choices): Settings =>
+export const settingsOf = (options: ReadonlyArray<ServiceOption>, choices: typeof Choices.Encoded): Settings =>
   Record.fromEntries(
     Array.map(options, ({ id, kind, minimum, values }) => [
       id,
