@@ -603,6 +603,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Orçamento ${quote} feito para titular da conta, válido até ${format.day(until)}`
       : `Orçamento ${quote} enviado a ${recipient}, válido até ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Orçamento ${quote} incluído na conta`,
   QuoteMessaged: ({ quote }) => `Mensagem sobre o orçamento ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Alteração do orçamento ${quote} solicitada`,
   QuoteRenewalRequested: ({ quote }) => `Orçamento ${quote} solicitado novamente`,

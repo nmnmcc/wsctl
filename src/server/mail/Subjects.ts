@@ -137,6 +137,7 @@ import * as PluginReports from "../PluginReports.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
 import { ofPurchase, purchaseOf } from "../Purchases.ts";
+import * as QuoteLinks from "../QuoteLinks.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, ofService, payerFrom } from "../Reference.ts";
 import * as Regrouping from "../Regrouping.ts";
@@ -351,18 +352,32 @@ const aboutUnpaid = Effect.fnUntraced(function* (message: { readonly invoiceId: 
   return { facts: (wording: Wording) => ({ ...facts(wording), ...charge(wording), ...transfer(wording) }) };
 });
 
+/**
+ * The page on which the reader of a mail finds a quote. Whoever it was written for needs no account for that, but a link
+ * that nobody else gets and that no log repeats. Others to whom it is sent have no page.
+ */
+const quotePageFor = Effect.fnUntraced(function* (id: QuoteId) {
+  const { read } = yield* Database;
+  const { prospect } = yield* asked(read.query.quotes.findFirst({ where: { id }, columns: { prospect: true } }));
+  if (prospect === null) {
+    const { href } = yield* Site.quotePage(id);
+    return ({ customerId }: Reader): Fact => (customerId === null ? "" : href);
+  }
+  const { href } = yield* Site.sharedQuotePage(id, yield* QuoteLinks.tokenFor(id, prospect));
+  return ({ address }: Reader): Fact => (address === prospect.email ? Redacted.make(href) : "");
+});
+
 /** A quote that its reader can accept. */
 const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly quoteId: QuoteId }) {
   const { own: quote } = yield* Quotes.find(id);
   if (quote.stage !== "delivered") return yield* new NotFound();
-  const { href } = yield* Site.quotePage(id);
+  const linkFor = yield* quotePageFor(id);
   return {
     quote,
-    facts: (wording: Wording, { customerId }: Reader) => ({
+    facts: (wording: Wording, reader: Reader) => ({
       ...termsOf(quote, wording),
       validUntil: wording.format.day(quote.validUntil),
-      // Only who has an account can open the page.
-      link: customerId === null ? "" : href,
+      link: linkFor(reader),
     }),
   };
 });
@@ -375,7 +390,7 @@ const aboutQuoteMessage = Effect.fnUntraced(function* (id: QuoteMessageId) {
       with: {
         admin: { columns: { name: true } },
         quote: {
-          columns: { id: true, number: true, subject: true },
+          columns: { id: true, number: true, subject: true, prospect: true },
           with: { customer: { columns: { name: true } } },
         },
       },
@@ -2367,15 +2382,15 @@ const abouts = {
   QuoteMessage: Effect.fnUntraced(function* ({ messageId }) {
     const { admin, message, quote } = yield* aboutQuoteMessage(messageId);
     const { settings } = yield* Office;
-    const { href: link } = yield* Site.quotePage(quote.id);
+    const linkFor = yield* quotePageFor(quote.id);
     const passage = yield* drawn(message, { isOwn: true });
     return {
-      facts: () => ({
+      facts: (_, reader) => ({
         quote: quote.number,
         subject: quote.subject,
         actor: admin?.name ?? settings.companyName,
         message: passage,
-        link,
+        link: linkFor(reader),
       }),
     };
   }),
@@ -2848,7 +2863,7 @@ const abouts = {
         return {
           quote: quote.number,
           subject: quote.subject,
-          customer: quote.customer?.name ?? "",
+          customer: quote.customer?.name ?? quote.prospect?.name ?? "",
           event: wish === null ? "" : vocabulary.quoteWish[wish._tag],
           details:
             wish?._tag === "Change"

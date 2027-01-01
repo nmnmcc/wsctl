@@ -522,6 +522,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `为账户所有者生成了报价单 ${quote}，有效期至 ${format.day(until)}`
       : `已将报价单 ${quote} 发送至 ${recipient}，有效期至 ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `将报价单 ${quote} 收入账户`,
   QuoteMessaged: ({ quote }) => `就报价单 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,

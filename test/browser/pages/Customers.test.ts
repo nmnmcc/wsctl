@@ -16,6 +16,7 @@ import {
   look,
   newsOf,
   partingOf,
+  quoteOf,
   serverOf,
   services,
   paymentOf,
@@ -38,6 +39,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         // Links in mails lead to these, another service to the next one, and to the last one the links of affiliates.
         const { code } = yield* affiliateOf(browser, url);
         const shared = yield* sharedOf(browser, url);
+        const quote = yield* quoteOf();
         const abroad = yield* visitor(browser, { baseURL: url, locale: "fr" });
         yield* watchReloads(abroad);
         const shop = yield* opened(abroad);
@@ -68,6 +70,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           shared,
           `${shared}/transfer/banktransfer`,
           at("/pay/token"),
+          quote,
+          `${quote}?form=accept`,
+          at("/quotes/0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708/token"),
           at("/invoice-files/token"),
           at("/transfer-code/token"),
           at("/payment-method/token"),

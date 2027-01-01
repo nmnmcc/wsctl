@@ -153,6 +153,7 @@ export const hooks: StaffTexts["hooks"] = {
     BillableDeleted: "Abrechnungsposten gelöscht",
     QuoteDelivered: "Angebot versandt",
     QuoteMade: "Angebot im Kundenkonto erstellt",
+    QuoteTaken: "Angebot ins Konto übernommen",
     QuoteMessaged: "Nachricht zu einem Angebot",
     QuoteChangeRequested: "Änderung eines Angebots gewünscht",
     QuoteRenewalRequested: "Angebot erneut angefragt",

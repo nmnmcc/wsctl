@@ -49,6 +49,7 @@ import type { CustomerName } from "#domain/Reference";
 import type { SaleToQuote } from "#domain/Selling";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
+import type { Taxed } from "#domain/TaxRules";
 import { QuoteStage } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { priceWithTerm } from "#localization/Priced";
@@ -164,6 +165,22 @@ const kept = (reminder: QuoteReminder | null) => ({
 const usualReminder = Effect.map(Office, ({ settings: { remindQuotes } }) =>
   kept(Predicate.isNull(remindQuotes) ? null : { days: remindQuotes, times: 1 }),
 );
+
+/**
+ * Nobody else reads what one reader and the staff have written to each other, so the quote is duplicated for them. Somebody
+ * who has got an account meanwhile is still the same one.
+ */
+const requireSameReader = Effect.fnUntraced(function* ({ customerId, id, prospect }: Quote, { recipient }: QuoteInput) {
+  const writer = yield* Writer;
+  const isSame =
+    recipient._tag === "Customer"
+      ? prospect !== null || recipient.id === customerId
+      : recipient.prospect.email === prospect?.email;
+  const isDiscussed =
+    !isSame &&
+    (yield* writer.query.quoteMessages.findFirst({ where: { quoteId: id }, columns: { id: true } })) !== undefined;
+  return isDiscussed ? yield* Ledger.refuse("quote_discussed") : undefined;
+});
 
 /** What a quote keeps. The address of whoever has no account yet decides about the taxes. */
 const valuesOf = Effect.fnUntraced(function* ({
@@ -320,6 +337,7 @@ export const edit = Effect.fn("Quotes.edit")((id: QuoteId, input: QuoteInput) =>
     Effect.fnUntraced(function* (quote) {
       yield* unlessAccepted(quote);
       yield* unlessOrder(id);
+      yield* requireSameReader(quote, input);
       yield* requireFitting(input, quote.customerId, yield* changeOf(id));
       yield* QuotedProducts.requireSold(input);
       const writer = yield* Writer;
@@ -743,9 +761,14 @@ const close = Effect.fnUntraced(function* (quote: Quote, { reason, stage }: Quot
 /** Whether a quote is for somebody who has no account yet. */
 export const isForStranger = (id: QuoteId) => Effect.map(ownerOf(id), Predicate.isNull);
 
-/** Gives somebody an account of whom only the quote knows, which belongs to that account from then on. */
-const welcome = Effect.fnUntraced(function* (id: QuoteId, { isKnown = false }: Pick<QuoteAcceptance, "isKnown">) {
+/** Has a quote for somebody without an account belong to one. */
+export const assign = Effect.fnUntraced(function* (id: QuoteId, customerId: CustomerId) {
   const writer = yield* Writer;
+  yield* writer.update(quotes).set({ customerId, prospect: null, currency: null }).where(eq(quotes.id, id));
+});
+
+/** Gives somebody an account of whom only the quote knows. */
+const welcome = Effect.fnUntraced(function* (id: QuoteId, { isKnown = false }: Pick<QuoteAcceptance, "isKnown">) {
   const { currency, prospect } = yield* locked(id, null);
   // The database makes sure that such a quote has both.
   const person = yield* known(
@@ -759,7 +782,7 @@ const welcome = Effect.fnUntraced(function* (id: QuoteId, { isKnown = false }: P
     marketing: "none",
     isKnown,
   });
-  yield* writer.update(quotes).set({ customerId, prospect: null, currency: null }).where(eq(quotes.id, id));
+  yield* assign(id, customerId);
   return customerId;
 });
 
@@ -799,33 +822,35 @@ export const received = Effect.fnUntraced(function* (id: QuoteId) {
 });
 
 /**
- * Keeps that somebody of the account has opened a quote. It is the same visit for an hour. Staff who look at the account
- * have not opened it for the customer, and once it is accepted nobody waits for that any more.
+ * Keeps that a quote was opened by whom it is for. It is the same visit for an hour. Once it is accepted nobody waits for
+ * that any more.
  */
-export const opened = Effect.fn("Quotes.opened")(function* (id: QuoteId) {
-  const quote = yield* received(id);
-  const actor = yield* Actor;
-  if (actor._tag !== "User" || quote.stage === "accepted") return;
-  if (!(yield* Limits.isFirst(["open quote", id, actor.id], "1 hour"))) return;
+export const noteOpening = Effect.fnUntraced(function* (quote: Quote, visitor: string) {
+  if (quote.stage === "accepted" || !(yield* Limits.isFirst(["open quote", quote.id, visitor], "1 hour"))) return;
   const writer = yield* Writer;
   const { now } = yield* Office;
   yield* writer
     .update(quotes)
     .set({ openings: sql`${quotes.openings} + 1`, openedAt: now })
-    .where(eq(quotes.id, id));
+    .where(eq(quotes.id, quote.id));
   yield* audit({ _tag: "QuoteOpened", ...nameOf(quote) }, quote.customerId);
 });
 
-/** A quote that the account has not answered yet. */
-const open = Effect.fnUntraced(function* (id: QuoteId) {
+/** Keeps that somebody of the account has opened a quote. Staff who look at the account have not opened it for the customer. */
+export const opened = Effect.fn("Quotes.opened")(function* (id: QuoteId) {
   const quote = yield* received(id);
-  return quote.stage === "delivered" ? quote : yield* Ledger.refuse("quote_not_open");
+  const actor = yield* Actor;
+  if (actor._tag === "User") yield* noteOpening(quote, actor.id);
 });
+
+/** A quote that nobody has answered yet. */
+const stillOpen = (quote: Quote) =>
+  quote.stage === "delivered" ? Effect.succeed(quote) : Ledger.refuse("quote_not_open");
 
 /** A quote as the account has read it, which it can accept today. */
 export const acceptable = Effect.fnUntraced(function* (id: QuoteId, read: QuoteRead) {
   const { today } = yield* Office;
-  const quote = yield* open(id);
+  const quote = yield* Effect.flatMap(received(id), stillOpen);
   yield* unlessChanged(quote, read);
   return CalendarDate.isBefore(quote.validUntil, today) ? yield* Ledger.refuse("quote_expired") : quote;
 });
@@ -852,10 +877,13 @@ export const accept = Effect.fn("Quotes.accept")(function* <E, R>(
   });
 });
 
-export const decline = Effect.fn("Quotes.decline")(function* (id: QuoteId) {
-  yield* close(yield* open(id), { stage: "lost", reason: "" });
-  yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "lost" });
+/** Notes that whoever a quote is for does not want it. */
+export const turnDown = Effect.fn("Quotes.turnDown")(function* (quote: Quote) {
+  yield* close(yield* stillOpen(quote), { stage: "lost", reason: "" });
+  yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: quote.id, stage: "lost" });
 });
+
+export const decline = (id: QuoteId) => Effect.flatMap(received(id), turnDown);
 
 const ofMoney = { columns: { code: true, decimals: true } } as const;
 
@@ -1198,11 +1226,19 @@ export const summary = Effect.gen(function* () {
   return { years: Array.sort(Array.map(found, Struct.get("year")), newestYear) } satisfies OwnQuoteSummary;
 }).pipe(Effect.withSpan("Quotes.summary"));
 
+/** Who reads a quote. */
+interface Reading {
+  /** The customer who has to be the one that it is for. */
+  readonly customerId?: CustomerId | undefined;
+  /** What decides about the taxes of somebody without an account, if that is not what the quote says of them. */
+  readonly stranger?: Pick<Taxed, "address" | "confirmedTaxId" | "taxId"> | undefined;
+}
+
 /**
  * A quote with what it costs, and how to speak to its reader. The taxes of
  * one that was accepted are those of its invoice, and else those of today.
  */
-export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?: CustomerId) {
+export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, { customerId, stranger }: Reading = {}) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const { createdAt, customer, items, messages, money, order, prospect, sender, ...quote } = yield* asked(
@@ -1248,7 +1284,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const buyer =
     side._tag === "Customer"
       ? side.customer
-      : { ...side.prospect, confirmedTaxId: null, taxExempt: false, timeZone: null };
+      : { ...side.prospect, confirmedTaxId: null, ...stranger, taxExempt: false, timeZone: null };
   const wording = yield* wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
   const { relief, taxes } = yield* side._tag === "Customer" ? Taxes.ofAccount(side.customer) : Taxes.of(buyer);
   const policy = Predicate.isNull(invoice) ? taxes : Corrections.policyOf(invoice);
@@ -1343,31 +1379,47 @@ const orderIn = ({ held }: Pick<Effect.Success<ReturnType<typeof find>>, "held">
 /** The day on which it is to be paid if the account accepts it now, and nobody names another. */
 const usualDue = ({ service }: Pick<Effect.Success<ReturnType<typeof find>>, "service">) =>
   TimeToPay.forOrder(service?.gateway ?? null);
+
+type Found = Effect.Success<ReturnType<typeof find>>;
+
+const isAnswerable = ({ isExpired, stage }: Found["own"]) => stage === "delivered" && !isExpired;
+
 /** What is told of the right to withdraw from the order or the change that comes of it, as long as it can be accepted. */
-const noticeOf = ({
-  held,
-  items,
-  own: { isExpired, stage, total },
-  product,
-}: Pick<Effect.Success<ReturnType<typeof find>>, "held" | "items" | "own" | "product">) =>
-  stage !== "delivered" || isExpired
+const noticeOf = ({ held, items, own, product, ...offered }: Found) =>
+  !isAnswerable(own)
     ? Effect.succeed(null)
     : Predicate.isNotNull(held)
-      ? Effect.flatMap(HeldOrders.open(held), HeldOrders.noticeOf)
+      ? Effect.flatMap(HeldOrders.open(held), (order) => HeldOrders.noticeOf(order, offered))
       : Predicate.isNull(product)
-        ? QuotedProducts.noticeOf(items)
-        : Upgrades.noticeOf({ due: total, product });
+        ? QuotedProducts.noticeOf(items, offered)
+        : Upgrades.noticeOf({ due: own.total, product });
 
 /** A quote of the account as its customer sees it. */
 export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
   const { customer } = yield* Account;
-  const found = yield* find(id, customer.id);
+  const found = yield* find(id, { customerId: customer.id });
   return {
     ...found.own,
     order: yield* orderIn(found),
     dueOn: yield* usualDue(found),
     withdrawal: yield* noticeOf(found),
   } satisfies QuoteView;
+});
+
+/**
+ * A quote as somebody sees it who has no account. It orders nothing that was put together before, and changes nothing that
+ * they have.
+ */
+export const strangerView = Effect.fn("Quotes.strangerView")(function* (id: QuoteId, stranger?: Reading["stranger"]) {
+  const { buyer, items, own, side, wording } = yield* find(id, { stranger });
+  if (side._tag === "Customer") return yield* new NotFound();
+  const quote = {
+    ...own,
+    order: null,
+    dueOn: yield* TimeToPay.by(null),
+    withdrawal: isAnswerable(own) ? yield* QuotedProducts.noticeOf(items, { buyer, wording }) : null,
+  } satisfies QuoteView;
+  return { quote, reader: side.prospect };
 });
 
 /** A quote as staff see it. */

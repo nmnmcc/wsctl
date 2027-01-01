@@ -161,6 +161,7 @@ export const needsOfEvent = {
   QuoteDelivered: "billing",
   QuoteOpened: "billing",
   QuoteMade: "billing",
+  QuoteTaken: "billing",
   QuoteMessaged: "billing",
   QuoteChangeRequested: "billing",
   QuoteRenewalRequested: "billing",

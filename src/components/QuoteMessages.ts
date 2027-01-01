@@ -31,8 +31,8 @@ export const QuoteMessages = <M>(
     href,
     operator,
   }: {
-    /** Where a file can be had. */
-    readonly href: (file: QuoteFileId) => string;
+    /** Where a file can be had. Nobody without an account sends any. */
+    readonly href?: (file: QuoteFileId) => string;
     /** Who has written what is of nobody any more. */
     readonly operator: string;
   },
@@ -49,7 +49,7 @@ export const QuoteMessages = <M>(
               .children(h.strong(name ?? operator), h.span.class("faint small").children(Moment(h, words, createdAt))),
             wish !== null && Wished(h, words, wish),
             message !== "" && (isStaff ? Prose(h, message) : Unlinked(h, message)),
-            Attached(h, words, files, href),
+            href !== undefined && Attached(h, words, files, href),
           ),
       ),
     ),

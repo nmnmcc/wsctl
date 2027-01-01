@@ -209,6 +209,9 @@ export const searchPage = (name: HostName) => linkWithin(() => CustomerRoute.Dom
 export const keptStockPage = (params: { readonly group: Slug; readonly product: Slug }, id: StockWaitId) =>
   linkWithin(() => CustomerRoute.Product.href({ params, search: { kept: id } }));
 export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.href({ params: { id } }));
+/** The same for somebody without an account. */
+export const sharedQuotePage = (id: QuoteId, token: Redacted.Redacted) =>
+  link(() => CustomerRoute.SharedQuote.href({ params: { id, token: Redacted.value(token) } }));
 
 /** What customers say about themselves. */
 export const filesPage = linkWithin(() => CustomerRoute.Files.href());

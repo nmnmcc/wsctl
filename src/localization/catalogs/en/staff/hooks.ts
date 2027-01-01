@@ -155,6 +155,7 @@ export const hooks = {
     BillableDeleted: "Billable item deleted",
     QuoteDelivered: "Quote sent",
     QuoteMade: "Quote created by a customer",
+    QuoteTaken: "Quote moved into an account",
     QuoteMessaged: "Message about a quote",
     QuoteChangeRequested: "Change of a quote requested",
     QuoteRenewalRequested: "Quote requested again",

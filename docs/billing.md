@@ -3383,7 +3383,7 @@ one of your currencies. **Save current view** keeps such a list under a name. **
 
 A quote counts as opened once somebody of the account sees its page in a browser, once an hour for each person. Staff who look
 at the account do not count, and neither does the PDF in the mail, of which wsctl does not know whether anybody reads it: its mails
-have nothing in them that tells. So nothing is said of quotes for people without an account.
+have nothing in them that tells. For somebody without an account it is the page behind [their link](#a-quote-for-somebody-without-an-account).
 
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,
@@ -3412,14 +3412,30 @@ Below the quote both sides write to each other. A customer can also **Request a 
 or a day for the work, with a message and files. That changes nothing by itself, and the quote can be accepted as it is until
 you change it. When a quote has expired or is not offered any more, its customer can **Request again** what it offered.
 Whatever a customer writes goes to staff as a mail, and is among [what waits](operating.md#what-waits) until somebody
-answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too. All of this needs an
-account.
+answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too.
 
-Somebody without an account cannot accept a quote on a page, but can say so by phone, by mail or on paper. Once staff accept
-it, wsctl makes an account of what the quote says of them, in its currency, and mails them a link to choose a password. For
-that, whoever accepts needs the permission to change customers. If somebody signs in with the address already, the form shows
-their accounts, and the new one is only made if you say that it is to be theirs too. If the quote is for one of the accounts
-that they have, change its recipient first.
+### A quote for somebody without an account
+
+The mail of such a quote has a link with a secret of its own, and so have its reminders and the answers of your staff. Whoever
+opens it reads the quote, downloads it, writes to you, declines it or requests it again, and needs no account for any of
+that. Only quantities and days of work are changed with an account.
+
+- **To accept it**, they complete what the quote knows of them already, as at the checkout. That makes their account in the
+  currency of the quote and accepts the quote, both or neither, signs them in, and leads to the invoice. They choose no
+  password, and sign in with a code from a mail until they set one up. This works also where
+  **Account creation** in the settings lets nobody register, because you have written to them. Taxes follow the address that they
+  give, and they see what the quote comes to with these before they accept it.
+- **Whoever is signed in** takes the quote into their account instead, if that has the same currency, and accepts it there.
+  Somebody who has an account already is asked to sign in first.
+- **The link works** as long as the quote is for the address to which it was mailed. Once the quote belongs to an account,
+  the link says only that, and the quote is read by those who are signed in. A draft cannot be read with it.
+- **Another recipient** cannot be given to a quote about which somebody has written already, as they would read that. Duplicate
+  the quote for them.
+
+They can still say so by phone, by mail or on paper. Once staff accept the quote, wsctl makes an account of what it says of
+them and mails them a link to choose a password. For that, whoever accepts needs the permission to change customers. If
+somebody signs in with the address already, the form shows their accounts, and the new one is only made if you say that
+it is to be theirs too. If the quote is for one of the accounts that they have, change its recipient first.
 
 ### A quote that sells products
 

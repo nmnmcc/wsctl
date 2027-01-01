@@ -164,6 +164,7 @@ export const hooks: StaffTexts["hooks"] = {
     BillableDeleted: "Item a faturar excluído",
     QuoteDelivered: "Orçamento enviado",
     QuoteMade: "Orçamento feito por um cliente",
+    QuoteTaken: "Orçamento incluído em uma conta",
     QuoteMessaged: "Mensagem sobre um orçamento",
     QuoteChangeRequested: "Alteração de um orçamento solicitada",
     QuoteRenewalRequested: "Orçamento solicitado novamente",

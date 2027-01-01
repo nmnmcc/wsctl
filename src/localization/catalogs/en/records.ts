@@ -491,6 +491,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Created quote ${quote} for the account owner, valid until ${format.day(until)}`
       : `Sent quote ${quote} to ${recipient}, valid until ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Moved quote ${quote} into the account`,
   QuoteMessaged: ({ quote }) => `Wrote about quote ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,

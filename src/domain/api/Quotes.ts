@@ -1,10 +1,12 @@
 /** The quotes that a customer has received. */
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { QuoteFileId, QuoteId } from "../Ids.ts";
 import { OrderToQuote } from "../Orders.ts";
 import { Page } from "../Page.ts";
+import { QuoteKey } from "../QuoteLinks.ts";
 import {
   OwnQuoteAcceptance,
   OwnQuoteEntry,
@@ -52,6 +54,15 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
       payload: OwnQuoteAcceptance,
       success: InvoiceName,
       error: limited,
+    }).annotate(NeedsOfCustomer, "quotes"),
+    /**
+     * Takes a quote into the account that was written for somebody without one, and of which they have the link. It has to be in
+     * the currency of the account.
+     */
+    HttpApiEndpoint.post("take", "/quotes/:id/ownership", {
+      params,
+      payload: Schema.Struct({ token: QuoteKey }),
+      error,
     }).annotate(NeedsOfCustomer, "quotes"),
     /** Declines a quote. */
     HttpApiEndpoint.post("decline", "/quotes/:id/refusal", { params, error }).annotate(NeedsOfCustomer, "quotes"),

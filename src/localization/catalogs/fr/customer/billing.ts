@@ -241,6 +241,9 @@ export const billing: CustomerTexts["billing"] = {
     change: "Demander une modification",
     workOn: "Jour souhaité",
     messages: "Messages",
+    /** What somebody finds who has an old link to it. */
+    taken: "Devis déjà dans un compte client",
+    takeInto: (account: string) => `Accepter en tant que ${account}`,
     reply: "Réponse",
   },
   payouts: {

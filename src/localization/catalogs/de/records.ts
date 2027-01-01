@@ -598,6 +598,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Angebot ${quote} für die Person erstellt, der das Konto gehört, gültig bis ${format.day(until)}`
       : `Angebot ${quote} an ${recipient} gesendet, gültig bis ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Angebot ${quote} ins Konto übernommen`,
   QuoteMessaged: ({ quote }) => `Nachricht zu Angebot ${quote} geschrieben`,
   QuoteChangeRequested: ({ quote }) => `Änderung von Angebot ${quote} gewünscht`,
   QuoteRenewalRequested: ({ quote }) => `Angebot ${quote} erneut angefragt`,

@@ -46,6 +46,7 @@ import { CalendarProgramsLive, PlanningLive } from "./Planning.ts";
 import { PriceChangesLive } from "./PriceChanges.ts";
 import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
 import * as Protocol from "./Protocol.ts";
+import { QuoteLinksLive } from "./QuoteLinks.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
 import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
@@ -100,6 +101,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StaffContentLive,
     BillingLive,
     PaymentLinksLive,
+    QuoteLinksLive,
     MethodLinksLive,
     SharedInvoicesLive,
     MandatesLive,

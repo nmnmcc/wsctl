@@ -199,16 +199,17 @@ const requireComplete = (told: Parameters<typeof isComplete>[0], required: Param
   return isAll ? Effect.void : refuse("profile_incomplete");
 };
 
-/** Makes an account for a visitor, as they sign in from then on. Answers who they are, and which account it is. */
-export const welcome = Effect.fn("Accounts.welcome")(function* (
-  { cart, ...values }: Introduction,
+/**
+ * Makes an account for somebody to whom the operator has written, so that they get one also where nobody else does. They
+ * sign in with `login` from then on. Answers who they are, and which account it is.
+ */
+export const receive = Effect.fn("Accounts.receive")(function* (
+  values: Omit<Introduction, "cart">,
   login: Pick<Users.Values, "id" | "passwordHash" | "verifiedAt">,
   signUp: SignUp,
 ) {
   const { ip } = columns(yield* Actor);
   const { settings } = yield* Office;
-  if (settings.registration === "closed") return yield* refuse("registration_closed");
-  if (settings.registration === "order") yield* expectOrder(cart, values);
   yield* requireComplete(values, settings.requiredFields);
   yield* requireOffered(values.language);
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
@@ -222,6 +223,17 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
     yield* GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
   }
   return { person, customerId: id };
+});
+
+/** Makes an account for a visitor who comes by themselves, where the operator lets them. */
+export const welcome = Effect.fn("Accounts.welcome")(function* (
+  { cart, ...values }: Introduction,
+  ...rest: readonly [login: Parameters<typeof receive>[1], signUp: SignUp]
+) {
+  const { settings } = yield* Office;
+  if (settings.registration === "closed") return yield* refuse("registration_closed");
+  if (settings.registration === "order") yield* expectOrder(cart, values);
+  return yield* receive(values, ...rest);
 });
 
 /**

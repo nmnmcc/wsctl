@@ -32,7 +32,7 @@ import type * as tables from "./database/schema/index.ts";
 import type * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, accountWording, inPart, Office } from "./Operation.ts";
+import { Account, inPart, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import { linesOf } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -43,6 +43,7 @@ import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
+import type { Wording } from "./Wording.ts";
 
 /** What a plugin has decided about a price, which stays what it was. */
 const decided = Schema.NullOr(Decided);
@@ -324,21 +325,28 @@ export const tell = Effect.fn("HeldOrders.tell")(function* ({
   } satisfies QuotedOrder;
 });
 
+/** Whoever reads an offer, who may have no account yet. */
+export interface Offered {
+  readonly buyer: Parameters<typeof WithdrawalRights.ruleOf>[1];
+  readonly wording: Pick<Wording, "format" | "translate">;
+}
+
 /** What a private customer is told who can withdraw from what was held, once it is ordered. */
-export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* ({
-  domains,
-  products,
-}: {
-  readonly products: ReadonlyArray<{
-    readonly productId: ProductId;
-    readonly addons: ReadonlyArray<{ readonly productId: ProductId }>;
-  }>;
-  readonly domains: HeldOrder["domains"];
-}) {
+export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* (
+  {
+    domains,
+    products,
+  }: {
+    readonly products: ReadonlyArray<{
+      readonly productId: ProductId;
+      readonly addons: ReadonlyArray<{ readonly productId: ProductId }>;
+    }>;
+    readonly domains: HeldOrder["domains"];
+  },
+  { buyer, wording: { format, translate } }: Offered,
+) {
   const { read } = yield* Database;
-  const { customer } = yield* Account;
   const { settings, today } = yield* Office;
-  const { format, translate } = yield* accountWording;
   const exempt = WithdrawalRights.exemptIn(settings, {
     products: yield* read.query.products.findMany({
       columns: { name: true, withdrawable: true },
@@ -355,7 +363,7 @@ export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* ({
     domains: Array.map(domains, Struct.get("name")),
   });
   return WithdrawalRights.noticeOf(
-    WithdrawalRights.ruleOf(settings, customer),
+    WithdrawalRights.ruleOf(settings, buyer),
     { canWait: true, isExempt: exempt.isAll, isFree: false },
     {
       domains,

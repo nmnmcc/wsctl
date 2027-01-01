@@ -163,6 +163,7 @@ export const hooks: StaffTexts["hooks"] = {
     BillableDeleted: "Élément à facturer supprimé",
     QuoteDelivered: "Devis envoyé",
     QuoteMade: "Devis établi par un client",
+    QuoteTaken: "Devis repris dans un compte",
     QuoteMessaged: "Message au sujet d’un devis",
     QuoteChangeRequested: "Modification d’un devis demandée",
     QuoteRenewalRequested: "Devis demandé à nouveau",

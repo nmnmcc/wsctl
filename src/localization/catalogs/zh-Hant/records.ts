@@ -523,6 +523,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `為帳戶擁有者產生了報價單 ${quote}，有效期限至 ${format.day(until)}`
       : `已將報價單 ${quote} 寄送至 ${recipient}，有效期限至 ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `將報價單 ${quote} 收入帳戶`,
   QuoteMessaged: ({ quote }) => `就報價單 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,

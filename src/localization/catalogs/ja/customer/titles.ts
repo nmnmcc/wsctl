@@ -65,6 +65,7 @@ export const titles: CustomerTexts["titles"] = {
   JointPayment: "請求書をまとめて支払う",
   BankTransfer: "銀行振込",
   SharedInvoices: "請求書",
+  SharedQuote: "見積書",
   SharedPayment: "お支払い",
   SharedTransfer: "銀行振込",
   MethodLink: "お支払い方法の追加",

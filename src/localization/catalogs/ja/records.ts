@@ -537,6 +537,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `アカウントの所有者宛ての見積書 ${quote} を作成（${format.day(until)} まで有効）`
       : `見積書 ${quote} を ${recipient} に送信（${format.day(until)} まで有効）`,
+  QuoteTaken: ({ quote }) => `見積書 ${quote} をアカウントに追加`,
   QuoteMessaged: ({ quote }) => `見積書 ${quote} についてメッセージを送信`,
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,

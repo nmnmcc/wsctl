@@ -148,6 +148,7 @@ export const hooks: StaffTexts["hooks"] = {
     BillableDeleted: "請求項目の削除",
     QuoteDelivered: "見積書の送付",
     QuoteMade: "顧客による見積書の作成",
+    QuoteTaken: "見積書のアカウントへの追加",
     QuoteMessaged: "見積書についてのメッセージ",
     QuoteChangeRequested: "見積書の変更の依頼",
     QuoteRenewalRequested: "見積書の再依頼",

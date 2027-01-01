@@ -20,6 +20,7 @@ import {
   Pool,
   Predicate,
   Record,
+  Redacted,
   Ref,
   Schema,
   Scope,
@@ -30,12 +31,13 @@ import {
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
 import { CustomerRoute } from "#customer/routes";
-import { lena, staffEmail } from "#demo/Sample";
-import { CustomerId, ServerId } from "#domain/Ids";
+import { lena, samir, staffEmail } from "#demo/Sample";
+import { CustomerId, QuoteId, ServerId } from "#domain/Ids";
 import { letsIn } from "#domain/SecretAddress";
 import { ServiceEdit, StaffServiceView } from "#domain/Services";
 import { Email } from "#domain/Text";
 import { tokenOf } from "#server/mail/Subscribers";
+import { tokenFor } from "#server/QuoteLinks";
 import { Vault } from "#server/security/Vault";
 import { StaffRoute } from "#staff/routes";
 
@@ -520,6 +522,14 @@ export const newsOf = Effect.fn("newsOf")(function* (address: string) {
   const subscriber = { _tag: "Customer", id: CustomerId.make(id), email: Email.make(address) } as const;
   const vault = yield* Layer.build(Layer.provide(Vault.layer, NodeCrypto.layer));
   return at(`/unsubscribe/${yield* Effect.provideContext(tokenOf(subscriber), vault)}`);
+});
+
+/** The quote of the sample that is for somebody without an account, as the link of its mail leads to it. */
+export const quoteOf = Effect.fn("quoteOf")(function* () {
+  const { id } = yield* firstOf(yield* Office, `quotes?search=${samir}`);
+  const vault = yield* Layer.build(Layer.provide(Vault.layer, NodeCrypto.layer));
+  const token = yield* Effect.provideContext(tokenFor(QuoteId.make(id), { email: Email.make(samir) }), vault);
+  return at(`/quotes/${id}/${Redacted.value(token)}`);
 });
 
 const Servers = Schema.toCodecJson(Schema.Array(Schema.Struct({ id: ServerId, module: Schema.String })));

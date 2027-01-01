@@ -148,6 +148,7 @@ export const hooks: StaffTexts["hooks"] = {
     BillableDeleted: "待計費項目已刪除",
     QuoteDelivered: "已寄送報價單",
     QuoteMade: "客戶已產生報價單",
+    QuoteTaken: "報價單已收入帳戶",
     QuoteMessaged: "報價單有新訊息",
     QuoteChangeRequested: "申請修改報價單",
     QuoteRenewalRequested: "重新申請報價單",

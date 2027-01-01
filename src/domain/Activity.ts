@@ -559,6 +559,8 @@ export const Activity = Schema.TaggedUnion({
   QuoteOpened: { quoteId: QuoteId, quote: Text },
   /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */
   QuoteMade: { quoteId: QuoteId, quote: Text, recipient: Schema.NullOr(Text), until: CalendarDate },
+  /** Somebody has taken into their account what was written for somebody without one. */
+  QuoteTaken: { quoteId: QuoteId, quote: Text },
   /** A customer or staff have written to the other side about it. */
   QuoteMessaged: { quoteId: QuoteId, quote: Text },
   QuoteChangeRequested: { quoteId: QuoteId, quote: Text },

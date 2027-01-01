@@ -95,6 +95,8 @@ export const colleagueEmail = "grace@example.com";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
 export const joao = "joao@example.com";
+/** Has no account, but a quote. */
+export const samir = "samir@example.com";
 
 const message =
   (files: ReadonlyArray<File>) =>
@@ -2805,7 +2807,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
         prospect: {
           name: "Samir Nasser",
           company: "Nasser Studio",
-          email: "samir@example.com",
+          email: samir,
           address: {
             country: "IE",
             area: "",

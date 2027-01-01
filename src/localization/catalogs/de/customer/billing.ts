@@ -238,6 +238,9 @@ export const billing: CustomerTexts["billing"] = {
     change: "Änderung anfragen",
     workOn: "Wunschtermin",
     messages: "Nachrichten",
+    /** What somebody finds who has an old link to it. */
+    taken: "Angebot bereits in einem Kundenkonto",
+    takeInto: (account: string) => `Annehmen als ${account}`,
     reply: "Antwort",
   },
   payouts: {

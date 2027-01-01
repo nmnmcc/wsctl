@@ -141,14 +141,17 @@ export const requireSold = Effect.fn("QuotedProducts.requireSold")(function* ({ 
 });
 
 /** What private customers are told of their right to withdraw from what the lines sell. */
-export const noticeOf = (items: ReadonlyArray<Pick<Item, "cycle" | "domain" | "productId">>) => {
+export const noticeOf = (
+  items: ReadonlyArray<Pick<Item, "cycle" | "domain" | "productId">>,
+  offered: HeldOrders.Offered,
+) => {
   const products = Array.flatMap(items, (item) => Array.fromNullishOr(productIn(item)));
   return Array.isReadonlyArrayEmpty(products)
     ? Effect.succeed(null)
-    : HeldOrders.noticeOf({
-        domains: [],
-        products: Array.map(products, ({ productId }) => ({ productId, addons: [] })),
-      });
+    : HeldOrders.noticeOf(
+        { domains: [], products: Array.map(products, ({ productId }) => ({ productId, addons: [] })) },
+        offered,
+      );
 };
 
 /**

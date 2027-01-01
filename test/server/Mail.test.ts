@@ -842,8 +842,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.strictEqual(language, "de");
       assert.include(text, "3\u00a0× Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
       assert.include(text, "Gesamtbetrag: 45,70\u00A0$\n\nGültig bis: 14.02.2025\n");
-      assert.notInclude(text, "https://my.example/quotes");
-      assert.include(text, "Um das Angebot anzunehmen, antworten Sie auf diese E-Mail");
+      assert.match(text, /https:\/\/my\.example\/quotes\/[^/\s]+\/\S+/u);
 
       const customer = yield* World.addCustomer();
       const id = yield* quoteFor({ _tag: "Customer", id: customer.id });

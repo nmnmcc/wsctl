@@ -300,7 +300,7 @@ const lineOf = (label: Maybe["maybe"], isSure: boolean, { item, label: names }: 
 /** There is a password, which no mail has unless the operator has written one that does. */
 const passwordApart: Part = ({ item, label, said }) => given("password", item(label.password, said.apart));
 
-/** Whoever has no account can open no page, and accepts a quote in another way. */
+/** Whoever reads a quote that is for somebody else can open no page, and it is accepted in another way. */
 const accepting: Part = ({ said }) => lines("{{link}}", `{{^link}}${said.accept_apart}{{/link}}`);
 
 /** Values below each other, each with its name in front. */

@@ -238,6 +238,9 @@ export const billing: CustomerTexts["billing"] = {
     change: "変更を依頼",
     workOn: "希望日",
     messages: "メッセージ",
+    /** What somebody finds who has an old link to it. */
+    taken: "見積書はお客様のアカウントに追加済み",
+    takeInto: (account: string) => `${account} として承諾`,
     reply: "返信",
   },
   payouts: {

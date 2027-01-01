@@ -20,6 +20,7 @@ import { OrdersApi } from "./Orders.ts";
 import { PaymentLinksApi } from "./PaymentLinks.ts";
 import { PlacesApi } from "./Places.ts";
 import { OwnProjectsApi } from "./Projects.ts";
+import { QuoteLinksApi } from "./QuoteLinks.ts";
 import { QuotesApi } from "./Quotes.ts";
 import { SecondStepsApi } from "./SecondSteps.ts";
 import { PassesApi, PasswordLinksApi, ServicesApi } from "./Services.ts";
@@ -49,6 +50,7 @@ const customer = HttpApi.make("customer")
     ContentApi,
     BillingApi,
     PaymentLinksApi,
+    QuoteLinksApi,
     MethodLinksApi,
     SharedInvoicesApi,
     MandatesApi,
