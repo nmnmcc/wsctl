@@ -151,6 +151,8 @@ export interface InvoiceWords {
   readonly during: (what: string, period: string) => string;
   /** Work that is paid by the hour. */
   readonly worked: (what: string, hours: string, rate: string) => string;
+  /** Work of a day, or something else that was done on it. */
+  readonly done: (day: string, what: string) => string;
   /** Work on a task of a project. */
   readonly projectTask: (project: string, task: string) => string;
   /** A configurable option and what was chosen. */

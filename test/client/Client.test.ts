@@ -124,6 +124,7 @@ layer(services, { buildPerTest: true })("The client", (test) => {
       const terms = {
         name: "Resellers",
         discount: Share.make(0),
+        hourlyRate: null,
         ...Record.map(GroupTerms.fields, () => false),
       };
       const id = yield* wsctl.customers.addGroup({ payload: terms }).pipe(withFetch(reach));

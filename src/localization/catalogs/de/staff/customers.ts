@@ -22,6 +22,7 @@ export const customers: StaffTexts["customers"] = {
     consents: "Neuigkeiten und Angebote",
     noConsents: "Keine",
     currency: "Währung",
+    usualRate: "Standard",
     currencyHint: "Fest ab der ersten Bestellung oder Rechnung",
     currencyLocked: "Gesperrt",
     group: "Gruppe",

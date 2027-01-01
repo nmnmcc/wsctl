@@ -68,7 +68,7 @@ const disable = (id: AdminId) =>
     Writer.use((writer) => writer.update(tables.admins).set({ disabled: true }).where(eq(tables.admins.id, id))),
   );
 
-const switchOn = World.setRules({ projects: true, projectRate: Amount.Price.make(9000) });
+const switchOn = World.setRules({ projects: true, hourlyRate: Amount.Price.make(9000) });
 
 layer(World.layer, { buildPerTest: true })("Task lists", (test) => {
   test.effect("begin a project for each customer who orders their product, which is paid with the order", () =>

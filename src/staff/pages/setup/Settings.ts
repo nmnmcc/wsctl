@@ -470,6 +470,7 @@ export const Settings = Html.component({
             group(
               "issue",
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
+              fields.optionalAmount(cell("hourlyRate"), currency, said("hourlyRate")),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), counting("applyCredit")),
@@ -787,7 +788,6 @@ export const Settings = Html.component({
               ? [
                   group(
                     "projectWork",
-                    fields.optionalAmount(cell("projectRate"), currency, said("projectRate")),
                     fields.switched(cell("projectsShown"), { ...said("projectsShown"), start: [] }, (parts) =>
                       fields.checks(parts, {
                         label: own.projectParts,

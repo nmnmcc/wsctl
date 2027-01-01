@@ -597,6 +597,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "貨幣",
     gateway: "偏好的付款方式",
     chargeDay: "每月扣款日",
+    hourlyRate: "每小時費率",
     answers: "其他資料",
   },
   actorKind: {

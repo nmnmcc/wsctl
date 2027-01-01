@@ -72,7 +72,15 @@ export const ExchangeView = Schema.Struct({
 export type ExchangeView = typeof ExchangeView.Type;
 
 /** What has amounts in the default currency, beside the settings. */
-export const OwnAmountPlace = Schema.Literals(["affiliate_terms", "hooks", "products", "servers", "tlds", "ways"]);
+export const OwnAmountPlace = Schema.Literals([
+  "affiliate_terms",
+  "customer_groups",
+  "hooks",
+  "products",
+  "servers",
+  "tlds",
+  "ways",
+]);
 export type OwnAmountPlace = typeof OwnAmountPlace.Type;
 
 /** How many records of each kind have amounts that are converted when another currency becomes the default one. */

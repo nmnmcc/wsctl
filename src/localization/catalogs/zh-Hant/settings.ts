@@ -85,6 +85,7 @@ export const settings: Messages["settings"] = {
     debitNoteNumbers: { label: "借項通知單編號" },
     selfBillingNumbers: { label: "自開帳單編號" },
     invoiceDaysBefore: { label: "為續費開立帳單" },
+    hourlyRate: { label: "每小時費率" },
     onlyOneUnpaid: { label: "每項服務僅一張未付帳單", help: "有未付帳單時不再為該服務開新帳單，付清後補開" },
     remindDaysBefore: { label: "在到期日前提醒" },
     remindQuotes: { label: "提醒未答覆的報價單" },
@@ -244,7 +245,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "客戶最長登入時間（天）" },
 
     projects: { label: "專案" },
-    projectRate: { label: "每小時費率" },
     projectsShown: { label: "客戶可見的專案" },
     affiliates: { label: "推廣計畫" },
     commission: { label: "佣金" },

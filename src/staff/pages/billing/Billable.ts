@@ -93,8 +93,21 @@ export const Billable = Html.component({
       const { params, search } = h.props.route;
 
       return LoadedPage(h, words, h.queries.billable, (billable) => {
-        const { ahead, cost, customer, description, id, invoices, nextOn, note, plan, taxable, taxClassId, worth } =
-          billable;
+        const {
+          ahead,
+          cost,
+          customer,
+          description,
+          doneOn,
+          id,
+          invoices,
+          nextOn,
+          note,
+          plan,
+          taxable,
+          taxClassId,
+          worth,
+        } = billable;
         const mayChange = visit.may("billing.change");
         const wasInvoiced = Array.isReadonlyArrayNonEmpty(invoices);
         const state = plan === null ? "over" : plan._tag === "Held" ? "held" : "planned";
@@ -160,6 +173,7 @@ export const Billable = Html.component({
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [document.amount, format.money(cost)],
+                    [own.doneOn, doneOn === null ? null : format.day(doneOn)],
                     [own.hours, worth._tag === "Hours" ? format.decimal(worth.hours) : null],
                     [
                       own.rate,

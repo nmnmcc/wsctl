@@ -146,6 +146,7 @@ export const pages = {
   NewBillable: Component.lazy("NewBillable", () =>
     import("./pages/billing/NewBillable.ts").then((file) => file.NewBillable),
   ),
+  NewWork: Component.lazy("NewWork", () => import("./pages/billing/NewWork.ts").then((file) => file.NewWork)),
   Billable: Component.lazy("Billable", () => import("./pages/billing/Billable.ts").then((file) => file.Billable)),
   GatherInvoices: Component.lazy("GatherInvoices", () =>
     import("./pages/billing/GatherInvoices.ts").then((file) => file.GatherInvoices),
@@ -513,6 +514,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
     Billables: (route) => pages.Billables(h, of(route)),
     NewBillable: (route) => pages.NewBillable(h, of(route)),
+    NewWork: (route) => pages.NewWork(h, of(route)),
     Billable: (route) => pages.Billable(h, of(route)),
     GatherInvoices: (route) => pages.GatherInvoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),

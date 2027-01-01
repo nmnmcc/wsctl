@@ -864,6 +864,7 @@ export const setup: StaffTexts["setup"] = {
     count: "数量",
     places: {
       affiliate_terms: "与推广伙伴单独约定的佣金",
+      customer_groups: "设有每小时费率的客户组",
       hooks: "有最低金额的钩子",
       products: "有固定佣金的产品",
       servers: "有成本的服务器",

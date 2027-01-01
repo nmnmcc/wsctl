@@ -672,6 +672,7 @@ const listOf = (route: StaffRoute) => {
     case "NewDomain":
       return StaffRoute.Domains;
     case "NewBillable":
+    case "NewWork":
       return StaffRoute.Billables;
     case "NewTransaction":
       return StaffRoute.Transactions;

@@ -233,6 +233,7 @@ export const kinds = {
     customer: "Text",
     email: "Text",
     writtenOn: "Day",
+    doneOn: "Day",
     hours: "Decimal",
     taxed: "Answer",
     invoice: "Text",

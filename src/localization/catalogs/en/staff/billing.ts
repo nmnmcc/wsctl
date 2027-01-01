@@ -223,6 +223,7 @@ export const billing = {
   },
   billables: {
     edit: "Edit billable item",
+    doneOn: "Done on",
     worth: "Price",
     fixed: "Fixed amount",
     byHours: "By the hour",

@@ -209,6 +209,7 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     edit: "编辑待计费项目",
+    doneOn: "完成日期",
     worth: "价格",
     fixed: "固定金额",
     byHours: "小时数 × 单价",

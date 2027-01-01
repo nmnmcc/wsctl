@@ -103,6 +103,12 @@ export const CustomerActions = Html.component({
           group: bill,
         }),
         page({
+          href: StaffRoute.NewWork.href({ params }),
+          label: titles.NewWork,
+          icon: "calendar",
+          group: bill,
+        }),
+        page({
           href: StaffRoute.NewTransaction.href({ params }),
           label: titles.NewTransaction,
           icon: "payment",

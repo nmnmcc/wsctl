@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name}（${domain}）`,
   during: (what, period) => `${what}　${period}`,
   worked: (what, hours, rate) => `${what}（${hours} 時間 × ${rate}）`,
+  done: (day, what) => `${day}　${what}`,
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name}　初期費用`,

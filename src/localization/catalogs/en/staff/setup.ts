@@ -928,6 +928,7 @@ export const setup = {
     count: "Count",
     places: {
       affiliate_terms: "Commissions agreed with affiliates",
+      customer_groups: "Customer groups with a rate per hour",
       hooks: "Notifications with a minimum amount",
       products: "Products with a fixed commission",
       servers: "Servers with costs",

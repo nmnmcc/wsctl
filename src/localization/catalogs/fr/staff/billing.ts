@@ -234,6 +234,7 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     edit: "Modifier l’élément à facturer",
+    doneOn: "Réalisé le",
     worth: "Prix",
     fixed: "Montant fixe",
     byHours: "À l’heure",

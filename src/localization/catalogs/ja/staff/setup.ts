@@ -864,6 +864,7 @@ export const setup: StaffTexts["setup"] = {
     count: "件数",
     places: {
       affiliate_terms: "アフィリエイトと個別に取り決めた報酬",
+      customer_groups: "時間単価がある顧客グループ",
       hooks: "最低金額があるフック",
       products: "固定報酬がある商品",
       servers: "費用があるサーバー",

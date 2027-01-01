@@ -16,6 +16,7 @@ import {
   Payer,
   ProductOffer,
   ProductOfferFilter,
+  WorkInput,
 } from "../Billables.ts";
 import { ClearedElsewhere } from "../Clearances.ts";
 import { Collected, Collection } from "../Collecting.ts";
@@ -315,6 +316,16 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: customer,
       payload: BillableInput,
       success: BillableId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Notes the hours of several days at once, such as those of a week. Each line becomes a billable item, whose IDs come
+     * in the same order, and all of them are invoiced as the plan says.
+     */
+    HttpApiEndpoint.post("addWork", "/customers/:id/work", {
+      params: customer,
+      payload: WorkInput,
+      success: Schema.Array(BillableId),
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Work that will be on an invoice, or is: its next days, and the invoices that it was on. */

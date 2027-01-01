@@ -44,6 +44,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
         payload: yield* given(BillableInput, {
           ...blank,
           description: "Forwarding set up",
+          doneOn: null,
           worth: { _tag: "Fixed", amount: 1000 },
           plan: { _tag: "Held" },
         }),
@@ -85,6 +86,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable i
         payload: yield* given(BillableInput, {
           ...blank,
           description: "Security check",
+          doneOn: null,
           worth: { _tag: "Fixed", amount: 3000 },
           plan: {
             _tag: "Every",

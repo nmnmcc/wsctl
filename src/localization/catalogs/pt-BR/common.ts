@@ -32,6 +32,7 @@ const shape: Readonly<Record<Shape, string>> = {
   currency: "Três letras: EUR, JPY",
   data_parts: "Não está entre as partes oferecidas",
   date: "Formato: 2026-12-31",
+  day_of_what_repeats: "Somente sem repetição",
   email: "Não é um endereço de e-mail",
   end_after_start: "Término antes do início",
   within_a_year: "Mais de um ano após o início",

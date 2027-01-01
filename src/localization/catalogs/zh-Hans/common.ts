@@ -30,6 +30,7 @@ const shape: Readonly<Record<Shape, string>> = {
   currency: "三个字母，如 EUR、JPY",
   data_parts: "不在可选部分之内",
   date: "格式：2026-12-31",
+  day_of_what_repeats: "仅限不重复出账的项目",
   email: "不是电子电子邮箱",
   end_after_start: "结束早于开始",
   within_a_year: "距开始超过一年",

@@ -277,7 +277,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       taxes: true,
       nameservers: ["ns1.example.net", "ns2.example.net"],
       projects: true,
-      projectRate: 9000,
+      hourlyRate: 9000,
       projectsShown: ["tasks", "time", "files", "messages"],
     }),
   });
@@ -2301,6 +2301,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(GroupInput, {
       name: "Agencies",
       discount: 10_000,
+      hourlyRate: 7500,
       taxExempt: false,
       chargeExempt: false,
       noticeExempt: false,
@@ -2744,6 +2745,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { id },
     payload: yield* given(BillableInput, {
       description: "Pflege der Websites",
+      doneOn: null,
       worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
       taxable: true,
       taxClassId: null,

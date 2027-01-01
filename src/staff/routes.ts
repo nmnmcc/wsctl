@@ -611,12 +611,14 @@ export const StaffRoute = Route.union({
       /** Without one it has what is not invoiced yet. */
       state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), BillableShelf])),
       saving,
-      edit: asked,
+      /** What is made for a customer who is still to be chosen: one item, or several for the hours of some days. */
+      edit: Schema.optionalKey(Schema.Literals(["new", "work"])),
       /** What is said of those that were chosen. */
       form: Schema.optionalKey(Schema.Literal("day")),
     },
   }),
   NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
+  NewWork: Route.make("/admin/customers/:id/new-work", { params: { id: CustomerId } }),
   Billable: Route.make("/admin/billables/:id", {
     params: { id: BillableId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
@@ -1457,6 +1459,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewInvoice: "billing.change",
   Billables: "billing",
   NewBillable: "billing.change",
+  NewWork: "billing.change",
   Billable: "billing",
   GatherInvoices: "billing.change",
   Invoice: "billing",

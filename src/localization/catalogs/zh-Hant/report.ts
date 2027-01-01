@@ -330,6 +330,7 @@ export const report: Messages["report"] = {
     placedOn: "下單日期",
     stage: "狀態",
     writtenOn: "建立日期",
+    doneOn: "完成日期",
     subject: "主旨",
     maturesOn: "可支付日期",
     holder: "戶名",

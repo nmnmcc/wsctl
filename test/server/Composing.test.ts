@@ -50,6 +50,7 @@ const begin = Effect.fnUntraced(function* () {
       id,
       Billables.add({
         description,
+        doneOn: null,
         worth: { _tag: "Hours", hours: 1.5, rate: Amount.Price.make(6000) },
         taxable: false,
         taxClassId: null,

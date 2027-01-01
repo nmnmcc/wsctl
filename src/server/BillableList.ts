@@ -25,6 +25,7 @@ import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as HourlyRates from "./HourlyRates.ts";
 import { dayNumber } from "./InvoiceList.ts";
 import * as Issuing from "./Issuing.ts";
 import { Account, asked, ofAccount } from "./Operation.ts";
@@ -106,7 +107,7 @@ export const newest = Effect.fn("BillableList.newest")(function* (filter: Billab
 
 /** What is said of each of them, wherever it is shown. */
 const ofEntry = {
-  columns: { id: true, description: true, worth: true, plan: true, createdAt: true },
+  columns: { id: true, description: true, doneOn: true, worth: true, plan: true, createdAt: true },
   with: { customer: ofCustomer, admin: { columns: { name: true } } },
 } as const;
 
@@ -119,7 +120,7 @@ const entryOf = (
   { admin, customer: { money: currency, ...customer }, plan, worth, ...billable }: Known,
   nextInvoiceOn: CalendarDate | null,
 ): BillableEntry => ({
-  ...Struct.pick(billable, ["id", "description", "createdAt"]),
+  ...Struct.pick(billable, ["id", "description", "doneOn", "createdAt"]),
   customer,
   worth,
   cost: { amount: costOf(worth), currency },
@@ -265,6 +266,7 @@ export const payer = Effect.gen(function* () {
     currency,
     ...Struct.pick(customer, ["email", "language"]),
     taxes,
+    hourlyRate: yield* HourlyRates.ofAccount,
     buyer: yield* Issuing.payerOf(customer),
     nextInvoiceOn: yield* Outlook.nextInvoiceOn,
   } satisfies Payer;

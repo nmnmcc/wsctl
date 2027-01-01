@@ -23,6 +23,7 @@ const shapes = {
   currency: "a currency code of three capitals",
   data_parts: "names of parts of the data of a customer, between commas",
   date: "a date written YYYY-MM-DD",
+  day_of_what_repeats: "no day for what is invoiced again and again",
   document_name: "a name with {{number}}, and otherwise only {{title}}, {{date}} and {{company}}",
   email: "an email address",
   end_after_start: "an end after the beginning",

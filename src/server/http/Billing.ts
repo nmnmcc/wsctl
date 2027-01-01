@@ -216,6 +216,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofBillables(query, session)), send)),
     payer: ({ params }) => inquiry(ofAccount(params.id)(BillableList.payer)),
     addBillable: (request) => change(Billables.add(request.payload))(request),
+    addWork: (request) => change(Billables.addWork(request.payload))(request),
     billable: ({ params }) => inquiry(BillableList.view(params.id)),
     editBillable: ({ params, payload }) =>
       operation(Billables.withOwnerOf(params.id)(Billables.edit(params.id, payload))),

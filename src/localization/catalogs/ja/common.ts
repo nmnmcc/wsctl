@@ -30,6 +30,7 @@ const shape: Readonly<Record<Shape, string>> = {
   currency: "3 文字の通貨コード（EUR、JPY など）",
   data_parts: "選択肢にない項目",
   date: "形式：2026-12-31",
+  day_of_what_repeats: "繰り返さない場合のみ",
   email: "メールアドレスではありません",
   end_after_start: "終了が開始より前です",
   within_a_year: "開始から 1 年を超えています",

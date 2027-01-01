@@ -1642,6 +1642,8 @@ export const billables = snakeCase.table(
       .notNull()
       .references(() => customers.id),
     description: text().notNull(),
+    /** The day on which it was done, which its invoice says. */
+    doneOn: day(),
     worth: json(Worth).notNull(),
     taxable: boolean().notNull(),
     /** What it is taxed as, if not as everything else. */
@@ -1663,6 +1665,7 @@ export const billables = snakeCase.table(
   (t) => [
     index().on(t.customerId),
     index("billables_searchable").using("gin", sql`${searchable.billable(t)} gin_trgm_ops`),
+    check("billables_done_once", sql`${t.doneOn} is null or coalesce(${t.plan} ->> '_tag', '') <> 'Every'`),
   ],
 );
 

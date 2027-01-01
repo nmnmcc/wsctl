@@ -609,6 +609,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "Moeda",
     gateway: "Forma de pagamento preferida",
     chargeDay: "Dia da cobrança no mês",
+    hourlyRate: "Valor por hora",
     answers: "Outros dados",
   },
   actorKind: {

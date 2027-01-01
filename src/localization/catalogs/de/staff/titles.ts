@@ -63,6 +63,7 @@ export const titles: StaffTexts["titles"] = {
   Billables: "Abrechnungsposten",
   Billable: "Abrechnungsposten",
   NewBillable: "Neuer Abrechnungsposten",
+  NewWork: "Stunden erfassen",
   Invoice: "Rechnung",
   Corrections: "Korrekturen und Nachbelastungen",
   SupplierInvoices: "Eingangsrechnungen",

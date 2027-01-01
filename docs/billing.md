@@ -722,6 +722,21 @@ spreadsheet of the items that the list has. Each item has a plan:
 - **Repeatedly** has it invoiced again every so many days, weeks, months or years, without an end or as often as you
   say.
 
+**Done on** is the day of the work. The invoice says it before the words, and [e-invoices](#e-invoices)
+have it as the time of the line. What is invoiced repeatedly has none.
+
+**Enter hours**, beside the button for a new item and in the menu of the customer, is for the hours of a week, or of any other
+days: a line for each with its day, what was done, the hours and the rate, up to 100 of them. Another line begins with the day
+and the rate of the one before. Below stand the hours and what they come to. Each line becomes an item of its own, and all of
+them get the same taxes and the same plan.
+
+The form proposes what an hour costs this customer: the rate that is agreed with the customer, which stands under **Details** on their page;
+without one that of their [group](#customer-groups); and without that the one for everybody under **Settings → Invoices**. The
+last two are in your currency, and are converted for customers who pay in another one. The same rate holds for the hours of
+[projects](projects.md#what-a-project-costs) and for work that you [bill from a ticket](support.md#billing-from-a-ticket). Whatever is
+proposed can be changed, and what was entered already stays as it is when a rate changes. If the customer gets another currency,
+the rate that is agreed with them is gone, as it says nothing in the new one.
+
 With a day of its own you also say how many days the customer has to pay, and whether they get a mail about the invoice. What
 is invoiced on the same day comes on one invoice: it is due on the earliest of these days, and is mailed if anything on it is to
 be. Anything else is due after 14 days.
@@ -3199,6 +3214,8 @@ them pays in a month for all that renews, now and in the other group, and which 
 are.
 
 - **Discount**, as above.
+- **Rate per hour**, if [an hour of work](#work-by-the-hour-and-whatever-else-you-are-paid-for) costs them something else
+  than it costs everybody.
 - **Tax-exempt**, **Manual payment only**, **No overdue notices** and **No late fees**, as for
   [one customer](#terms-for-one-customer). Whoever is in a group that pays manually reads that instead of the settings for
   automatic charges.

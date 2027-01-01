@@ -62,6 +62,7 @@ export const titles = {
   Billables: "Billable items",
   Billable: "Billable item",
   NewBillable: "New billable item",
+  NewWork: "Enter hours",
   Invoice: "Invoice",
   Corrections: "Credit and debit notes",
   SupplierInvoices: "Supplier invoices",

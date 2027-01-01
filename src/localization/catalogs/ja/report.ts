@@ -360,6 +360,7 @@ export const report: Messages["report"] = {
     placedOn: "注文日",
     stage: "状態",
     writtenOn: "作成日",
+    doneOn: "作業日",
     subject: "件名",
     maturesOn: "支払い可能日",
     holder: "口座名義",

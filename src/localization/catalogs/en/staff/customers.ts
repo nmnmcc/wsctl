@@ -21,6 +21,7 @@ export const customers = {
     consents: "News and offers",
     noConsents: "None",
     currency: "Currency",
+    usualRate: "Default",
     currencyHint: "Fixed after the first order or invoice",
     currencyLocked: "Locked",
     group: "Group",

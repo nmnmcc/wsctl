@@ -82,6 +82,7 @@ describe("Amounts in the default currency", () => {
       Array.flatMap(places, ({ columns, table }) => Array.map(columns, ({ key }) => `${getTableName(table)}.${key}`)),
       [
         "affiliate_terms.commission",
+        "customer_groups.hourlyRate",
         "hooks.conditions",
         "products.commission",
         "servers.monthlyCost",

@@ -402,6 +402,7 @@ export const report: Messages["report"] = {
     placedOn: "Passée le",
     stage: "État",
     writtenOn: "Créé le",
+    doneOn: "Réalisé le",
     subject: "Objet",
     maturesOn: "Payable à partir du",
     holder: "Titulaire du compte",

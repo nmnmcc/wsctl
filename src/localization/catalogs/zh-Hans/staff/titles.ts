@@ -63,6 +63,7 @@ export const titles: StaffTexts["titles"] = {
   Billables: "待计费项目",
   Billable: "待计费项目",
   NewBillable: "新建待计费项目",
+  NewWork: "录入工时",
   Invoice: "账单",
   Corrections: "贷项与借项通知单",
   SupplierInvoices: "供应商账单",

@@ -603,6 +603,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "通貨",
     gateway: "優先するお支払い方法",
     chargeDay: "毎月の決済日",
+    hourlyRate: "時間単価",
     answers: "その他の情報",
   },
   actorKind: {

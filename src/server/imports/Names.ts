@@ -70,6 +70,7 @@ const groups = Effect.fn("Names.groups")(function* ({ group }: Catalog, files: T
         plain({
           name: record.name,
           discount: record.discount ?? Rate.zero,
+          hourlyRate: null,
           ...Record.map(GroupTerms.fields, (_, term) => record[term] ?? false),
         }),
       ),

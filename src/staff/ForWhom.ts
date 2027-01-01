@@ -15,13 +15,13 @@ import { Texts } from "./Texts.ts";
 
 const Message = UiSchema.TaggedEnum({ Chosen: { id: CustomerId, invoice: Schema.NullOr(InvoiceId) } });
 
-const { CustomerBilling, NewBillable, NewDomain, NewService, NewTransaction } = Router.navigable(StaffRoute);
+const { CustomerBilling, NewBillable, NewDomain, NewService, NewTransaction, NewWork } = Router.navigable(StaffRoute);
 
 export const ForWhom = Html.component({
   name: "ForWhom",
   props: Schema.Struct({
     /** What is made. */
-    of: Schema.Literals(["CustomerBilling", "NewBillable", "NewDomain", "NewService", "NewTransaction"]),
+    of: Schema.Literals(["CustomerBilling", "NewBillable", "NewDomain", "NewService", "NewTransaction", "NewWork"]),
     isOpen: Schema.Boolean,
   }),
   model: Schema.Null,
@@ -38,6 +38,7 @@ export const ForWhom = Html.component({
           NewBillable: () => NewBillable.push(params),
           NewDomain: () => NewDomain.push(params),
           NewService: () => NewService.push(params),
+          NewWork: () => NewWork.push(params),
           NewTransaction: () => NewTransaction.push({ ...params, search: invoice === null ? {} : { invoice } }),
         };
         return $.run(ways[$.props.of]().pipe(Command.asNoop));

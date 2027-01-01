@@ -439,6 +439,8 @@ const usual = {
   renewAheadDays: setting(DaysAhead, earliest),
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
+  /** What an hour of work costs, unless something else is agreed with a customer or with their group. */
+  hourlyRate: setting(Schema.NullOr(Money), null),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   /** How many days before a new quote ends its reader is reminded of it, unless the quote says something else. */
   remindQuotes: setting(Schema.NullOr(Days), 3),
@@ -615,8 +617,6 @@ const usual = {
 
   /** Whether staff keep projects here at all. */
   projects: setting(Schema.Boolean, false),
-  /** What an hour of work costs when nothing else was agreed, in the currency of the operator. */
-  projectRate: setting(Schema.NullOr(Money), null),
   /** What customers see of their projects: nothing at all, or how they stand and the parts that are chosen. */
   projectsShown: setting(Schema.NullOr(Schema.UniqueArray(ProjectPart)), null),
 
@@ -866,6 +866,7 @@ export const sectionOf = {
   renewAhead: "invoices",
   renewAheadDays: "invoices",
   onlyOneUnpaid: "invoices",
+  hourlyRate: "invoices",
   remindDaysBefore: "flow",
   remindQuotes: "invoices",
   overdueNoticeDays: "flow",
@@ -983,7 +984,6 @@ export const sectionOf = {
   suggestions: "domains",
   suggestedExtensions: "domains",
   projects: "projects",
-  projectRate: "projects",
   projectsShown: "projects",
   networkReaders: "content",
   shareOn: "content",

@@ -230,6 +230,7 @@ export const billing: StaffTexts["billing"] = {
   },
   billables: {
     edit: "Editar item a faturar",
+    doneOn: "Realizado em",
     worth: "Preço",
     fixed: "Valor fixo",
     byHours: "Por hora",

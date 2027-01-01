@@ -952,6 +952,7 @@ export const setup: StaffTexts["setup"] = {
     count: "Quantidade",
     places: {
       affiliate_terms: "Comissões combinadas com afiliados",
+      customer_groups: "Grupos de clientes com um valor por hora",
       hooks: "Hooks com valor mínimo",
       products: "Produtos com comissão fixa",
       servers: "Servidores com custo",

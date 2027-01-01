@@ -295,6 +295,7 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
         ...customer,
         description: billables.description,
         writtenOn: day(billables.createdAt),
+        doneOn: billables.doneOn,
         hours: sql`(${billables.worth} ->> 'hours')::float8`,
         taxed: billables.taxable,
         // What recurs is on one after the other.

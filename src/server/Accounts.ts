@@ -123,7 +123,7 @@ const countryOf = sql`${customers.address} ->> 'country'`;
 const currencyOf = Effect.fnUntraced(function* (code: CurrencyCode) {
   const { read } = yield* Database;
   const found = yield* read.query.currencies.findFirst({ where: { code } });
-  return found === undefined ? yield* refuse("currency_not_offered") : found.code;
+  return found === undefined ? yield* refuse("currency_not_offered") : Struct.pick(found, ["code", "decimals"]);
 });
 
 /** Where somebody has said that they want no more news, unless they did so here. */
@@ -315,13 +315,17 @@ export const written = ({
 
 /** Writes down what of an account is different now, once it was changed. `customer` is still what it was before. */
 const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, answered: ReadonlyArray<string>) {
-  const { customer } = yield* Account;
+  const { currency: before, customer } = yield* Account;
+  const currency = Struct.pick(before, ["code", "decimals"]);
   const isNew = (fact: keyof CustomerFacts) => after[fact] !== undefined && !Equal.equals(after[fact], customer[fact]);
   const changes = [
     ...Described.differing(
       ProfilePart.literals,
-      Described.customer(customer),
-      Described.customer({ ...customer, ...after }),
+      Described.customer(customer, currency),
+      Described.customer(
+        { ...customer, ...after },
+        after.currency === undefined ? currency : yield* currencyOf(after.currency),
+      ),
     ),
     ...(Array.isReadonlyArrayNonEmpty(answered) ? [{ field: "answers" as const, from: null, to: null }] : []),
   ];
@@ -424,8 +428,10 @@ export const edit = Effect.fn("Accounts.edit")(function* ({
   const facts = {
     ...values,
     ...(address === undefined ? {} : { address: yield* verifyChange(address, customer.address) }),
-    // It is so much of the former currency.
-    ...(currency === undefined || currency === customer.currency ? {} : { chargeLimit: null }),
+    // They are so much of the former currency.
+    ...(currency === undefined || currency === customer.currency
+      ? {}
+      : { chargeLimit: null, hourlyRate: values.hourlyRate ?? null }),
   };
   if (Array.isReadonlyArrayNonEmpty(Struct.keys(facts))) yield* update(facts);
   if (groupId !== undefined) yield* join(groupId);

@@ -890,6 +890,7 @@ export const setup: StaffTexts["setup"] = {
     count: "Anzahl",
     places: {
       affiliate_terms: "Im Partnerprogramm vereinbarte Provisionen",
+      customer_groups: "Kundengruppen mit einem Stundensatz",
       hooks: "Event-Hooks mit Mindestbetrag",
       products: "Produkte mit fester Provision",
       servers: "Server mit Kosten",

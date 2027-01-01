@@ -88,6 +88,7 @@ export const settings: Messages["settings"] = {
     debitNoteNumbers: { label: "追加請求書の番号" },
     selfBillingNumbers: { label: "仕入明細書の番号" },
     invoiceDaysBefore: { label: "更新の請求書を発行する時期" },
+    hourlyRate: { label: "時間単価" },
     onlyOneUnpaid: {
       label: "未払いの請求書はサービスごとに 1 件",
       help: "未払いの請求書がある間は次の請求書を発行せず、支払い後に続けて発行します",
@@ -253,7 +254,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "お客様の強制ログアウト（日）" },
 
     projects: { label: "プロジェクト" },
-    projectRate: { label: "時間単価" },
     projectsShown: { label: "顧客へのプロジェクトの表示" },
     affiliates: { label: "アフィリエイトプログラム" },
     commission: { label: "報酬" },
