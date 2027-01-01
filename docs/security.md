@@ -597,7 +597,11 @@ Sign-in services**:
    ends with what you enter under **Name in the redirect URL**.
 2. Register wsctl at the service with that redirect URL:
    - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web
-     application_, with the redirect URL as an _authorised redirect URI_.
+     application_, with the redirect URL as an _authorised redirect URI_. Google shows the name and the logo of an app that is for
+     everybody only once it has verified it, and wants its own logo on the button for that, by its [rules for
+     brands](https://developers.google.com/identity/branding-guidelines). The button of wsctl says "Continue with Google" without the logo:
+     nobody may change that logo, and everybody may change wsctl. So Google may refuse to verify your app. It verifies none that
+     are internal to a Google Workspace or still in testing.
    - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the redirect URL as a
      redirect URI of the platform _Web_, and a client secret under **Certificates & secrets**. Without an issuer, wsctl
      lets in everybody with a Microsoft account; with `https://login.microsoftonline.com/<ID of your directory>/v2.0`,

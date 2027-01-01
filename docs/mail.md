@@ -638,8 +638,14 @@ These let a program into a mailbox only if its owner consents. The form shows th
 such as `https://my.example.com/api/mail-accounts/consent`. Enter it at the provider exactly like that.
 
 - **Google:** in the Google Cloud console, enable the Gmail API, and make an OAuth client for a web application with that
-  address as redirect URI. The scope is `https://mail.google.com/`. If the app is internal to your Google Workspace, it needs
-  no review. The consent for an external app that is still in testing ends after seven days.
+  address as redirect URI. The scope is `https://mail.google.com/`, one of those that Google
+  [restricts](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification). So it
+  depends on the mailbox what you choose for the app:
+  - For a mailbox of your Google Workspace, make the app **Internal**. Google reviews none of these, and the consent does not end by itself.
+  - For an address at gmail.com the app can only be **External**. As long as it is in testing, its consent ends after seven days. Once it
+    is published, Google wants to review it, and wants a security assessment by somebody whom it approves at least every 12 months. It
+    makes an exception for personal use: an app that only you use, or a few people whom you know personally. So do not publish it for
+    anything else. A mailbox of a Google Workspace is the better one for a company.
 - **Microsoft 365:** in Microsoft Entra, register an app with that address as redirect URI of the platform web. Give it the
   delegated permissions `IMAP.AccessAsUser.All` of Office 365 Exchange Online, and `Mail.Send` and `offline_access` of
   Microsoft Graph, and make a client secret. A client secret ends after two years at the latest: enter that day as **Valid
