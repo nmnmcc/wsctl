@@ -73,6 +73,7 @@
     "@nmnmcc/wsctl-hostbill": "workspace:*",
     "@nmnmcc/wsctl-interworx": "workspace:*",
     "@nmnmcc/wsctl-irp": "workspace:*",
+    "@nmnmcc/wsctl-keyhelp": "workspace:*",
     "@nmnmcc/wsctl-ksef": "workspace:*",
     "@nmnmcc/wsctl-lexware": "workspace:*",
     "@nmnmcc/wsctl-listmonk": "workspace:*",

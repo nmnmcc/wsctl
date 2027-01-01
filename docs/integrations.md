@@ -4,7 +4,7 @@ description: What each panel, registrar, payment provider, tax authority, tax se
 order: 6
 ---
 
-wsctl speaks to thirteen panels, three registrars, one access point of Peppol, and the payment providers, tax
+wsctl speaks to fourteen panels, three registrars, one access point of Peppol, and the payment providers, tax
 authorities and tax services below, bank transfers among them. Each is a plugin that comes with wsctl, and [Writing a
 plugin](plugins.md) says how another one is added.
 
@@ -124,6 +124,7 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Enhance       | 443        | organisation and access token  | everything              | yes                   | no                             | no                                   | yes                |
 | HestiaCP      | 8083       | access key and secret key      | everything              | no                    | no                             | no                                   | yes                |
 | InterWorx     | 2443       | email and password, or a key   | disk and traffic        | no                    | 14                             | no                                   | yes                |
+| KeyHelp       | 443        | API key                        | everything              | yes                   | no                             | no                                   | yes                |
 | Plesk         | 8443       | user and password, or a key    | everything but websites | yes                   | add-on plans                   | no                                   | yes                |
 | Virtualmin    | 10000      | master administrator, password | disk and traffic        | yes                   | 7                              | no                                   | yes                |
 | Proxmox VE    | 8006       | API token                      | disk of containers      | no                    | cores, memory, disk, addresses | yes                                  | yes                |
@@ -157,7 +158,7 @@ and Enhance they download them.
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts, and takes them
 [to another server](#another-server-for-a-service).
 
-**Packages become products.** cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin tell wsctl which
+**Packages become products.** cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, KeyHelp, Plesk and Virtualmin tell wsctl which
 packages or plans they have. **Import packages** in **Products → Products** lists those of a server, with what each allows, how many
 accounts have it, and the products that use it already. Tick what you sell, give it a name and a price per month or per
 year, and choose the product group. Each package becomes a [draft](billing.md#changes-of-a-product) that names it, asks for a domain and is set up on
@@ -380,6 +381,28 @@ product, or at one that HestiaCP chooses.
 - HestiaCP counts what a user uses from time to time, so a new user shows nothing at first.
 
 wsctl cannot sign the customer in to HestiaCP: it has no documented way.
+
+### KeyHelp
+
+The API of KeyHelp is off at first. Switch it on in the admin area under **Configuration → API**, make a key there, and let
+it in from the address of wsctl's server only. The key is all that wsctl needs.
+
+Each service is a user of its own, with the username from wsctl and the email address and the name of the customer. Its domain is a
+main domain of that user, with mail. The page of KeyHelp is in German or English where the customer reads one of these, and else in the
+language of the server.
+
+- **Hosting plan** is the name of a hosting plan in KeyHelp. It holds all limits of a user, so an option can only choose another
+  plan.
+- KeyHelp keeps no reason for a suspension.
+- To delete means to delete the user with all that belongs to it.
+- KeyHelp has its web server read the domains anew after each change, and answers nothing in those seconds. wsctl then tries again
+  by itself.
+- Some of what KeyHelp offers needs KeyHelp Pro. What is refused for that is in the job with the words of KeyHelp.
+- KeyHelp does not document how it writes a mail server or a text in a DNS zone, so wsctl copies no records there.
+
+Customers go from the page of their service to KeyHelp through a link that signs them in once, within an hour.
+
+This was written from the documentation of version 2 of the API, and never tried with a real KeyHelp.
 
 ### InterWorx
 
@@ -936,7 +959,7 @@ The log of the account says who let whom in, and has every sign-in with a link. 
 
 ### The mail of a website
 
-With cPanel, DirectAdmin, HestiaCP, Plesk and Virtualmin, the page of a service lists its mailboxes, with the space that each
+With cPanel, DirectAdmin, HestiaCP, KeyHelp, Plesk and Virtualmin, the page of a service lists its mailboxes, with the space that each
 uses and whether the panel suspended it, and what is forwarded. Customers make, change and delete both there, and say what
 becomes of mail to an address that nobody has: it goes back to whoever wrote it, a mailbox gets it, or, with cPanel and
 DirectAdmin, it is discarded. Everything is changed in the panel at once, and the log of the account says who did it.
@@ -951,12 +974,13 @@ DirectAdmin, it is discarded. Everything is changed in the panel at once, and th
 wsctl changes only mailboxes and forwards that the panel lists for the account of the very service, although what lets wsctl
 in could change others.
 
-| Panel       | What to know                                                                                                                                                                                                |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DirectAdmin | wsctl asks as the user of the account, which the login key has to allow. What a mailbox uses is told only where DirectAdmin counts it, with `count_pop_usage`                                               |
-| HestiaCP    | An address that only forwards is an account there as well, with a password that nobody knows. A mailbox that is deleted goes on to forward what it forwarded                                                |
-| Plesk       | The mail is that of the website that the subscription has for the domain of the service. A mailbox that is deleted goes on to forward what it forwarded                                                     |
-| Virtualmin  | A mailbox is a user of the virtual server, and its space is the quota of that user. An alias cannot be changed there, so wsctl makes it anew, with the old targets if Virtualmin does not take the new ones |
+| Panel       | What to know                                                                                                                                                                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DirectAdmin | wsctl asks as the user of the account, which the login key has to allow. What a mailbox uses is told only where DirectAdmin counts it, with `count_pop_usage`                                                                                                          |
+| HestiaCP    | An address that only forwards is an account there as well, with a password that nobody knows. A mailbox that is deleted goes on to forward what it forwarded                                                                                                           |
+| KeyHelp     | An address that only forwards is an account there as well, with a password that nobody knows, and counts as one. A mailbox that is deleted goes on to forward what it forwarded. Mail to an address that nobody has goes to one mailbox, if the hosting plan allows it |
+| Plesk       | The mail is that of the website that the subscription has for the domain of the service. A mailbox that is deleted goes on to forward what it forwarded                                                                                                                |
+| Virtualmin  | A mailbox is a user of the virtual server, and its space is the quota of that user. An alias cannot be changed there, so wsctl makes it anew, with the old targets if Virtualmin does not take the new ones                                                            |
 
 InterWorx documents no call for the mail that nobody gets, and Enhance does not say in which unit it counts the space of a
 mailbox, so customers look after their mail there in the panel itself.
@@ -1069,6 +1093,7 @@ panel:
 | DirectAdmin  | install, sign in                           | yes       | no               | no             | no            |
 | Enhance      | install, sign in, bring the newest version | no        | yes              | yes            | no            |
 | HestiaCP     | no                                         | yes       | yes              | yes            | yes           |
+| KeyHelp      | no                                         | yes       | yes              | yes            | yes           |
 | Plesk        | no                                         | yes       | yes              | yes            | no            |
 
 - **WordPress** is installed in a folder of the website, or as the website itself, with the name, address and password that the
@@ -1091,6 +1116,7 @@ what. It names a task by its times, as a command can have a password in it. Whil
 | DirectAdmin  | wsctl asks as the user of the account, which the login key has to allow. WordPress comes with the Pro Pack of DirectAdmin. DirectAdmin tells no newer version of WordPress, and brings none when it is asked. It does not document what it answers about accounts for FTP, versions of PHP and tasks                                                                                                                                                                                                                                        |
 | Enhance      | A WordPress that somebody uploaded is listed once Enhance has found it. Enhance does not say which user gets into which database, and lets nobody add a task                                                                                                                                                                                                                                                                                                                                                                                |
 | HestiaCP     | The access key needs all permissions, or besides those that wsctl uses already `v-list-databases`, `v-add-database`, `v-delete-database`, `v-change-database-password`, `v-list-web-domain`, `v-add-web-domain-ftp`, `v-delete-web-domain-ftp`, `v-change-web-domain-ftp-password`, `v-list-web-templates-backend`, `v-change-web-domain-backend-tpl`, `v-list-cron-jobs`, `v-add-cron-job` and `v-delete-cron-job`. A version of PHP is a template such as `PHP-8_3`. A command with a backslash is refused, as HestiaCP could not list it |
+| KeyHelp      | Nobody makes more of these than the hosting plan allows. The first version of PHP in the list is that of the server, which changes with the server. An account for FTP can be made once KeyHelp has set up the user, some minutes after the order                                                                                                                                                                                                                                                                                           |
 | Plesk        | Names of databases and of accounts for FTP are free once on the whole server. Plesk does not tell how large a database is, and does not document what its WP Toolkit and its scheduler answer to programs. One version of PHP can be there several times, for each way in which Plesk runs it                                                                                                                                                                                                                                               |
 
 InterWorx and Virtualmin have none of it here: their customers do this in the panel. None of this was ever tried with a real panel.
@@ -1138,6 +1164,7 @@ be the one that the panel counts in.
   spam filter, DNS records and system information. Of a reseller, only the package, disk space and traffic.
 - **Enhance**: the plan.
 - **HestiaCP**: the package.
+- **KeyHelp**: the hosting plan.
 - **InterWorx**: the package, and as limits disk space, traffic, secondary domains, subdomains, pointer domains,
   mailboxes, aliases, autoresponders, databases, FTP accounts, CGI, cron jobs, SSL and DNS records.
 - **Plesk**: the service plan and add-on plans. Of a reseller, only the reseller plan.
@@ -1183,7 +1210,7 @@ panel as above.
 wsctl reads all accounts of a server whose panel lists them, as the table above says, compares them with its services,
 and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
 account was made or taken over, else by the username, and then by the domain. A service entered by hand is found by its
-username at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx, Plesk and Virtualmin, but by its username
+username at cPanel, DirectAdmin, HestiaCP and KeyHelp, and by its domain at InterWorx, Plesk and Virtualmin, but by its username
 if it is a reseller at Plesk. An account found by its domain has to have the username of the service too. If it has another one, it
 is somebody else’s, and wsctl leaves it alone. At Enhance, wsctl acts only on a service whose IDs there it knows, which are those of an account that
 it made, took over or linked.
@@ -1193,6 +1220,7 @@ it made, took over or linked.
   Virtualmin, the servers of a reseller; at Enhance, the subscriptions of the customers of a reseller.
   With the token of a reseller, cPanel and DirectAdmin show only that reseller's accounts.
 - HestiaCP has no resellers. Its administrators and the servers of a DNS cluster are users too, and are left out.
+- KeyHelp takes the hosting plan of a user and does not tell it, so these accounts need a product that is there already.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
   accounts need a product that is there already.
 - Resellers of DirectAdmin and Plesk are listed without their package or plan, as a new product made from it would make

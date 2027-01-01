@@ -61,6 +61,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
 | `@nmnmcc/wsctl-hestiacp`            | HestiaCP                                      |
+| `@nmnmcc/wsctl-keyhelp`             | KeyHelp                                       |
 | `@nmnmcc/wsctl-interworx`           | InterWorx                                     |
 | `@nmnmcc/wsctl-plesk`               | Plesk                                         |
 | `@nmnmcc/wsctl-virtualmin`          | Virtualmin                                    |

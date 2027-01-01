@@ -26,6 +26,7 @@ import hmrcPlugin from "@nmnmcc/wsctl-hmrc";
 import hostbillPlugin from "@nmnmcc/wsctl-hostbill";
 import interworxPlugin from "@nmnmcc/wsctl-interworx";
 import irpPlugin from "@nmnmcc/wsctl-irp";
+import keyhelpPlugin from "@nmnmcc/wsctl-keyhelp";
 import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import listmonkPlugin from "@nmnmcc/wsctl-listmonk";
@@ -112,6 +113,7 @@ const plugins = [
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],
   ["@nmnmcc/wsctl-enhance", enhancePlugin],
   ["@nmnmcc/wsctl-hestiacp", hestiacpPlugin],
+  ["@nmnmcc/wsctl-keyhelp", keyhelpPlugin],
   ["@nmnmcc/wsctl-interworx", interworxPlugin],
   ["@nmnmcc/wsctl-virtualmin", virtualminPlugin],
   ["@nmnmcc/wsctl-own-system", ownSystemPlugin],

@@ -11,7 +11,7 @@ import type { Connection } from "./Texts.ts";
 
 /** By the names of what the plugins bring, those first that most people look for. */
 const plugins: Readonly<Record<Connection, ReadonlyArray<string>>> = {
-  panels: ["cpanel", "directadmin", "plesk", "enhance", "hestiacp", "interworx", "virtualmin"],
+  panels: ["cpanel", "directadmin", "plesk", "enhance", "hestiacp", "keyhelp", "interworx", "virtualmin"],
   machines: ["proxmox", "virtualizor", "solusvm1", "solusvm2", "hetzner", "pterodactyl"],
   payments: ["stripe", "paypal", "mollie", "authorizenet", "gocardless", "alipay", "wechat-pay", "unionpay"],
   domains: ["namecheap", "namesilo", "resellerclub"],
