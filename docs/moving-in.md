@@ -558,7 +558,9 @@ here if two things are so:
 - What stands behind `?` has to be there in any order. Whatever else an address has is not looked at.
 - Of several that fit, the longest counts. One can be there for several kinds of records, which are tried in turn.
 
-What everybody can see leads on for good, so that search engines take the new address. Whoever follows a link to an invoice, a
+What everybody can see leads on for good, so that search engines take the new address. An ID leads to a product only if the store
+shows it, as anybody could count through the IDs and learn what you sell to some alone. Give those who order an unlisted product its new
+address. Whoever follows a link to an invoice, a
 service or anything else of a customer signs in first, and finds it if it is in one of their accounts. To everybody else it is
 not there. A link to a ticket by its number leads to the page that sends guests a new link.
 
