@@ -67,7 +67,11 @@ ENV NODE_ENV=production \
   WSCTL_HOST=0.0.0.0
 USER node
 # Node.js keeps what it has compiled, apart for each user. The one who runs wsctl makes it here, for every start to come.
-RUN node /opt/wsctl/src/main.ts --help > /dev/null
+# A command loads what it does only once it is called, so all of that is loaded here as well.
+RUN node /opt/wsctl/src/main.ts --help > /dev/null \
+  && node --input-type=module --eval ' \
+    import { readdirSync } from "node:fs"; \
+    for (const file of readdirSync("/opt/wsctl/src/cli")) await import(`/opt/wsctl/src/cli/${file}`);'
 WORKDIR /var/lib/wsctl
 EXPOSE 8080
 HEALTHCHECK --start-period=2m --start-interval=2s CMD node --eval ' \

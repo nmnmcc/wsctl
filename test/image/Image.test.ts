@@ -3,7 +3,7 @@
  * version, and back. That needs Docker, and only happens if `WSCTL_TEST_IMAGE` names an image.
  */
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
-import { assert, layer } from "@effect/vitest";
+import { assert, layer, type TestContext } from "@effect/vitest";
 import {
   Array,
   Config,
@@ -222,17 +222,34 @@ const tried = Effect.fnUntraced(function* (image: string) {
   assert.strictEqual(yield* name, "Ada");
 });
 
+/** How many files Node.js has compiled, before and after commands that end at once, as they know of no database. */
+const compiling = `
+count() { find "$NODE_COMPILE_CACHE" -type f | wc -l; }
+count
+for command in serve status work; do wsctl $command > /dev/null 2>&1; done
+count`;
+
+const ready = Effect.fnUntraced(function* (image: string) {
+  const counted = yield* does(["run", "--rm", "--entrypoint=sh", image, "-c", compiling]);
+  const [before, after] = String.split(String.trim(counted), "\n");
+  assert.isAbove(Number(before), 0);
+  assert.strictEqual(after, before);
+});
+
+/** Does something with the image, if there is one. */
+const withImage =
+  <E, R>(act: (image: string) => Effect.Effect<void, E, R>) =>
+  ({ skip }: TestContext) =>
+    Effect.flatMap(
+      Config.option(Config.String("WSCTL_TEST_IMAGE")),
+      Option.match({
+        onNone: () => Effect.sync(() => skip("WSCTL_TEST_IMAGE names no image")),
+        onSome: act,
+      }),
+    );
+
 layer(NodeServices.layer, { excludeTestServices: true })("The image", (it) => {
-  it.effect(
-    "is set up by a link in its log, goes to the next version, and comes back",
-    ({ skip }) =>
-      Effect.flatMap(
-        Config.option(Config.String("WSCTL_TEST_IMAGE")),
-        Option.match({
-          onNone: () => Effect.sync(() => skip("WSCTL_TEST_IMAGE names no image")),
-          onSome: tried,
-        }),
-      ),
-    900_000,
-  );
+  it.effect("has compiled what every command loads, so that none of them has to", withImage(ready));
+
+  it.effect("is set up by a link in its log, goes to the next version, and comes back", withImage(tried), 900_000);
 });
