@@ -88,11 +88,11 @@ const madeAlready: Reply = {
     '"links":{"conflicting_resource_id":"PM123"}}]}}',
 };
 
-const kept: Event = {
+const kept = {
   _tag: "Kept",
   customerId,
   kept: { token: Redacted.make("MD123"), label: "BARCLAYS BANK PLC •••• 11", expires: null },
-};
+} satisfies Event;
 const pending: Event = { _tag: "Pending", payableId: invoiceId, reference: "PM123" };
 const amount = money(123_45, "USD", 2);
 const paid: Event = { _tag: "Paid", payableId: invoiceId, reference: "PM123", amount, fee: null, kept: null };
@@ -412,6 +412,23 @@ layer(database())("GoCardless", (it) => {
       );
       const euros = yield* failureOf(gateway.refund("PM123", money(10_00, "EUR", 2), "back-2"));
       assert.deepStrictEqual(euros, { reason: "Refused", detail: "The payment was made in USD." });
+    }),
+  );
+
+  it.effect("takes over a mandate of another system, unless it has ended", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* play(gocardless, settings, {
+        "GET /mandates/MD123": [mandate("active", ""), mandate("cancelled", "")],
+        "GET /customer_bank_accounts/BA123": bankAccount,
+      });
+      const names = Redacted.make(["CU123", "MD123"] as const);
+      assert.deepStrictEqual(yield* gateway.adopt(holder, names), kept.kept);
+      assert.deepStrictEqual(yield* failureOf(gateway.adopt(holder, names)), {
+        reason: "Refused",
+        detail: "The mandate is cancelled.",
+      });
+      const { detail } = yield* failureOf(gateway.adopt(holder, Redacted.make(["CU123"])));
+      assert.strictEqual(detail, "The processor does not use such names.");
     }),
   );
 

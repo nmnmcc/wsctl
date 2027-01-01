@@ -51,7 +51,7 @@ export const look = Effect.fn("Mandates.look")(function* (token: Redacted.Redact
 }, inquiry);
 
 /** What is shown of an account number. */
-const endingOf = (number: string): string => `${String.slice(0, 2)(number)} •••• ${String.slice(-4)(number)}`;
+export const endingOf = (number: string): string => `${String.slice(0, 2)(number)} •••• ${String.slice(-4)(number)}`;
 
 /**
  * Keeps the mandate that somebody gives, with the words that they have read, and answers where they go on. Whoever sends the

@@ -439,6 +439,7 @@ export const complete = (gateway: Gateway): Required<Processor> => ({
   returned: missing,
   charge: missing,
   refund: missing,
+  adopt: missing,
   forget: missing,
   kinds: missing,
   keep: missing,

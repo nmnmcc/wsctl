@@ -92,6 +92,15 @@ const mandate = (status = "valid") =>
       `"customerId":"cst_8wmqcHMN4U","createdAt":"2026-11-02T10:00:00+00:00"}`,
   );
 
+/** What a customer has given, the newest first. */
+const several = (...mandates: ReadonlyArray<Reply>): Reply =>
+  ok(
+    `{"_embedded":{"mandates":[${Array.join(
+      Array.map(mandates, ({ body }) => `${body}`),
+      ",",
+    )}]}}`,
+  );
+
 const amount = money(123_45, "USD", 2);
 const paid: Gateway.Event = { _tag: "Paid", payableId: invoiceId, reference: id, amount, fee: null, kept: null };
 const card = {
@@ -340,6 +349,27 @@ layer(database())("Mollie", (it) => {
         { _tag: "Refunded", payment: id, reference: "re_4qqhO89gsT", amount: money(10_00, "USD", 2) },
         { _tag: "RefundFailed", payment: id, reference: "re_2", reason: "failed" },
       ]);
+    }),
+  );
+
+  it.effect("takes over a mandate of another system, or the newest good one of its customer", () =>
+    Effect.gen(function* () {
+      const all = "GET /v2/customers/cst_8wmqcHMN4U/mandates";
+      const own = `${all}/mdt_h3gAaD5zP`;
+      const { calls, gateway } = yield* play(mollie, keeping, {
+        [own]: [mandate(), mandate("invalid")],
+        [all]: [several(mandate("invalid"), mandate()), several()],
+      });
+      const both = Redacted.make(["cst_8wmqcHMN4U", "mdt_h3gAaD5zP"] as const);
+      const alone = Redacted.make(["cst_8wmqcHMN4U"] as const);
+      const over = { reason: "Refused", detail: "There is no mandate that is still good." };
+      assert.deepStrictEqual(yield* gateway.adopt(holder, both), card);
+      assert.deepStrictEqual(yield* failureOf(gateway.adopt(holder, both)), over);
+      assert.deepStrictEqual(yield* gateway.adopt(holder, alone), card);
+      assert.deepStrictEqual(yield* failureOf(gateway.adopt(holder, alone)), over);
+      const { detail } = yield* failureOf(gateway.adopt(holder, Redacted.make(["mdt_h3gAaD5zP"])));
+      assert.strictEqual(detail, "The processor does not use such names.");
+      assert.deepStrictEqual(yield* commandsOf(calls), [own, own, all, all]);
     }),
   );
 

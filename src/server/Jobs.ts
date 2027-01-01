@@ -67,6 +67,8 @@ const laneOf = Job.match({
   Registrar: ({ work }): Lane => (work === "sync" ? "upkeep" : "work"),
   Charge: (): Lane => "work",
   Book: (): Lane => "work",
+  // An import can bring thousands of them.
+  Adopt: (): Lane => "upkeep",
   Forget: (): Lane => "work",
   Mail: (): Lane => "mail",
   Tell: (): Lane => "news",
@@ -445,6 +447,10 @@ export const charge = (invoiceId: InvoiceId, declined: ReadonlyArray<PayMethodId
   Jobs.use((jobs) =>
     jobs.offer({ _tag: "Charge", invoiceId, declined }, { id: Array.join(["charge", invoiceId, ...declined], ":") }),
   );
+
+/** Has a processor asked about a payment method that it has kept for another system. */
+export const adopt = (method: Omit<Extract<Job, { readonly _tag: "Adopt" }>, "_tag">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Adopt", ...method }, { id: `adopt:${method.payMethodId}` }));
 
 /** Has the processor of a payment method that was removed here forget it too. The token goes along as it was sealed. */
 export const forget = (method: {

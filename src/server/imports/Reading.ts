@@ -81,6 +81,9 @@ const longest = 60;
 /** What stands in these is told nobody. What was filled in for a field can be a password as well. */
 const secrets: Readonly<Partial<Record<ImportFile, ReadonlyArray<string>>>> = {
   customers: ["passwordHash"],
+  contacts: ["passwordHash"],
+  methods: ["token"],
+  mandates: ["number"],
   services: ["password"],
   answers: ["value"],
 };
@@ -372,6 +375,8 @@ export const read = Effect.fn("Reading.read")(function* (
     announcements: tableOf("announcements", schemas.announcements),
     customers: tableOf("customers", schemas.customers),
     contacts: tableOf("contacts", schemas.contacts),
+    methods: tableOf("methods", schemas.methods),
+    mandates: tableOf("mandates", schemas.mandates),
     services: tableOf("services", schemas.services),
     choices: tableOf("choices", schemas.choices),
     domains: tableOf("domains", schemas.domains),
@@ -402,6 +407,8 @@ export const read = Effect.fn("Reading.read")(function* (
       announcements: tables.announcements.rows,
       customers: tables.customers.rows,
       contacts: tables.contacts.rows,
+      methods: tables.methods.rows,
+      mandates: tables.mandates.rows,
       services: tables.services.rows,
       choices: tables.choices.rows,
       domains: tables.domains.rows,

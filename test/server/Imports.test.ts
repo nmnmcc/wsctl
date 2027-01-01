@@ -22,6 +22,7 @@ import { HttpEffect } from "effect/http";
 
 import { ImportOrder } from "#domain/api/Imports";
 import { CalendarDate } from "#domain/CalendarDate";
+import { allRights } from "#domain/ContactRights";
 import { ExportInput } from "#domain/Exports";
 import type { Permission } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
@@ -59,6 +60,7 @@ import {
   type Records,
   run,
   sheetOf,
+  takingDebits,
   trial,
   written,
 } from "../support/imports.ts";
@@ -669,6 +671,67 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const both = Array.filter(owners, ({ id }) => id !== signedUp.id);
       assert.strictEqual(both.length, 2);
       assert.strictEqual(Array.dedupe(Array.map(both, Struct.get("ownerId"))).length, 1);
+    }),
+  );
+
+  it.effect("lets those in who got into the account there, with what they might do and their password", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      yield* World.addCustomer("Mallory", { email: Email.make("mallory@navy.example"), isProven: false });
+      const ken = yield* World.addCustomer("Ken Thompson", { email: Email.make("ken@bell.example") });
+      const passwordHash = hashSync("the old one", 4);
+      const contact = { customer: "7", passwordHash, verified: "yes" };
+      const contacts = [
+        { ...contact, id: "1", email: "alan@navy.example", name: "Alan", permissions: "technical billing" },
+        { ...contact, id: "2", email: "ken@bell.example", name: "Ken", permissions: "domains.change" },
+        { ...contact, id: "3", email: "grace@navy.example", name: "Grace", permissions: "everything" },
+        { ...contact, id: "4", email: "books@navy.example", name: "Books" },
+        { ...contact, id: "5", customer: "8", email: "alan@navy.example", name: "Alan", permissions: "look" },
+      ];
+      const taken = { ...contact, id: "6", email: "mallory@navy.example", name: "M", permissions: "look" };
+      assert.deepEqual(problems(yield* run({ customers: [customer], contacts: [taken] })), [
+        ["contacts:2 email", "Taken"],
+      ]);
+      const done = yield* run({ customers: [customer, named("8", "Labs")], contacts });
+      assert.deepEqual(problems(done), []);
+      assert.deepEqual(
+        Array.flatMap(done.entries, ({ id, kind, remarks }) =>
+          kind === "contacts" && Array.isReadonlyArrayNonEmpty(remarks) ? [[id, remarks]] : [],
+        ),
+        [
+          // The password that he has here stays his.
+          ["2", [{ _tag: "LeftOut", column: "passwordHash" }]],
+          // Whoever owns the account may do everything in it.
+          ["3", [{ _tag: "LeftOut", column: "permissions" }]],
+        ],
+      );
+
+      const { read } = yield* Database;
+      const grace = yield* known(
+        read.query.customers.findFirst({ where: { name: "Grace Hopper" }, with: { contacts: true } }),
+      );
+      const rightsOf = (email: string) =>
+        Option.getOrUndefined(Array.findFirst(grace.contacts, (one) => one.email === email));
+      World.isWith(rightsOf("books@navy.example"), { rights: null, userId: null });
+      World.isWith(rightsOf("grace@navy.example"), { rights: null, userId: null });
+      World.isWith(rightsOf("ken@bell.example"), {
+        userId: ken.ownerId,
+        rights: { ...allRights, permissions: ["domains", "domains.change"] },
+      });
+      const alan = yield* known(read.query.users.findFirst({ where: { email: Email.make("alan@navy.example") } }));
+      assert.lengthOf(yield* read.query.contacts.findMany({ where: { userId: alan.id } }), 2);
+      assert.isNotNull(alan.verifiedAt);
+      assert.strictEqual(yield* read.$count(tables.users), 5);
+
+      const guest = Effect.provideService(Actor, { _tag: "Guest", ip: "192.0.2.7" });
+      yield* World.entered("customer", { email: alan.email, password: Redacted.make("the old one") }).pipe(guest);
+      assert.strictEqual(
+        yield* World.entered("customer", { email: ken.email, password: Redacted.make("the old one") }).pipe(
+          guest,
+          answerOf,
+        ),
+        "credentials_wrong",
+      );
     }),
   );
 
@@ -1325,11 +1388,20 @@ layer(world, { buildPerTest: true })("An import", (it) => {
   it.effect("takes the sample over as it is written", () =>
     Effect.gen(function* () {
       yield* addDepartment("Support");
-      const report = yield* Imports.perform(yield* Sample.files, plan(Sample.plan), trial);
+      yield* takingDebits;
+      const files = yield* Sample.files;
+      const report = yield* World.stripeWith({ adopt: () => Effect.die("Nobody is asked before all is written.") })(
+        Imports.perform(files, plan(Sample.plan), trial),
+      );
       assert.deepEqual(problems(report), []);
       assert.deepEqual(report.ignored, []);
-      const { "currencies USD": dollar, "extensions .com": extension, ...others } = outcomes(report);
-      assert.deepEqual([dollar, extension], ["known", "known"]);
+      const {
+        "currencies EUR": euro,
+        "currencies USD": dollar,
+        "extensions .com": extension,
+        ...others
+      } = outcomes(report);
+      assert.deepEqual([euro, dollar, extension], ["known", "known", "known"]);
       assert.isTrue(Array.every(Record.values(others), (outcome) => outcome === "added"));
     }),
   );

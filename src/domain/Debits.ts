@@ -77,15 +77,27 @@ export const isDebitable = (number: string): boolean =>
  */
 export const needsAddress = (number: string): boolean => Array.contains(beyond, countryOf(number));
 
+/** Whose account it is, as their bank knows them. */
+export const AccountHolder = Line.check(
+  Schema.isMaxLength(70),
+  Schema.makeFilter((name) => inBankLetters(name) !== "", expects("bank_letters")),
+);
+
+/** The IBAN of an account from which money can be taken. */
+export const DebitableAccount = BankAccount.check(Schema.makeFilter(isDebitable, expects("sepa_iban")));
+
+/** What the banks call a mandate. They take no other letters in it. */
+export const MandateReference = Line.check(
+  Schema.isPattern(/^[A-Za-z0-9/?:().,'+ -]{1,35}$/, {
+    expected: "at most 35 letters that banks know",
+    problem: { _tag: "Unknown" },
+  }),
+);
+
 /** The account from which somebody lets the operator take money. */
 export const MandateInput = Schema.Struct({
-  /** Whose account it is, as their bank knows them. */
-  holder: Line.check(
-    Schema.isMaxLength(70),
-    Schema.makeFilter((name) => inBankLetters(name) !== "", expects("bank_letters")),
-  ),
-  /** The IBAN of the account. */
-  number: BankAccount.check(Schema.makeFilter(isDebitable, expects("sepa_iban"))),
+  holder: AccountHolder,
+  number: DebitableAccount,
   /** Where the holder lives. It is needed if one of the two accounts is outside the European Economic Area. */
   address: Schema.NullOr(Address),
 }).check(fitting("address", "address_needed", ({ address, number }) => address !== null || !needsAddress(number)));

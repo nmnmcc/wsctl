@@ -681,6 +681,44 @@ layer(database())("Authorize.net", (it) => {
     }),
   );
 
+  it.effect("takes over a payment profile of another system, and marks whose it is now", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(authorizenet, keeping, {
+        [asked("getCustomerProfile")]: profile("Client 7", [checking, visa]),
+        [asked("updateCustomerProfile")]: answer({}),
+      });
+      assert.deepStrictEqual(yield* gateway.adopt(holder, Redacted.make([profileId, paymentProfileId])), card);
+      const [, [command, body] = []] = yield* calls;
+      assert.strictEqual(command, asked("updateCustomerProfile"));
+      assert.deepStrictEqual(body, {
+        updateCustomerProfileRequest: {
+          merchantAuthentication: { name: "5KP3u95bQpv", transactionKey: "346HZ32z3fP4hTG2" },
+          profile: { description: customerId, email: holder.email, customerProfileId: profileId },
+        },
+      });
+    }),
+  );
+
+  it.effect("takes over no profile that is gone or somebody else's, and guesses none of several", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(authorizenet, keeping, {
+        [asked("getCustomerProfile")]: [
+          notThere,
+          profile("019b3a5e-0000-7000-8000-000000000008"),
+          profile("", [checking, visa]),
+          profile("", [visa]),
+        ],
+        [asked("updateCustomerProfile")]: answer({}),
+      });
+      const refused = Effect.map(failureOf(gateway.adopt(holder, Redacted.make([profileId]))), ({ detail }) => detail);
+      assert.strictEqual(yield* refused, "There is no such profile any more.");
+      assert.strictEqual(yield* refused, "The profile is someone else's.");
+      assert.strictEqual(yield* refused, "The profile has 2 ways to pay, and none is named of them.");
+      assert.deepStrictEqual(yield* gateway.adopt(holder, Redacted.make([profileId])), card);
+      assert.strictEqual(Array.length(yield* calls), 5);
+    }),
+  );
+
   it.effect("forgets a payment profile", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(authorizenet, keeping, {

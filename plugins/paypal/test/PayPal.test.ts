@@ -979,6 +979,24 @@ layer(database())("Keeping PayPal accounts", (it) => {
     }),
   );
 
+  it.effect("takes over an account that another system has kept", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* openKeeping({
+        "GET /v3/vault/payment-tokens/jwgvx8k": [
+          ok('{"id":"jwgvx8k","customer":{"id":"x1"},"payment_source":{"paypal":{"email_address":"ada@example.com"}}}'),
+          ok('{"id":"jwgvx8k","payment_source":{"card":{"last_digits":"1111"}}}'),
+        ],
+      });
+      const names = Redacted.make(["jwgvx8k"] as const);
+      const kept = { token: Redacted.make("jwgvx8k"), label: "ada@example.com", expires: null };
+      assert.deepStrictEqual(yield* gateway.adopt(holder, names), kept);
+      assert.deepStrictEqual(yield* failureOf(gateway.adopt(holder, names)), {
+        reason: "Refused",
+        detail: "It is no PayPal account.",
+      });
+    }),
+  );
+
   it.effect("keeps nothing that this visit did not begin, that is someone else's, or that is not approved", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* openKeeping({

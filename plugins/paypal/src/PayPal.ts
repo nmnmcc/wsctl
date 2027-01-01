@@ -91,6 +91,12 @@ const PaymentToken = Schema.Struct({
   }),
 });
 
+const keptOf = ({ id, payment_source: source }: typeof PaymentToken.Type): Gateway.Kept => ({
+  token: Redacted.make(id),
+  label: source.paypal?.email_address ?? "PayPal",
+  expires: null,
+});
+
 const Sum = Schema.Struct({ currency_code: Domain.CurrencyCode, value: Schema.String });
 
 const Problem = Schema.Struct({
@@ -377,12 +383,7 @@ export const paypal = Gateway.make({
           HttpClientRequest.bodyJsonUnsafe({ payment_source: { token: { id, type: "SETUP_TOKEN" } } }),
         ),
       );
-      const kept: Gateway.Kept = {
-        token: Redacted.make(made.id),
-        label: made.payment_source.paypal?.email_address ?? "PayPal",
-        expires: null,
-      };
-      return kept;
+      return keptOf(made);
     });
 
     const verify = Effect.fn("PayPal.verify")(function* ({ body, headers }: Gateway.Notification) {
@@ -661,6 +662,15 @@ export const paypal = Gateway.make({
               return order.status === "COMPLETED"
                 ? yield* outcomeFor(order)
                 : yield* Failure.refused(`PayPal wants the customer to do something first: ${order.status}.`);
+            }),
+
+            // For whom it was kept PayPal knows in the words of the other system, which cannot be changed.
+            adopt: Effect.fn("PayPal.adopt")(function* (_customer, names) {
+              const [name] = Redacted.value(names);
+              const id = yield* Gateway.named(VaultName, name);
+              const token = yield* call(PaymentToken, HttpClientRequest.get(`${base}/v3/vault/payment-tokens/${id}`));
+              if (token.payment_source.paypal === undefined) return yield* Failure.refused("It is no PayPal account.");
+              return keptOf(token);
             }),
 
             forget: Effect.fn("PayPal.forget")(function* (token) {
