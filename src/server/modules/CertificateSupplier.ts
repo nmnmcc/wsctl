@@ -8,7 +8,8 @@ import type { PlacedRegistrant } from "../Places.ts";
 import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
-export type { CertificateName, CertificateOffer, Proof, ProofKind } from "#domain/SiteCertificates";
+export { CertificateName } from "#domain/SiteCertificates";
+export type { CertificateOffer, Proof, ProofKind } from "#domain/SiteCertificates";
 
 /** A certificate that somebody wants. */
 export interface WantedCertificate {
@@ -27,10 +28,10 @@ export interface WantedCertificate {
   /** By what wsctl knows this purchase. It is the same if the order is made once more. */
   readonly key: string;
   /**
-   * Whether it was ordered before, and nobody knows whether that has arrived. What was bought by then must be found, or the
-   * operator pays twice.
+   * When it was ordered the last time, if nobody knows whether that has arrived. What was bought then must be found, or the
+   * operator pays twice. Nothing if it is ordered for the first time.
    */
-  readonly isAgain: boolean;
+  readonly askedAt: DateTime.Utc | null;
 }
 
 /** What becomes of a certificate at the supplier. */
@@ -67,7 +68,7 @@ export interface CertificateSupplier {
   readonly find: (reference: string) => Effect.Effect<CertificateState, ModuleError>;
   /** Has the authority look again at once whether the names are proven, or send its mail again. Without it, it looks by itself. */
   readonly check?: (reference: string, proof: ProofKind) => Effect.Effect<void, ModuleError>;
-  /** Gives up an order of which no certificate has come. */
+  /** Gives up an order of which no certificate has come. One that is only issued anew is never given up, as it has one. */
   readonly cancel: (reference: string) => Effect.Effect<void, ModuleError>;
 }
 

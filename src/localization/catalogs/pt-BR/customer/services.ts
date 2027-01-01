@@ -255,7 +255,7 @@ export const services: CustomerTexts["services"] = {
     names: "Nomes",
     most: (count) => `No máximo ${count}`,
     key: "Chave privada",
-    keys: { made: "Criada aqui", own: "Pedido próprio (CSR)" },
+    keys: { made: "Criada aqui", own: "Pedido existente (CSR)" },
     request: "Pedido de certificado (CSR)",
     proof: "Comprovação",
     proofs: { dns: "Registro DNS", file: "Arquivo no site", mail: "E-mail" },

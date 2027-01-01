@@ -309,9 +309,9 @@ const connect = Effect.fnUntraced(function* ({ verifying }: Http.Http["Service"]
   /** Buys a certificate, unless that was done already and only the answer was lost. */
   const buy = (path: string) =>
     Effect.fn("GoGetSSL.buy")(function* (wanted: CertificateSupplier.WantedCertificate) {
-      const { isAgain, key } = wanted;
+      const { askedAt, key } = wanted;
       const now = yield* DateTime.now;
-      if (isAgain) {
+      if (askedAt !== null) {
         const found = yield* arrived(wanted);
         if (Option.isSome(found)) return found.value;
         // Nobody knows when it went out if that was before a restart, so it counts from now.
@@ -330,7 +330,7 @@ const connect = Effect.fnUntraced(function* ({ verifying }: Http.Http["Service"]
     reference: string,
     wanted: CertificateSupplier.WantedCertificate,
   ) {
-    if (wanted.isAgain) {
+    if (wanted.askedAt !== null) {
       const standing = yield* standingOf(reference);
       if (isReissued(standing) && isFor(wanted.request)(standing)) return reference;
     }

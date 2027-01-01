@@ -267,7 +267,7 @@ export const services = {
     most: (count: string) => `${count} at most`,
     key: "Private key",
     /** Where the key is, and who makes the request. */
-    keys: { made: "Created here", own: "Own certificate request (CSR)" },
+    keys: { made: "Created here", own: "Existing certificate request (CSR)" },
     request: "Certificate request (CSR)",
     proof: "Proof of control",
     proofs: { dns: "DNS record", file: "File on the website", mail: "Email" },

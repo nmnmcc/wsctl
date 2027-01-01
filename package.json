@@ -71,6 +71,7 @@
     "@nmnmcc/wsctl-facture": "workspace:*",
     "@nmnmcc/wsctl-fossbilling": "workspace:*",
     "@nmnmcc/wsctl-gocardless": "workspace:*",
+    "@nmnmcc/wsctl-gogetssl": "workspace:*",
     "@nmnmcc/wsctl-hcaptcha": "workspace:*",
     "@nmnmcc/wsctl-hestiacp": "workspace:*",
     "@nmnmcc/wsctl-hetzner": "workspace:*",

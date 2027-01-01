@@ -198,12 +198,19 @@ export interface WebsiteCertificate {
   /** Those of the authorities above it, one after the other. Nothing if there are none. */
   readonly above: string;
   readonly key: Redacted.Redacted;
+  /** The request that it was made of, for panels that keep it. */
+  readonly request: string;
 }
 
 /** The certificate that a website shows to whoever visits it. */
 export interface PanelCertificates {
   /** Has the website of the domain show this one from now on, in place of the one that it has. */
   readonly install: (account: Mailed, certificate: WebsiteCertificate) => Effect.Effect<void, ModuleError>;
+  /**
+   * Lets the panel see to the certificate of the website again, as no other one follows that was bought. Without it, a panel
+   * does so by itself once that has ended.
+   */
+  readonly release?: (account: Mailed) => Effect.Effect<void, ModuleError>;
 }
 
 /** How a panel brings back what is in a backup. */

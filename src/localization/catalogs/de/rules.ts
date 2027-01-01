@@ -212,6 +212,7 @@ export const rule: Messages["rule"] = {
   certificate_request: "Antrag nicht lesbar, ohne Namen oder mit einem Schlüssel unter 2048 Bit",
   certificate_unpaid: "Erst nach Verlängerung des Dienstes",
   certificate_wildcard: "Keine Wildcard-Namen in diesem Zertifikat",
+  certificate_wildcard_only: "Nur Namen wie *.example.com in diesem Zertifikat",
   domain_not_in_state: "Im Status der Domain nicht möglich",
   todo_ends_with_domain: "Endet erst, wenn die Domain als erledigt eingetragen ist",
   undo_overtaken: "Lässt sich nicht rückgängig machen, weil danach noch etwas geändert wurde",

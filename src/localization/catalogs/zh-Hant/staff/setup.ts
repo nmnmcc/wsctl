@@ -28,7 +28,7 @@ const ended = {
   taxService: "不再依確切地址計算稅額，也不再回報銷售",
   invoiceSystem: "不再向稅務機關報送帳單",
   mailingList: "不再更新其名單，在該處取消訂閱也不再影響此處",
-  certificateSupplier: "不再透過其購買新憑證或續約",
+  certificateSupplier: "不再透過其購買新憑證或續費",
   report: "不再提供其報表",
   listener: "不再回應事件",
 };
@@ -1361,7 +1361,7 @@ export const setup: StaffTexts["setup"] = {
       message: "訊息",
       metric: "計量內容",
       name: "收件人姓名",
-      names: "憑證中的網域名稱",
+      names: "憑證中的網域",
       nameservers: "名稱伺服器",
       network: "網路",
       nextAt: "下次更新",

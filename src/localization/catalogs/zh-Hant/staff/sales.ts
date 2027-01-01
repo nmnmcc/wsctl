@@ -289,7 +289,7 @@ export const sales: StaffTexts["sales"] = {
       title: "憑證",
       supplier: "供應商",
       reference: "供應商處的訂單",
-      names: "網域名稱",
+      names: "網域",
       state: "狀態",
       steps: { ordering: "正在訂購", proving: "等待驗證", done: "已簽發", refused: "未簽發" },
       issuer: "發行者",

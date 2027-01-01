@@ -10,7 +10,7 @@ import {
   services,
   simulate,
 } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Layer, Record, Ref, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Layer, Record, Ref, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { gogetssl } from "../src/GoGetSSL.ts";
@@ -74,9 +74,9 @@ const wanted: CertificateSupplier.WantedCertificate = {
   approver: null,
   applicant: ada,
   key,
-  isAgain: false,
+  askedAt: null,
 };
-const again = { ...wanted, isAgain: true };
+const again = { ...wanted, askedAt: DateTime.makeUnsafe("2027-01-01T12:00:00Z") };
 
 const ordered = (order_id: Schema.Json): Reply =>
   json({ product_id: "45", order_id, order_status: "active", success: true });
@@ -259,12 +259,12 @@ layer(database())("GoGetSSL", (it) => {
         validation: "domain",
         months: [12, 24],
         names: { included: 1, most: 1 },
-        hasWildcards: false,
+        wildcards: "none",
         proofs: ["dns", "file", "mail"],
       };
       assert.deepStrictEqual<unknown>(yield* supplier.offers, [
         { ...offer, code: "45", name: "Sectigo PositiveSSL" },
-        { ...offer, code: "46", name: "Wildcard", hasWildcards: true },
+        { ...offer, code: "46", name: "Wildcard", wildcards: "only" },
         { ...offer, code: "66", name: "Domain" },
         { ...offer, code: "68", name: "Multi-Domain", names: { included: 3, most: 249 } },
         {
@@ -273,7 +273,7 @@ layer(database())("GoGetSSL", (it) => {
           name: "Multi-Domain Wildcard",
           validation: "extended",
           names: { included: 3, most: 249 },
-          hasWildcards: true,
+          wildcards: "any",
         },
         { ...offer, code: "173", name: "Basic OV", validation: "organization", names: { included: 1, most: 250 } },
         { ...offer, code: "144", name: "Public IP", proofs: ["file"] },

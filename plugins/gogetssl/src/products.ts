@@ -65,7 +65,7 @@ const offerOf = (
       months: product.periods,
       names: { included: Math.min(1 + product.multidomains_included, most), most },
       // Where wildcards are only sold beside the other names, each costs the operator far more than those.
-      hasWildcards: product.wildcard === "yes" || product.wildcard_san_included > 0,
+      wildcards: product.wildcard === "yes" ? "only" : product.wildcard_san_included > 0 ? "any" : "none",
       proofs,
     },
   ];

@@ -5,7 +5,7 @@
  * comes next, and looked after until it is there.
  */
 import { eq, inArray } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Equal, HashSet, Option, Schema, Stream, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Equal, HashSet, Option, Predicate, Schema, Stream, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { isRecurring, monthsOf } from "#domain/Cycle";
@@ -107,19 +107,32 @@ type Standing = Effect.Success<ReturnType<typeof standingOf>>;
 /** So many days more must be paid for after an order than it lasts, as its months and those of a service begin on other days. */
 const margin = 14;
 
+/** For how many months a service is paid at once. */
+const paidAtOnce = ({ cycle }: Services.Service): number => (isRecurring(cycle) ? monthsOf(cycle) : 0);
+
 /**
  * Whether a service is paid for long enough after an order that another one can be bought for it. What is paid once has one
- * order, and what costs nothing as many as it needs.
+ * order, and what costs nothing as many as it needs. What is paid in shorter spans than an order lasts is never paid so far
+ * ahead: as the first time, another one is bought for it as long as it runs.
  */
-const isPaidBeyond = (service: Services.Service, orderUntil: DateTime.Utc): boolean => {
+const isPaidBeyond = (service: Services.Service, { months, orderUntil }: Issued): boolean => {
   if (service.cycle === "onetime") return false;
   const until = Services.paidUntil(service);
-  return until === null || CalendarDate.daysUntil(CalendarDate.fromMidnight(orderUntil), until) > margin;
+  return (
+    until === null ||
+    paidAtOnce(service) < months ||
+    CalendarDate.daysUntil(CalendarDate.fromMidnight(orderUntil), until) > margin
+  );
 };
 
-/** Whether an order lasts for so much longer than its last certificate that another one is worth it. */
-const isWithin = ({ orderUntil, validUntil }: Issued, now: DateTime.Utc): boolean =>
-  DateTime.isGreaterThan(orderUntil, DateTime.max(now, DateTime.subtract(validUntil, { days: 1 })));
+/**
+ * Whether the next certificate comes of the order that is paid. Once it is time for another one, that has to last longer
+ * than the one that is there.
+ */
+const isWithin = ({ orderUntil, validFrom, validUntil }: Issued, now: DateTime.Utc): boolean =>
+  DateTime.isGreaterThan(orderUntil, now) &&
+  (DateTime.isLessThan(now, renewalOf(validFrom, validUntil)) ||
+    DateTime.isGreaterThan(orderUntil, DateTime.add(validUntil, { days: 1 })));
 
 /** How the next certificate of a service can be had now. Nothing if that has to be paid first. */
 const wayNow = (
@@ -128,7 +141,7 @@ const wayNow = (
 ): CertificateWay | null => {
   if (current === null) return "order";
   if (isWithin(current, now)) return "reissue";
-  return isPaidBeyond(service, current.orderUntil) ? "renewal" : null;
+  return isPaidBeyond(service, current) ? "renewal" : null;
 };
 
 /** The websites of a customer whose panels can be given a certificate. */
@@ -227,8 +240,8 @@ export const offers = Effect.gen(function* () {
 }).pipe(Effect.withSpan("SiteCertificates.offers"));
 
 /** For how many months a service needs it at once: the longest of what is sold that it is paid for. */
-const termOf = ({ months }: CertificateOffer, { cycle }: Services.Service): number => {
-  const paid = isRecurring(cycle) ? monthsOf(cycle) : 0;
+const termOf = ({ months }: CertificateOffer, service: Services.Service): number => {
+  const paid = paidAtOnce(service);
   const shortest = Array.reduce(months, months[0], (one, other) => Math.min(one, other));
   return Array.reduce(
     Array.filter(months, (some) => some <= paid),
@@ -258,7 +271,9 @@ const allowNames = Effect.fnUntraced(function* (
   way: CertificateWay,
 ) {
   if (names.length > namesOf(offer, service.quantity)) return yield* refuse("certificate_names_most");
-  if (!offer.hasWildcards && Array.some(names, isWildcard)) return yield* refuse("certificate_wildcard");
+  const { wildcards } = offer;
+  if (wildcards === "none" && Array.some(names, isWildcard)) return yield* refuse("certificate_wildcard");
+  if (wildcards === "only" && !Array.every(names, isWildcard)) return yield* refuse("certificate_wildcard_only");
   const isOther = way === "reissue" && current !== null && !isSame(names, current.names);
   return isOther ? yield* refuse("certificate_names_same") : undefined;
 });
@@ -319,6 +334,9 @@ const noted = Effect.fnUntraced(function* (
   yield* auditAccount({ _tag, ...(yield* Services.reference(service)), names: [...names] });
 });
 
+/** So long the next look is put off when something is ordered, in case that comes to nothing and staff are told so. */
+const term = Duration.days(1);
+
 /** Writes down a certificate that is to be had, and has it ordered. */
 const begin = Effect.fnUntraced(function* (
   service: Services.Service,
@@ -332,7 +350,13 @@ const begin = Effect.fnUntraced(function* (
     first(
       writer
         .insert(siteCertificates)
-        .values({ ...wanted, serviceId: service.id, step: "ordering", startedAt: now })
+        .values({
+          ...wanted,
+          serviceId: service.id,
+          step: "ordering",
+          startedAt: now,
+          nextAt: DateTime.addDuration(now, term),
+        })
         .returning({ id: siteCertificates.id }),
     ),
   );
@@ -340,12 +364,31 @@ const begin = Effect.fnUntraced(function* (
   yield* noted(service, "CertificateOrdered", wanted.names);
 });
 
+/** Lets the panel of the website at which a certificate is installed see to that again, as none follows there. */
+const release = Effect.fnUntraced(
+  function* ({ customerId }: Subject, { installedAt, placeId }: Row) {
+    if (placeId === null || installedAt === null) return;
+    const { module, panel, serverId, service } = yield* running({ customerId, id: placeId }, "change");
+    const letGo = panel.certificates?.release;
+    const { domain } = service;
+    if (letGo === undefined || domain === null) return;
+    yield* letGo({ ...heldOf(service), domain }).pipe(
+      Modules.logged(module, "releaseCertificate", domain, about(customerId, placeId, serverId)),
+    );
+  },
+  // A website that has ended has no certificate either.
+  Effect.catchTag(["NotFound", "Refused"], () => Effect.void),
+);
+
+/** Does so for a website that another one takes the place of. If its panel does not answer, that keeps nobody from that. */
+const leave = (subject: Subject, row: Row) => Effect.ignore(release(subject, row));
+
 /** Has a certificate issued for the names that a customer wants, or once more for those that it has. */
 export const request = (subject: Subject, input: CertificateOrder) =>
   Effect.gen(function* () {
     yield* Limits.allow(["certificate", subject.id], often);
     const matter = yield* matterOf(input.matter).pipe(inPart("matter"));
-    yield* operation(
+    const before = yield* operation(
       withAccount(subject.customerId)(
         Effect.gen(function* () {
           const { now } = yield* Office;
@@ -369,17 +412,20 @@ export const request = (subject: Subject, input: CertificateOrder) =>
           if (offer.validation !== "domain" && whom.value.organization === "") {
             return yield* refuse("certificate_organization").pipe(inPart("applicant"));
           }
-          return yield* begin(service, {
+          const placeId = yield* placeFor(customer.id, input.placeId, matter);
+          yield* begin(service, {
             ...matter,
             ...boughtFrom({ offer, supplier }, service, current, way),
             proof: input.proof,
             approver: input.approver,
             applicant: yield* verifyRegistrant(whom.value).pipe(inPart("applicant")),
-            placeId: yield* placeFor(customer.id, input.placeId, matter),
+            placeId,
           });
+          return current !== null && current.placeId !== placeId ? current : null;
         }),
       ),
     );
+    if (before !== null) yield* leave(subject, before);
   }).pipe(alone(subject), Effect.withSpan("SiteCertificates.request"));
 
 /** The run of a service that is under way. */
@@ -445,8 +491,9 @@ const canBeGivenUp = ({ askedAt, step }: Row): boolean =>
 
 /** Gives up a certificate, at the supplier as well once it was ordered there. */
 const abandon = Effect.fnUntraced(function* (subject: Subject, row: Row) {
-  const { reference, step, supplier } = row;
-  if (step === "proving" && reference !== null) {
+  const { reference, step, supplier, way } = row;
+  // One that is only issued anew belongs to an order that has a certificate, which stays.
+  if (step === "proving" && reference !== null && way !== "reissue") {
     const { cancel } = yield* Modules.chosen("certificateSupplier", supplier);
     yield* cancel(reference).pipe(atSupplier(subject, row, "cancel", reference));
   }
@@ -489,6 +536,7 @@ export const install = (subject: Subject, placeId: ServiceId | null) =>
         }),
       ),
     );
+    if (placeId !== current.placeId) yield* leave(subject, current);
   }).pipe(alone(subject), Effect.withSpan("SiteCertificates.install"));
 
 /** The certificate with those above it, as a file for a web server. */
@@ -551,10 +599,10 @@ const buy = Effect.fnUntraced(function* (subject: Subject, row: Row) {
     approver,
     applicant,
     key: id,
-    isAgain: askedAt !== null,
+    askedAt,
   };
   const { now } = yield* inquiry(Office);
-  yield* revise(row, { askedAt: askedAt ?? now });
+  yield* revise(row, { askedAt: now });
   const { order: purchase, reissue, renew } = opened;
   const ask =
     way === "reissue" && reference !== null
@@ -665,13 +713,26 @@ const takeIn = Effect.fnUntraced(function* (
   return atOnce;
 });
 
+/** Whether a service had a certificate before. Some suppliers show the last one of an order until the next is there. */
+const isKnown = ({ serviceId }: Row, chain: string) =>
+  inquiry(
+    Database.use(({ read }) =>
+      Effect.map(
+        read.query.siteCertificates.findFirst({ columns: { id: true }, where: { serviceId, chain } }),
+        Predicate.isNotUndefined,
+      ),
+    ),
+  );
+
 const look = Effect.fnUntraced(function* (subject: Subject, row: Row) {
   const { reference, supplier } = row;
   if (reference === null) return yield* Effect.die("A certificate is to be proven that nobody has ordered.");
   const { find } = yield* Modules.chosen("certificateSupplier", supplier);
   const state = yield* find(reference).pipe(atSupplier(subject, row, "find", reference));
   if (state._tag === "Proving") return yield* prove(subject, row, state.proofs);
-  if (state._tag === "Issued") return yield* takeIn(subject, row, state);
+  if (state._tag === "Issued") {
+    return (yield* isKnown(row, state.chain)) ? yield* prove(subject, row, []) : yield* takeIn(subject, row, state);
+  }
   yield* operation(
     withAccount(subject.customerId)(
       Effect.gen(function* () {
@@ -700,7 +761,10 @@ const putUp = Effect.fnUntraced(function* (subject: Subject, row: Issued, placeI
   if (certificate === undefined) return yield* Effect.die("A certificate that was read is none.");
   const opened = yield* Vault.use((vault) => vault.open("certificate", key));
   yield* certificates
-    .install({ ...heldOf(service), domain }, { certificate, above: Array.join(above, ""), key: opened })
+    .install(
+      { ...heldOf(service), domain },
+      { certificate, above: Array.join(above, ""), key: opened, request: row.request },
+    )
     .pipe(
       Modules.logged(module, "installCertificate", domain, about(customerId, placeId, serverId)),
       Effect.tapError((problem) => revise(row, { trouble: problem.detail })),
@@ -725,7 +789,7 @@ const putUp = Effect.fnUntraced(function* (subject: Subject, row: Issued, placeI
 const follow = (subject: Subject, row: Issued) =>
   Effect.gen(function* () {
     const fresh = row.key === null ? null : yield* matterOf({ _tag: "Names", names: row.names });
-    yield* operation(
+    const isOver = yield* operation(
       withAccount(subject.customerId)(
         Effect.gen(function* () {
           const { now } = yield* Office;
@@ -736,22 +800,27 @@ const follow = (subject: Subject, row: Issued) =>
           const mayFollow = isRunningService(service.status) && certificate !== null && way !== null;
           if (!mayFollow) {
             // It may be paid, or run again, tomorrow.
-            const isOver = !isLiveService(service.status) || DateTime.isLessThan(row.validUntil, now);
+            const isLast = !isLiveService(service.status) || DateTime.isLessThan(row.validUntil, now);
             const writer = yield* Writer;
             yield* writer
               .update(siteCertificates)
-              .set({ nextAt: isOver ? null : DateTime.add(now, { days: 1 }) })
+              .set({ nextAt: isLast ? null : DateTime.add(now, { days: 1 }) })
               .where(eq(siteCertificates.id, row.id));
-            return;
+            return isLast;
           }
           yield* begin(service, {
             ...Struct.pick(row, ["names", "request", "key", "proof", "approver", "applicant", "placeId"]),
             ...fresh,
             ...boughtFrom(certificate, service, row, way),
           });
+          return false;
         }),
       ),
     );
+    if (isOver) {
+      yield* release(subject, row);
+      yield* revise(row, { placeId: null, installedAt: null });
+    }
     return later;
   });
 
@@ -790,9 +859,6 @@ export const goOn = Effect.fn("SiteCertificates.goOn")(function* ({
   });
   yield* Effect.repeat(step, { until: (next) => next === later }).pipe(alone(subject));
 });
-
-/** So long the next look is put off when one is ordered, in case that comes to nothing and staff are told so. */
-const term = Duration.days(1);
 
 /** Orders the next thing about every certificate whose time has come. */
 export const orderDue = operation(

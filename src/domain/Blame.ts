@@ -36,6 +36,7 @@ export const fields = {
   certificate_proof: ["proof"],
   certificate_request: ["request"],
   certificate_wildcard: ["names", "request"],
+  certificate_wildcard_only: ["names", "request"],
   closing_too_early: ["closesOn"],
   code_wrong: ["code"],
   company_country_refused: ["country"],

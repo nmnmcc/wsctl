@@ -38,18 +38,21 @@ export const CertificateName = Schema.String.pipe(
   .pipe(Schema.brand("CertificateName"));
 export type CertificateName = typeof CertificateName.Type;
 
-/** Whether a certificate with some names is one for a host. */
+/** Whether a certificate with some names is one for a host. Authorities put a name also in if all names below it are. */
 export const isFor = (names: ReadonlyArray<string>, host: string): boolean =>
   Array.some(
     names,
     (name) =>
-      name === host ||
+      baseOf(name) === host ||
       (isWildcard(name) &&
         pipe(host, String.endsWith(`.${baseOf(name)}`)) &&
         !pipe(host, String.slice(0, -baseOf(name).length - 1), String.includes("."))),
   );
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 250 }));
+
+/** Whether names in a certificate can begin with `*.`, or whether each of them has to. */
+export const Wildcards = Schema.Literals(["none", "any", "only"]);
 
 /** A certificate that a supplier sells. */
 export const CertificateOffer = Schema.Struct({
@@ -61,7 +64,7 @@ export const CertificateOffer = Schema.Struct({
   months: Schema.NonEmptyArray(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 120 }))),
   /** How many names come with it, and how many it can have at most. */
   names: Schema.Struct({ included: Count, most: Count }),
-  hasWildcards: Schema.Boolean,
+  wildcards: Wildcards,
   proofs: Schema.NonEmptyArray(ProofKind),
 });
 export type CertificateOffer = typeof CertificateOffer.Type;
@@ -79,7 +82,7 @@ export const proofsFor = ({ proofs }: CertificateOffer, names: ReadonlyArray<str
   Array.some(names, isWildcard) ? Array.filter(proofs, (proof) => proof !== "file") : proofs;
 
 /** A request for a certificate as programs write it, which has no secret in it. */
-export const RequestText = Schema.Trim.check(
+export const RequestText = Schema.String.pipe(Schema.decode(SchemaTransformation.trim())).check(
   Schema.isMaxLength(16_384),
   Schema.isPattern(
     /^-----BEGIN (NEW )?CERTIFICATE REQUEST-----[\sA-Za-z0-9+/=]+-----END (NEW )?CERTIFICATE REQUEST-----$/,

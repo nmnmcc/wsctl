@@ -91,7 +91,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceKept: "服務將繼續",
     LastDayAhead: "服務的最後一天將至",
     CertificateEnding: "網站憑證即將到期",
-    CertificateWanted: "憑證需要網域名稱",
+    CertificateWanted: "憑證需要網域",
     CertificateProof: "憑證需要驗證",
     CertificateIssued: "憑證已簽發",
     CertificateRefused: "憑證未簽發",

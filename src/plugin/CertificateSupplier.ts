@@ -12,8 +12,8 @@ import type { ModuleError } from "#server/modules/ModuleError";
 
 import { type CertificateSupplierKind, opening, type Services, type Settings } from "./Kinds.ts";
 
+export { CertificateName } from "#server/modules/CertificateSupplier";
 export type {
-  CertificateName,
   CertificateOffer,
   CertificateState,
   CertificateSupplier,
@@ -31,7 +31,7 @@ export type {
  * one issued with `reissue`, or buys it with `renew` if the order is over.
  *
  * An order that is made again after its answer was lost has the same `key`,
- * and says so with `isAgain`. Whoever buys something then must look first
+ * and says in `askedAt` when that was. Whoever buys something then must look first
  * whether it is there.
  *
  * **Example** (A supplier with one certificate)
@@ -77,7 +77,7 @@ export type {
  *             validation: "domain",
  *             months: [12],
  *             names: { included: 1, most: 1 },
- *             hasWildcards: false,
+ *             wildcards: "none",
  *             proofs: ["dns"]
  *           }
  *         ]),

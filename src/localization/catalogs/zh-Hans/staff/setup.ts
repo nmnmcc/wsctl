@@ -28,7 +28,7 @@ const ended = {
   taxService: "不再按具体地址计算税额，也不再上报销售",
   invoiceSystem: "不再向税务机关报送账单",
   mailingList: "不再更新其列表，在那里退订也不再影响此处",
-  certificateSupplier: "不再通过其购买新证书或续期",
+  certificateSupplier: "不再通过其购买新证书或续费",
   report: "不再提供其报表",
   listener: "不再响应事件",
 };
