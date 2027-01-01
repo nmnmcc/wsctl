@@ -343,6 +343,7 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceDeferred: "請求書のお支払い期限の延長",
     InvoiceResent: "請求書の再送信",
     InvoiceWayChosen: "請求書のお支払い方法の指定",
+    GatewayReplaced: "顧客の決済サービスの切り替え",
     InvoiceReplaced: "請求書の差し替え",
     ChargeOrdered: "スタッフによる決済の実行",
     SuspensionOrdered: "スタッフによるサービスの停止",

@@ -65,6 +65,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   correction: [null, { kind: "credit_note", number: "CN-9" }],
   count: [1, 1200],
   domains: [1, 7],
+  former: ["Stripe"],
   prefix: ["SPRING"],
   billable: ["Security check"],
   cost: [null, { before: money, after: { ...money, amount: 200_000 } }],

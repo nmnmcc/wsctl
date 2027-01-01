@@ -233,6 +233,7 @@ export type Said =
   | "transfer_stopped"
   | "transfer_code"
   | "code_shown"
+  | "replaced"
   | "transfer_consent"
   | "unknown"
   | "unread"
@@ -448,6 +449,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ChargeAhead: [rows("balance", "chargedOn", "payMethod"), link],
   ChargeImpossible: [rows("balance", "dueOn"), link],
   PayMethodEnding: [rows("payMethod", "validUntil"), link],
+  PayMethodWanted: [say("replaced"), rows("payMethod"), link],
   PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), transfer, link],
   PaymentRequested: [rows("invoice", "balance", "firstDue"), transfer, link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],

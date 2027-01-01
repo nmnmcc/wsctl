@@ -1110,6 +1110,8 @@ export const StaffRoute = Route.union({
       edit: Schema.optionalKey(Schema.Literal("yes")),
       /** Whether earlier documents are to be sent there. */
       earlier: Schema.optionalKey(Schema.Literal("yes")),
+      /** Whether another payment provider is to take its place. */
+      replace: Schema.optionalKey(Schema.Literal("yes")),
       /** The setting of which the secret is replaced. */
       secret: Schema.optionalKey(Schema.String),
     },

@@ -60,6 +60,7 @@ export const letters: LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, prélèvement automatique le {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, aucun moyen de paiement",
     PayMethodEnding: "{{payMethod}} valable jusqu’en {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, plus aucun prélèvement",
     PaymentReminder: "Rappel de paiement : {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, en un seul paiement",
     PaymentShared: "{{invoice}} de {{customer}}, {{balance}}",
@@ -405,6 +406,8 @@ export const letters: LetterWords = {
     returned: "Les autres e-mails retournés par cette adresse pendant un mois ne sont pas signalés.",
     shared: "{{customer}} vous demande d’effectuer ce paiement. Aucun compte n’est nécessaire.",
     unseen: "Aucune connexion n’est nécessaire. Seul le prestataire de paiement voit ce que vous y saisissez.",
+    replaced:
+      "Nous avons changé de prestataire de paiement. Ce qui est enregistré chez le précédent n’est plus débité. Veuillez ajouter de nouveau un moyen de paiement.",
     withdrawal_received: "Nous avons reçu votre rétractation du contrat.",
     sign_out:
       "Si ce n’était pas vous, déconnectez immédiatement tous les autres appareils et vérifiez vos moyens de connexion.",

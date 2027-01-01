@@ -153,6 +153,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === ""
       ? `Cleared the payment provider of invoice ${number}`
       : `Set the payment provider of invoice ${number}: ${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === ""
+      ? `Left the payment provider ${former}, without another one`
+      : `Replaced the payment provider ${former} with ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Replaced invoice ${number} with ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Put invoice ${number} on hold: ${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `Had invoice ${number} charged`,

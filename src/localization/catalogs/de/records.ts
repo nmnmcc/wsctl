@@ -250,6 +250,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === ""
       ? `Zahlungsanbieter der Rechnung ${number} entfernt`
       : `Zahlungsanbieter der Rechnung ${number} gesetzt: ${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === ""
+      ? `Zahlungsanbieter ${former} aufgegeben, ohne Ersatz`
+      : `Zahlungsanbieter ${former} durch ${gateway} ersetzt`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `Einzug der Rechnung ${number} angestoßen`,

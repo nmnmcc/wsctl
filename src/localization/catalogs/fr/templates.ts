@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ChargeAhead: "Prélèvement annoncé",
     ChargeImpossible: "Aucun moyen de paiement à prélever",
     PayMethodEnding: "Carte qui expire",
+    PayMethodWanted: "Moyen de paiement inutilisable",
     PaymentReminder: "Rappel envoyé par l’équipe",
     PaymentRequested: "Plusieurs factures à payer ensemble",
     PaymentShared: "Payer pour un client avec un lien",

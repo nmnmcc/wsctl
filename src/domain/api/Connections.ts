@@ -4,7 +4,16 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { AccountConnection, Connection, ConnectionTrial, ConnectionView, SettingsTrial } from "../Connections.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AccountInput, AccountKind, AccountOffer, ModuleName, ModuleSettings, SecretInput } from "../Modules.ts";
+import {
+  AccountInput,
+  AccountKind,
+  AccountOffer,
+  GatewayName,
+  ModuleName,
+  ModuleSettings,
+  SecretInput,
+} from "../Modules.ts";
+import { GatewayReplacement } from "../Payments.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -67,6 +76,18 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
     HttpApiEndpoint.put("replaceSecret", "/connections/:kind/:name/secrets/:setting", {
       params: { ...account, setting: Schema.String },
       payload: SecretInput,
+      error,
+    })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /**
+     * Switches a payment provider off and puts another one in its place: at the services, the domains, the drafts and the invoices that
+     * are not paid, and at the customers who have chosen it. Payments under way still arrive, and those made can be paid
+     * back. Customers whose only payment method is kept there can be asked for a new one.
+     */
+    HttpApiEndpoint.post("replaceGateway", "/gateways/:gateway/replacement", {
+      params: { gateway: GatewayName },
+      payload: GatewayReplacement,
       error,
     })
       .annotate(NeedsOfStaff, "settings.change")

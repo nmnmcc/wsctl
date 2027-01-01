@@ -348,6 +348,7 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceDeferred: "Rechnung später fällig",
     InvoiceResent: "Rechnung erneut gesendet",
     InvoiceWayChosen: "Zahlungsweg einer Rechnung festgelegt",
+    GatewayReplaced: "Zahlungsanbieter eines Kundenkontos ersetzt",
     InvoiceReplaced: "Rechnung durch eine andere ersetzt",
     ChargeOrdered: "Einzug durch Mitarbeitende angestoßen",
     SuspensionOrdered: "Sperrung durch Mitarbeitende angestoßen",

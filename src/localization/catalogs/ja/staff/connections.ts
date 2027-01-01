@@ -34,6 +34,20 @@ export const connections: StaffTexts["connections"] = {
     cost: "費用",
     yearly: "年間費用",
   },
+  use: {
+    title: "この決済サービスでの支払い",
+    invoices: "未払いの請求書",
+    customers: "優先指定している顧客",
+    keeping: "お支払い方法を登録済みの顧客",
+    replace: "決済サービスを切り替える",
+    by: "切り替え先",
+    any: "顧客ごとの選択に任せる",
+    asks: (count) =>
+      plural(count, {
+        other: `ほかに登録済みのお支払い方法がない顧客 ${count.text} 人に、新しいお支払い方法の登録を依頼`,
+      }),
+    effect: "この決済サービスは無効になります。処理中の支払いは引き続き入金され、過去の支払いも返金できます",
+  },
   carried: {
     delivered: "今月の配信済み",
     failed: "今月の失敗",

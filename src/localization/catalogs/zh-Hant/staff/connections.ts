@@ -34,6 +34,17 @@ export const connections: StaffTexts["connections"] = {
     cost: "費用",
     yearly: "每年費用",
   },
+  use: {
+    title: "透過此平台的付款",
+    invoices: "未付帳單",
+    customers: "偏好此平台的客戶",
+    keeping: "已儲存付款方式的客戶",
+    replace: "更換付款平台",
+    by: "替代平台",
+    any: "由客戶自行選擇",
+    asks: (count) => plural(count, { other: `向沒有其他已儲存付款方式的 ${count.text} 位客戶徵求新的付款方式` }),
+    effect: "此平台將停用；處理中的付款仍會入帳，先前的付款仍可退款",
+  },
   carried: {
     delivered: "本月送達",
     failed: "本月失敗",

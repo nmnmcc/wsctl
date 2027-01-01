@@ -1328,6 +1328,22 @@ pay through the one of the invoice.
 A provider that is switched off is as if none had been chosen: customers pay the invoices of its services through any other,
 and what is kept with it is charged no more, but another kept payment method is.
 
+#### Leaving a payment provider
+
+The page of a provider under **Connections** counts what depends on it: services, domains, drafts and unpaid invoices that are paid
+through it, customers who prefer it, and customers with a kept payment method there. **Replace provider** ends that in one step:
+
+- The provider is switched off. Payments under way still arrive, and [refunds](#refunds) of what was paid through it still work, as long as you have the
+  account there.
+- All of these are paid through the provider that you choose in its place, or, if you choose none, as each customer likes. Where the
+  new one does not take the currency of a customer, it is as if none had been chosen.
+- Customers who have a payment method kept there and at no other provider can be asked for a new one in an email. That is offered if another provider in use keeps
+  payment methods for renewals.
+
+What is kept at the former provider stays there, in case you switch it on again, until you or the customer remove it. wsctl does not
+move cards from one provider to another: no provider gives their numbers to anybody but another provider. Each customer concerned
+has an entry in the log.
+
 ### How customers see the ways to pay
 
 **Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Drag them into

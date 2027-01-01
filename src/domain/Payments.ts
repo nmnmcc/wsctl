@@ -290,6 +290,30 @@ export const usualWay: WaySettings = {
   maximum: null,
 };
 
+/** What is still to be paid through a payment provider, and who has left a payment method there. */
+export const GatewayUse = Schema.Struct({
+  services: Schema.Int,
+  domains: Schema.Int,
+  /** Drafts and invoices that are not paid yet. */
+  invoices: Schema.Int,
+  /** How many customers have chosen it for whatever has no provider of its own. */
+  customers: Schema.Int,
+  /** How many customers have a payment method there. */
+  keeping: Schema.Int,
+  /** How many of them have none at another provider. Nothing if no other one keeps any. */
+  alone: Schema.NullOr(Schema.Int),
+});
+export type GatewayUse = typeof GatewayUse.Type;
+
+/** What becomes of what was paid through a payment provider that is left. */
+export const GatewayReplacement = Schema.Struct({
+  /** The provider that takes its place. Without one, each customer pays as they like. */
+  by: Schema.NullOr(GatewayName),
+  /** Whether customers who have a payment method at no other provider are asked by email for a new one. */
+  asks: Schema.Boolean,
+});
+export type GatewayReplacement = typeof GatewayReplacement.Type;
+
 export const WayView = Schema.Struct({ gateway: GatewayName, ...ofWay });
 export type WayView = typeof WayView.Type;
 

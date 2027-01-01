@@ -95,6 +95,7 @@ export const needsOfEvent = {
   InvoiceDeferred: "billing",
   InvoiceResent: "billing",
   InvoiceWayChosen: "billing",
+  GatewayReplaced: "billing",
   InvoiceReplaced: "billing",
   InvoiceHeld: "billing",
   ChargeOrdered: "billing",

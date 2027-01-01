@@ -35,6 +35,23 @@ export const connections = {
     cost: "Cost",
     yearly: "Cost per year",
   },
+  /** What is paid through a payment provider, and another one in its place. */
+  use: {
+    title: "Payments through this provider",
+    invoices: "Unpaid invoices",
+    customers: "Preferred by customers",
+    keeping: "Customers with a saved payment method",
+    replace: "Replace provider",
+    by: "Replacement",
+    any: "Left to each customer",
+    asks: (count: Count) =>
+      plural(count, {
+        one: `Ask ${count.text} customer without another saved payment method for a new one`,
+        other: `Ask ${count.text} customers without another saved payment method for a new one`,
+      }),
+    effect:
+      "The provider is turned off; payments under way still arrive, and refunds of earlier payments remain possible",
+  },
   /** What an access point has delivered. */
   carried: {
     delivered: "Delivered this month",

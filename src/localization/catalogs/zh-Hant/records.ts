@@ -241,6 +241,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   InvoiceResent: ({ invoice: number }) => `重新寄送帳單 ${number}`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
     gateway === "" ? `取消帳單 ${number} 的付款平台` : `設定帳單 ${number} 的付款平台：${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === "" ? `停用付款平台 ${former}，未指定替代平台` : `付款平台 ${former} 已更換為 ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換帳單 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `擱置帳單 ${number}：${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `發起帳單 ${number} 的扣款`,

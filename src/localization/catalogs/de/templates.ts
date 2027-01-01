@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ChargeAhead: "Abbuchung angekündigt",
     ChargeImpossible: "Nichts zum Abbuchen hinterlegt",
     PayMethodEnding: "Karte läuft ab",
+    PayMethodWanted: "Zahlungsmittel nicht mehr nutzbar",
     PaymentReminder: "Erinnerung, die Mitarbeitende senden",
     PaymentRequested: "Mehrere Rechnungen gemeinsam bezahlen",
     PaymentShared: "Mit einem Link für andere bezahlen",

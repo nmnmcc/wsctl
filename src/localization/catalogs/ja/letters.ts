@@ -60,6 +60,7 @@ export const letters: LetterWords = {
     ChargeAhead: "{{invoice}}、{{balance}}、{{day}} に自動決済",
     ChargeImpossible: "{{invoice}}、{{balance}}、お支払い方法の登録なし",
     PayMethodEnding: "{{payMethod}} の有効期限：{{validUntil}}",
+    PayMethodWanted: "{{payMethod}} の自動決済の終了",
     PaymentReminder: "お支払いのお願い：{{invoice}}、{{balance}}",
     PaymentRequested: "{{invoice}}、{{balance}}、一括のお支払い",
     PaymentShared: "{{customer}} 様の {{invoice}}、{{balance}}",
@@ -405,6 +406,8 @@ export const letters: LetterWords = {
     returned: "1 か月以内にこのアドレスから戻ってきたほかのメールについては、お知らせしません。",
     shared: "{{customer}} 様から、このお支払いの依頼がありました。アカウントは必要ありません。",
     unseen: "ログインは必要ありません。入力内容は決済サービスだけが確認します。",
+    replaced:
+      "決済サービスを変更しました。以前のサービスに登録されているお支払い方法では、今後決済されません。お手数ですが、お支払い方法をもう一度追加してください。",
     withdrawal_received: "契約の撤回を受け付けました。",
     sign_out: "お心当たりがない場合は、すぐにほかのすべての端末からログアウトし、ログイン方法を確認してください。",
     split: "2 つのアカウントのサービス、ドメイン、請求書、お問い合わせ、アクセス権は、再び別々になりました。",

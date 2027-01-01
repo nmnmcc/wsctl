@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ChargeAhead: "扣款预告",
     ChargeImpossible: "没有可扣款的付款方式",
     PayMethodEnding: "卡即将到期",
+    PayMethodWanted: "付款方式已停用",
     PaymentReminder: "员工发送的付款提醒",
     PaymentRequested: "多张账单合并付款",
     PaymentShared: "通过链接代客户付款",

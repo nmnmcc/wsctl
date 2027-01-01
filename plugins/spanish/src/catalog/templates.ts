@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ChargeAhead: "Próximo cobro",
     ChargeImpossible: "Sin método de pago para el cobro",
     PayMethodEnding: "La tarjeta caduca pronto",
+    PayMethodWanted: "Método de pago que ya no se usa",
     PaymentReminder: "Recordatorio enviado por el personal",
     PaymentRequested: "Petición de pago de varias facturas",
     PaymentShared: "Enlace de pago para otra persona",

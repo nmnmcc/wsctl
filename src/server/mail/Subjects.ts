@@ -1740,6 +1740,20 @@ const abouts = {
       }),
     };
   }),
+  PayMethodWanted: Effect.fnUntraced(function* ({ payMethods: ids }) {
+    const { read } = yield* Database;
+    const methods = yield* read.query.payMethods.findMany({
+      columns: { customerId: true, label: true },
+      where: { id: { in: [...ids] } },
+      orderBy: { position: "asc", id: "asc" },
+    });
+    // Whoever has removed them since is not asked for another one.
+    if (!Array.isReadonlyArrayNonEmpty(methods)) return yield* new NotFound();
+    const { href: link } = yield* Site.payMethodsPage("customer", methods[0].customerId);
+    return {
+      facts: ({ format }) => ({ payMethod: format.list(Array.map(methods, Struct.get("label"))), link }),
+    };
+  }),
   PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId, templateId }) {
     const { read } = yield* Database;
     const { today } = yield* Office;

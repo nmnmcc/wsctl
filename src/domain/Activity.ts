@@ -278,6 +278,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceResent: Invoice,
   /** Empty if it may be paid in any way. */
   InvoiceWayChosen: { ...Invoice, gateway: Text },
+  /** A payment provider was left, and what the customer paid through it is paid through another one, or as they like. */
+  GatewayReplaced: { former: Text, gateway: Text },
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },

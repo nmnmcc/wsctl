@@ -343,6 +343,7 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceDeferred: "帳單付款期限已延後",
     InvoiceResent: "帳單已重新寄送",
     InvoiceWayChosen: "已指定帳單的付款方式",
+    GatewayReplaced: "客戶的付款平台已更換",
     InvoiceReplaced: "帳單已被取代",
     ChargeOrdered: "員工發起扣款",
     SuspensionOrdered: "員工發起暫停",

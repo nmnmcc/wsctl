@@ -57,6 +57,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ChargeAhead: "自動決済の事前のお知らせ",
     ChargeImpossible: "自動決済に使えるお支払い方法なし",
     PayMethodEnding: "カードの有効期限のお知らせ",
+    PayMethodWanted: "使えなくなったお支払い方法",
     PaymentReminder: "スタッフが送る支払いのお願い",
     PaymentRequested: "請求書をまとめて支払う案内",
     PaymentShared: "リンクでの代理のお支払いの案内",

@@ -58,6 +58,7 @@ export const letters: Language.LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, cobro automático el {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, sin método de pago",
     PayMethodEnding: "{{payMethod}}, validez hasta {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, sin más cobros",
     PaymentReminder: "Recordatorio de pago: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, en un solo pago",
     PaymentShared: "{{invoice}} de {{customer}}, {{balance}}",
@@ -407,6 +408,8 @@ export const letters: Language.LetterWords = {
     returned: "Durante un mes no se avisa de otros correos electrónicos devueltos por esta dirección.",
     shared: "{{customer}} le pide que haga este pago. No necesita una cuenta para ello.",
     unseen: "No hace falta iniciar sesión. Solo el proveedor de pagos ve lo que introduzca allí.",
+    replaced:
+      "Hemos cambiado de proveedor de pagos. Lo que está guardado en el anterior ya no se cobra. Añada de nuevo un método de pago.",
     withdrawal_received: "Hemos recibido su desistimiento del contrato.",
     sign_out:
       "Si no ha sido usted, cierre de inmediato la sesión en todos los demás dispositivos y revise sus formas de iniciar sesión.",

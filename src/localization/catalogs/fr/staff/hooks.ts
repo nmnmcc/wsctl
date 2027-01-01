@@ -358,6 +358,7 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceDeferred: "Échéance d’une facture reportée",
     InvoiceResent: "Facture renvoyée",
     InvoiceWayChosen: "Mode de paiement d’une facture choisi",
+    GatewayReplaced: "Prestataire de paiement d’un client remplacé",
     InvoiceReplaced: "Facture remplacée par une autre",
     ChargeOrdered: "Prélèvement lancé par l’équipe",
     SuspensionOrdered: "Suspension lancée par l’équipe",

@@ -276,6 +276,8 @@ export const Message = Schema.TaggedUnion({
   ChargeImpossible: { payableId: PayableId },
   /** A kept card ends this month. */
   PayMethodEnding: { payMethodId: PayMethodId },
+  /** The operator has left the payment provider that keeps these, and nothing else of the customer can be charged. */
+  PayMethodWanted: { payMethods: Schema.NonEmptyArray(PayMethodId) },
   /** Staff remind of what a customer has not paid, in one mail. Without something to pay it with there is no link. */
   PaymentReminder: {
     invoices: Schema.NonEmptyArray(InvoiceId),
@@ -694,6 +696,7 @@ const mails = {
   ChargeAhead: ["invoice", "billing"],
   ChargeImpossible: ["invoice", "billing"],
   PayMethodEnding: ["invoice", "billing"],
+  PayMethodWanted: ["invoice", "billing"],
   PaymentReminder: ["invoice", "billing"],
   PaymentRequested: ["invoice", "billing"],
   PaymentShared: ["invoice", "billing"],

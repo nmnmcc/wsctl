@@ -60,6 +60,7 @@ export const letters: LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, automatische Abbuchung am {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, kein Zahlungsmittel hinterlegt",
     PayMethodEnding: "{{payMethod}} gültig bis {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, keine weiteren Abbuchungen",
     PaymentReminder: "Zahlungserinnerung: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, in einer Zahlung",
     PaymentShared: "{{invoice}} von {{customer}}, {{balance}}",
@@ -407,6 +408,8 @@ export const letters: LetterWords = {
     returned: "Weitere E-Mails, die innerhalb eines Monats von dieser Adresse zurückkommen, werden nicht gemeldet.",
     shared: "{{customer}} bittet Sie, diese Zahlung zu übernehmen. Dafür ist kein Konto nötig.",
     unseen: "Eine Anmeldung ist nicht nötig. Ihre Eingaben sieht nur der Zahlungsanbieter.",
+    replaced:
+      "Wir haben den Zahlungsanbieter gewechselt. Was beim bisherigen hinterlegt ist, wird nicht mehr belastet. Bitte fügen Sie erneut ein Zahlungsmittel hinzu.",
     withdrawal_received: "Ihr Widerruf des Vertrags ist eingegangen.",
     sign_out:
       "Wenn Sie das nicht waren, melden Sie sofort alle anderen Geräte ab und prüfen Sie Ihre Wege zur Anmeldung.",

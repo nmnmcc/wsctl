@@ -60,6 +60,7 @@ export const letters: LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, charged automatically on {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, no payment method",
     PayMethodEnding: "{{payMethod}} valid until {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, no longer charged",
     PaymentReminder: "Payment reminder: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, in one payment",
     PaymentShared: "{{invoice}} of {{customer}}, {{balance}}",
@@ -405,6 +406,8 @@ export const letters: LetterWords = {
     returned: "Further bounces from this address within a month are not reported.",
     shared: "{{customer}} asks you to make this payment. You do not need an account for it.",
     unseen: "You do not have to sign in. Only the payment provider sees what you enter there.",
+    replaced:
+      "We have changed our payment provider, so what is saved with the previous one is not charged any more. Please add a payment method again.",
     withdrawal_received: "We have received your withdrawal from the contract.",
     sign_out: "If that was not you, sign out all other devices immediately and check your sign-in methods.",
     split: "Services, domains, invoices, tickets and access of the two accounts are separate again.",

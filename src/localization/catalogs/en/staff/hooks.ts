@@ -350,6 +350,7 @@ export const hooks = {
     InvoiceDeferred: "Due date of an invoice extended",
     InvoiceResent: "Invoice sent again",
     InvoiceWayChosen: "Payment method of an invoice selected",
+    GatewayReplaced: "Payment provider of a customer replaced",
     InvoiceReplaced: "Invoice replaced by another",
     ChargeOrdered: "Charge started by staff",
     SuspensionOrdered: "Suspension started by staff",
