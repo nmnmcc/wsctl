@@ -23,7 +23,7 @@ export const addressIn = (country: string): Address => ({
 });
 
 /** Where the company cannot be. */
-export const closedCountries = ["ES", "PT", "HR", "SI"];
+export const closedCountries = ["ES", "PT", "HR", "SI", "HU"];
 
 /** An address as it is kept. One whose area its country does not have stops the test. */
 export const placed = (address: Address): Placed<Address> => Effect.runSync(verifyPlace(address));
