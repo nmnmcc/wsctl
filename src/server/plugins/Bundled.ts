@@ -63,6 +63,7 @@ import virtualminPlugin from "@nmnmcc/wsctl-virtualmin";
 import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
 import whmcsPlugin from "@nmnmcc/wsctl-whmcs";
+import wisecpPlugin from "@nmnmcc/wsctl-wisecp";
 import yubikeyPlugin from "@nmnmcc/wsctl-yubikey";
 import { Array, Result } from "effect";
 
@@ -110,6 +111,7 @@ const plugins = [
   ["@nmnmcc/wsctl-fossbilling", fossbillingPlugin],
   ["@nmnmcc/wsctl-blesta", blestaPlugin],
   ["@nmnmcc/wsctl-clientexec", clientexecPlugin],
+  ["@nmnmcc/wsctl-wisecp", wisecpPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],

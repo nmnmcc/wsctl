@@ -59,6 +59,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-fossbilling`         | The records of a FOSSBilling, for an import   |
 | `@nmnmcc/wsctl-blesta`              | The records of a Blesta, for an import        |
 | `@nmnmcc/wsctl-clientexec`          | The records of a Clientexec, for an import    |
+| `@nmnmcc/wsctl-wisecp`              | The records of a WISECP, for an import        |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |

@@ -1,6 +1,6 @@
 ---
 title: From another system
-description: How to bring products with their prices, customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill, a FOSSBilling, a Blesta or a Clientexec.
+description: How to bring products with their prices, customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill, a FOSSBilling, a Blesta, a Clientexec or a WISECP.
 order: 4.5
 ---
 
@@ -9,7 +9,7 @@ domains, the invoices of the past with their numbers, what was paid, quotes, aff
 system stay known, so an import can be done again later and brings only what is new since.
 
 It works from a CSV file for each kind of record. You write these files yourself, from what the other system exports, or
-wsctl writes them for you from the API of [a WHMCS](#from-a-whmcs), [a HostBill](#from-a-hostbill), [a FOSSBilling](#from-a-fossbilling), [a Blesta](#from-a-blesta) or [a Clientexec](#from-a-clientexec). They are taken over [on a page](#on-the-page) or [at the
+wsctl writes them for you from the API of [a WHMCS](#from-a-whmcs), [a HostBill](#from-a-hostbill), [a FOSSBilling](#from-a-fossbilling), [a Blesta](#from-a-blesta), [a Clientexec](#from-a-clientexec) or [a WISECP](#from-a-wisecp). They are taken over [on a page](#on-the-page) or [at the
 command line](#at-the-command-line), which do the same.
 
 An import
@@ -521,8 +521,8 @@ not there. A link to a ticket by its number leads to the page that sends guests 
 
 ## From another system by its API
 
-wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Five come
-with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill), [FOSSBilling](#from-a-fossbilling), [Blesta](#from-a-blesta) and [Clientexec](#from-a-clientexec). It reads at the command line,
+wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Six come
+with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill), [FOSSBilling](#from-a-fossbilling), [Blesta](#from-a-blesta), [Clientexec](#from-a-clientexec) and [WISECP](#from-a-wisecp). It reads at the command line,
 on any machine that reaches the other system, and before wsctl is set up as well.
 
 `wsctl import systems` says which systems it can read, and what each asks for, such as its address and a key. `wsctl import from` then takes the
@@ -832,6 +832,61 @@ wsctl counts what does not come: drafts of invoices, files attached to tickets, 
 > little or nothing: whether a period ends with its last day or with the next one, in which order days and months stand, which wsctl
 > finds out from the invoices, what an invoice is that is called credited, on which clock times are, whether the price of a coupon
 > on an invoice has a minus, and whether the group of a client is one of the client groups. If something is not as wsctl expects it, [tell
+> us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
+
+## From a WISECP
+
+wsctl reads a WISECP through its [API](https://dev.wisecp.com/en/the-wisecp-api) in the same way.
+
+1. Under **Settings** and **API Credentials**, add a credential, whose key begins with `wak_`. Tick what begins with `Get` in the groups
+   Affiliates, Clients, Financial, Invoices, Knowledgebase, Products, Reference, Services, Tickets and Website, but neither
+   `GetTicketPrivateData` nor `GetDomainAuthCode`, which wsctl never asks for, and of Settings nothing but `GetLocalisationSettings`. A key can do no more than whoever it belongs to. Delete it when you are
+   done.
+2. Read it into a new folder:
+
+   ```bash
+   export WSCTL_IMPORT_KEY='the API key'
+   wsctl import from wisecp moving --with address=https://billing.example.com
+   ```
+
+   Each customer takes six questions, each service and each ticket three, and each invoice, product and article one. A key may ask 120
+   times in a minute, unless you give it more for that day. wsctl waits when it is told to.
+
+3. Go on as [above](#the-way) with `wsctl import try moving`. The names of panels, servers, registrars and payment providers are those from
+   there. Say in the plan what they are called here.
+
+These come:
+
+- **what you sell**: products with their categories and **without their prices**, as the API does not tell these. So they come as drafts: enter the
+  prices here before you publish them. What a panel sets up comes with the package that the product names as its plan. Add-ons come with their prices, as one product for each of their choices, extensions with theirs, and
+  coupons that can still be used. What a coupon is for stands in its notes, as the reference does not say how that is written,
+- currencies, client groups, departments, the statuses of tickets, tax rules, news and the knowledge base in the language of the installation,
+- customers with their default address, their credit and their notes, and their sub-users with what they may do. Who may see invoices there
+  may also pay them here. Who may see the passwords of services, but not sign in to a panel, or the other way around, can do neither here,
+- services with their add-ons and with what they cost, and domains. One that somebody has asked to end with its term ends with it,
+- invoices with their lines, and payments with what was paid back. What was paid from the credit of a customer comes as that,
+- affiliates with their terms, with what they have earned and the services that they brought,
+- tickets with all replies, notes and the files that were sent with them.
+
+**Everybody has one currency here.** An invoice, a service or a credit in another currency than that of its customer is written with the name of it,
+such as `12.00 EUR`, and the trial rejects it. Write the amount in the currency of the customer there, or [leave it out](#what-it-says).
+
+wsctl counts what does not come: the values of custom fields and the answers that customers gave with an order, add-ons of domains, extensions with extras of which nobody tells what these
+cost, news in further languages, and coupons that are over. It also counts kept cards: WISECP tells that there is one, and not what the payment provider calls it, so
+customers keep them anew with their next payment.
+
+- **Passwords do not come**, neither those of people nor those of services. Everybody chooses a [new password](#passwords).
+- Secrets that are kept with a ticket stay there, and wsctl does not ask for them.
+- Whether somebody is exempt from taxes, further addresses, the priority of tickets, the discounts of resellers, a group discount that is only for some products, nameservers,
+  orders, documents, canned replies and the logs are not told or do not come, and are not counted.
+
+[Old links](#old-links) do not lead on by themselves, as every installation names its addresses as it likes. Enter those that you have.
+
+> **This was never tried with a real WISECP.** It is written from the public reference of its API alone, and tested against a
+> system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
+> little or nothing: whether the rate of a currency is what one of yours is worth or the other way around, where the name stands with which a service signs in to a
+> panel, what an invoice is that is called waiting, which comes as unpaid, whether a line below another one is part of its amount, whether a phone number begins with
+> the code of its country, and under which names a domain finds its registrar. If something is not as wsctl expects it, [tell
 > us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
 
 ## From anything else

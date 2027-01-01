@@ -565,7 +565,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       const nobody = yield* readFrom("abacus", {}, {});
       assert.match(
         nobody.err,
-        /^No plugin reads abacus\. There are whmcs, hostbill, fossbilling, blesta, clientexec\.\n$/,
+        /^No plugin reads abacus\. There are whmcs, hostbill, fossbilling, blesta, clientexec, wisecp\.\n$/,
       );
       assert.strictEqual(nobody.code, 64);
       // What ends the command is said once, and not in its log as well.
