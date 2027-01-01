@@ -416,7 +416,17 @@ const held = (amount: number, code: string): Money => ({
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
 /** The providers whose plugins have no fake of their channel yet are played here, below their driver. */
-const processors = ["stripe", "paypal", "gocardless", "mollie", "authorizenet"] as const;
+const processors = [
+  "stripe",
+  "paypal",
+  "gocardless",
+  "mollie",
+  "authorizenet",
+  "adyen",
+  "square",
+  "razorpay",
+  "btcpay",
+] as const;
 
 const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills, questioned }, { url }]) => {
   /** What the bank says of a dispute by now. */

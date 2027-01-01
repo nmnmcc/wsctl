@@ -1507,6 +1507,15 @@ still arrives, and can be paid back.
 | Look up a payment     | yes                                                           | yes                  | yes                                                 | yes                                          | yes                                       | no               |
 | Test environment      | keys of the test mode                                         | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
 
+| What it can do        | Adyen                                         | Square                | Razorpay                                    | BTCPay Server                |
+| --------------------- | --------------------------------------------- | --------------------- | ------------------------------------------- | ---------------------------- |
+| Pay an invoice        | on a page of Adyen                            | on a page of Square   | on a page of Razorpay                       | on a page of your own server |
+| Keep a payment method | cards and bank accounts, cards without paying | cards, with a payment | a mandate for a card or UPI, with a payment | no                           |
+| Pay back from wsctl   | yes                                           | yes, for one year     | yes, for six months                         | no, only note it             |
+| Tell its balance      | no                                            | no                    | no                                          | no                           |
+| Look up a payment     | no                                            | yes                   | yes                                         | yes                          |
+| Test environment      | without **Prefix of the live addresses**      | **Test environment**  | a key that begins with `rzp_test_`          | a server in a test network   |
+
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
 another currency, is in **Operations → Status → Health**, and the staff get a mail. It stays there until somebody
@@ -1743,6 +1752,109 @@ wsctl takes a debit only in euros, and only with mandates that were given on its
 report of your bank about a file that it refused (pain.002): the bank shows you what was wrong with it. Paying back is a
 transfer that you make and [note](billing.md#refunds) in wsctl.
 
+### Adyen
+
+Customers pay on a page of Adyen, in any way that is switched on for your merchant account. wsctl has never been tried with the
+real service, so try it with a test account first.
+
+1. Enter the **Merchant account** by its code, and not that of the company, and an **API key**, which you make in the Customer Area
+   under **Developers → API credentials**. Without the **Prefix of the live addresses** payments are only tried. You find it in the live
+   Customer Area under **Developers → API URLs**, and the two environments have keys of their own.
+2. Give the key the role for Checkout web services. To keep payment methods it also needs _Merchant Recurring_ and _API tokenise
+   payment details_, to give up a dispute _API dispute management_, to look whether payments are captured _Management API—Account
+   read_, and to make the webhook _Management API—Webhooks read and write_.
+3. Leave the **HMAC key of the webhook** empty, and wsctl makes the webhook as you save. It deletes others that lead to the same address.
+4. Make a theme at Adyen under **Payment link themes**, and set it as the default. Adyen shows its page only with one.
+
+Payments have to be captured by themselves, at once or after some days: wsctl counts a payment as paid once it is authorized, and
+does not take a merchant account that captures by hand. A capture that fails is a dispute that is lost at once.
+
+To make the webhook yourself, add a _Standard webhook_ for the address `https://my.example.com/api/gateways/adyen/notifications` with
+the method JSON, `AUTHORISATION`, `CANCELLATION`, `CANCEL_OR_REFUND`, `CAPTURE`, `CAPTURE_FAILED`, `REFUND`, `REFUND_FAILED`,
+`REFUNDED_REVERSED` and all events of disputes, and enter its HMAC key. Have it include the original reference for reversed
+chargebacks. Adyen tells of a new number or date of expiry of a kept card by a second webhook, _Recurring tokens life cycle events_,
+which you can only add yourself, for the same address. Enter its key behind the first one with a space between them, unless it is the same.
+
+Adyen tells its fees, its balance and its payouts only in reports, so payments are booked without their fees. Nor does it answer
+what became of a payment: what no notification told, you look up in the Customer Area. Disputes are answered there as well, and wsctl
+follows what comes of them.
+
+### Square
+
+Customers pay on a page of Square, by card or with Apple Pay, Google Pay, Cash App Pay or Afterpay if you switch those on there, in
+Australian, Canadian or US dollars, euros, pounds or yen. wsctl has never been tried with the real service, so try it with the test
+environment first. It is not made or endorsed by Square.
+
+1. In the Developer Console of Square, create an application for wsctl, and enter its **Access token**. The sandbox for **Test
+   environment** has one of its own.
+2. Choose the **Currency** of your location, as Square takes only that of the country where your account is. Enter a **Location ID**
+   only if you have several.
+3. Leave the **Webhook signature key** empty, and wsctl has Square send its notifications. Otherwise create a webhook subscription for
+   the address `https://my.example.com/api/gateways/square/notifications` with all events of payments, refunds, disputes and cards that
+   the form names.
+
+With **Keep payment methods for renewals**, customers who pay by card can agree that Square keeps it, and renewals are charged from it.
+Square keeps a card only with a payment, and none of a wallet. It keeps its fee when a payment is paid back, which it does for one year and
+in at most 20 parts. Bank transfers (ACH) are left out, as Square does not tell programs of one that the bank takes back.
+
+Disputes are answered or given up in wsctl. Once it has sent evidence for one, you cannot act on that dispute in the Square Dashboard any
+more.
+
+### Razorpay
+
+For an account of Razorpay in India. Customers pay on a page of Razorpay by card, UPI, net banking or whatever else is switched on there.
+wsctl has never been tried with the real service, so try it with the keys of the test mode first. It is not certified by Razorpay.
+
+1. Enter the **Key ID** and the **Key secret** from **Account & Settings → API Keys** in the Razorpay Dashboard, and the **Name on the
+   payment page**.
+2. Add a webhook under **Account & Settings → Webhooks**, for the address `https://my.example.com/api/gateways/razorpay/notifications` with
+   the events that the form names, and a long random text as its secret. Enter the same as **Webhook secret**. The test mode and the
+   live mode have webhooks of their own.
+3. Say whether **International payments are activated** for your account. Without them, everything is paid in Indian rupees, and what is
+   owed in another currency only if the way to pay converts it.
+
+With **Keep payment methods for renewals**, customers give a mandate for a card or for UPI along with a payment. The rules of the Reserve
+Bank of India are kept:
+
+- A mandate is for debits of up to ₹15,000. Above that, the bank has the customer confirm each debit, so wsctl charges nothing by itself and
+  the customer pays the invoice on the page.
+- The bank tells the customer of each debit at least a day before. So a renewal is paid one to three days after it was charged, and waits
+  until then. Have renewals charged some days before services end.
+- A debit that failed is tried again 36 hours later at the earliest.
+- Customers can pause or end a mandate at their bank. wsctl learns of it with the next debit.
+
+Razorpay keeps its fee when a payment is paid back. It pays back out of the balance that you have there, for payments of the last six
+months, and not while a dispute is open. Disputes are answered or given up in wsctl, with a text of up to 1,000 characters and one file
+at least.
+
+> Razorpay's terms forbid that somebody else passes payments on for you without its consent. wsctl runs on your own server and speaks with
+> Razorpay under your own account, as any program of your own would. If you run wsctl for others, ask Razorpay first.
+
+### BTCPay Server
+
+Customers pay in Bitcoin, over Lightning, or in what else your own [BTCPay Server](https://btcpayserver.org) takes, and the money goes to
+your own wallet. It needs BTCPay Server 2.4 or later. wsctl has never been tried with a server that runs, so try it with one in a test
+network first.
+
+1. Enter the **Address** where customers open it, and the **Store ID** from **Settings → General** of the store.
+2. Make an **API key** under **Account → API Keys** for this store alone, with the permissions to create invoices and to view them. With
+   the one to modify webhooks, wsctl makes the webhook as you save, and you can take it away after that. None that moves money is needed.
+3. Without that permission, add a webhook in the store for the address `https://my.example.com/api/gateways/btcpay/notifications`, with
+   automatic redelivery and the events about payments that were received and settled, and invoices that are settled, expired or
+   invalid. Enter its secret as **Webhook signing secret**.
+
+If BTCPay Server reaches wsctl at an address of a private network, allow that with its option `ssrfexceptions`.
+
+The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth then at the rate of BTCPay
+Server, so what comes late, in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
+
+- You pay back at BTCPay Server, where the customer claims the money with a link, and note the refund in wsctl.
+- An invoice that you mark as settled there brings no money into wsctl. Record such a payment yourself.
+- A network fee that it adds to what a customer pays is not booked.
+- It rounds some currencies, such as Argentine and Colombian pesos, to whole numbers. An invoice with cents in one of them cannot be paid
+  this way.
+- While it is off, it can miss what comes for an invoice that expired more than a day ago. The store says how long it watches.
+
 ### Providers in China
 
 The plugins for China take payments where customers pay by scanning a code with their phone, or in the app of their
@@ -1879,7 +1991,8 @@ deliveries, and whether your web server lets the address through without a sign-
 
 A customer shows that they have paid, but the invoice is still open: the notification was lost, or could not be booked. **Billing →
 Payments → Look up a payment** asks the provider. Choose it, and enter what it calls the payment: the transaction ID at PayPal and
-Authorize.net, `pi_…` or `ch_…` at Stripe, `tr_…` at Mollie, `PM…` at GoCardless, the number of the trade or of the order at the
+Authorize.net, `pi_…` or `ch_…` at Stripe, `tr_…` at Mollie, `PM…` at GoCardless, `pay_…` or `order_…` at Razorpay, the payment ID at Square, the ID of the
+invoice or of the transaction at BTCPay Server, the number of the trade or of the order at the
 Chinese ones. The page shows how the payment stands there, what it is for, and each movement of its money: the payment, what was paid
 back, and its disputes. Beside each stands whether it is in the books. **Record now** books what is missing as the notification would have,
 so the invoice is paid and the service runs again.

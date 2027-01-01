@@ -2,6 +2,7 @@
  * The plugins that come with wsctl, in the order in which they load. They are
  * part of its source, and the server and the demo have the same.
  */
+import adyenPlugin from "@nmnmcc/wsctl-adyen";
 import affiliateStepsPlugin from "@nmnmcc/wsctl-affiliate-steps";
 import alipayPlugin from "@nmnmcc/wsctl-alipay";
 import alipayGlobalPlugin from "@nmnmcc/wsctl-alipay-global";
@@ -10,6 +11,7 @@ import avalaraPlugin from "@nmnmcc/wsctl-avalara";
 import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
+import btcpayPlugin from "@nmnmcc/wsctl-btcpay";
 import centralnicPlugin from "@nmnmcc/wsctl-centralnic";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
@@ -48,6 +50,7 @@ import pleskPlugin from "@nmnmcc/wsctl-plesk";
 import postmarkPlugin from "@nmnmcc/wsctl-postmark";
 import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
 import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
+import razorpayPlugin from "@nmnmcc/wsctl-razorpay";
 import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
 import s3Plugin from "@nmnmcc/wsctl-s3";
 import sdiPlugin from "@nmnmcc/wsctl-sdi";
@@ -55,6 +58,7 @@ import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import spanishPlugin from "@nmnmcc/wsctl-spanish";
+import squarePlugin from "@nmnmcc/wsctl-square";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
 import themesPlugin from "@nmnmcc/wsctl-themes";
@@ -80,6 +84,10 @@ const plugins = [
   ["@nmnmcc/wsctl-gocardless", gocardlessPlugin],
   ["@nmnmcc/wsctl-mollie", molliePlugin],
   ["@nmnmcc/wsctl-authorize-net", authorizeNetPlugin],
+  ["@nmnmcc/wsctl-adyen", adyenPlugin],
+  ["@nmnmcc/wsctl-square", squarePlugin],
+  ["@nmnmcc/wsctl-razorpay", razorpayPlugin],
+  ["@nmnmcc/wsctl-btcpay", btcpayPlugin],
   ["@nmnmcc/wsctl-alipay", alipayPlugin],
   ["@nmnmcc/wsctl-alipay-global", alipayGlobalPlugin],
   ["@nmnmcc/wsctl-wechat-pay", wechatPayPlugin],

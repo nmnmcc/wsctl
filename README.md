@@ -20,7 +20,7 @@ The demo is all of wsctl, with PostgreSQL in WebAssembly, in the browser. Nothin
   many currencies as you like, orders that are accepted by rule or by hand.
 - **Billing.** Invoices without gaps in their numbers, recurring and prorated, with taxes that are added or included;
   credit, late fees, refunds, quotes, upgrades and downgrades, documents as PDF in every script.
-- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, GoCardless, Alipay, WeChat Pay, UnionPay, SEPA debits
+- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, Adyen, Square, GoCardless, Razorpay, BTCPay Server, Alipay, WeChat Pay, UnionPay, SEPA debits
   through your own bank and bank transfer. Kept
   payment methods, such as cards and mandates for direct debit, are
   charged when an invoice is due.

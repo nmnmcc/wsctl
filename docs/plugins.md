@@ -26,6 +26,10 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-gocardless`          | GoCardless                                    |
 | `@nmnmcc/wsctl-mollie`              | Mollie                                        |
 | `@nmnmcc/wsctl-authorize-net`       | Authorize.net                                 |
+| `@nmnmcc/wsctl-adyen`               | Adyen                                         |
+| `@nmnmcc/wsctl-square`              | Square                                        |
+| `@nmnmcc/wsctl-razorpay`            | Razorpay, for merchants in India              |
+| `@nmnmcc/wsctl-btcpay`              | Bitcoin through your own BTCPay Server        |
 | `@nmnmcc/wsctl-alipay`              | Alipay, for merchants in mainland China       |
 | `@nmnmcc/wsctl-alipay-global`       | Alipay through Antom, for merchants elsewhere |
 | `@nmnmcc/wsctl-wechat-pay`          | WeChat Pay, in mainland China and outside it  |
