@@ -178,6 +178,8 @@ layer(World.layer, { buildPerTest: true })("For DATEV", (test) => {
           Corrections.creditAmount(found, Amount.Amount.make(400), "Goodwill"),
         ),
       );
+      const later = { from: CalendarDate.make("2025-02-01"), until: CalendarDate.make("2025-02-28") };
+      World.isWith(yield* Effect.flip(inquiry(Datev.documents(later))), { _tag: "NotFound" });
       const archive = yield* inquiry(Datev.documents(january));
       assert.strictEqual(archive.name, "DATEV_Belege_20250101_20250131.zip");
       const [list, ...documents] = yield* unpacked(archive.content);

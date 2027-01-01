@@ -5,7 +5,7 @@ order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [files for them](#a-format-of-files-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -52,6 +52,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
 | `@nmnmcc/wsctl-sevdesk`             | sevdesk, for accounting in Germany            |
 | `@nmnmcc/wsctl-moneybird`           | Moneybird, for accounting in the Netherlands  |
+| `@nmnmcc/wsctl-xero`                | Files of invoices for an import into Xero     |
+| `@nmnmcc/wsctl-quickbooks`          | The same for QuickBooks Online                |
 | `@nmnmcc/wsctl-mailchimp`           | Mailchimp, which sends newsletters            |
 | `@nmnmcc/wsctl-brevo`               | Brevo, which does the same                    |
 | `@nmnmcc/wsctl-listmonk`            | listmonk, which does the same                 |
@@ -761,6 +763,21 @@ payments, or if the settings say that it should not: then wsctl tells it of none
 
 The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
 revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.
+
+## A format of files for accounting
+
+Some programs publish how they import documents from a file, and let no other program in. `Exporter.make` takes the settings and `open`,
+which gives three things. wsctl writes [the files](operating.md#files-for-other-programs-for-accounting) from them, and shows what they lack:
+
+- **`columns`**: the titles, as the program wants them.
+- **`rows`**: the rows of one document, each with a field for every column, or the reason why the program cannot have it. Never write a
+  document that is only nearly right: staff read the reason beside the document, and enter that by hand.
+- **`most`**: how many documents and rows the program takes in one file. wsctl makes further files of what is more, and keeps the rows of a
+  document together.
+
+wsctl does not ask about documents with a payment in advance, with two taxes on the same, or with a tax that has no rate: these are for a
+person in any program. `Setting.TaxNames` is a setting for what the program calls each rate of tax, and `Setting.taxNameIn` finds the one of a
+document. `Bookkeeper.isComputable` tells whether a program that computes the tax itself comes to the same.
 
 ## A program for newsletters
 

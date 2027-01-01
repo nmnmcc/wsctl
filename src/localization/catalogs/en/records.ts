@@ -914,6 +914,7 @@ export const records: Messages["records"] = {
   taxService: "tax service",
   invoiceSystem: "national invoice system",
   mailingList: "newsletter program",
+  exporter: "format of accounting files",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",

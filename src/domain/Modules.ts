@@ -325,6 +325,7 @@ export const PlainKind = Schema.Literals([
   "captcha",
   "secondStep",
   "mailingList",
+  "exporter",
 ]);
 export type PlainKind = typeof PlainKind.Type;
 
@@ -405,7 +406,10 @@ export type FileStoreView = typeof FileStoreView.Type;
 export const ModuleView = Schema.Struct({
   ...described,
   enabled: Schema.Boolean,
-  /** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules. There is nothing to test. */
+  /**
+   * Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules and
+   * formats of files. There is nothing to test.
+   */
   isMute: Schema.Boolean,
   /** Nothing if it was never set up. */
   settings: Schema.NullOr(OpenSettings),

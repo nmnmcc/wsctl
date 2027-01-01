@@ -146,13 +146,21 @@ export const reports: StaffTexts["reports"] = {
         many: `${count.text} d’écritures seront considérées comme non remises`,
         other: `${count.text} écritures seront considérées comme non remises`,
       }),
-    omitted: (count: Count): string =>
+    omitted: (count: Count, program: string): string =>
       plural(count, {
-        one: `${count.text} écriture absente du fichier DATEV`,
-        many: `${count.text} d’écritures absentes du fichier DATEV`,
-        other: `${count.text} écritures absentes du fichier DATEV`,
+        one: `${count.text} écriture absente du fichier pour ${program}`,
+        many: `${count.text} d’écritures absentes du fichier pour ${program}`,
+        other: `${count.text} écritures absentes du fichier pour ${program}`,
       }),
-    reasons: { currency: "Autre devise", two_taxes: "Deux taxes" },
+    reasons: {
+      currency: "Autre devise",
+      two_taxes: "Deux taxes",
+      advance: "Comprend un paiement d’avance",
+      no_rate: "Taxe sans taux",
+      unplaced: "Taux de taxe non attribué",
+      correction: "Pas de corrections dans ce format",
+      rounding: "Taxe arrondie autrement",
+    },
     revenue: "Compte de produits",
     digits: (count: Count): string => `${count.text} chiffres`,
     onlyFrom: (country: string): string => `Seulement pour les achats depuis : ${country}`,

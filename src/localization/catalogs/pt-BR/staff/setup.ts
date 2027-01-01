@@ -28,6 +28,7 @@ const ended = {
   taxService: "Sem impostos calculados pelo endereço exato nem registro das vendas",
   invoiceSystem: "Nenhuma fatura informada à autoridade fiscal",
   mailingList: "Sem atualização da lista, e os descadastros feitos lá deixam de valer aqui",
+  exporter: "Sem mais arquivos neste formato",
   report: "Sem os relatórios dele",
   listener: "Sem reação a eventos",
 };
@@ -892,6 +893,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "Calcular impostos e registrar vendas",
       invoiceSystem: "Informar as faturas à autoridade fiscal",
       mailingList: "Manter a lista atualizada",
+      exporter: "Oferecer arquivos neste formato",
     },
     notifications: "Notificações",
     address: (name: string) => `Endereço para ${name}:`,
@@ -1157,6 +1159,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "Serviço de impostos",
       invoiceSystem: "Sistema nacional de faturamento",
       mailingList: "Serviço de newsletters",
+      exporter: "Formato de arquivos contábeis",
       report: "Relatórios",
       listener: "Reação a eventos",
     },

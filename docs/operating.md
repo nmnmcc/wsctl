@@ -815,13 +815,23 @@ Two more go with the batch, if you want them:
 These files follow the formats that DATEV describes for other programs. None was ever tried with DATEV itself, so have your accountant try
 the files of one month first.
 
-No other format is written. A program for accounting that wsctl speaks to gets the documents themselves instead.
+### Files for other programs for accounting
+
+**Xero** and **QuickBooks Online** import invoices from files. Set up what you need with **Settings → All connections → New connection**: what each asks for is in
+[Files for Xero and QuickBooks](integrations.md#files-for-xero-and-quickbooks). From then on each month and each handover has a
+file for it beside the others, and **Custom period** has one of any days. They need none of the accounts above.
+
+Such a file has the invoices, credit notes and debit notes of these days, as far as the program takes them, and no payments: those reach the program from your bank. If the
+program takes only so many at once, you get a ZIP file with several, which you load one after the other. The month lists the documents that are not in the file, with the reason.
+Enter these by hand.
+
+A [plugin](plugins.md#a-format-of-files-for-accounting) can bring the format of another program.
 
 ### Straight into a program for accounting
 
 wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
 whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office, sevdesk and Moneybird](integrations.md#programs-for-accounting) come with wsctl, and a
-[plugin](plugins.md#a-program-for-accounting) can bring another one. Set it up with **Settings → All connections → New
+[plugin](plugins.md#a-program-for-accounting) can bring another one. Xero and QuickBooks get [files](#files-for-other-programs-for-accounting) instead. Set it up with **Settings → All connections → New
 connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
 
 - **Send earlier documents** on the page of the program has it get those that it lacks since a day of your choice, such as

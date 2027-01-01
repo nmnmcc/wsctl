@@ -8,6 +8,7 @@ import type { ExportId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { type AnyReport, isOwn, TalliedReport } from "#domain/Reports";
 
+import * as BookFiles from "../BookFiles.ts";
 import * as BooksByMonth from "../BooksByMonth.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Datev from "../Datev.ts";
@@ -102,6 +103,8 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
     takeTaxFilingBack: ({ params }) => operation(TaxReturns.takeBack(params.id, params.from)),
     journal: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Journal.journal(query, session)), send)),
+    booksExports: ({ query }) => explained(inquiry(BookFiles.view(query))),
+    booksExport: ({ params, query }) => Effect.map(explained(inquiry(BookFiles.file(params.program, query))), send),
     datev: ({ query }) => Effect.map(inquiry(Datev.batch(query)), send),
     datevDebtors: ({ query }) => Effect.map(inquiry(Datev.debtors(query)), send),
     datevDocuments: ({ query }) => Effect.map(inquiry(Datev.documents(query)), send),

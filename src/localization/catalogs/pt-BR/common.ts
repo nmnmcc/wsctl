@@ -77,6 +77,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} exatamente uma vez; além dele, somente {YEAR}, {MONTH} e {DAY}",
   number_period: "{YEAR} obrigatório quando a numeração recomeça a cada ano, e também {MONTH} quando a cada mês",
   percentages: "Uma faixa por linha obrigatória, como 10 5 para 5% a partir de 10",
+  tax_names: "Uma alíquota e o nome dela por linha são obrigatórios, como 20 VAT on Income",
   phone: "Número no país do endereço, ou começando com + e o código do país",
   promotion_code: "Somente letras, dígitos, hifens e sublinhados",
   readable: "Caracteres ilegíveis",

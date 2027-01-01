@@ -139,6 +139,7 @@ export const RecordKind = Schema.Literals([
   "taxService",
   "invoiceSystem",
   "mailingList",
+  "exporter",
   "admin",
   "affiliate",
   "announcement",

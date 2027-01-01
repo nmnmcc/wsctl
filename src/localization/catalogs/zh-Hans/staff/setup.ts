@@ -28,6 +28,7 @@ const ended = {
   taxService: "不再按具体地址计算税额，也不再上报销售",
   invoiceSystem: "不再向税务机关报送账单",
   mailingList: "不再更新其列表，在那里退订也不再影响此处",
+  exporter: "不再提供此格式的文件",
   report: "不再提供其报表",
   listener: "不再响应事件",
 };
@@ -804,6 +805,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "计算税额并上报销售",
       invoiceSystem: "向税务机关报送账单",
       mailingList: "保持列表最新",
+      exporter: "提供此格式的文件",
     },
     notifications: "通知",
     address: (name: string) => `${name} 的通知地址：`,
@@ -1063,6 +1065,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "税额计算服务",
       invoiceSystem: "国家账单系统",
       mailingList: "邮件营销服务",
+      exporter: "会计文件格式",
       report: "报表",
       listener: "响应事件",
     },

@@ -145,6 +145,7 @@ export const records: Messages["records"] = {
   taxService: "税额计算服务",
   invoiceSystem: "国家账单系统",
   mailingList: "邮件营销服务",
+  exporter: "会计文件格式",
   authority: "税务机关",
   staffNote: "便笺",
   calendarEvent: "日程",

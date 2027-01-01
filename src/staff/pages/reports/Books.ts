@@ -100,14 +100,13 @@ export const Books = Html.component({
                       icon: "settings",
                       href: StaffRoute.Settings.href({ params: { section: "books" } }),
                     }),
-                  isSetUp &&
-                    LinkButton(h, {
-                      label: own.byDays,
-                      icon: "calendar",
-                      href: StaffRoute.Books.href({
-                        search: { ...here, do: "days", ...(shown === undefined ? {} : spanOfMonth(shown)) },
-                      }),
+                  LinkButton(h, {
+                    label: own.byDays,
+                    icon: "calendar",
+                    href: StaffRoute.Books.href({
+                      search: { ...here, do: "days", ...(shown === undefined ? {} : spanOfMonth(shown)) },
                     }),
+                  }),
                 ],
               }),
               !isSetUp && Notice(h, "info", own.notSetUp),
@@ -157,11 +156,11 @@ export const Books = Html.component({
               Front(h, {
                 props: {
                   name: "do",
-                  title: doing === "days" && isSetUp ? own.byDays : isSettling ? own.revenue : null,
+                  title: doing === "days" ? own.byDays : isSettling ? own.revenue : null,
                 },
                 slots: {
                   form:
-                    doing === "days" && isSetUp
+                    doing === "days"
                       ? BooksFiles(h, {
                           key: "days",
                           props: { ...(from === undefined ? {} : { from }), ...(until === undefined ? {} : { until }) },

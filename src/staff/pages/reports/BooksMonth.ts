@@ -15,7 +15,14 @@ import { Rows, Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { type BooksEntry, BooksEntryFilter, type BooksMonthView, type BooksPart, stateOf } from "#domain/Books";
+import {
+  type Batch,
+  type BooksEntry,
+  BooksEntryFilter,
+  type BooksMonthView,
+  type BooksPart,
+  stateOf,
+} from "#domain/Books";
 import { Month } from "#domain/CalendarDate";
 import { BooksHandoverId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
@@ -27,7 +34,7 @@ import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetBooks } from "./BooksFiles.ts";
+import { GetBooks, ListExports } from "./BooksFiles.ts";
 
 const from = { ...queries, group: "reports" } as const;
 const to = { ...commands, group: "reports" } as const;
@@ -96,6 +103,7 @@ export const BooksMonth = Html.component({
     },
     /** What there is to know of the file for DATEV. */
     books: { query: GetBooks, args: ({ props: { month } }) => ({ query: spanOfMonth(month) }) },
+    exports: { query: ListExports, args: ({ props: { month } }) => ({ query: spanOfMonth(month) }) },
   },
 })
   .make({
@@ -109,6 +117,7 @@ export const BooksMonth = Html.component({
       const { before, month, only } = h.props;
       const span = spanOfMonth(month);
       const datev = Option.getOrNull(AsyncResult.value(h.queries.books));
+      const exports = Option.getOrElse(AsyncResult.value(h.queries.exports), Array.empty);
 
       const unplaced = ({ country, rate }: Pick<BooksMonthView["unplaced"][number], "country" | "rate">) =>
         country === null
@@ -211,6 +220,26 @@ export const BooksMonth = Html.component({
           }),
         );
 
+      /** What a file for a program lacks of the month, with the reasons. */
+      const omitted = (program: string, { omissions, omitted: named }: Pick<Batch, "omissions" | "omitted">) =>
+        Array.isReadonlyArrayNonEmpty(named) &&
+        h.div.key(program).children(
+          Unfold(
+            h,
+            own.omitted(format.count(omissions), program),
+            Rows(h, words, {
+              rows: named,
+              key: ({ document, kind }) => `${kind} ${document}`,
+              columns: [
+                { name: column.day, isShort: true, cell: ({ day }) => Day(h, words, day) },
+                { name: column.document, cell: ({ document }) => document },
+                { name: column.reason, cell: ({ reason }) => own.reasons[reason] },
+                { name: column.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
+              ],
+            }),
+          ),
+        );
+
       const files = (view: BooksMonthView) => {
         const rows: Array.NonEmptyReadonlyArray<File> = [
           { key: "all", part: undefined, entries: view.entries, handover: null },
@@ -258,13 +287,16 @@ export const BooksMonth = Html.component({
                 name: own.files,
                 cell: (row) => {
                   // What was handed over keeps the accounts that it had.
-                  if (row.handover === null && Array.isReadonlyArrayNonEmpty(view.unplaced)) return own.states.unplaced;
+                  const isUnplaced = row.handover === null && Array.isReadonlyArrayNonEmpty(view.unplaced);
                   const query = { ...span, ...(row.part === undefined ? {} : { part: row.part }) };
-                  const isForDatev = datev?.datev === "ready";
+                  const isForDatev = datev?.datev === "ready" && !isUnplaced;
                   return h.div
                     .class("row")
                     .children(
-                      file(own.journal, nameOf(row), addresses.reports.journal({ query })),
+                      isUnplaced
+                        ? own.states.unplaced
+                        : datev?.isSetUp === true &&
+                            file(own.journal, nameOf(row), addresses.reports.journal({ query })),
                       isForDatev && file(own.datev, nameOf(row), addresses.reports.datev({ query })),
                       isForDatev &&
                         (row.handover ?? datev).hasDebtors &&
@@ -272,6 +304,13 @@ export const BooksMonth = Html.component({
                       isForDatev &&
                         datev.hasDocuments &&
                         file(own.datevDocuments, nameOf(row), addresses.reports.datevDocuments({ query })),
+                      ...Array.map(exports, ({ label, program }) =>
+                        file(
+                          words.translate(label),
+                          nameOf(row),
+                          addresses.reports.booksExport({ params: { program }, query }),
+                        ),
+                      ),
                     );
                 },
               },
@@ -303,23 +342,8 @@ export const BooksMonth = Html.component({
             ],
           }),
           datev?.datev === "not_set_up" && h.p.class("faint small").children(own.datevNotSetUp),
-          datev !== null &&
-            datev.batch !== null &&
-            Array.isReadonlyArrayNonEmpty(datev.batch.omitted) &&
-            Unfold(
-              h,
-              own.omitted(format.count(datev.batch.omissions)),
-              Rows(h, words, {
-                rows: datev.batch.omitted,
-                key: ({ document, kind }) => `${kind} ${document}`,
-                columns: [
-                  { name: column.day, isShort: true, cell: ({ day }) => Day(h, words, day) },
-                  { name: column.document, cell: ({ document }) => document },
-                  { name: column.reason, cell: ({ reason }) => own.reasons[reason] },
-                  { name: column.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
-                ],
-              }),
-            ),
+          datev !== null && datev.batch !== null && omitted("DATEV", datev.batch),
+          ...Array.map(exports, ({ label, ...lacking }) => omitted(words.translate(label), lacking)),
         );
       };
 
@@ -362,4 +386,13 @@ export const BooksMonth = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetMonth.layer, ListEntries.layer, GetBooks.layer, HandOver.layer, TakeBack.layer]));
+  .pipe(
+    Component.provide([
+      GetMonth.layer,
+      ListEntries.layer,
+      GetBooks.layer,
+      ListExports.layer,
+      HandOver.layer,
+      TakeBack.layer,
+    ]),
+  );

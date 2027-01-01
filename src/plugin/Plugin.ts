@@ -150,6 +150,7 @@ interface WordsOf<Kinds> {
   readonly themes: { readonly [Name in keyof Kinds]: PlainWords };
   readonly languages: { readonly [Name in keyof Kinds]: PlainWords };
   readonly mailingLists: UsualWords<Kinds>;
+  readonly exporters: UsualWords<Kinds>;
   readonly reports: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }
       ? ReportWords<Columns>

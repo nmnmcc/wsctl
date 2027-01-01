@@ -5,6 +5,7 @@ import { Amount } from "./Amount.ts";
 import { CalendarDate, Month, monthOf, Year } from "./CalendarDate.ts";
 import { BookedId, BooksHandoverId, CustomerId } from "./Ids.ts";
 import { Related } from "./Matter.ts";
+import { ModuleName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { Rate } from "./Rate.ts";
@@ -40,7 +41,23 @@ export const Booking = Schema.Literals([
   "Commissioned",
 ]);
 
-/** Something that is booked and cannot be in the file for DATEV, so that somebody has to book it by hand. */
+/**
+ * Why something that is booked cannot be in a file: it is in a currency that the file does not take, it charges two taxes on
+ * the same, it also takes a payment in advance, its tax has no rate, nobody has said what its rate is called in the
+ * program, the program takes no corrections, or the program would come to another tax.
+ */
+export const Hindrance = Schema.Literals([
+  "currency",
+  "two_taxes",
+  "advance",
+  "no_rate",
+  "unplaced",
+  "correction",
+  "rounding",
+]);
+export type Hindrance = typeof Hindrance.Type;
+
+/** Something that is booked and cannot be in a file for a program, so that somebody has to book it by hand. */
 export const Omission = Schema.Struct({
   day: CalendarDate,
   kind: Booking,
@@ -48,8 +65,7 @@ export const Omission = Schema.Struct({
   document: Schema.String,
   /** Negative for what goes back to the customer. */
   amount: Money,
-  /** It is not in euros, or it charges two taxes, which one account cannot take out. */
-  reason: Schema.Literals(["currency", "two_taxes"]),
+  reason: Hindrance,
 });
 export type Omission = typeof Omission.Type;
 
@@ -93,6 +109,20 @@ export const BooksView = Schema.Struct({
   batch: Schema.NullOr(Batch),
 });
 export type BooksView = typeof BooksView.Type;
+
+/** What the file for a program for accounting has of some days, and what it lacks. */
+export const BooksExport = Schema.Struct({
+  /** The module that knows the format. */
+  program: ModuleName,
+  label: Words,
+  /** How many invoices, credit notes and debit notes are in it. */
+  documents: Schema.Int,
+  /** What it lacks, the oldest first, and not more than 200. */
+  omitted: Schema.Array(Omission),
+  /** How many it lacks in all. */
+  omissions: Schema.Int,
+});
+export type BooksExport = typeof BooksExport.Type;
 
 /** A rate of tax that no account for revenue is there for, with the country of the buyers. */
 const Unplaced = Schema.Struct({ rate: Rate, country: Schema.NullOr(CountryCode) });

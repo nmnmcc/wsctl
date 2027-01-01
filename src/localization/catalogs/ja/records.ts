@@ -146,6 +146,7 @@ export const records: Messages["records"] = {
   taxService: "税計算サービス",
   invoiceSystem: "国の請求書システム",
   mailingList: "ニュースレター配信サービス",
+  exporter: "会計用ファイルの形式",
   authority: "税務当局",
   staffNote: "メモ",
   calendarEvent: "予定",

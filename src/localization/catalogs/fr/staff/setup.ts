@@ -28,6 +28,7 @@ const ended = {
   taxService: "Plus aucune taxe calculée selon l’adresse exacte, ni aucune vente déclarée au service",
   invoiceSystem: "Plus aucune facture déclarée à l’administration fiscale",
   mailingList: "Plus aucune mise à jour de sa liste, et les désinscriptions n’y sont plus prises en compte ici",
+  exporter: "Plus aucun fichier dans ce format",
   report: "Ses rapports ne seront plus disponibles",
   listener: "Les événements ne déclencheront plus de réaction",
 };
@@ -900,6 +901,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "Calculer les taxes et déclarer les ventes",
       invoiceSystem: "Déclarer les factures à l’administration fiscale",
       mailingList: "Tenir sa liste à jour",
+      exporter: "Proposer des fichiers dans ce format",
     },
     notifications: "Notifications",
     address: (name: string) => `Adresse pour ${name} :`,
@@ -1166,6 +1168,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "Service de calcul des taxes",
       invoiceSystem: "Système national de facturation",
       mailingList: "Logiciel de newsletters",
+      exporter: "Format de fichiers comptables",
       report: "Rapports",
       listener: "Réaction aux événements",
     },

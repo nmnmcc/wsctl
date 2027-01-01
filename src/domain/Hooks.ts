@@ -530,6 +530,7 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   taxService: "settings",
   invoiceSystem: "settings",
   mailingList: "settings",
+  exporter: "settings",
   admin: "admins",
   affiliate: "billing",
   announcement: "content",

@@ -146,13 +146,21 @@ export const reports: StaffTexts["reports"] = {
         many: `${count.text} de lançamentos passam a contar como não entregues`,
         other: `${count.text} lançamentos passam a contar como não entregues`,
       }),
-    omitted: (count: Count): string =>
+    omitted: (count: Count, program: string): string =>
       plural(count, {
-        one: `${count.text} lançamento fora do arquivo DATEV`,
-        many: `${count.text} de lançamentos fora do arquivo DATEV`,
-        other: `${count.text} lançamentos fora do arquivo DATEV`,
+        one: `${count.text} lançamento fora do arquivo para ${program}`,
+        many: `${count.text} de lançamentos fora do arquivo para ${program}`,
+        other: `${count.text} lançamentos fora do arquivo para ${program}`,
       }),
-    reasons: { currency: "Outra moeda", two_taxes: "Dois impostos" },
+    reasons: {
+      currency: "Outra moeda",
+      two_taxes: "Dois impostos",
+      advance: "Inclui um pagamento antecipado",
+      no_rate: "Imposto sem alíquota",
+      unplaced: "Alíquota não atribuída",
+      correction: "Sem correções neste formato",
+      rounding: "Imposto arredondado de outra forma",
+    },
     revenue: "Conta de receita",
     digits: (count: Count): string => `${count.text} dígitos`,
     onlyFrom: (country: string): string => `Só para compras de: ${country}`,

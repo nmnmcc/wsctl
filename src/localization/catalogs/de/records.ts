@@ -151,6 +151,7 @@ export const records: Messages["records"] = {
   taxService: "Steuerdienst",
   invoiceSystem: "nationales Rechnungssystem",
   mailingList: "Newsletter-Programm",
+  exporter: "Format für Buchhaltungsdateien",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",

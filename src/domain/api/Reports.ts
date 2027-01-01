@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import {
   BooksEntry,
   BooksEntryFilter,
+  BooksExport,
   BooksFilter,
   BooksMonthView,
   BooksTrial,
@@ -17,6 +18,7 @@ import { DeliveryServer, DeliveryServerInput, DispatchInput, DispatchRecipient, 
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
 import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
+import { ModuleName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { PluginReport } from "../PluginReports.ts";
 import { AnyReport, Headline, ReportFigure, ReportView } from "../Reports.ts";
@@ -240,6 +242,27 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       params: taxPeriod,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * The formats of files for other programs for accounting that are in use, each with what its file of some days has and
+     * what it lacks.
+     */
+    HttpApiEndpoint.get("booksExports", "/books/exports", {
+      query: BooksFilter,
+      success: Schema.Array(BooksExport),
+      error,
+    }).annotate(NeedsOfStaff, "billing"),
+    /**
+     * The invoices and notes of some days in one of these formats, as CSV. If the program takes no more at once, it is a ZIP
+     * file with several.
+     */
+    HttpApiEndpoint.get("booksExport", "/books/exports/:program", {
+      params: { program: ModuleName },
+      query: BooksFilter,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/octet-stream" }),
+      error,
+    })
+      .annotate(TakesAway, "books")
+      .annotate(NeedsOfStaff, "billing"),
     /** The postings of some days, in the language of whoever asks. */
     HttpApiEndpoint.get("journal", "/books/journal", { query: BooksFilter, success: csv, error })
       .annotate(TakesAway, "books")

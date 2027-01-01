@@ -19,6 +19,7 @@ import type { CaptchaModule } from "../modules/Captcha.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
+import type { ExporterModule } from "../modules/Exporter.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
@@ -53,6 +54,7 @@ export interface ModuleOf {
   readonly taxService: TaxServiceModule;
   readonly invoiceSystem: InvoiceSystemModule;
   readonly mailingList: MailingListModule;
+  readonly exporter: ExporterModule;
 }
 
 /** What the account of the operator at a module of a kind is once it is opened. */

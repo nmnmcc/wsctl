@@ -334,6 +334,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   taxService: ownTrial,
   invoiceSystem: ownTrial,
   mailingList: trialAlone(({ list }) => Effect.asVoid(list)),
+  exporter: trialAlone(nobodySays),
 };
 
 const { formerSettings } = tables;
@@ -537,11 +538,14 @@ export const formerUntil = Effect.fn("Modules.formerUntil")(function* (kind: Acc
   return former?.until ?? null;
 });
 
-/** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules. */
+/** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules and formats of files. */
 const isMuteAs = (kind: AccountKind, name: ModuleName) =>
   Effect.map(
     Registry,
-    ({ gateway }) => kind === "decider" || (kind === "gateway" && gateway.get(name)?.nature.means === "transfer"),
+    ({ gateway }) =>
+      kind === "decider" ||
+      kind === "exporter" ||
+      (kind === "gateway" && gateway.get(name)?.nature.means === "transfer"),
   );
 
 /** What a form shows of settings that are stored: those that are no secrets, and the names of the secrets. */
@@ -1037,6 +1041,15 @@ export const bookkeepersInUse = Effect.gen(function* () {
     Array.contains(names, name) ? Result.succeed({ name, ...nature }) : Result.failVoid,
   );
 }).pipe(Effect.withSpan("Modules.bookkeepersInUse"));
+
+/** The formats of files for accounting that are in use, by their names, with what each is called. */
+export const exportersInUse = Effect.gen(function* () {
+  const { exporter: modules } = yield* Registry;
+  const names = yield* offeredOf("exporter", modules.values());
+  return Array.filterMap(modules.values(), ({ label, name }) =>
+    Array.contains(names, name) ? Result.succeed({ name, label }) : Result.failVoid,
+  );
+}).pipe(Effect.withSpan("Modules.exportersInUse"));
 
 /** The programs with mailing lists that are in use, by their names. */
 export const mailingListsInUse = Effect.gen(function* () {

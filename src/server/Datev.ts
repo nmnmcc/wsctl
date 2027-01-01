@@ -12,7 +12,7 @@ import { Array, DateTime, Effect, Number, Option, pipe, Result, Schema, Stream, 
 import * as Amount from "#domain/Amount";
 import { Batch, type BooksFilter, type BooksView, mostOmissions } from "#domain/Books";
 import { CalendarDate } from "#domain/CalendarDate";
-import { Refused } from "#domain/Errors";
+import { NotFound, Refused } from "#domain/Errors";
 import { memberStates } from "#domain/EuropeanUnion";
 import { CorrectionId } from "#domain/Ids";
 import type { Datev } from "#domain/Settings";
@@ -365,6 +365,7 @@ export const documents = Effect.fn("Datev.documents")(function* (filter: BooksFi
     });
   });
   if (issued.length > mostDocuments) return yield* refuse("documents_too_many");
+  if (!Array.isReadonlyArrayNonEmpty(issued)) return yield* new NotFound();
   const names = InvoiceFiles.distinctNames(
     Array.map(issued, ({ number }) => `${String.replace(/[^\w-]/g, "")(number)}.pdf`),
   );

@@ -28,6 +28,7 @@ const ended = {
   taxService: "不再依確切地址計算稅額，也不再回報銷售",
   invoiceSystem: "不再向稅務機關報送帳單",
   mailingList: "不再更新其名單，在該處取消訂閱也不再影響此處",
+  exporter: "不再提供此格式的檔案",
   report: "不再提供其報表",
   listener: "不再回應事件",
 };
@@ -804,6 +805,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "計算稅額並回報銷售",
       invoiceSystem: "向稅務機關報送帳單",
       mailingList: "保持名單最新",
+      exporter: "提供此格式的檔案",
     },
     notifications: "通知",
     address: (name: string) => `${name} 的通知網址：`,
@@ -1063,6 +1065,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "稅額計算服務",
       invoiceSystem: "國家帳單系統",
       mailingList: "電子報服務",
+      exporter: "會計檔案格式",
       report: "報表",
       listener: "回應事件",
     },

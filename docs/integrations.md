@@ -2149,8 +2149,7 @@ Each document has its PDF there. Have your tax adviser look at the first ones of
 jobs](operating.md#work-in-the-background), and you enter it there by hand: documents with two different taxes, with a tax that a [service](#tax-services) has computed, or with a
 payment in advance beside other things.
 
-There is no connection to **Xero** and **QuickBooks**. wsctl runs on your own server, so every company that uses it would need a key of its own there. Xero lets such an app be
-used by one company only, and not be offered to others, and Intuit wants whoever makes the program to register it, answer for it and have it examined.
+**Xero** and **QuickBooks** have no connection, but [files](#files-for-xero-and-quickbooks) that you load there.
 
 > **None of the three was ever tried for real.** They are written from the public references of their APIs: [Lexware
 > Office](https://developers.lexware.io/docs/), [sevdesk](https://api.sevdesk.de/) and [Moneybird](https://developer.moneybird.com/).
@@ -2207,6 +2206,45 @@ sell. A document that needs a rate that you have not named is refused, and so is
 
 With **Enter payments** each payment is entered at its invoice with its reference, by which you find it at your bank. Do not switch it on if you assign the transactions of your bank to the invoices in
 Moneybird, or everything is paid twice. A payment that is taken back as a whole is removed there. If only a part of it is, it is among the failed jobs.
+
+## Files for Xero and QuickBooks
+
+There is no connection to Xero and QuickBooks. wsctl runs on your own server, so every company that uses it would need a key of its own there. Xero lets such an app be
+used by one company only, and not be offered to others, and Intuit wants whoever makes the program to register it, answer for it and have it examined.
+
+Both import invoices from files, though, in formats that they publish for everybody, and wsctl writes these. Set up **Xero** or **QuickBooks Online** with **Settings → All connections →
+New connection**. The files are then with [the books](operating.md#files-for-other-programs-for-accounting), and nothing goes there by itself.
+
+|                            | Xero                                   | QuickBooks Online                        |
+| -------------------------- | -------------------------------------- | ---------------------------------------- |
+| Documents                  | Invoices, credit notes and debit notes | Invoices and debit notes                 |
+| Amounts                    | Without the tax, which stands beside   | With the tax, which QuickBooks takes out |
+| In one file                | Up to 500 rows                         | Up to 100 documents and 1,000 rows       |
+| What they are called there | By the settings here                   | Said at the import                       |
+| After the import           | Drafts, which you approve              | Invoices                                 |
+
+Each tax rate of a document is a row, and what is not taxed is another one. A customer is called by the name, or the company, and the customer number, such as
+`Ada Lovelace (1001)`, as both programs tell customers by nothing but their name. Do not change the name there, or the next file makes a second one. Other currencies
+have to be set up there first.
+
+> **None of these files was ever loaded into Xero or QuickBooks.** They are written after the help of
+> [Xero](https://central.xero.com/s/article/Import-customer-invoices) and
+> [QuickBooks](https://quickbooks.intuit.com/learn-support/en-uk/help-article/import-export-files/import-multiple-invoices/L7E9Xrd8l_GB_en_GB).
+> Load one with a few invoices first, and look at each.
+
+**Xero** needs the **code of the revenue account** from your chart of accounts, such as 200, and the names of your tax rates as they stand in its tax settings:
+
+- **Tax rates** has one in each line, after the rate: `20 20% (VAT on Income)`. One of another country has that before it, such as `FR 20 France 20%`. All others are
+  for the country of your company.
+- **Tax rate for sales without tax** is one such as `No VAT`, and **Tax rate where the buyer owes the tax** the one for reverse charge, if you have such sales.
+
+A document with a rate that has no name here is not in the file. **Order of the date** is **Month first** for an organisation in the United States, and **Day first** for all others. In Xero, open "Invoices" in the
+sales menu, press "Import", choose the file, and say that the amounts are tax exclusive. Xero skips invoices whose number it has already.
+
+**QuickBooks Online** needs no settings here, as it asks at the import. Choose "Import data" in its settings, then "Invoices", and the file. Dates are written `DD/MM/YYYY`, and amounts are inclusive of tax. Then
+it asks which of its tax codes each of these is: `20%` is a rate of the country of your company, `FR 20%` one of another country, `Reverse charge` what the buyer owes the tax for, and
+`No tax` what has none. It takes no negative amounts, so enter credit notes by hand. A document whose tax was rounded for each line and not for the whole is not in the file either, as
+QuickBooks computes it anew. A company in the United States that has sales tax set up in QuickBooks cannot import invoices there.
 
 ## Programs for newsletters
 

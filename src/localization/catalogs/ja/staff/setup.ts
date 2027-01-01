@@ -28,6 +28,7 @@ const ended = {
   taxService: "住所ごとの税額の計算と売上の報告を停止",
   invoiceSystem: "税務当局への請求書の報告を停止",
   mailingList: "リストの更新と、配信停止の反映を停止",
+  exporter: "この形式のファイルの提供を停止",
   report: "レポートを表示できなくなります",
   listener: "イベントに反応しなくなります",
 };
@@ -804,6 +805,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "税額を計算し、売上を報告",
       invoiceSystem: "税務当局に請求書を報告",
       mailingList: "リストを最新に保つ",
+      exporter: "この形式のファイルを提供",
     },
     notifications: "通知",
     address: (name: string) => `${name} 用のアドレス：`,
@@ -1063,6 +1065,7 @@ export const setup: StaffTexts["setup"] = {
       taxService: "税計算サービス",
       invoiceSystem: "国の請求書システム",
       mailingList: "ニュースレター配信サービス",
+      exporter: "会計用ファイルの形式",
       report: "レポート",
       listener: "イベント処理",
     },

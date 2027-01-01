@@ -75,6 +75,7 @@ const shape: Readonly<Record<Shape, string>> = {
   number_format: "{NUMBER} 恰好一次，此外僅可用 {YEAR}、{MONTH} 和 {DAY}",
   number_period: "每年重新編號需包含 {YEAR}，每月重新編號還需包含 {MONTH}",
   percentages: "每行須為一個級距，例如「10 5」表示從 10 起為 5%",
+  tax_names: "每行須為一個稅率及其名稱，例如「20 VAT on Income」",
   phone: "地址所在國家/地區的號碼，或以 + 和國際區號開頭的號碼",
   promotion_code: "僅限字母、數字、連字號和底線",
   readable: "含有無法辨識的字元",

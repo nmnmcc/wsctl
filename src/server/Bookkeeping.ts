@@ -6,11 +6,11 @@
  */
 import { and, asc, eq, exists, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, Function, Option, Result, Schema, Stream, Struct } from "effect";
+import { Array, Effect, Function, Option, Predicate, Result, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Refused } from "#domain/Errors";
-import type { SubmissionId } from "#domain/Ids";
+import { CorrectionId, type SubmissionId } from "#domain/Ids";
 import type { BookkeeperName } from "#domain/Modules";
 import { grants } from "#domain/Permission";
 import { type EarlierDocuments, mostSubmitted, type SubmittedDocuments } from "#domain/Submissions";
@@ -23,9 +23,11 @@ import * as Documents from "./documents/Documents.ts";
 import * as Failures from "./Failures.ts";
 import { payerOf } from "./Issuing.ts";
 import { submit as offer } from "./Jobs.ts";
+import type { Booked } from "./Journal.ts";
 import * as Modules from "./Modules.ts";
-import type { Bill, Buyer } from "./modules/Bookkeeper.ts";
-import { asked, audit, type Customer, inquiry, known, Office, operation, present } from "./Operation.ts";
+import type { Buyer } from "./modules/Bookkeeper.ts";
+import type { Written } from "./modules/Exporter.ts";
+import { among, asked, audit, type Customer, inquiry, known, Office, operation, present } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import { self } from "./Staff.ts";
 import * as Submissions from "./Submissions.ts";
@@ -63,8 +65,10 @@ export const numberOf = (id: SubmissionId) => Effect.map(find(id), (found) => do
 
 const decodeCharging = Schema.decodeUnknownEffect(Schema.Struct({ charging: Schema.Struct(Charging) }));
 
-/** What a document says in amounts. Those of a credit note are negative in the books, and have no sign on the document. */
-const chargesOf = Effect.fnUntraced(function* ({ correction, correctionId, invoiceId }: Found) {
+type Charged = Schema.Struct.Type<typeof Charging>;
+
+/** What a document charges, as the books have it. */
+const chargedBy = Effect.fnUntraced(function* ({ correctionId, invoiceId }: Found) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`with ${documents(null)}
@@ -72,7 +76,14 @@ const chargesOf = Effect.fnUntraced(function* ({ correction, correctionId, invoi
       from documents where id = ${correctionId ?? invoiceId}`),
   );
   const row = yield* known(Effect.succeed(rows[0]));
-  const { charging } = yield* Effect.orDie(decodeCharging(row));
+  return (yield* Effect.orDie(decodeCharging(row))).charging;
+});
+
+/** A document with what is known of it: the invoice, and the note if it is one. */
+type Document = Pick<Found, "correction" | "invoice">;
+
+/** What a document says in amounts. Those of a credit note are negative in the books, and have no sign on the document. */
+const amountsOf = ({ correction }: Document, charging: Charged) => {
   const { second, sold, untaxed } = salesOf(charging);
   const told = correction?.kind === "credit_note" ? Amount.negate : Function.identity<Amount.Amount>;
   return {
@@ -86,12 +97,12 @@ const chargesOf = Effect.fnUntraced(function* ({ correction, correctionId, invoi
     second: told(second),
     untaxed: told(untaxed),
   };
-});
+};
 
 /** What a program is told of a document. What is taxed at no rate at all is sold without taxes. */
-const billOf = Effect.fnUntraced(function* (found: Found) {
+const billOf = Effect.fnUntraced(function* (found: Document, charging: Charged) {
   const { correction, invoice } = found;
-  const { funds, second, sold, total, untaxed } = yield* chargesOf(found);
+  const { funds, second, sold, total, untaxed } = amountsOf(found, charging);
   const [taxed, free] = Array.partition(sold, (part) =>
     invoice.reverseCharge || part.percent !== 0 ? Result.succeed(part) : Result.fail(part),
   );
@@ -113,7 +124,7 @@ const billOf = Effect.fnUntraced(function* (found: Found) {
     taxedIn: invoice.taxes.taxedIn ?? (isTaxed && invoice.buyer.country === home ? home : null),
     seller: invoice.seller.country,
     buyer: invoice.buyer.country,
-  } satisfies Omit<Bill, "file">;
+  } satisfies Written;
 });
 
 /** Whoever pays for an account now. */
@@ -127,7 +138,7 @@ export const buyerNow = (customer: Customer) =>
   }));
 
 /** The same for a document. Of an account that was erased only that is known which its documents say. */
-const buyerOf = Effect.fnUntraced(function* ({ invoice: { buyer, customer: stored } }: Found) {
+const buyerOf = Effect.fnUntraced(function* ({ invoice: { buyer, customer: stored } }: Document) {
   return yield* Option.match(yield* Effect.option(present(stored)), {
     onNone: () =>
       Effect.succeed<Buyer>({
@@ -139,6 +150,41 @@ const buyerOf = Effect.fnUntraced(function* ({ invoice: { buyer, customer: store
       }),
     onSome: buyerNow,
   });
+});
+
+/** So many documents are read at once. */
+const together = 500;
+
+/** The documents among what was booked, as a program is told of them, in the same order. */
+export const billsIn = Effect.fn("Bookkeeping.billsIn")(function* (booked: ReadonlyArray<Booked>) {
+  const { read } = yield* Database;
+  const issued = Array.filterMap(booked, ({ id, what }) =>
+    "charges" in what
+      ? Result.succeed({ charging: what, note: what._tag === "Invoiced" ? null : CorrectionId.make(id) })
+      : Result.failVoid,
+  );
+  const parts = yield* Effect.forEach(
+    Array.chunksOf(issued, together),
+    Effect.fnUntraced(function* (part) {
+      const invoices = yield* read.query.invoices.findMany({
+        where: { id: { in: Array.dedupe(Array.map(part, ({ charging }) => charging.invoiceId)) } },
+        with: { customer: { with: { money: true } } },
+      });
+      const corrections = yield* read.query.corrections.findMany({
+        where: { id: { in: Array.filter(Array.map(part, Struct.get("note")), Predicate.isNotNull) } },
+      });
+      return yield* Effect.forEach(
+        part,
+        Effect.fnUntraced(function* ({ charging, note }) {
+          const invoice = yield* Effect.orDie(among(invoices, charging.invoiceId));
+          const correction = note === null ? null : yield* Effect.orDie(among(corrections, note));
+          const document = { invoice, correction };
+          return { bill: yield* billOf(document, charging), buyer: yield* buyerOf(document) };
+        }),
+      );
+    }),
+  );
+  return Array.flatten(parts);
 });
 
 /** By what a program knows whoever pays for an account, as it has answered the last time. */
@@ -162,7 +208,11 @@ const concernOf = ({ invoice: { customerId }, invoiceId }: Found) =>
 const enter = Effect.fnUntraced(function* (found: Found) {
   const { bookkeeper, correction, id, invoice, invoiceId } = found;
   const { bill, buyer, knownBefore } = yield* inquiry(
-    Effect.all({ bill: billOf(found), buyer: buyerOf(found), knownBefore: knownAs(found) }),
+    Effect.all({
+      bill: Effect.flatMap(chargedBy(found), (charging) => billOf(found, charging)),
+      buyer: buyerOf(found),
+      knownBefore: knownAs(found),
+    }),
   );
   const program = yield* Modules.chosen("bookkeeper", bookkeeper);
   const concern = concernOf(found);

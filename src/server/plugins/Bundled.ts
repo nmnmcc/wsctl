@@ -45,6 +45,7 @@ import pleskPlugin from "@nmnmcc/wsctl-plesk";
 import postmarkPlugin from "@nmnmcc/wsctl-postmark";
 import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
 import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
+import quickbooksPlugin from "@nmnmcc/wsctl-quickbooks";
 import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
 import resellerclubPlugin from "@nmnmcc/wsctl-resellerclub";
 import s3Plugin from "@nmnmcc/wsctl-s3";
@@ -66,6 +67,7 @@ import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
 import whmcsPlugin from "@nmnmcc/wsctl-whmcs";
 import wisecpPlugin from "@nmnmcc/wsctl-wisecp";
+import xeroPlugin from "@nmnmcc/wsctl-xero";
 import yubikeyPlugin from "@nmnmcc/wsctl-yubikey";
 import { Array, Result } from "effect";
 
@@ -98,6 +100,8 @@ const plugins = [
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
   ["@nmnmcc/wsctl-sevdesk", sevdeskPlugin],
   ["@nmnmcc/wsctl-moneybird", moneybirdPlugin],
+  ["@nmnmcc/wsctl-xero", xeroPlugin],
+  ["@nmnmcc/wsctl-quickbooks", quickbooksPlugin],
   ["@nmnmcc/wsctl-mailchimp", mailchimpPlugin],
   ["@nmnmcc/wsctl-brevo", brevoPlugin],
   ["@nmnmcc/wsctl-listmonk", listmonkPlugin],

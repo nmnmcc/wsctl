@@ -36,6 +36,7 @@ import {
 import { expects } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
 import {
+  type CountryCode,
   CurrencyCode,
   Email as EmailAddress,
   HostName,
@@ -193,6 +194,56 @@ export const percentageAt = (
     Array.filter(({ from }) => from <= number),
     Array.sortWith(({ from }) => from, Order.Number),
     Array.last,
+    Option.getOrNull,
+  );
+
+/**
+ * What a program calls each rate of tax, one in each line after the rate, such
+ * as `20 20% (VAT on Income)`. A line can begin with a country, such as
+ * `FR 20 France 20%`, for what is taxed there. All others are for the country of
+ * the company. It may be left empty, as a company may charge no taxes.
+ * `taxNameIn` reads them.
+ *
+ * @since 0.1.0
+ */
+export const TaxNames = Notes.check(
+  Schema.isMaxLength(5000),
+  Schema.isPattern(/^(?:\s*(?:[A-Z]{2} +)?(?:100|\d{1,2}(?:\.\d{1,3})?) +\S.*(?:\n|$))*\s*$/u, expects("tax_names")),
+).annotate({ ...shape, ...severalLines });
+
+/**
+ * What a program calls a rate at which something of a document is taxed, by its
+ * `TaxNames`. Nothing if no line has it, or if nobody can say in which country
+ * the tax is charged.
+ *
+ * **Example** (A company in the United Kingdom that sells to France)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Domain, Setting } from "@nmnmcc/wsctl/plugin"
+ *
+ * const names = "20 20% (VAT on Income)\nFR 20 France 20%"
+ * const seller = Domain.CountryCode.make("GB")
+ *
+ * deepStrictEqual(Setting.taxNameIn(names, { seller, taxedIn: seller }, 20), "20% (VAT on Income)")
+ * deepStrictEqual(Setting.taxNameIn(names, { seller, taxedIn: Domain.CountryCode.make("FR") }, 20), "France 20%")
+ * deepStrictEqual(Setting.taxNameIn(names, { seller, taxedIn: seller }, 5), null)
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const taxNameIn = (
+  names: typeof TaxNames.Type,
+  { seller, taxedIn }: { readonly seller: CountryCode | null; readonly taxedIn: CountryCode | null },
+  percent: number,
+): string | null =>
+  pipe(
+    String.matchAll(/^\s*(?:([A-Z]{2}) +)?([\d.]+) +(\S.*?)\s*$/gmu)(names),
+    Array.fromIterable,
+    Array.findFirst(
+      ([, country = seller, rate]) => taxedIn !== null && country === taxedIn && globalThis.Number(rate) === percent,
+    ),
+    Option.flatMap(([, , , name]) => Option.fromNullishOr(name)),
     Option.getOrNull,
   );
 

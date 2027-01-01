@@ -32,6 +32,7 @@ const ended: Record<Brought, string> = {
   taxService: "Taxes no longer computed by exact address, and sales no longer reported",
   invoiceSystem: "No more invoices reported to the tax authority",
   mailingList: "No more changes to its list, and unsubscribing there has no effect here",
+  exporter: "No more files in this format",
   report: "No more of its reports",
   listener: "No more reactions to events",
 };
@@ -863,6 +864,7 @@ export const setup = {
       taxService: "Compute taxes and report sales",
       invoiceSystem: "Report invoices to the tax authority",
       mailingList: "Keep its list up to date",
+      exporter: "Offer files in this format",
     },
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
@@ -1141,6 +1143,7 @@ export const setup = {
       taxService: "Tax service",
       invoiceSystem: "National invoice system",
       mailingList: "Newsletter program",
+      exporter: "Format of accounting files",
       report: "Reports",
       listener: "Reaction to events",
     },

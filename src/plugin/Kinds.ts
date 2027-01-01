@@ -25,6 +25,7 @@ import type { Connector } from "#server/modules/Connector";
 import type { Decider, Nature as DeciderNature } from "#server/modules/Decider";
 import { settingsIn } from "#server/modules/Discretion";
 import type { RateSource } from "#server/modules/ExchangeRates";
+import type { Exporter } from "#server/modules/Exporter";
 import type { FileStore, Nature as FileStoreNature } from "#server/modules/FileStore";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
@@ -204,6 +205,13 @@ export interface InvoiceSystemKind<S extends Settings = Settings> extends Kind<S
 export interface MailingListKind<S extends Settings = Settings> extends Kind<S, MailingList> {}
 
 /**
+ * A format in which a program for accounting reads documents from a file.
+ *
+ * @since 0.1.0
+ */
+export interface ExporterKind<S extends Settings = Settings> extends Kind<S, Exporter> {}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -326,6 +334,7 @@ export interface Provides {
   readonly themes?: Readonly<Record<string, ThemeKind>>;
   readonly languages?: Readonly<Record<string, LanguageKind>>;
   readonly mailingLists?: Readonly<Record<string, MailingListKind>>;
+  readonly exporters?: Readonly<Record<string, ExporterKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

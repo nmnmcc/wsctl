@@ -150,6 +150,7 @@ export const records: Messages["records"] = {
   secondStep: "servicio de segundo paso",
   bookkeeper: "programa de contabilidad",
   mailingList: "servicio de boletines",
+  exporter: "formato de archivos contables",
   connector: "conector",
   decider: "conjunto de reglas",
   taxService: "servicio de impuestos",
