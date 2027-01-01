@@ -940,7 +940,7 @@ const known = Effect.gen(function* () {
     open: [
       ...Array.map(among("gateway", registry.gateway), ({ label, name, nature }): readonly [ModuleName, Named] => [
         name,
-        { kind: "gateway", label, means: nature.means },
+        { kind: "gateway", label, ...Struct.pick(nature, ["means", "notice"]) },
       ]),
       ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
     ],

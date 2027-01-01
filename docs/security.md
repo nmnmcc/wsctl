@@ -1039,6 +1039,13 @@ shows theirs. reCAPTCHA always shows its box. wsctl asks the service whether the
 service, or the service fails, visitors get the puzzle of wsctl in its place, and the page of the connection says that it
 fails. The service learns the addresses and browsers of the people who are asked; say so in your privacy policy.
 
+Two of them want more, as most people never see their widgets:
+
+- **hCaptcha** wants every page on which it can run to say so, with links to its privacy policy and its terms. wsctl writes that
+  at the foot of the pages as long as hCaptcha is on.
+- **Turnstile** has a mode "Invisible" that you can choose at Cloudflare. If you do, your privacy policy has to refer to the
+  [Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/). Cloudflare makes that a condition.
+
 The page also shows for each form how often somebody was asked in the last seven days, and how often they passed. Whoever did
 not has failed, or has gone. From where they came is in the report about [who was turned away](#who-was-turned-away).
 

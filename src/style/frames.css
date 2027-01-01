@@ -267,7 +267,7 @@
     --bar: 0rem;
   }
 }
-/* What the operator has above or below every page. */
+/* What the operator has above or below every page, and what a service wants to be said there. */
 .around {
   inline-size: 100%;
 }

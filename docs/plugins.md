@@ -291,6 +291,9 @@ when another language has a text that English does not, or one of another kind. 
 `about` it, and the words of each setting. Pages name things and advise nobody, so keep these texts short, without a
 full stop. A report has the words of its columns in place of settings. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
 its `access`, with which staff let wsctl in.
+A payment provider or a captcha whose terms want something to be said on your pages, such as that customers need an account there, says it in its
+`notice`: wsctl shows that beside the payment provider, or at the foot of every page on which the widget can run. Only the one of a
+captcha can have links, which are written as in Markdown.
 Translate what is meant, as a native technical writer would, with the [words that wsctl
 uses](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md).
 

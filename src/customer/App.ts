@@ -9,6 +9,7 @@ import * as Address from "#components/Address";
 import { Aftermath } from "#components/Aftermath";
 import { stepping } from "#components/Behind";
 import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
+import { CaptchaNotice } from "#components/CaptchaNotice";
 import { CustomerEntrance } from "#components/Entrance";
 import { Brand, Telling } from "#components/Frame";
 import * as GoingOn from "#components/GoingOn";
@@ -223,6 +224,7 @@ const Frame = Html.component({
         Currencies(h, words, texts.store, visit, CustomerRoute.print(route), (value) =>
           Message.Chose({ choice: "currency", value }),
         ),
+      CaptchaNotice(h, words, site),
     );
 
     const linked = codeIn(route);

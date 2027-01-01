@@ -171,7 +171,12 @@ const ModuleWords = Schema.Struct({
 /** There is nothing to set up. */
 const PlainWords = Schema.Struct(Struct.omit(ModuleWords.fields, ["settings"]));
 
-const GatewayWords = Schema.Struct({ ...ModuleWords.fields, pay: Text });
+/** What a service wants to be said where it is used, if it wants that. */
+const noticed = { notice: Schema.optionalKey(Text) };
+
+const GatewayWords = Schema.Struct({ ...ModuleWords.fields, ...noticed, pay: Text });
+
+const CaptchaWords = Schema.Struct({ ...ModuleWords.fields, ...noticed });
 
 const EntryWords = Schema.Struct({ label: Text, hint: Schema.optionalKey(Text) });
 
@@ -198,7 +203,7 @@ const Needed = Schema.Struct({
   rateSources: wordsOf(ModuleWords),
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
-  captchas: wordsOf(ModuleWords),
+  captchas: wordsOf(CaptchaWords),
   secondSteps: wordsOf(ModuleWords),
   fileStores: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
@@ -233,6 +238,9 @@ const inEvery = (texts: Plugin["texts"], english: string, path: ReadonlyArray<st
 
 /** A text of a module in every language, which is this one in English and stands there among its words. */
 type Say = (english: string, ...path: ReadonlyArray<string>) => Words;
+
+const noticeOf = ({ notice }: { readonly notice?: string }, say: Say): Words | null =>
+  notice === undefined ? null : say(notice, "notice");
 
 /** What every module of a plugin is. */
 type Described = Omit<Module, "nature">;
@@ -289,7 +297,7 @@ const gateways: Family<Kinds.GatewayKind, typeof GatewayWords.Type, GatewayModul
       : [`The notice about notifications stands before ${notifications.before}, which is no setting.`],
   load: (kind, module, { said, say }, shared) => {
     const { charges, means, notifications, taken } = kind;
-    const nature = { charges, means, notifications, taken, pay: say(said.pay, "pay") };
+    const nature = { charges, means, notifications, taken, pay: say(said.pay, "pay"), notice: noticeOf(said, say) };
     return Effect.succeed({ ...account(kind, module, shared), nature });
   },
 };
@@ -348,7 +356,7 @@ const isFrom = (address: string, hosts: ReadonlyArray<string>): boolean => {
   );
 };
 
-const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule> = {
+const captchas: Family<Kinds.CaptchaKind, typeof CaptchaWords.Type, CaptchaModule> = {
   shelf: "captchas",
   called: "service that tells people from programs",
   wrong: ({ hosts, script }) => [
@@ -358,9 +366,10 @@ const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule
     ),
     ...(isFrom(script, hosts) ? [] : [`The script ${script} is from none of the hosts of its widget.`]),
   ],
-  load: (kind, module, _, shared) => {
+  load: (kind, module, { said, say }, shared) => {
     const { hosts, name, opens, options, script } = kind;
-    return Effect.succeed({ ...account(kind, module, shared), nature: { hosts, name, opens, options, script } });
+    const nature = { hosts, name, opens, options, script, notice: noticeOf(said, say) };
+    return Effect.succeed({ ...account(kind, module, shared), nature });
   },
 };
 

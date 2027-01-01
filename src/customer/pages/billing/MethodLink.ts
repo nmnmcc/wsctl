@@ -16,12 +16,12 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { GatewayName } from "#domain/Modules";
 import { Element, Keeping } from "#domain/Payments";
-import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Keeper } from "./Keeper.ts";
 
 class GetMethodRequest extends UiHttpApi.QueryService<GetMethodRequest>()("customer/GetMethodRequest", {
   ...queries,
@@ -155,14 +155,7 @@ export const MethodLink = Html.component({
                         view: (form) => {
                           const fields = Fields.of(h, words, form);
                           return fields.form(
-                            gateways.length > 1 &&
-                              fields.radios(fields.cell("gateway"), {
-                                label: shared.way,
-                                options: Array.map(gateways, (value) => ({
-                                  value,
-                                  label: moduleName(value, words.naming),
-                                })),
-                              }),
+                            Keeper(h, words, fields, fields.cell("gateway"), gateways),
                             fields.submit(words.messages.invoice.onward),
                           );
                         },

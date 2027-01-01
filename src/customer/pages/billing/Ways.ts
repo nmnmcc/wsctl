@@ -9,7 +9,7 @@ import type { PayMethodId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { convert, type Money } from "#domain/Money";
 import { hasEnded, type OfferedWay, type WaysToPay } from "#domain/Payments";
-import { ownWayName } from "#localization/Cells";
+import { gatewayNotice, ownWayName } from "#localization/Cells";
 
 import { methodName } from "./Charged.ts";
 
@@ -18,6 +18,8 @@ export interface Choice {
   readonly value: string;
   readonly label: string;
   readonly about: string;
+  /** What its provider wants to be said beside it, or nothing. */
+  readonly notice: string;
   readonly icon: IconName;
   readonly by: { readonly payMethodId: PayMethodId } | { readonly gateway: GatewayName };
   readonly converts: OfferedWay["converts"];
@@ -61,6 +63,7 @@ export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): Rea
             : expires === null
               ? ""
               : words.format.month(CalendarDate.CalendarDate.make(`${expires}-01`)),
+          notice: "",
           icon: "payment" as const,
           by: { payMethodId: id },
           converts: offeredBy(gateway)?.converts ?? null,
@@ -74,6 +77,7 @@ export const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): Rea
       value: way.gateway,
       label: ownWayName(way, words) ?? words.translate(way.pay),
       about: "",
+      notice: gatewayNotice(way.gateway, words.naming),
       icon: iconOf(way.gateway, words.naming),
       by: { gateway: way.gateway },
       converts: way.converts,

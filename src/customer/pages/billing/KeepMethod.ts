@@ -11,11 +11,11 @@ import { OwnAddress } from "#components/PayMethods";
 import { Words } from "#components/Words";
 import { GatewayName } from "#domain/Modules";
 import { Element, Keeping, KeepingWishes } from "#domain/Payments";
-import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Visit } from "../../Visit.ts";
+import { Keeper } from "./Keeper.ts";
 
 class KeepPayMethod extends UiHttpApi.CommandService<KeepPayMethod>()("customer/KeepPayMethod", {
   ...commands,
@@ -68,11 +68,7 @@ export const KeepMethod = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
-            gateways.length > 1 &&
-              fields.radios(fields.cell("gateway"), {
-                label: own.way,
-                options: Array.map(gateways, (value) => ({ value, label: moduleName(value, words.naming) })),
-              }),
+            Keeper(h, words, fields, fields.cell("gateway"), gateways),
             fields.text(fields.cell("name"), { label: own.name }),
             kept > 0 &&
               fields.select(fields.cell("position"), {

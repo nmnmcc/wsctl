@@ -349,7 +349,13 @@ export type ModuleKind = typeof ModuleKind.Type;
 
 /** A module of a plugin as pages name it: what it is, and what it is called in every language. */
 export const Named = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
+  Schema.Struct({
+    kind: Schema.Literal("gateway"),
+    label: Words,
+    means: Means,
+    /** What it wants to be said where customers choose it. */
+    notice: Schema.NullOr(Words),
+  }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
   Schema.Struct({
     kind: Schema.Literals([...PlainKind.literals, "panel", "fileStore", "theme", "language"]),

@@ -97,7 +97,8 @@ export interface Kind<S extends Settings, Opened> {
  *
  * @since 0.1.0
  */
-export interface GatewayKind<S extends Settings = Settings> extends Kind<S, Gateway>, Omit<GatewayNature, "pay"> {}
+export interface GatewayKind<S extends Settings = Settings>
+  extends Kind<S, Gateway>, Omit<GatewayNature, "notice" | "pay"> {}
 
 /**
  * A tax authority.

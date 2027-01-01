@@ -11,6 +11,7 @@ import * as Address from "#components/Address";
 import { Aftermath } from "#components/Aftermath";
 import { stepping } from "#components/Behind";
 import { IconButton, LinkIconButton } from "#components/Button";
+import { CaptchaNotice } from "#components/CaptchaNotice";
 import { StaffEntrance } from "#components/Entrance";
 import { Telling } from "#components/Frame";
 import * as GoingOn from "#components/GoingOn";
@@ -250,6 +251,7 @@ const Frame = Html.component({
               ),
               h.a.attr("href", site.sourceUrl).children(common.source),
               h.span.children(common.noWarranty),
+              CaptchaNotice(h, words, site),
             ),
           ),
           session !== null && Confirm(h, { props: { realm: "staff" } }),

@@ -61,14 +61,22 @@ const stored = Effect.gen(function* () {
 /** The service whose widget takes the place of wsctl's own puzzle, if one is in use. */
 const service = Effect.map(Modules.firstInUse("captcha"), Option.getOrNull);
 
-/** What the pages let in for the service, if anybody is asked at all. */
-export const admitted = Effect.gen(function* () {
+/** The service whose widget runs on the pages, if anybody is asked at all. */
+const running = Effect.gen(function* () {
   const { places } = yield* stored;
   const name = Array.isReadonlyArrayEmpty(places) ? null : yield* service;
   const { captcha } = yield* Registry;
-  const hosts = name === null ? [] : (captcha.get(name)?.nature.hosts ?? []);
-  return { hosts, isStyled: false } satisfies Admitted;
+  return name === null ? undefined : captcha.get(name)?.nature;
 });
+
+/** What the pages let in for it. */
+export const admitted = Effect.map(
+  running,
+  (nature) => ({ hosts: nature?.hosts ?? [], isStyled: false }) satisfies Admitted,
+);
+
+/** What it wants to be said on them. */
+export const notice = Effect.map(running, (nature) => nature?.notice ?? null);
 
 export const view = Effect.all({ chosen: stored, service }).pipe(
   Effect.map(({ chosen, service: name }) => ({ ...chosen, service: name })),
@@ -223,7 +231,7 @@ export const check = Effect.fn("Captcha.check")(function* (
     current === null || nature === undefined
       ? Option.none()
       : yield* withService(current, at, ({ siteKey }) =>
-          Effect.succeed({ ...Struct.omit(nature, ["hosts"]), siteKey } satisfies Widget),
+          Effect.succeed({ ...Struct.omit(nature, ["hosts", "notice"]), siteKey } satisfies Widget),
         );
   const asked = { service: current, isWork: Option.isNone(widget), askedAt: yield* DateTime.now, ip };
   yield* count(at, "asked");

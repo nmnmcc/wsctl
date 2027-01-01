@@ -3,7 +3,8 @@
 Customers pay on a page of PayPal: they approve the order there, and wsctl takes the money when they come back. If
 the operator wants, customers can approve their PayPal account to be kept at PayPal, and renewals are then charged from
 it without them. Refunds are paid back through PayPal, and a refund that PayPal took but could not pay after all is
-reported. Disputes are reported as PayPal tells them and answered at PayPal.
+reported. Disputes are reported as PayPal tells them and answered at PayPal. Where customers choose PayPal, they read
+"Powered by PayPal" and that they need an account there unless they can pay as a guest, as its terms want it.
 
 ## Settings
 

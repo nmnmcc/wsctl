@@ -1722,6 +1722,10 @@ To create the webhook by hand, give it the address `https://my.example.com/api/g
 `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
 `CUSTOMER.DISPUTE.RESOLVED`, and enter its ID.
 
+Where customers choose PayPal, wsctl writes "Powered by PayPal" and that they need an account there unless PayPal lets them
+pay as a guest. The terms of PayPal want both from whoever does not use its own button, so they stay when you give PayPal
+another name in wsctl.
+
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 
 To keep PayPal accounts, PayPal has to let you first. In your business account, under Account Settings and Payment
