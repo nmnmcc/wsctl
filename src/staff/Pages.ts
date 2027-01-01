@@ -322,6 +322,9 @@ export const pages = {
     import("./pages/catalog/ExtensionCategories.ts").then((file) => file.ExtensionCategories),
   ),
   Extension: Component.lazy("Extension", () => import("./pages/catalog/Extension.ts").then((file) => file.Extension)),
+  ExtensionQuestions: Component.lazy("ExtensionQuestions", () =>
+    import("./pages/catalog/ExtensionQuestions.ts").then((file) => file.ExtensionQuestions),
+  ),
   Setup: Component.lazy("Setup", () => import("./pages/setup/Setup.ts").then((file) => file.Setup)),
   Settings: Component.lazy("Settings", () => import("./pages/setup/Settings.ts").then((file) => file.Settings)),
   Servers: Component.lazy("Servers", () => import("./pages/setup/Servers.ts").then((file) => file.Servers)),
@@ -594,6 +597,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ExtensionPrices: (route) => pages.ExtensionPrices(h, of(route)),
     ExtensionCategories: (route) => pages.ExtensionCategories(h, of(route)),
     Extension: (route) => pages.Extension(h, of(route)),
+    ExtensionQuestions: (route) => pages.ExtensionQuestions(h, of(route)),
     Setup: (route) => pages.Setup(h, of(route)),
     Settings: ({ params: { section } }) =>
       section === "flow"

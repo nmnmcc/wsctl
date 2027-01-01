@@ -35,7 +35,10 @@ export const placeOf = Effect.fn("RegistryFields.placeOf")(function* ({
 });
 
 /** The fields that a registrar has for an extension. Without a registrar, staff know what they have to tell. */
-const ofRegistrar = Effect.fnUntraced(function* ({ registrar, tld }: Place) {
+export const ofRegistrar = Effect.fn("RegistryFields.ofRegistrar")(function* ({
+  registrar,
+  tld,
+}: Pick<Place, "registrar" | "tld">) {
   if (Predicate.isNull(registrar)) return [];
   const { nature } = yield* registrarOf(registrar);
   const asked = Option.getOrElse(Record.get(nature.fields, tld), (): ReadonlyArray<RegistryField> => []);

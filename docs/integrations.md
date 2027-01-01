@@ -995,59 +995,69 @@ in **Settings → Automation** switches the daily looks off, and the pages of se
 A registrar is entered with **Settings → All connections → New connection**, and chosen for each extension in **Products →
 Domain extensions**.
 
-| What wsctl does there                                                          | Namecheap                                              | NameSilo                            | ResellerClub                                      |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------- | ------------------------------------------------- |
-| Look up, register, transfer, renew                                             | yes                                                    | yes                                 | yes                                               |
-| Name servers, transfer lock                                                    | yes                                                    | yes                                 | yes                                               |
-| Contacts                                                                       | yes                                                    | yes                                 | yes                                               |
-| Confirmation of the registrant’s address                                       | no                                                     | yes                                 | yes                                               |
-| [Another registrant](#another-registrant) of a generic domain                  | at once                                                | at once                             | once both sides agree                             |
-| Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                                    | yes                                 | yes                                               |
-| Getting a domain back from redemption                                          | yes                                                    | yes, but not names that are premium | yes, but not names that are premium               |
-| DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | A, AAAA, CNAME, MX, TXT, CAA        | A, AAAA, CNAME, MX, TXT, SRV, NS                  |
-| Email forwarding ([an extra](billing.md#extras-of-domains))                    | yes                                                    | up to 5 targets per address         | no                                                |
-| Name servers of its own below a domain                                         | one IPv4 address each                                  | yes                                 | yes                                               |
-| [DNSSEC](#dnssec)                                                              | only on its own website                                | yes                                 | only on its own website                           |
-| Handing over domains of the UK                                                 | no                                                     | no                                  | yes                                               |
-| Stopping a transfer under way                                                  | no                                                     | no                                  | yes                                               |
-| Deleting a domain                                                              | no                                                     | no                                  | yes                                               |
-| Names that the registry wants more for                                         | yes, for US dollars                                    | no                                  | yes                                               |
-| [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                                    | no                                  | yes                                               |
-| [What registries ask](#what-registries-ask) beside the contacts                | `.us`, `.ca`, `.eu`, `.uk`, `.au` and others           | `.us`                               | `.us`, `.com.au` and `.net.au`                    |
-| Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                               | yes, without their locks            | yes                                               |
-| Proposing other names                                                          | no, wsctl has ideas of its own                         | no, wsctl has ideas of its own      | yes                                               |
-| What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                                    | yes, as US dollars                  | yes, for the extensions that its price list names |
-| [What is left there](#what-is-left-at-a-registrar)                             | yes                                                    | yes, as US dollars                  | no                                                |
-| Transfer code                                                                  | only on its own website                                | mailed to the registrant            | shown in wsctl                                    |
-| Test environment                                                               | an account of its own                                  | a key of its own                    | a demo account                                    |
+| Registrar                                                                              | Settings of its account                                                         | Environment for tests |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------- |
+| Namecheap                                                                              | user and key of the API, and the public IPv4 address of your server             | an account of its own |
+| NameSilo                                                                               | key of the API                                                                  | a key of its own      |
+| ResellerClub, NetEarthOne, Resell.biz, ResellerCamp, Stargate and others on LogicBoxes | reseller ID, key of the API, and the customer under whom domains are registered | a demo account        |
 
-Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
+**They let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's whitelist under
+API Access, at the key in NameSilo's API Manager, and in the settings for the API of a company on LogicBoxes.
+
+At all of them wsctl looks up, registers, transfers and renews domains, changes their name servers, their contacts and the transfer
+lock, [hides the registrant](billing.md#extras-of-domains), gets domains back from redemption, keeps DNS records, forwards mail,
+makes name servers below a domain, [lists your domains](first-steps.md#customers-you-already-have), and reads [what they charge
+you](billing.md#prices-from-a-registrar) and [what is left there](#what-is-left-at-a-registrar). Where they differ:
+
+| Registrar  | Transfer code            | [Another registrant](#another-registrant) | Confirmation of the registrant’s address | [Names that cost more](billing.md#names-that-cost-more) | [Names in other scripts](billing.md#names-in-other-scripts) | Also                                                                                                  |
+| ---------- | ------------------------ | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Namecheap  | only on its own website  | at once                                   | only on its own website                  | yes, for US dollars                                     | yes                                                         |                                                                                                       |
+| NameSilo   | mailed to the registrant | at once                                   | yes                                      | no                                                      | no                                                          |                                                                                                       |
+| LogicBoxes | shown in wsctl           | once both sides agree                     | yes                                      | yes                                                     | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
+
+| Registrar  | [DNS records](#dns-records-and-email-forwarding)       | Forwarding of mail             | Name servers below a domain | [DNSSEC](#dnssec)       |
+| ---------- | ------------------------------------------------------ | ------------------------------ | --------------------------- | ----------------------- |
+| Namecheap  | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | yes                            | one IPv4 address each       | only on its own website |
+| NameSilo   | A, AAAA, CNAME, MX, TXT, CAA                           | up to 5 targets per address    | yes                         | yes                     |
+| LogicBoxes | A, AAAA, CNAME, MX, TXT, SRV, NS                       | yes, but not of a whole domain | yes                         | only on its own website |
+
+Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do. Namecheap and NameSilo do not tell which domains of a
+list are locked, and NameSilo tells its prices and what is left there in US dollars. Names that cost more are not brought back from
+redemption at NameSilo and LogicBoxes.
 
 Customers tick several domains in their list to lock or unlock them, to switch their automatic renewal on or off, to give them
 other name servers or another registrant, or to renew them together. Each is changed as if it were alone, one
 registrar question after the other, and the page says which were not changed and why. Up to a hundred are ticked at once, and
 staff do the same over the API.
 
-**All three let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's
-whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
-enter it in wsctl as well. At ResellerClub, all domains are registered under the customer that **Customer ID** names, and
-the **Reseller ID** stands in your profile there.
-
 - A domain that your account at the registrar has already is not ordered: it may be one of your own, or that of a
   customer who left. The order of it is in **Operations → Status → Health**. If the domain does belong to this
   customer, set its **Status** to **Active** on its page.
-- You pay the registrar from your balance there. wsctl does not look at it. Switch off automatic renewal there for
+- You pay the registrar from your balance there, which wsctl [compares with what is coming](#what-is-left-at-a-registrar) and never
+  tops up. Switch off automatic renewal there for
   domains that wsctl renews, as wsctl orders each renewal itself when it is paid. At NameSilo, wsctl registers domains
   without it.
 - Registrars ask for things that not everybody has. What is missing is filled with what comes nearest: `00000` for a missing
   postcode, the city for a missing province, the only name for a missing family name.
-- Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
-  ResellerClub. NameSilo has no way to order them.
+
+### ResellerClub and others on LogicBoxes
+
+Several companies sell domains through the system of LogicBoxes, and each is a registrar of its own in wsctl: ResellerClub,
+NetEarthOne, Resell.biz, ResellerCamp and Stargate. Choose **LogicBoxes** for any other. Your accounts at several of them stand side by
+side, and one extension can go to each.
+
+- The **Reseller ID** stands in your profile there. **Customer ID** names the customer of that account under whom all domains are
+  registered, as customers of wsctl have no account there.
+- Forwarding of mail uses the free service of LogicBoxes. wsctl switches it on with the first forward. A forward of all addresses of a domain is not
+  possible there, and mail only arrives with the name servers of the registrar or with its records for mail.
+- A demo account is another system with domains of its own. Nothing that is registered there exists.
+
+wsctl follows the documentation that LogicBoxes publishes for all of them, and was never tried with a real account of any.
 
 ### What is left at a registrar
 
 Registrations and renewals are paid from what you have paid in there. Its page below **Settings → All connections** says how
-much of that is left, as Namecheap and NameSilo tell it whenever the connection is tested, which happens every day. Beside it
+much of that is left, as the registrar tells it whenever the connection is tested, which happens every day. Beside it
 stands what the renewals of the next 30 days cost: those of active domains that are renewed by themselves, for as many years
 as each is renewed for. If that is more than what is left, **Operations → Status → Health** says so.
 
@@ -1157,7 +1167,7 @@ another one, even if it is only spelled differently. The rules of ICANN then ask
 agree, and let a registrar keep the domain for 60 days afterwards. The form of the contacts says so before anything is
 saved: which addresses get a mail, and for how many days the domain may stay.
 
-- **ResellerClub** asks both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
+- **LogicBoxes** asks both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
   says whose answer is missing and until when, and can have the mails sent once more. If somebody says no or does not answer in
   time, wsctl takes the former registrant back into its record. Whoever has the domain can opt out of the lock in the form.
 - **Namecheap** and **NameSilo** agree for both sides, as their terms say, and opt out of the lock. The new registrant is
@@ -1175,18 +1185,43 @@ The registries of countries have their own rules. wsctl shows no lock for their 
 Some registries want to know more than the contacts, such as the legal form of whoever has a name of `.ca` or `.uk`. wsctl [asks it
 like your own fields](fields.md#what-registries-ask), as far as the registrar of the extension describes it:
 
-| Registrar    | Extensions                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Namecheap    | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
-| NameSilo     | `.us`                                                                                                                                            |
-| ResellerClub | `.us`, `.com.au`, `.net.au`                                                                                                                      |
+| Registrar  | Extensions                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Namecheap  | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
+| NameSilo   | `.us`, `.ca`, `.eu`                                                                                                                              |
+| LogicBoxes | `.us`, `.ca`, `.com.au`, `.net.au`, `.es`, `.fr`, `.com.br`, and the terms of `.app`, `.dev`, `.page` and others                                 |
 
 - **Namecheap** takes no answers with a transfer. wsctl asks for them all the same, and tells them with the next change of the
   contacts or of the answers.
-- **NameSilo** also asks for more with `.ca` and `.eu`, and **ResellerClub** with `.ca`, `.es`, `.fr`, `.asia`, `.br`, `.cn`,
-  `.jobs`, `.nl`, `.ru`, `.tel` and others. wsctl does not know these questions: register such domains by hand, or at a
-  registrar for which they are in the table.
+- **LogicBoxes** wants a contact of a kind of its own for `.ca`, `.com.br`, `.es`, `.eu`, `.fr`, `.nl` and `.uk`, which wsctl makes. Whether a
+  registrant of `.nl` is a person or a company follows from the contact. Of the contacts of `.es`, whoever looks after the domain
+  has to be a person with a number of their own.
+- Whoever takes a name of `.ca` agrees to version 2.0 of the agreement of its registry, at NameSilo and at LogicBoxes.
 - The language of [a name in another script](billing.md#names-in-other-scripts) is asked for every extension, not only for these.
+
+#### Questions of your own
+
+Registries change what they ask, and a registrar knows more extensions than wsctl does. **Registry questions** on the page of an
+extension lists what its registrar asks, and **New question** adds one of yours. Customers and staff then answer it wherever they
+answer the others.
+
+- **Type** is a line of text, a choice, a checkbox or a country. A line can have a longest length and a
+  [pattern](fields.md#patterns).
+- **Required** is yes, no, or depends on another answer, such as the number of a company once the legal form is one. Name the other
+  question and the answers after which yours has to be answered.
+- **Parameter at the registrar** is what the registrar calls it in its API. Its documentation has the names, and the values that
+  it takes: those are the values of a choice, and what stands for a checkbox that is ticked or not. Without a parameter,
+  the answer stays in wsctl, where staff read it at the domain.
+- At LogicBoxes, a parameter that begins with `contact.` goes with the contact of the registrant, such as `contact.form` for `form`,
+  and every other one with the registration.
+- **Can be changed after registration** has the registrar told of a later change, together with the contacts. Without it, the change is
+  only noted in wsctl.
+- A question with the key of one that the registrar asks takes its place, such as `us_purpose` with fewer choices. It needs no
+  parameter, as the registrar is told of the answer as before.
+- wsctl cannot know whether the registrar takes a parameter. Register a name in its environment for tests first. What it refuses is in
+  **Operations → Status → Health** with its reason.
+
+If a question is deleted, nobody is asked any more, and the answers that were given stay with their domains.
 
 ### Leaving
 
@@ -1302,7 +1337,7 @@ single records or forwards in the place of others and leaves the rest alone. If 
 more as it was, wsctl refuses the call and changes nothing.
 
 - **Namecheap** forwards mail only for domains that have no MX records.
-- **ResellerClub** makes every record valid for at least two hours, and Namecheap for less than 17.
+- **LogicBoxes** makes every record valid for at least two hours, and Namecheap for less than 17.
 
 ### Domains without a registrar
 

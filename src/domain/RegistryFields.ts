@@ -71,11 +71,27 @@ export type OwnField = typeof OwnField.Type;
 /** The questions of the operator for an extension, in the order in which they are asked. */
 export const OwnFields = Schema.Array(OwnField).check(
   Schema.isMaxLength(50),
-  Schema.makeFilter(
-    (fields: ReadonlyArray<OwnField>) => Array.dedupe(Array.map(fields, Struct.get("key"))).length === fields.length,
-    expects("unique"),
-  ),
+  Schema.makeFilter((fields: ReadonlyArray<OwnField>) => {
+    const keys = Array.map(fields, Struct.get("key"));
+    const again = Array.findFirstIndex(keys, (key, index) => Array.contains(Array.take(keys, index), key));
+    return Option.match(again, {
+      onNone: () => undefined,
+      onSome: (index) => ({ path: [index, "key"], issue: "again" }),
+    });
+  }, expects("unique")),
 );
+
+/** What is asked for an extension, and by whom. */
+export const ExtensionQuestions = Schema.Struct({
+  /** What its registrar asks. Nothing if staff register its domains. */
+  asked: Schema.Array(RegistryField),
+  questions: OwnFields,
+});
+export type ExtensionQuestions = typeof ExtensionQuestions.Type;
+
+/** All questions of the operator for an extension. Those that are left out are asked no more. */
+export const ExtensionQuestionsInput = ExtensionQuestions.mapFields(Struct.pick(["questions"]));
+export type ExtensionQuestionsInput = typeof ExtensionQuestionsInput.Type;
 
 /** A question of the operator, as everybody else is asked it. */
 const askedOf = ({ shape, ...field }: OwnField): RegistryField => ({

@@ -26,7 +26,7 @@ can let a day or a month pass to see what wsctl does by itself. What you do ther
 | Billing                           | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, traffic, disk space, websites, mailboxes and databases by use, quotes, changes of plan, [withdrawal from contracts](billing.md#withdrawal-from-a-contract), PDF documents, [e-invoices](billing.md#e-invoices) in XRechnung, Factur-X and Peppol |
 | Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay, SEPA debits through your own bank and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl                                                                                                               |
 | Panels                            | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl                                                                                                                                                                                                       |
-| Registrars                        | Namecheap, NameSilo, ResellerClub                                                                                                                                                                                                                                                                                                                                                                         |
+| Registrars                        | Namecheap, NameSilo, ResellerClub and others on LogicBoxes                                                                                                                                                                                                                                                                                                                                                |
 | Support                           | Tickets on the web and by mail, departments that ask custom fields, canned replies, help articles, files to download, news, network status, watching servers                                                                                                                                                                                                                                              |
 | Taxes                             | Rules for each country, area and kind of product, codes such as HSN and SAC, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge, sales tax by exact address with Stripe Tax, TaxJar or Avalara                                                                                                                                                             |
 | [Custom fields](fields.md)        | What you ask of customers, with products and in tickets, checked, and used in mails, campaigns, invoices and at panels                                                                                                                                                                                                                                                                                    |
@@ -55,8 +55,8 @@ If you come from another billing system, look here first.
   HTTPS.
 - **It looks at hosted domains from where it runs, once a day.** It sees what its own resolver sees, and the certificate
   at the first address of a name only. It neither changes records nor renews certificates.
-- **It asks for registries only what their registrars describe to it.** [The extensions](integrations.md#what-registries-ask)
-  with more questions, such as those of Italy, are registered by hand.
+- **It knows what registries ask only for some extensions.** [The guide](integrations.md#what-registries-ask) has them for each
+  registrar. What others want to know is asked with [questions of your own](integrations.md#questions-of-your-own).
 - **It comes with these ways to pay:** Bank transfer, SEPA direct debit, Stripe, PayPal, GoCardless, Mollie, Authorize.net, Alipay, Alipay through
   Antom, WeChat Pay, WeChat Pay outside mainland China and UnionPay. Others need a [plugin](plugins.md). PayPal keeps accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
   on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie
@@ -133,7 +133,7 @@ panels, registrars, payment providers and mailboxes against simulated systems an
 runs it in production yet.
 
 So try it with your own test accounts first: Stripe, PayPal, Mollie, Authorize.net, GoCardless, Namecheap, NameSilo and
-ResellerClub each have an environment for tests, and a panel can have a package that nobody buys.
+LogicBoxes each have an environment for tests, and a panel can have a package that nobody buys.
 
 ## Where to go next
 

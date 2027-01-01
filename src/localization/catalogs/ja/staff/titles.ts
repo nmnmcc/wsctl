@@ -149,6 +149,7 @@ export const titles: StaffTexts["titles"] = {
   Extensions: "ドメイン拡張子",
   NewExtension: "ドメイン拡張子の登録",
   Extension: "ドメイン拡張子",
+  ExtensionQuestions: "レジストリの質問",
   ExtensionCosts: "原価の変更",
   ExtensionPrices: "拡張子の料金",
   ChangeExtensions: "拡張子の一括変更",

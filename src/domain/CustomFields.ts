@@ -72,7 +72,10 @@ export type Shape = typeof Shape.Type;
 export const Requirement = Schema.Union([
   Schema.Literals(["never", "always"]),
   /** As soon as another field has one of these values, as a registry asks for the number of a company only of companies. */
-  Schema.Struct({ when: FieldKey, is: Schema.NonEmptyArray(Schema.String) }),
+  Schema.Struct({
+    when: FieldKey,
+    is: Schema.Array(Schema.String.check(Schema.isNonEmpty())).check(Schema.isMinLength(1)),
+  }),
 ]);
 export type Requirement = typeof Requirement.Type;
 

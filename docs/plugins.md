@@ -72,7 +72,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-pterodactyl`         | Pterodactyl                                   |
 | `@nmnmcc/wsctl-namecheap`           | Namecheap                                     |
 | `@nmnmcc/wsctl-namesilo`            | NameSilo                                      |
-| `@nmnmcc/wsctl-resellerclub`        | ResellerClub                                  |
+| `@nmnmcc/wsctl-logicboxes`          | ResellerClub and others on LogicBoxes         |
 | `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
 | `@nmnmcc/wsctl-volume-discounts`    | Discounts by number, and for large orders     |
 | `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |

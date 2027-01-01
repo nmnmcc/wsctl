@@ -149,6 +149,7 @@ export const titles: StaffTexts["titles"] = {
   Extensions: "Domainendungen",
   NewExtension: "Neue Domainendung",
   Extension: "Domainendung",
+  ExtensionQuestions: "Fragen der Registrierungsstelle",
   ExtensionCosts: "Kostenänderungen",
   ExtensionPrices: "Preise von Endungen",
   ChangeExtensions: "Mehrere Endungen ändern",

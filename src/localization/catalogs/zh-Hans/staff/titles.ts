@@ -149,6 +149,7 @@ export const titles: StaffTexts["titles"] = {
   Extensions: "域名后缀",
   NewExtension: "新建域名后缀",
   Extension: "域名后缀",
+  ExtensionQuestions: "注册局询问事项",
   ExtensionCosts: "成本变化",
   ExtensionPrices: "后缀定价",
   ChangeExtensions: "批量修改后缀",

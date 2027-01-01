@@ -148,6 +148,7 @@ export const titles = {
   Extensions: "Domain extensions",
   NewExtension: "New domain extension",
   Extension: "Domain extension",
+  ExtensionQuestions: "Registry questions",
   ExtensionCosts: "Cost changes",
   ExtensionPrices: "Prices of extensions",
   ChangeExtensions: "Change several extensions",

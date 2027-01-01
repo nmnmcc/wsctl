@@ -225,7 +225,6 @@ export const extensions = Effect.fn("Names.extensions")(function* (catalog: Cata
               letters: null,
               lookup: null,
               nameservers: [],
-              questions: [],
               cost: null,
               prices: Array.map(found.prices, Struct.get("value")),
               fees: Array.map(found.fees, Struct.get("value")),

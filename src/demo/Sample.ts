@@ -1161,7 +1161,6 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         letters: letters[extension] ?? null,
         lookup: null,
         nameservers: [],
-        questions: [],
         fees: Array.map(["EUR", "USD", "JPY"], (currency) => ({
           currency,
           groupId: null,

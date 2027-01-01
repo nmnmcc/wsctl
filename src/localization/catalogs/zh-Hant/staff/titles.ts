@@ -149,6 +149,7 @@ export const titles: StaffTexts["titles"] = {
   Extensions: "網域後綴",
   NewExtension: "新增網域後綴",
   Extension: "網域後綴",
+  ExtensionQuestions: "註冊局詢問事項",
   ExtensionCosts: "成本變化",
   ExtensionPrices: "後綴定價",
   ChangeExtensions: "批次修改後綴",
