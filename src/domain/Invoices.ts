@@ -5,6 +5,7 @@ import { Buyer } from "./Accounts.ts";
 import { orAllBut, SomeDays } from "./AllBut.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
+import { ClearanceView } from "./Clearances.ts";
 import { CorrectionView } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
 import { Period } from "./Cycle.ts";
@@ -168,7 +169,9 @@ export const InvoiceView = Schema.Struct({
   taxes: Schema.Array(Charged),
   taxInclusive: Schema.Boolean,
   /** Its credit notes and debit notes, each with what its e-invoice is, if it has one. */
-  corrections: Schema.Array(Schema.Struct({ ...CorrectionView.fields, einvoice: Schema.NullOr(Format) })),
+  corrections: Schema.Array(
+    Schema.Struct({ ...CorrectionView.fields, einvoice: Schema.NullOr(Format), isHeld: Schema.Boolean }),
+  ),
   /** The invoice that took its place. */
   replacedBy: Schema.NullOr(InvoiceName),
   /** The invoices whose place it took. */
@@ -187,6 +190,8 @@ export const InvoiceView = Schema.Struct({
   together: Schema.NullOr(JointPaymentId),
   /** What its e-invoice is, if it has one. One for an account that receives the PDF alone is for staff. */
   einvoice: Schema.NullOr(Format),
+  /** Whether its customer has to wait for the document until a national system for invoices has taken it. */
+  isHeld: Schema.Boolean,
 });
 export type InvoiceView = typeof InvoiceView.Type;
 
@@ -338,6 +343,8 @@ export const StaffInvoiceView = Schema.Struct({
   payments: Schema.Array(StaffPaymentView),
   /** What a service for sales taxes is told of it and of what corrects it. */
   taxRecords: Schema.Array(TaxRecordView),
+  /** What a national system for invoices was told of it and of what corrects it, the first before the others. */
+  clearances: Schema.Array(ClearanceView),
   hold: Schema.NullOr(Hold),
   /** How it is to be paid, which decides who is charged. */
   gateway: Schema.NullOr(GatewayName),
@@ -428,8 +435,11 @@ export const Scheduled = Schema.Struct({
 });
 export type Scheduled = typeof Scheduled.Type;
 
-/** The parts of the list that staff go through every day. An unpaid invoice may be late, left alone, or both. */
-export const InvoiceShelf = Schema.Literals(["unpaid", "overdue", "held", "draft"]);
+/**
+ * The parts of the list that staff go through every day. An unpaid invoice may be late, left alone, or both. `refused` are
+ * those of which a national system for invoices has not taken all documents.
+ */
+export const InvoiceShelf = Schema.Literals(["unpaid", "overdue", "held", "refused", "draft"]);
 export type InvoiceShelf = typeof InvoiceShelf.Type;
 
 /** By what the staff's list can be put in order. A number follows the one before it, as invoices do. */
@@ -455,8 +465,11 @@ const narrowing = {
   customerId: Schema.optionalKey(CustomerId),
   /** With a line for this service, for a change of it, or for what it has used. */
   serviceId: Schema.optionalKey(ServiceId),
-  /** A status, or a part of the unpaid ones: those that are late, and those that are left alone. */
-  status: Schema.optionalKey(orAllBut(Schema.Literals([...InvoiceStatus.literals, "overdue", "held"]))),
+  /**
+   * A status, or a part of the unpaid ones: those that are late, and those that are left alone. `refused` are those of which
+   * a national system for invoices has not taken all documents.
+   */
+  status: Schema.optionalKey(orAllBut(Schema.Literals([...InvoiceStatus.literals, "overdue", "held", "refused"]))),
 };
 
 export const StaffInvoiceFilter = Schema.Struct({
@@ -481,6 +494,7 @@ export const InvoiceSums = Schema.Struct({
     unpaid: Schema.Int,
     overdue: Schema.Int,
     held: Schema.Int,
+    refused: Schema.Int,
     draft: Schema.Int,
   }),
   /** What is still to be paid for those that match, in each currency by itself. */

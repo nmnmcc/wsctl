@@ -1,4 +1,4 @@
-/** What a program for accounting or a service for sales taxes has got of the documents of customers. */
+/** What a program for accounting, a service for sales taxes or a national system for invoices has got of the documents of customers. */
 import type { Html } from "effect/ui/html";
 
 import { Opening } from "#components/Opening";
@@ -23,15 +23,25 @@ export const submittedFigures = <M>(
   { connections: { submitted: own } }: StaffTexts,
   { sees }: Reader,
   { entered, failed, waiting }: SubmittedDocuments,
+  kind: AccountKind,
 ) =>
   [
     [own.entered, format.number(entered)],
     [own.waiting, format.number(waiting)],
-    // The failed jobs say why, and have it done again.
+    // The failed jobs say why, and have it done again. What a national system has refused is said at the invoice.
     [
       own.failed,
-      failed > 0 && sees("Health")
-        ? h.span(h.a.attr("href", StaffRoute.Health.href()).children(format.number(failed)))
+      failed > 0 && sees(kind === "invoiceSystem" ? "Invoices" : "Health")
+        ? h.span(
+            h.a
+              .attr(
+                "href",
+                kind === "invoiceSystem"
+                  ? StaffRoute.Invoices.href({ search: { status: "refused" } })
+                  : StaffRoute.Health.href(),
+              )
+              .children(format.number(failed)),
+          )
         : format.number(failed),
     ],
   ] as const;

@@ -173,6 +173,7 @@ export const letters: LetterWords = {
     StaffDisputeDecided: "Litige tranché : {{amount}} de {{customer}}",
     StaffRefundFailed: "Remboursement en échec : {{customer}}",
     StaffDelivery: "Facture électronique pour {{customer}} : {{event}}",
+    StaffClearance: "Facture refusée de {{customer}} : {{event}}",
     StaffMailReturned: "E-mail à {{email}} retourné",
     StaffCampaignHalted: "Campagne arrêtée : {{event}}",
     StaffServer: "{{event}}",

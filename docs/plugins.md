@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a theme, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a theme, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [themes](#a-theme), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [themes](#a-theme), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -593,6 +593,31 @@ sums by kind, with the tax that was charged, and the `countsOn` to whose return 
 then the same number comes again, so it must not count twice.
 
 Of several that are on, the first one that knows the country is asked, in the order in which the plugins are loaded.
+
+## A national invoice system
+
+`InvoiceSystem.make` takes the settings, what the system is, and `open`. What it is decides [what wsctl
+does](billing.md#national-invoice-systems):
+
+- `country` and `currency`: whose sellers tell it, and in which currency it wants to know the taxes.
+- `isAwaited`: whether a document is good only once the system has taken it. The customer does not get it before then.
+- `isChained`: whether it is told of everything in one row, whatever became of what was before. Otherwise a note waits for its invoice.
+- `isAddressed`: whether buyers have an address in it, for which wsctl then asks them.
+- `most`: how many documents go at once.
+
+`open` gives four functions. `write` makes the file of a document and asks nobody. It gets what the system has taken of the same
+invoice, what was refused of the same document, and what it had noted itself as `memory` for whichever document was written
+last, so that it can make a chain. It is called once, in a transaction that nobody else writes a file in, and wsctl keeps the file and
+sends the same each time. Answer with `null` for a document that the system does not want to know of, and fail with `Failure.refused`
+in words for the staff if something is missing. `mark` is what the document has to show: a code for a phone to scan, words above and below
+it, and facts such as a number.
+
+`submit` sends files and says of each what became of it: `accepted`, `refused` with the reason, `sent` if the system works on
+it, or `waiting` if it has not come there. The answer can be lost on its way, and then the same file comes again, so find out
+whether the system has it already. `rest` is how long the system wants to be left alone. `progress` asks for what is `sent`. `trial`
+finds out whether the system lets wsctl in, and tells it of nothing.
+
+A file is a record of the books. Put no more about a person into it than the system asks for.
 
 ## A source of exchange rates
 

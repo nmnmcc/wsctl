@@ -16,9 +16,11 @@ import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Document } from "#domain/Clearances";
 import { ActivityId, AffiliateId, CustomerId, InvoiceId, ProductId, ServiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
+import { Rate } from "#domain/Rate";
 import { read, type VatNumber } from "#domain/TaxId";
 import { CountryCode, CurrencyCode, Email, Extension, HostName } from "#domain/Text";
 import { Database, Queries, Writer } from "#server/database/Database";
@@ -30,6 +32,7 @@ import type { Placed as Ordered } from "#server/modules/Assessor";
 import type { Bill, Buyer } from "#server/modules/Bookkeeper";
 import type { Questions } from "#server/modules/Decider";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
+import type { Before } from "#server/modules/InvoiceSystem";
 import type { Sale, Trade } from "#server/modules/TaxService";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
@@ -166,6 +169,58 @@ export const bill: Bill = {
   buyer: CountryCode.make("DE"),
   file: { name: "2026-0042.pdf", content: new TextEncoder().encode("%PDF-1.7") },
 };
+
+/**
+ * The same invoice as a national system for invoices is told of it: for a month
+ * of web hosting, from a company in Berlin to the one above.
+ *
+ * @since 0.1.0
+ */
+export const document: Document = {
+  kind: "invoice",
+  number: bill.number,
+  issuedOn: bill.issuedOn,
+  issuedAt: DateTime.makeUnsafe("2026-03-04T05:06:07Z"),
+  dueOn: bill.dueOn,
+  corrects: null,
+  currency: bill.currency,
+  exchange: { rate: 1, on: bill.issuedOn },
+  seller: {
+    name: "Example Hosting GmbH",
+    taxId: "DE136695976",
+    registration: "HRB 12345",
+    address: { ...berlin, postcode: "10435", lines: ["Kastanienallee 5"] },
+    email: "billing@example.net",
+    phone: "+493087654321",
+  },
+  buyer: { name: buyer.company, taxId: buyer.taxId, isCompany: true, address: berlin, receivesAt: "" },
+  lines: [
+    {
+      description: "Web hosting",
+      code: "",
+      period: { start: CalendarDate.make("2026-03-04"), end: CalendarDate.make("2026-04-03") },
+      net: Amount.Amount.make(100_00),
+      category: "S",
+      taxes: [{ name: "VAT", rate: Rate.make(19_000), amount: Amount.Amount.make(19_00) }],
+    },
+  ],
+  total: bill.total,
+  reverseCharge: false,
+  reason: "",
+  paid: Amount.zero,
+  means: "transfer",
+  account: { id: "DE02120300000000202051", bic: "BYLADEM1001", name: "Example Hosting GmbH" },
+  purchaseOrder: "",
+  reference: "",
+  note: "",
+};
+
+/**
+ * The first document that such a system is told of, on the day of the one above.
+ *
+ * @since 0.1.0
+ */
+export const first: Before = { taken: [], refused: [], last: null, now: document.issuedAt };
 
 const portland: Address = {
   country: CountryCode.make("US"),

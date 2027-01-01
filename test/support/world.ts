@@ -1120,7 +1120,12 @@ const reaching = Layer.effect(
   Http,
   Effect.gen(function* () {
     const verifying = yield* S3.beside(silent);
-    return Http.of({ verifying, pinned: () => silent, outward: listening(yield* Outside) });
+    return Http.of({
+      verifying,
+      identified: () => Effect.succeed(silent),
+      pinned: () => silent,
+      outward: listening(yield* Outside),
+    });
   }),
 );
 

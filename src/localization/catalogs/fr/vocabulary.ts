@@ -764,6 +764,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Remettre une facture électronique par Peppol",
     submit: "Transmettre un document au logiciel de comptabilité",
     recordTax: "Déclarer un document au service de calcul des taxes",
+    clear: "Déclarer des documents à un système national de facturation",
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte e-mail",
     file: "Prendre en charge un e-mail",
@@ -829,6 +830,12 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "En route",
     delivered: "Remis",
     failed: "Échec",
+  },
+  clearanceState: {
+    waiting: "En attente",
+    sent: "Envoyé",
+    accepted: "Accepté",
+    refused: "Refusé",
   },
   submissionState: {
     waiting: "En attente",

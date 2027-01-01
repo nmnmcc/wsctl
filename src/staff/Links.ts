@@ -158,6 +158,7 @@ export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => Mod
   connector: accountPlace("connector"),
   decider: accountPlace("decider"),
   taxService: accountPlace("taxService"),
+  invoiceSystem: accountPlace("invoiceSystem"),
   panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),
   fileStore: () => ({ tag: "Files", href: StaffRoute.Files.href() }),
   theme: () => ({ tag: "Settings", href: StaffRoute.Settings.href({ params: { section: "look" } }) }),

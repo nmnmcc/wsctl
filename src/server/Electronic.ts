@@ -28,7 +28,7 @@ import type * as Tax from "#domain/Tax";
 import { printedText, shownText } from "#localization/Shown";
 import { shown } from "#localization/Sums";
 
-import { Writer } from "./database/Database.ts";
+import { Database, Writer } from "./database/Database.ts";
 import { deliveries, deliverySteps } from "./database/schema/index.ts";
 import { cii } from "./documents/Cii.ts";
 import { ubl } from "./documents/Ubl.ts";
@@ -88,13 +88,42 @@ export const periodOf = ({
   periodStart === null || periodEnd === null ? null : { start: periodStart, end: periodEnd };
 
 /** What a document says beyond the invoice that it is, or that it corrects. */
-interface Document extends Pick<Source, "dueOn" | "issuedOn" | "kind" | "note" | "number" | "paid" | "preceding"> {
+export interface Document extends Pick<
+  Source,
+  "dueOn" | "issuedOn" | "kind" | "note" | "number" | "paid" | "preceding"
+> {
   readonly lines: ReadonlyArray<Line>;
   readonly totals: Tax.Totals;
 }
 
 /** The invoice whose taxes, language, way to pay and fields of the customer a document has. */
 type Billed = Pick<Invoice, "fields" | "gateway" | "groupsLines" | "language" | "purchaseOrder" | "seller">;
+
+/** The way by which an invoice is paid, and the account of the operator for transfers. */
+export const paymentOf = Effect.fnUntraced(function* (invoice: Pick<Billed, "gateway">) {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const gateway = invoice.gateway ?? customer.gateway;
+  return {
+    // A way whose plugin is gone is named by nothing that the standard knows.
+    means: gateway === null ? null : ((yield* Registry).gateway.get(gateway)?.nature.means ?? null),
+    account: (yield* OwnAccount.receiving(gateway)) ?? (yield* OwnAccount.paying(settings)),
+  };
+});
+
+/** What an invoice says that is issued now. What it holds already, as a proforma that was paid does, was paid before. */
+export const invoiceOf = (invoice: Invoice, issued: Pick<Document, "dueOn" | "issuedOn" | "number">): Document => ({
+  ...issued,
+  kind: "invoice",
+  note: invoice.notes,
+  preceding: null,
+  lines: Array.map(
+    Array.filter(invoice.items, ({ correctionId }) => Predicate.isNull(correctionId)),
+    (item) => ({ ...item, period: periodOf(item) }),
+  ),
+  totals: invoice,
+  paid: Amount.max(Amount.zero, Amount.min(invoice.total, Amount.sum(invoice.paid, invoice.credit))),
+});
 
 /**
  * The description of a document, or the rule that it would break. For an account that receives the PDF alone, there is
@@ -113,9 +142,6 @@ const described = Effect.fnUntraced(function* (
     { language: invoice.language, region: payer.address?.country ?? null, timeZone: null },
     settings,
   );
-  const gateway = invoice.gateway ?? customer.gateway;
-  // A way whose plugin is gone is named by nothing that the standard knows.
-  const means = gateway === null ? null : ((yield* Registry).gateway.get(gateway)?.nature.means ?? null);
   const source: Source = {
     ...document,
     format,
@@ -131,7 +157,7 @@ const described = Effect.fnUntraced(function* (
     purchaseOrder: invoice.purchaseOrder,
     seller: sellerOf(settings),
     buyer: buyerOf(payer, customer.email, customer.receiving),
-    payment: { means, account: (yield* OwnAccount.receiving(gateway)) ?? (yield* OwnAccount.paying(settings)) },
+    payment: yield* paymentOf(invoice),
     policy,
     taxName: wording.translate(policy.tax1.name),
     untaxed: { category: settings.untaxedCategory, reason: wording.translate(settings.untaxedReason) },
@@ -149,39 +175,16 @@ const described = Effect.fnUntraced(function* (
   });
 });
 
-/**
- * The description of an invoice that is issued now, if it can have one. What it holds already, as a proforma that was
- * paid does, was paid before. It is refused if it would break a rule.
- */
+/** The description of an invoice that is issued now, if it can have one. It is refused if it would break a rule. */
 export const ofInvoice = Effect.fn("Electronic.ofInvoice")(function* (
   invoice: Invoice,
   policy: Tax.Policy,
   payer: Buyer,
-  {
-    dueOn,
-    issuedOn,
-    number,
-  }: { readonly number: string; readonly issuedOn: CalendarDate; readonly dueOn: CalendarDate },
+  document: Document,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  return yield* described(formatOf(customer.receiving, settings), invoice, policy, payer, {
-    kind: "invoice",
-    number,
-    issuedOn,
-    dueOn,
-    note: invoice.notes,
-    preceding: null,
-    lines: Array.map(
-      Array.filter(invoice.items, ({ correctionId }) => Predicate.isNull(correctionId)),
-      (item) => ({
-        ...item,
-        period: periodOf(item),
-      }),
-    ),
-    totals: invoice,
-    paid: Amount.max(Amount.zero, Amount.min(invoice.total, Amount.sum(invoice.paid, invoice.credit))),
-  });
+  return yield* described(formatOf(customer.receiving, settings), invoice, policy, payer, document);
 });
 
 /**
@@ -192,15 +195,11 @@ export const ofCorrection = Effect.fn("Electronic.ofCorrection")(function* (
   invoice: Invoice,
   policy: Tax.Policy,
   payer: Buyer,
-  document: Omit<Document, "paid" | "preceding">,
+  document: Document,
 ) {
   const { electronic } = invoice;
   if (electronic === null) return null;
-  const description = yield* described(electronic.format, invoice, policy, payer, {
-    ...document,
-    preceding: { number: electronic.number, issuedOn: electronic.issuedOn },
-    paid: Amount.zero,
-  });
+  const description = yield* described(electronic.format, invoice, policy, payer, document);
   if (description === null) return null;
   return {
     ...description,
@@ -217,11 +216,15 @@ export const fileOf = (description: Description, syntax: Syntax, name: string) =
   content: new TextEncoder().encode(syntax === "ubl" ? ubl(description) : cii(description)),
 });
 
-/** Has a document delivered through Peppol if it is described for that, in the transaction that issues it. */
+/**
+ * Has a document delivered through Peppol if it is described for that, in the transaction that issues it. One that its
+ * customer may not have yet waits for a national system, after which `startDelivery` sends it.
+ */
 export const orderDelivery = Effect.fn("Electronic.orderDelivery")(function* (
   description: Description | null,
   invoiceId: InvoiceId,
   correctionId: CorrectionId | null,
+  isHeld: boolean,
 ) {
   if (description?.format !== "peppol") return;
   const writer = yield* Writer;
@@ -232,5 +235,18 @@ export const orderDelivery = Effect.fn("Electronic.orderDelivery")(function* (
     ),
   );
   yield* writer.insert(deliverySteps).values({ deliveryId: id, state: "waiting", detail: null, at: now });
-  yield* deliver(id, invoiceId);
+  if (!isHeld) yield* deliver(id, invoiceId);
+});
+
+/** Sends a document through Peppol that has waited, if it is to go there. */
+export const startDelivery = Effect.fn("Electronic.startDelivery")(function* (
+  invoiceId: InvoiceId,
+  correctionId: CorrectionId | null,
+) {
+  const { read } = yield* Database;
+  const waiting = yield* read.query.deliveries.findMany({
+    where: { invoiceId, correctionId: correctionId ?? { isNull: true }, state: "waiting" },
+    columns: { id: true },
+  });
+  yield* Effect.forEach(waiting, ({ id }) => deliver(id, invoiceId), { discard: true });
 });

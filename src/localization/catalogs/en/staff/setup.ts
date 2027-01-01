@@ -29,6 +29,7 @@ const ended: Record<Brought, string> = {
   connector: "No more messages to other systems",
   decider: "No more prices and exceptions by its rules",
   taxService: "No more rates by exact address, and no more reports of sales",
+  invoiceSystem: "No more invoices reported to the tax authority",
   report: "No more of its reports",
   listener: "No more reactions to events",
 };
@@ -837,6 +838,7 @@ export const setup = {
       connector: "Tell of events",
       decider: "Apply these rules",
       taxService: "Ask for rates and report sales",
+      invoiceSystem: "Report invoices to the tax authority",
     },
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
@@ -1112,6 +1114,7 @@ export const setup = {
       connector: "Connector",
       decider: "Rules for prices and exceptions",
       taxService: "Tax service",
+      invoiceSystem: "National invoice system",
       report: "Reports",
       listener: "Reaction to events",
     },

@@ -25,6 +25,7 @@ const ended = {
   connector: "Sem avisos a outros sistemas",
   decider: "Sem mais preços e exceções por essas regras",
   taxService: "Sem alíquotas por endereço exato nem registro das vendas",
+  invoiceSystem: "Nenhuma fatura informada à autoridade fiscal",
   report: "Sem os relatórios dele",
   listener: "Sem reação a eventos",
 };
@@ -866,6 +867,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "Avisar sobre eventos",
       decider: "Aplicar estas regras",
       taxService: "Consultar alíquotas e registrar vendas",
+      invoiceSystem: "Informar as faturas à autoridade fiscal",
     },
     notifications: "Notificações",
     address: (name: string) => `Endereço para ${name}:`,
@@ -1128,6 +1130,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "Conector",
       decider: "Regras de preços e exceções",
       taxService: "Serviço de impostos",
+      invoiceSystem: "Sistema nacional de faturamento",
       report: "Relatórios",
       listener: "Reação a eventos",
     },

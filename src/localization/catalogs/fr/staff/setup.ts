@@ -25,6 +25,7 @@ const ended = {
   connector: "Les autres systèmes ne recevront plus de messages",
   decider: "Plus aucun prix ni exception selon ces règles",
   taxService: "Plus aucun taux selon l’adresse exacte, ni aucune vente déclarée au service",
+  invoiceSystem: "Plus aucune facture déclarée à l’administration fiscale",
   report: "Ses rapports ne seront plus disponibles",
   listener: "Les événements ne déclencheront plus de réaction",
 };
@@ -874,6 +875,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "Signaler les événements",
       decider: "Appliquer ces règles",
       taxService: "Demander les taux et déclarer les ventes",
+      invoiceSystem: "Déclarer les factures à l’administration fiscale",
     },
     notifications: "Notifications",
     address: (name: string) => `Adresse pour ${name} :`,
@@ -1137,6 +1139,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "Connecteur",
       decider: "Règles de prix et d’exceptions",
       taxService: "Service de calcul des taxes",
+      invoiceSystem: "Système national de facturation",
       report: "Rapports",
       listener: "Réaction aux événements",
     },

@@ -22,6 +22,7 @@ export const connections: StaffTexts["connections"] = {
     connector: "Andere Systeme",
     decider: "Regeln",
     taxService: "Steuerdienste",
+    invoiceSystem: "Nationale Rechnungssysteme",
   },
   funds: {
     balance: "Guthaben",

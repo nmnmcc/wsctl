@@ -25,6 +25,7 @@ const ended = {
   connector: "不再通知其他系统",
   decider: "不再按其规则定价和例外处理",
   taxService: "不再按具体地址获取税率，也不再上报销售",
+  invoiceSystem: "不再向税务机关报送账单",
   report: "不再提供其报表",
   listener: "不再响应事件",
 };
@@ -784,6 +785,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "通知事件",
       decider: "启用这些规则",
       taxService: "获取税率并上报销售",
+      invoiceSystem: "向税务机关报送账单",
     },
     notifications: "通知",
     address: (name: string) => `${name} 的通知地址：`,
@@ -1040,6 +1042,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "连接器",
       decider: "价格与例外规则",
       taxService: "税额计算服务",
+      invoiceSystem: "国家账单系统",
       report: "报表",
       listener: "响应事件",
     },

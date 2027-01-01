@@ -140,6 +140,7 @@ export const NewCustomer = Html.component({
                       ...fields.cell("receiving"),
                       value: value.receiving ?? receivesAsUsual,
                     };
+                    const receivesMore = receiving.value.format !== null || einvoices.national?.isAddressed === true;
                     const isKnown = value.isKnown === true;
                     const body = (known: UserId | null) =>
                       fields.sheet(
@@ -186,11 +187,10 @@ export const NewCustomer = Html.component({
                                   { ...fields.cell("groupId"), value: value.groupId ?? null },
                                   groups,
                                 ),
-                                receiving.value.format === null && FormatField(words, fields, receiving, einvoices),
+                                !receivesMore && FormatField(words, fields, receiving, einvoices),
                               ),
                               // What else a format needs of its recipient is asked once there is one.
-                              receiving.value.format !== null &&
-                                ReceivingFields(h, words, fields, receiving, einvoices, where),
+                              receivesMore && ReceivingFields(h, words, fields, receiving, einvoices, where),
                             ),
                             Part(
                               h,

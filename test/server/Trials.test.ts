@@ -110,7 +110,7 @@ layer(World.layer, { buildPerTest: true })("The formats of e-invoices", (test) =
       yield* World.setRules({ companyName: "Beispiel GmbH", taxes: true, invoiceFormat: "xrechnung" });
       yield* World.addCustomer("Ada");
       yield* World.addCustomer("Lena", {
-        receiving: { format: "facturx", leitwegId: null, reference: "", peppolId: null },
+        receiving: { format: "facturx", leitwegId: null, reference: "", peppolId: null, systemAddress: "" },
       });
       assert.deepStrictEqual(yield* stateOf("pdf"), { format: "pdf", customers: 0, lacking: [] });
       World.isWith(yield* stateOf("facturx"), { customers: 1 });

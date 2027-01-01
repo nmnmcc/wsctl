@@ -15,6 +15,7 @@ import * as Tax from "#domain/Tax";
 import type { CorrectionKind, Standing } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
+import * as Clearances from "./Clearances.ts";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Electronic from "./Electronic.ts";
@@ -60,15 +61,20 @@ const write = Effect.fnUntraced(function* (
   const { today } = yield* Office;
   const { customer } = yield* Account;
   const number = yield* Numbers.take(kind);
-  const electronic = yield* Electronic.ofCorrection(invoice, policyOf(invoice), yield* payerOf(customer), {
+  const policy = policyOf(invoice);
+  const payer = yield* payerOf(customer);
+  const document: Electronic.Document = {
     kind,
     number,
     issuedOn: today,
     dueOn,
     note: reason,
+    preceding: { number: invoice.number ?? "", issuedOn: invoice.issuedOn },
     lines,
     totals,
-  });
+    paid: Amount.zero,
+  };
+  const electronic = yield* Electronic.ofCorrection(invoice, policy, payer, document);
   const { id } = yield* known(
     first(
       writer
@@ -86,7 +92,8 @@ const write = Effect.fnUntraced(function* (
         .returning({ id: tables.corrections.id }),
     ),
   );
-  yield* Electronic.orderDelivery(electronic, invoice.id, id);
+  const isHeld = yield* Clearances.order(invoice, policy, payer, document, id);
+  yield* Electronic.orderDelivery(electronic, invoice.id, id, isHeld);
   yield* auditAccount({
     _tag: kind === "credit_note" ? "CreditNoteIssued" : "DebitNoteIssued",
     invoiceId: invoice.id,

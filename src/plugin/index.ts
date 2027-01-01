@@ -22,6 +22,7 @@ export * as Gateway from "./Gateway.ts";
 export * as Http from "./Http.ts";
 export * as Ids from "#domain/Ids";
 export * as Importer from "./Importer.ts";
+export * as InvoiceSystem from "./InvoiceSystem.ts";
 export * as Kinds from "./Kinds.ts";
 export * as Money from "./Money.ts";
 export * as Panel from "./Panel.ts";

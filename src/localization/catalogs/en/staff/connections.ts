@@ -22,6 +22,7 @@ export const connections = {
     connector: "Other systems",
     decider: "Rules",
     taxService: "Tax services",
+    invoiceSystem: "National invoice systems",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */
   funds: {

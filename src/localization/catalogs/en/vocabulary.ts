@@ -760,6 +760,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Deliver an e-invoice through Peppol",
     submit: "Send a document to the accounting program",
     recordTax: "Report a document to the tax service",
+    clear: "Tell a national invoice system about documents",
     mail: "Send an email",
     mailbox: "Read a mailbox",
     file: "Process a received email",
@@ -825,6 +826,12 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "On its way",
     delivered: "Delivered",
     failed: "Failed",
+  },
+  clearanceState: {
+    waiting: "Waiting",
+    sent: "Sent",
+    accepted: "Accepted",
+    refused: "Rejected",
   },
   submissionState: {
     waiting: "Waiting",

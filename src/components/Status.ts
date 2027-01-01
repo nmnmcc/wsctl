@@ -2,6 +2,7 @@
 import type { Html } from "effect/ui/html";
 
 import { type CalendarDate, daysUntil } from "#domain/CalendarDate";
+import type { ClearanceState } from "#domain/Clearances";
 import type { DataRequestState } from "#domain/DataRequests";
 import type { DisputeState } from "#domain/Disputes";
 import type { FeeStanding } from "#domain/Fees";
@@ -81,6 +82,13 @@ export const SubmissionBadge = badge<SubmissionState>((names) => names.submissio
   waiting: "warn",
   entered: "good",
   failed: "bad",
+});
+
+export const ClearanceBadge = badge<ClearanceState>((names) => names.clearanceState, {
+  waiting: "warn",
+  sent: "quiet",
+  accepted: "good",
+  refused: "bad",
 });
 
 export const DisputeBadge = badge<DisputeState>((names) => names.disputeState, {

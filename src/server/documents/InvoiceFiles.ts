@@ -33,9 +33,13 @@ type Listed = typeof Listed.Type;
 /** So many documents a file can have at most, whatever its form is. */
 const most = Number.max(mostInFile.pdf, mostInFile.pdfs);
 
+/** For whom a file is made. What a national system for invoices is still to take is for nobody but staff. */
+type Reader = "others" | "staff";
+
 /** The documents that are wanted, by their days. There is one more than any file can have if there are too many. */
 const listed = Effect.fnUntraced(function* (
   { corrections, customerId, from, gateway, invoices, status, until }: InvoicesInFile,
+  reader: Reader,
   isElectronic?: true,
 ) {
   const { read } = yield* Database;
@@ -54,6 +58,7 @@ const listed = Effect.fnUntraced(function* (
       AND: [meant],
       issuedOn: { gte: given(from), lte: given(until) },
       electronic: given(isElectronic && { isNotNull: true as const }),
+      ...(reader === "staff" ? {} : { NOT: { clearances: { correctionId: { isNull: true }, isHeld: true } } }),
     },
     orderBy: { issuedOn: "asc", id: "asc" },
     limit: most + 1,
@@ -67,6 +72,7 @@ const listed = Effect.fnUntraced(function* (
             invoice: { AND: [meant] },
             issuedOn: { gte: given(from), lte: given(until) },
             electronic: given(isElectronic && { isNotNull: true as const }),
+            ...(reader === "staff" ? {} : { NOT: { clearances: { isHeld: true } } }),
           },
           orderBy: { issuedOn: "asc", id: "asc" },
           limit: most + 1,
@@ -143,13 +149,24 @@ const onePdf = Effect.fnUntraced(function* (name: string, documents: Array.NonEm
   return yield* printed(name, sheets, null);
 });
 
+/** How many documents a file would have. */
+export const count = Effect.fn("InvoiceFiles.count")(function* (wanted: InvoicesInFile, reader: Reader) {
+  return (yield* listed(wanted, reader)).length;
+});
+
 /** The invoices that are wanted as one file, for a reader of some language. */
-export const file = Effect.fn("InvoiceFiles.file")(function* (wanted: InvoicesInFile, reads: Omit<Reads, "region">) {
+export const file = Effect.fn("InvoiceFiles.file")(function* (
+  wanted: InvoicesInFile,
+  reader: Reader,
+  reads: Omit<Reads, "region">,
+) {
   const { format = "pdf" } = wanted;
   const { settings } = yield* Office;
-  const documents = yield* listed(wanted, format === "electronic" ? true : undefined);
+  const documents = yield* listed(wanted, reader, format === "electronic" ? true : undefined);
   if (documents.length > mostInFile[format]) return yield* refuse("documents_too_many");
-  if (!Array.isReadonlyArrayNonEmpty(documents)) return yield* new NotFound();
+  if (!Array.isReadonlyArrayNonEmpty(documents)) {
+    return yield* (yield* count(wanted, "staff")) > 0 && reader === "others" ? refuse("document_held") : new NotFound();
+  }
   const { format: words, messages } = wordingFor({ ...reads, region: companyCountry(settings) }, settings);
   const called = messages.document.invoices(words.count(documents.length));
   const name = `${called}-${documents[0].number}-${Array.lastNonEmpty(documents).number}`;
@@ -168,11 +185,6 @@ export const file = Effect.fn("InvoiceFiles.file")(function* (wanted: InvoicesIn
     ),
     Match.orElse(zip),
   );
-});
-
-/** How many documents a file would have. */
-export const count = Effect.fn("InvoiceFiles.count")(function* (wanted: InvoicesInFile) {
-  return (yield* listed(wanted)).length;
 });
 
 /** So many documents tell how large all of them are. */
@@ -202,8 +214,8 @@ const upTo = (all: number, some: { readonly count: number; readonly bytes: numbe
 /** How many documents a file would have, and about how large it would be. */
 export const figures = Effect.fn("InvoiceFiles.figures")(function* (wanted: InvoicesInFile) {
   const { settings } = yield* Office;
-  const documents = yield* listed(wanted);
-  const electronic = yield* listed(wanted, true);
+  const documents = yield* listed(wanted, "staff");
+  const electronic = yield* listed(wanted, "staff", true);
   const [some, few] = [sampleOf(documents), sampleOf(electronic)];
   const reads = { language: settings.language, timeZone: null };
   const [first] = some;

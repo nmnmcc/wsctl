@@ -434,7 +434,7 @@ export const deliver = Effect.fn("Dispatches.deliver")(function* ({
   const span = spanFor(period, day);
   const issued = invoices === null ? null : issuedIn(invoices, span);
   // A month without invoices has no file of them.
-  const hasInvoices = issued !== null && (yield* inquiry(InvoiceFiles.count(issued))) > 0;
+  const hasInvoices = issued !== null && (yield* inquiry(InvoiceFiles.count(issued, "staff"))) > 0;
   const files = [
     ...Array.map(names, (name) => ({
       name: Reports.fileNameOf(name),
@@ -451,7 +451,7 @@ export const deliver = Effect.fn("Dispatches.deliver")(function* ({
           {
             name: "invoices",
             ending: endings[issued.format ?? "pdf"],
-            made: whole(Effect.flatMap(readsOfOffice, (reads) => InvoiceFiles.file(issued, reads))),
+            made: whole(Effect.flatMap(readsOfOffice, (reads) => InvoiceFiles.file(issued, "staff", reads))),
           },
         ]
       : []),
@@ -553,7 +553,7 @@ export const contentOf = Effect.fn("Dispatches.contentOf")(function* (id: Dispat
   const ofInvoices = yield* Effect.forEach(
     dispatch.invoices === null ? [] : [dispatch.invoices],
     Effect.fnUntraced(function* (selection) {
-      const documents = yield* InvoiceFiles.count(issuedIn(selection, span));
+      const documents = yield* InvoiceFiles.count(issuedIn(selection, span), "staff");
       return {
         name: { _tag: "Invoices" } as const,
         sums: [Reports.sumIn(null, [{ _tag: "Count", value: documents }])],

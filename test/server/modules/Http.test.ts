@@ -2,10 +2,12 @@
 import { X509Certificate } from "node:crypto";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A panel speaks TLS, which Effect does not serve.
 import { createServer } from "node:https";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- What Node.js trusts is asked and changed here.
+import { getCACertificates, setDefaultCACertificates, TLSSocket } from "node:tls";
 
 import { NodeHttpClient, NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Layer, Option, Record, Ref, Result, Schema, String, Struct } from "effect";
+import { Array, Context, Effect, Layer, Option, Record, Redacted, Ref, Result, Schema, String, Struct } from "effect";
 import { Headers, HttpClient, HttpClientRequest, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { IpNetwork } from "effect/net";
 
@@ -102,6 +104,66 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
         assert.deepStrictEqual(Array.map(answers, Struct.get("text")), Array.replicate("yes", 5));
       }),
     ),
+  );
+});
+
+/** An authority on this machine, which everybody trusts for now, and which answers with the name of whoever comes. */
+const authority = Effect.gen(function* () {
+  const own = selfSigned("localhost");
+  yield* Effect.acquireRelease(
+    Effect.sync(() => {
+      const before = getCACertificates("default");
+      setDefaultCACertificates([...before, own.cert]);
+      return before;
+    }),
+    (before) => Effect.sync(() => setDefaultCACertificates(before)),
+  );
+  const server = yield* Effect.acquireRelease(
+    Effect.callback<ReturnType<typeof createServer>>((resume) => {
+      const made = createServer({ ...own, requestCert: true, rejectUnauthorized: false }, ({ socket }, response) => {
+        const shown = socket instanceof TLSSocket ? socket.getPeerCertificate().fingerprint256 : undefined;
+        response.end(shown ?? "nobody");
+      });
+      made.listen(0, "127.0.0.1", () => resume(Effect.succeed(made)));
+    }),
+    (made) =>
+      Effect.callback<void>((resume) => {
+        made.close(() => resume(Effect.void));
+        made.closeAllConnections();
+      }),
+  );
+  return HttpClientRequest.get(`https://localhost:${yield* portOf(server)}/`);
+});
+
+layer(clients, { excludeTestServices: true })("Requests of a company to an authority", (test) => {
+  test.effect("show the certificate of the company, and nobody else's", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { identified, verifying } = yield* Http;
+        const request = yield* authority;
+        const company = selfSigned("Example Hosting");
+        const client = yield* identified({ certificate: company.cert, key: Redacted.make(company.key) });
+        const { text } = yield* exchange(client, request);
+        assert.strictEqual(text, new X509Certificate(company.cert).fingerprint256);
+        assert.strictEqual((yield* exchange(verifying, request)).text, "nobody");
+      }),
+    ),
+  );
+
+  test.effect("are not made with a key that belongs to another certificate", () =>
+    Effect.gen(function* () {
+      const { identified } = yield* Http;
+      const { cert } = selfSigned("Example Hosting");
+      const { key } = selfSigned("Example Hosting");
+      const { detail, reason } = yield* Effect.flip(identified({ certificate: cert, key: Redacted.make(key) }));
+      assert.deepStrictEqual(
+        { detail, reason },
+        {
+          reason: "Refused",
+          detail: "The certificate and the private key do not belong together, or are not in PEM.",
+        },
+      );
+    }),
   );
 });
 

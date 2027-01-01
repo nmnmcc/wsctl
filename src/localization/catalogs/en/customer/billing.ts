@@ -75,6 +75,7 @@ export const billing = {
     about: "For",
     order: "Order",
     files: "Files",
+    held: "The document follows once the tax authority has accepted it",
     timesFailed: (n: Count): string => plural(n, { one: "Failed once", other: `Failed ${n.text} times` }),
     failures: "Failed payments",
     useCredit: "Use credit",
@@ -144,6 +145,7 @@ export const billing = {
     customer: "Customer",
     payee: "Payee",
     receiptTo: "Email address for the receipt",
+    awaited: "Not yet accepted by the tax authority",
     over: "Link no longer valid",
   },
   joint: {

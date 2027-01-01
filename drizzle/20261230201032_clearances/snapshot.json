@@ -1,0 +1,1095 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "73b8674b-083a-42f8-9678-7025a68104c2",
+  "prevIds": [
+    "e461436c-fba2-48b1-b0de-3a81afb1bc45",
+    "67b6df31-ee18-41f4-a844-f12a35cd213f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "clearance_state"
+      ],
+      "writes": [
+        "s|enum|public.clearance_state",
+        "n|enum|public.clearance_state",
+        "e|enum|public.clearance_state",
+        "n|type|public.clearance_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "clearances"
+      ],
+      "writes": [
+        "s|tbl|public.clearances",
+        "n|tbl|public.clearances",
+        "e|tbl|public.clearances",
+        "n|rel|public.clearances",
+        "n|type|public.clearances",
+        "n|rel|public.clearances_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.clearance_state"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "held_mails"
+      ],
+      "writes": [
+        "s|tbl|public.held_mails",
+        "n|tbl|public.held_mails",
+        "e|tbl|public.held_mails",
+        "n|rel|public.held_mails",
+        "n|type|public.held_mails",
+        "n|rel|public.held_mails_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "receiving"
+      ],
+      "writes": [
+        "s|colprop|public.customers.receiving.default"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.receiving"
+      ],
+      "sqlHash": "2a45eeb1280dc390"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clearances",
+        "clearances_once"
+      ],
+      "writes": [
+        "s|idx|public.clearances_once",
+        "n|idx|public.clearances_once",
+        "e|idx|public.clearances_once",
+        "n|rel|public.clearances_once"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clearances",
+        "clearances_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.clearances_invoice_id_index",
+        "n|idx|public.clearances_invoice_id_index",
+        "e|idx|public.clearances_invoice_id_index",
+        "n|rel|public.clearances_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|col|public.clearances.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clearances",
+        "clearances_correction_id_index"
+      ],
+      "writes": [
+        "s|idx|public.clearances_correction_id_index",
+        "n|idx|public.clearances_correction_id_index",
+        "e|idx|public.clearances_correction_id_index",
+        "n|rel|public.clearances_correction_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|col|public.clearances.correction_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clearances",
+        "clearances_system_id_index"
+      ],
+      "writes": [
+        "s|idx|public.clearances_system_id_index",
+        "n|idx|public.clearances_system_id_index",
+        "e|idx|public.clearances_system_id_index",
+        "n|rel|public.clearances_system_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|col|public.clearances.system",
+        "n|col|public.clearances.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clearances",
+        "clearances_system_written_at_index"
+      ],
+      "writes": [
+        "s|idx|public.clearances_system_written_at_index",
+        "n|idx|public.clearances_system_written_at_index",
+        "e|idx|public.clearances_system_written_at_index",
+        "n|rel|public.clearances_system_written_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|col|public.clearances.system",
+        "n|col|public.clearances.written_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "clearances",
+        "clearances_due_at_index"
+      ],
+      "writes": [
+        "s|idx|public.clearances_due_at_index",
+        "n|idx|public.clearances_due_at_index",
+        "e|idx|public.clearances_due_at_index",
+        "n|rel|public.clearances_due_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|col|public.clearances.due_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "held_mails",
+        "held_mails_clearance_id_index"
+      ],
+      "writes": [
+        "s|idx|public.held_mails_clearance_id_index",
+        "n|idx|public.held_mails_clearance_id_index",
+        "e|idx|public.held_mails_clearance_id_index",
+        "n|rel|public.held_mails_clearance_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.held_mails",
+        "n|sch|public",
+        "n|col|public.held_mails.clearance_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "clearances"
+      ],
+      "writes": [
+        "s|fk|public.clearances.clearances_invoice_id_invoices_id_fkey",
+        "n|fk|public.clearances.clearances_invoice_id_invoices_id_fkey",
+        "e|fk|public.clearances.clearances_invoice_id_invoices_id_fkey",
+        "n|con|public.clearances.clearances_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.clearances.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "clearances"
+      ],
+      "writes": [
+        "s|fk|public.clearances.clearances_correction_id_corrections_id_fkey",
+        "n|fk|public.clearances.clearances_correction_id_corrections_id_fkey",
+        "e|fk|public.clearances.clearances_correction_id_corrections_id_fkey",
+        "n|con|public.clearances.clearances_correction_id_corrections_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|col|public.clearances.correction_id",
+        "n|col|public.corrections.id",
+        "e|uniqueness|public.corrections.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "held_mails"
+      ],
+      "writes": [
+        "s|fk|public.held_mails.held_mails_clearance_id_clearances_id_fkey",
+        "n|fk|public.held_mails.held_mails_clearance_id_clearances_id_fkey",
+        "e|fk|public.held_mails.held_mails_clearance_id_clearances_id_fkey",
+        "n|con|public.held_mails.held_mails_clearance_id_clearances_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.held_mails",
+        "n|sch|public",
+        "n|tbl|public.clearances",
+        "n|sch|public",
+        "n|col|public.held_mails.clearance_id",
+        "n|col|public.clearances.id",
+        "e|uniqueness|public.clearances.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_erased"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.status",
+        "n|col|public.customers.owner_id",
+        "n|col|public.customers.email",
+        "n|col|public.customers.name",
+        "n|col|public.customers.company",
+        "n|col|public.customers.address",
+        "n|col|public.customers.closing",
+        "n|col|public.customers.phone",
+        "n|col|public.customers.tax_id",
+        "n|col|public.customers.confirmed_tax_id",
+        "n|col|public.customers.local_rates",
+        "n|col|public.customers.time_zone",
+        "n|col|public.customers.payer_id",
+        "n|col|public.customers.gateway",
+        "n|col|public.customers.marketing",
+        "n|col|public.customers.news_on",
+        "n|col|public.customers.last_login_at",
+        "n|col|public.customers.receiving",
+        "e|col|public.customers.status",
+        "e|col|public.customers.owner_id",
+        "e|col|public.customers.email",
+        "e|col|public.customers.name",
+        "e|col|public.customers.company",
+        "e|col|public.customers.address",
+        "e|col|public.customers.closing",
+        "e|col|public.customers.phone",
+        "e|col|public.customers.tax_id",
+        "e|col|public.customers.confirmed_tax_id",
+        "e|col|public.customers.local_rates",
+        "e|col|public.customers.time_zone",
+        "e|col|public.customers.payer_id",
+        "e|col|public.customers.gateway",
+        "e|col|public.customers.marketing",
+        "e|col|public.customers.news_on",
+        "e|col|public.customers.last_login_at",
+        "e|col|public.customers.receiving"
+      ],
+      "sqlHash": "579d4278d59925a0"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "clearances",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "held_mails",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "clearance_state",
+        "values": [
+          "waiting",
+          "sent",
+          "accepted",
+          "refused"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "system",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "correction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "document",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "is_held",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "state",
+        "type": "clearance_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'waiting'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "ordered_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "memory",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "written_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "mark",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "registered",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "detail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "due_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "rests_until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "settled_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "held_mails",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "held_mails",
+        "name": "clearance_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "held_mails",
+        "name": "job",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "held_mails",
+        "name": "names",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "coalesce(\"correction_id\", \"invoice_id\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"state\" <> 'refused'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_correction_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "correction_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_system_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "system",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_system_written_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "system",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "written_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_due_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "due_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "held_mails",
+        "name": "held_mails_clearance_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "clearance_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_correction_id_corrections_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "correction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "corrections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "held_mails",
+        "name": "held_mails_clearance_id_clearances_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "clearance_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "clearances",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "held_mails",
+        "name": "held_mails_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_settled",
+        "value": "(\"state\" in ('waiting', 'sent')) = (\"settled_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_due",
+        "value": "\"settled_at\" is null or \"due_at\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_written",
+        "value": "num_nulls(\"content\", \"memory\", \"written_at\") in (0, 3)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_sent",
+        "value": "\"state\" <> 'sent' or num_nulls(\"content\", \"reference\", \"due_at\") = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_refused",
+        "value": "\"state\" = 'refused' or \"detail\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_free",
+        "value": "\"state\" <> 'accepted' or not \"is_held\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "clearances",
+        "name": "clearances_registered",
+        "value": "\"registered\" is null or \"state\" = 'accepted'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"customers\",\"receiving\"]",
+      "set": {
+        "default": "'{\"format\":null,\"leitwegId\":null,\"reference\":\"\",\"peppolId\":null,\"systemAddress\":\"\"}'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"customers\",\"customers_erased\"]",
+      "set": {
+        "value": "(\"status\" = 'erased') = (\"owner_id\" is null) and (\"status\" = 'erased') = (\"email\" is null)\n        and (\"status\" = 'erased') = (\"name\" = '')\n        and (\"status\" <> 'erased' or \"company\" = '' and \"address\" is null and \"closing\" is null\n          and \"phone\" is null and \"tax_id\" = '' and \"confirmed_tax_id\" is null and \"local_rates\" is null and \"time_zone\" is null\n          and \"payer_id\" is null and \"gateway\" is null and \"marketing\" = 'none' and \"news_on\" is null and \"last_login_at\" is null\n          and \"receiving\" ->> 'leitwegId' is null and \"receiving\" ->> 'reference' = ''\n          and \"receiving\" ->> 'peppolId' is null and \"receiving\" ->> 'systemAddress' = '')"
+      }
+    }
+  ]
+}

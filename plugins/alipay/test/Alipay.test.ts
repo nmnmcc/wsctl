@@ -57,6 +57,7 @@ const visit = (fake: Fake.Fake, checkout: Gateway.Checkout) =>
         isVerified: true,
         isGuarded: false,
         pinned: null,
+        shown: null,
       })
     : Effect.die("The checkout is no page.");
 

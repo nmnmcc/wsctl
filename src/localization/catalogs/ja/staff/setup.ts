@@ -25,6 +25,7 @@ const ended = {
   connector: "他のシステムに通知しなくなります",
   decider: "このルールによる価格や例外を適用しなくなります",
   taxService: "住所ごとの税率の取得と売上の報告を停止",
+  invoiceSystem: "税務当局への請求書の報告を停止",
   report: "レポートを表示できなくなります",
   listener: "イベントに反応しなくなります",
 };
@@ -784,6 +785,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "イベントを通知",
       decider: "このルールを適用",
       taxService: "税率を取得し、売上を報告",
+      invoiceSystem: "税務当局に請求書を報告",
     },
     notifications: "通知",
     address: (name: string) => `${name} 用のアドレス：`,
@@ -1040,6 +1042,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "外部連携",
       decider: "価格と例外のルール",
       taxService: "税計算サービス",
+      invoiceSystem: "国の請求書システム",
       report: "レポート",
       listener: "イベント処理",
     },

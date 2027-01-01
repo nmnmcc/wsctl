@@ -9,7 +9,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Recent, Status } from "#components/Show";
+import { Day, Facts, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -47,7 +47,7 @@ export const Correction = Html.component({
       const { corrections: own, invoice: ofInvoice, invoices } = texts.billing;
       return LoadedPage(h, words, h.queries.correction, (note) => {
         const { amount, back, destination, einvoice, id, invoice, issuedOn, kind, lines, number, reason } = note;
-        const { underWay, uses } = note;
+        const { isHeld, underWay, uses } = note;
         const { currency } = amount;
         const money = (value: Amount.Amount) => format.money({ amount: value, currency });
         const rows = Array.map(lines, (line, index) => ({ ...line, index }));
@@ -71,16 +71,18 @@ export const Correction = Html.component({
                     ? CorrectionState(h, words, texts, note)
                     : Status(h, "warn", own.underWay(format.money(underWay))),
                 actions: [
-                  DownloadButton(h, visit.site, {
-                    label: "PDF",
-                    path: addresses.documents.correction({ params: { id } }),
-                  }),
-                  ...(isReceived(einvoice)
+                  !isHeld &&
+                    DownloadButton(h, visit.site, {
+                      label: "PDF",
+                      path: addresses.documents.correction({ params: { id } }),
+                    }),
+                  ...(isReceived(einvoice) && !isHeld
                     ? ElectronicButtons(h, words, visit.site, (syntax) =>
                         addresses.documents.correctionXml({ params: { id, syntax } }),
                       )
                     : []),
                 ],
+                notices: [isHeld && Notice(h, "info", ofInvoice.held)],
                 figures: Figures(h, [
                   [document.issuedOn, Day(h, words, issuedOn)],
                   [

@@ -181,6 +181,10 @@ export type DeliveryStepId = typeof DeliveryStepId.Type;
 export const SubmissionId = id().pipe(Schema.brand("SubmissionId"));
 export type SubmissionId = typeof SubmissionId.Type;
 
+/** What a national system for invoices is told of a document. */
+export const ClearanceId = id().pipe(Schema.brand("ClearanceId"));
+export type ClearanceId = typeof ClearanceId.Type;
+
 /** What a service for sales taxes is told of a document. */
 export const TaxRecordId = id().pipe(Schema.brand("TaxRecordId"));
 export type TaxRecordId = typeof TaxRecordId.Type;

@@ -100,6 +100,13 @@ const particular = (
       event: tell(cases.DeliveryChanged.make({ invoiceId, invoice, correction: null, state: "failed" })),
       reason: "",
     },
+    StaffClearance: {
+      event: tell(
+        cases.DocumentCleared.make({ invoiceId, invoice, correction: null, system: "KSeF", state: "refused" }),
+      ),
+      reason: "450: P_15",
+      dueBy: "",
+    },
     StaffMailReturned: { reason: "550 5.1.1 User unknown" },
     StaffCampaignHalted: { event: project, reason: mail.undelivered(format.number(12), format.number(40)) },
     StaffServer: { event: tell(cases.ServerSilent.make({ serverId, name, checks: ["web"] })) },
