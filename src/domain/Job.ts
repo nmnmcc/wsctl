@@ -172,6 +172,17 @@ export const Job = Schema.TaggedUnion({
   Charge: { invoiceId: InvoiceId, declined: Schema.Array(PayMethodId) },
   /** Books money that has moved, of which a provider told at a time and which could not be booked then. */
   Book: { gateway: GatewayName, event: MoneyMoved, toldAt: Schema.DateTimeUtcFromString },
+  /**
+   * Has a processor say how a payment method is known that it has kept for another system, and keeps that here. It was
+   * noted by what it is called there, and comes as the first, the second or a later one of its customer.
+   */
+  Adopt: {
+    customerId: CustomerId,
+    payMethodId: PayMethodId,
+    gateway: GatewayName,
+    names: Schema.Uint8ArrayFromBase64Url.pipe(Schema.brand("payment")),
+    position: Schema.Int,
+  },
   /** Has a processor forget a payment method that is no longer kept here. */
   Forget: { gateway: GatewayName, token: Schema.Uint8ArrayFromBase64Url.pipe(Schema.brand("payment")) },
   /** By its ID a repeated attempt knows who has got the mail already. */
@@ -277,6 +288,7 @@ export const Task = Schema.Literals([
   ...DomainJob.literals,
   "charge",
   "book",
+  "adopt",
   "forget",
   "mail",
   "tell",
@@ -325,6 +337,7 @@ export const taskOf = Job.match({
   Registrar: ({ work }): Task => work,
   Charge: (): Task => "charge",
   Book: (): Task => "book",
+  Adopt: (): Task => "adopt",
   Forget: (): Task => "forget",
   Mail: (): Task => "mail",
   Tell: (): Task => "tell",
@@ -372,6 +385,7 @@ export const matterOf = Job.match({
   Charge: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   // What was paid may be several invoices, or one that is not there.
   Book: () => null,
+  Adopt: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   Forget: () => null,
   Deliver: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Mail: ({ recipient }): Matter | null =>

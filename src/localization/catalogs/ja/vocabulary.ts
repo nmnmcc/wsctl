@@ -743,6 +743,7 @@ export const vocabulary: Messages["vocabulary"] = {
     agreedForwards: "同意後にドメインのメールを転送",
     charge: "自動決済",
     book: "決済サービスから通知された入出金の記帳",
+    adopt: "決済サービスに登録済みのお支払い方法の引き継ぎ",
     forget: "決済サービスでのお支払い方法の削除",
     tell: "通知の送信",
     hear: "プラグインへの通知",

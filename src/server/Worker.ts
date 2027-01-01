@@ -134,6 +134,7 @@ const perform = Job.match({
   Charge: ({ declined, invoiceId }) =>
     Effect.flatMap(findInvoice(invoiceId), (invoice) => Payments.charge(invoice, declined)),
   Book: Payments.bookLater,
+  Adopt: Payments.adopt,
   Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
@@ -241,6 +242,7 @@ const subjectOf = Job.match({
   Registrar: ({ domainId }) => Effect.map(findDomain(domainId), ({ name }) => name),
   Charge: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Book: ({ event, gateway }) => Payments.subjectOf(gateway, event),
+  Adopt: ({ gateway }) => Modules.nameOf(gateway),
   Forget: ({ gateway }) => Modules.nameOf(gateway),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),

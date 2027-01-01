@@ -359,7 +359,7 @@ export const sample = Command.make(
   { folder: Argument.String("folder").pipe(Argument.withDescription("A new folder for the files")) },
   ({ folder: into }) =>
     Effect.gen(function* () {
-      yield* writeInto(into, Sample.plan, yield* Sample.files);
+      yield* writeInto(into, Sample.plan, yield* Sample.together);
       yield* Console.log(`${into} has a file for each type of record, and the plan ${planName}.`);
     }),
 ).pipe(Command.withDescription("Write files to go on from, with every column that they can have"));
@@ -467,7 +467,7 @@ const toldText: Readonly<Record<Told | "marked", string>> = {
   returns: "invoices that reverse another one, which comes as refunded",
   attachments: "files of tickets, left there",
   fields: "values of custom fields, left there",
-  kept: "cards and bank accounts, left there: customers keep them here with their next payment, or by a link that you send them",
+  kept: "cards and bank accounts that no payment provider has: customers keep them here with their next payment, or by a link that you send them",
   options: "configurable options of services, left there",
   extras: "extras of domains, such as the protection of their owner, left there",
   unnamed:
@@ -477,7 +477,8 @@ const toldText: Readonly<Record<Told | "marked", string>> = {
   addons:
     "add-ons made of those that customers have, with what most of them pay, as it does not tell which there are: look at products.csv",
   unpriced: "domain extensions with extras such as ID protection, whose prices it does not tell: enter them here",
-  people: "people who sign in beside the owner of an account, who come as contacts: invite those who still need access",
+  people:
+    "people who sign in beside the owner of an account, without what they may do there: invite those who still need access",
   passwords: "accounts of which no password came, whose owners have to choose a new one",
   uninvoiced: "services that are not invoiced there, and will be here",
   lapsed: "promotions that are over, used up, worth nothing or for what is gone, left there",

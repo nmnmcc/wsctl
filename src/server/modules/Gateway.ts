@@ -7,7 +7,7 @@
  * signature or by asking the processor. Each event has the processor's name
  * for the payment, which makes a repeated one harmless.
  */
-import type { DateTime, Effect, Redacted } from "effect";
+import type { Array, DateTime, Effect, Redacted } from "effect";
 import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
@@ -259,6 +259,12 @@ export interface DebitTerms {
   readonly noticeDays: number;
 }
 
+/**
+ * What a processor calls something that it has kept for another system, as that one wrote it down: the customer there to
+ * whom it belongs, if it has one, and the card, the account or the mandate.
+ */
+export type KeptNames = Redacted.Redacted<Array.NonEmptyReadonlyArray<string>>;
+
 /** What an account at a provider can do besides having the customer pay now. */
 export interface Abilities {
   /** The form of the provider that it shows on the pages, if it does. wsctl knows what each loads. */
@@ -318,6 +324,12 @@ export interface Abilities {
    * same amount. Nothing is reported while it is pending.
    */
   readonly refund?: (payment: string, amount: Money, key: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /**
+   * Takes over a payment method that another system has kept at the same account, for a customer who comes from there:
+   * finds out how its holder knows it, and has the processor know whose it is from now on. Doing it again changes nothing
+   * more.
+   */
+  readonly adopt?: (customer: Holder, names: KeptNames) => Effect.Effect<Kept, ModuleError>;
   /** Makes the processor forget a kept payment method. */
   readonly forget?: (token: Redacted.Redacted) => Effect.Effect<void, ModuleError>;
   /** Whether it takes money only from what it keeps for the customer, so that nobody can pay for them. */

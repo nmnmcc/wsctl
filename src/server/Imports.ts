@@ -4,7 +4,7 @@
  * so files can be read again: what came before is left as it is here.
  *
  * Nobody is written to, no account at a panel is touched, and nothing is ordered at a registrar: what is taken over is
- * there already.
+ * there already. Only payment providers are spoken to afterwards, which say what they have kept for the customers.
  */
 import { and, desc, eq, lt } from "drizzle-orm";
 import { Array, Data, Effect, Option, Record, String, Struct } from "effect";
@@ -28,6 +28,7 @@ import * as tables from "./database/schema/index.ts";
 import { bring, type Brought } from "./imports/Catalogue.ts";
 import { type Ground, originsOf, survey } from "./imports/Ground.ts";
 import * as Holdings from "./imports/Holdings.ts";
+import * as Methods from "./imports/Methods.ts";
 import { money } from "./imports/Money.ts";
 import * as People from "./imports/People.ts";
 import { type Files, read, type Tables } from "./imports/Reading.ts";
@@ -47,13 +48,15 @@ class Tried extends Data.TaggedError("Tried")<{ readonly report: ImportReport }>
 
 /** Judges every record, in the order in which they need each other. */
 const judge = Effect.fnUntraced(function* (ground: Ground, files: Tables, source: string, brought: Brought) {
-  const customers = yield* People.customers(ground, files, brought);
-  const contacts = yield* People.contacts(ground, files, customers);
+  const { contacts, customers, users } = yield* People.people(ground, files, brought);
+  const methods = yield* Methods.methods(ground, files, customers);
   const services = yield* Holdings.services(ground, files, customers, brought);
   const domains = yield* Holdings.domains(ground, files, customers);
   return {
+    users,
     customers,
     contacts,
+    methods,
     services,
     domains,
     money: yield* money(ground, files, customers, services, domains, source),
@@ -61,9 +64,20 @@ const judge = Effect.fnUntraced(function* (ground: Ground, files: Tables, source
   } satisfies Judged;
 });
 
-const entriesOf = ({ contacts, conversations, customers, domains, money: { invoices, payments }, services }: Judged) =>
+const entriesOf = ({ contacts, conversations, customers, domains, methods, money: moneys, services }: Judged) =>
   Array.flatMap(
-    [customers, contacts, services, domains, invoices, payments, conversations.tickets, conversations.messages],
+    [
+      customers,
+      contacts,
+      methods.methods,
+      methods.mandates,
+      services,
+      domains,
+      moneys.invoices,
+      moneys.payments,
+      conversations.tickets,
+      conversations.messages,
+    ],
     ({ entries }) => entries,
   );
 

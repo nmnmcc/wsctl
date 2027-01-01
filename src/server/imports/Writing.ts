@@ -3,7 +3,7 @@
  * of its own in the database goes the way that everything goes there: an invoice is a draft until it has its lines.
  */
 import { and, eq, max, ne, sql } from "drizzle-orm";
-import { Array, Effect, Function, Order, Predicate, Result, Struct } from "effect";
+import { Array, Effect, Function, Order, Predicate, Redacted, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -15,16 +15,19 @@ import type { OriginKind } from "#domain/Imports";
 import { Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as GuestKeys from "../GuestKeys.ts";
+import * as Jobs from "../Jobs.ts";
 import { first, known } from "../Operation.ts";
+import * as PaymentTokens from "../security/PaymentTokens.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Support from "../Support.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
 import type { Brought } from "./Catalogue.ts";
 import { oneOf } from "./Ground.ts";
 import type { Domains, Services } from "./Holdings.ts";
+import type { Methods } from "./Methods.ts";
 import type { Moneys } from "./Money.ts";
 import { noonOf, type Passed } from "./Passing.ts";
-import type { Contacts, Customers } from "./People.ts";
+import type { Contacts, Customers, Users } from "./People.ts";
 import type { Conversations } from "./Tickets.ts";
 
 /** What is billed regularly. */
@@ -32,8 +35,10 @@ const held = { services: tables.services, domains: tables.domains };
 
 /** Everything that comes with an import. */
 export interface Judged {
+  readonly users: Users;
   readonly customers: Customers;
   readonly contacts: Contacts;
+  readonly methods: Methods;
   readonly services: Services;
   readonly domains: Domains;
   readonly money: Moneys;
@@ -67,11 +72,11 @@ const keepAhead = Effect.fnUntraced(function* (numbers: ReadonlyArray<number>) {
     .from(sql`pg_get_serial_sequence('customers', 'number') as numbers (sequence)`);
 });
 
-const people = Effect.fnUntraced(function* ({ contacts, customers }: Judged) {
+const people = Effect.fnUntraced(function* ({ contacts, customers, users }: Judged) {
   const writer = yield* Writer;
-  const { contacts: contactRows, creditEntries, customerNotes, customers: customerRows, users } = tables;
+  const { contacts: contactRows, creditEntries, customerNotes, customers: customerRows } = tables;
   const accounts = valuesOf(customers);
-  yield* inParts(customers.users, (some) => writer.insert(users).values(some));
+  yield* inParts(users, (some) => writer.insert(tables.users).values(some));
   const newcomers = Array.flatMap(accounts, ({ added }) => (added === null ? [] : [added.customer]));
   yield* keepAhead(Array.flatMap(newcomers, ({ number }) => (number === undefined ? [] : [number])));
   yield* inParts(newcomers, (some) => writer.insert(customerRows).values(some));
@@ -87,7 +92,37 @@ const people = Effect.fnUntraced(function* ({ contacts, customers }: Judged) {
     ),
     (some) => writer.insert(creditEntries).values(some),
   );
-  yield* inParts(valuesOf(contacts), (some) => writer.insert(contactRows).values(some));
+  yield* inParts(
+    Array.map(valuesOf(contacts), ({ contact }) => contact),
+    (some) => writer.insert(contactRows).values(some),
+  );
+});
+
+/** What customers can be charged with. What a payment provider has to be asked about first is there once it has answered. */
+const methods = Effect.fnUntraced(function* ({ methods: { inTurn, mandates, methods: kept } }: Judged) {
+  const writer = yield* Writer;
+  const ordered = inTurn([
+    ...Array.map(valuesOf(kept), (method) => ({ _tag: "Kept" as const, ...method })),
+    ...Array.map(valuesOf(mandates), (mandate) => ({ _tag: "Mandate" as const, ...mandate })),
+  ]);
+  const given = yield* Effect.forEach(ordered, ({ one, position }) =>
+    Effect.gen(function* () {
+      if (one._tag === "Kept") {
+        const { customerId, gateway, id: payMethodId } = one;
+        const names = yield* PaymentTokens.sealNames(one.names);
+        yield* Jobs.adopt({ customerId, payMethodId, gateway, names, position });
+        return [];
+      }
+      const { _tag, ...mandate } = one;
+      const { customerId, ending: label, gateway, id } = mandate;
+      const number = yield* Vault.use((vault) => vault.seal("payment", mandate.number));
+      const stored = yield* PaymentTokens.stored(Redacted.make(id));
+      return [{ mandate: { ...mandate, number }, method: { customerId, gateway, label, position, ...stored } }];
+    }),
+  );
+  const signed = Array.flatten(given);
+  yield* inParts(signed, (some) => writer.insert(tables.mandates).values(Array.map(some, Struct.get("mandate"))));
+  yield* inParts(signed, (some) => writer.insert(tables.payMethods).values(Array.map(some, Struct.get("method"))));
 });
 
 const holdings = Effect.fnUntraced(function* ({ domains, services }: Judged) {
@@ -324,6 +359,7 @@ const originsOf = <A>(
 /** Writes down everything that comes. */
 export const write = Effect.fn("Writing.write")(function* (judged: Judged) {
   yield* people(judged);
+  yield* methods(judged);
   yield* holdings(judged);
   yield* invoices(judged);
   yield* payments(judged);
@@ -333,7 +369,7 @@ export const write = Effect.fn("Writing.write")(function* (judged: Judged) {
 
 /** Keeps that there was an import, and which record of the other system each new record was. */
 export const remember = Effect.fn("Writing.remember")(function* (
-  { contacts, conversations: { messages, tickets }, customers, domains, money, services }: Judged,
+  { contacts, conversations: { messages, tickets }, customers, domains, methods: saved, money, services }: Judged,
   goods: Brought["origins"],
   done: Pick<typeof tables.imports.$inferInsert, "adminId" | "counts" | "sums"> & { readonly source: string },
 ) {
@@ -342,7 +378,9 @@ export const remember = Effect.fn("Writing.remember")(function* (
   const kept = [
     ...goods,
     ...originsOf("customers", customers, ({ owner: { id } }) => ({ id, customerId: id })),
-    ...originsOf("contacts", contacts, Function.identity),
+    ...originsOf("contacts", contacts, ({ contact }) => contact),
+    ...originsOf("methods", saved.methods, Function.identity),
+    ...originsOf("mandates", saved.mandates, Function.identity),
     ...originsOf("services", services, ({ service }) => service),
     ...originsOf("domains", domains, ({ domain }) => domain),
     ...originsOf("invoices", money.invoices, ({ invoice }) => invoice),
