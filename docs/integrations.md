@@ -1778,6 +1778,82 @@ connection**, and with **Test environment** first if it has one. As soon as it i
 > writes is checked against the schemas that are published there. Try the test environment before you rely on it, and ask your tax
 > adviser whether what is told of your invoices is right.
 
+### France: approved platforms
+
+Companies in France send their invoices to each other through approved platforms (plateformes agréées, PA), which pass on to
+the state what it wants to know. There is no interface of the state for that: you choose a platform and make a contract with it. wsctl is no such platform, has no approval, and comes with no access to one. It hands each
+invoice to your platform, and gives the document to the customer once the platform has taken it.
+
+Large and mid-size companies (ETI) have had to send their invoices in this way since 1 September 2026. Small and medium-sized companies
+and micro-companies have to from 1 September 2027, and may begin earlier. All of them have to be able to receive such invoices since
+1 September 2026, for which you need a platform too. wsctl does not receive them.
+
+1. Choose a platform from the [list of the tax authority](https://www.impots.gouv.fr/liste-des-plateformes-de-dematerialisation-partenaires-pdp-immatriculees-sous-reserve).
+   Ask it before you sign whether it offers the **Flow Service of the standard XP Z12-013** to your own programs. None has to. Ask too
+   whether it makes the reports to the state (e-reporting) of your other sales and of your payments, and whether it has a test environment.
+2. Get the address of its Flow Service, the address for tokens, a client ID and a client secret from the platform, and an organisation ID if it
+   works with those.
+3. In **Settings → Company details**, enter the VAT number of the company, `FR` with 11 characters, or its SIREN if it has no VAT number. The
+   country is France, also for a company in Guadeloupe, Martinique or Réunion.
+4. In **Settings → Document numbers**, see that a number has at most 35 characters: letters without accents, digits, and `-`, `_`, `+` and `/`.
+5. Open **Settings → All connections → New connection → Plateforme agréée (XP Z12-013)** and enter what the platform has given you. The
+   address of the Flow Service ends before `/v1`. Test the connection: this signs in and looks for a document, and sends nothing.
+6. Choose under **VAT on services** when you owe the tax: when a payment arrives, which is the ordinary case, or when you invoice it, if you
+   have opted for that (TVA sur les débits). Choose **Not charged** in the franchise en base.
+7. Enter the three notes that every invoice has to have, in French: what late payment costs (PMD), the fixed sum for the costs of
+   recovery (PMT), and what is deducted for early payment, or that nothing is (AAB). They are sent as you enter them.
+
+A customer in France needs a SIREN. wsctl takes it from the tax number of the customer, or from the **Address at the national invoice
+system** in their billing details. Enter that address if the customer receives at another one than the SIREN alone, such as
+`123456789_COMPTA`. wsctl does not look into the directory of the platforms.
+
+| Sold to                                                                        | Told                                                                  |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| anybody with a SIREN in mainland France, Guadeloupe, Martinique or Réunion     | always, as an invoice between companies                               |
+| a company there whose SIREN is not known                                       | not yet: the document is **Rejected** until you enter the address     |
+| private individuals, and anybody elsewhere, French Guiana and Mayotte included | only with **Send invoices to private individuals and abroad as well** |
+
+For the sales of the last row the state wants reports instead of invoices. Switch the setting on only if your platform makes the reports
+from the invoices. If it does not, you have to report these sales in another way, and wsctl does not remind you of it. An
+association that is not subject to VAT is in no directory. Its invoice is a matter of the reports as well: enter it as a private
+individual, without its SIREN.
+
+Credit notes name the invoice that they correct. A debit note is sent as a further invoice that names the first one, as the
+standard knows no debit notes. What is exempt from VAT needs its law as **Reason for no tax** in **Settings → E-invoices**, such as `Exonération de TVA, art. 261 C du CGI`.
+
+**Payments.** If your VAT is due when a payment arrives, you also have to tell the platform of each payment for services (status 212, "Encaissée"), of what you
+give back, and of payments for the sales of the last row. **wsctl does not do that.** Report them on the pages of the platform, or
+ask it to do so for you. Whoever has opted for the VAT on invoicing owes no such report, and neither does whoever is owed for services under reverse charge.
+
+**The PDF.** Between companies in France, the invoice is the electronic one that the platform delivers. The PDF that wsctl gives to the customer says that
+it is a copy (duplicata). The tax authority advises against sending such copies as a rule when the electronic way works.
+
+**If a document is rejected**, you read why in the words of the platform with their codes, and what to do depends on the reason:
+
+- The platform could not read the file, or wsctl itself says what lacks: the number is still free. Correct what is
+  wrong and press **Try again**. The document stays as it was issued, so this helps only if the address of the customer, the settings or the
+  platform were at fault.
+- The platform has read the invoice and rejected it (213): **its number is used up.** Take the invoice back with a credit note, which wsctl does
+  not send, and issue a new one.
+- The platform says that it had the document before (`AlreadyExistingFlow`, `DOUBLON`, `REJ_UNI`): look for the number there. If it is this document
+  and it was taken, press **Mark as accepted**. If it was rejected, issue a new invoice as above.
+
+If an answer gets lost, wsctl looks for the document at the platform before it sends it again.
+
+What it does not do:
+
+- **What comes later.** **Accepted** means that the platform has checked the file and taken it. If the customer then refuses the invoice (210) or another platform
+  rejects it (213), you see that only at your platform. Take the invoice back as above.
+- **Reports** to the state, and **invoices from suppliers**.
+- **Invoices to public bodies**, goods, deposits as documents of their own, self-billing, subcontracting and VAT groups. All
+  that is sold is written as a service.
+- **Rates of other countries** on invoices to companies. Only the VAT rates of France are taken, except for private individuals abroad.
+- **Currencies with three decimals**, such as the Kuwaiti dinar.
+
+> **No platform has ever taken a file from wsctl.** The files are valid by the schemas of UBL 2.1 and by the rules of EN 16931, and the
+> French rules were gone through one by one from the published standard, version 1.5. Whether your platform follows the Flow Service in all that wsctl uses is
+> not known. Begin with its test environment, and show your tax adviser one file of each kind.
+
 ### Italy: Sistema di Interscambio
 
 Every invoice of a company in Italy goes through the Sistema di Interscambio (SdI), to companies, private persons and buyers

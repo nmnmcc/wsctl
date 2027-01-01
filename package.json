@@ -60,6 +60,7 @@
     "@nmnmcc/wsctl-duo": "workspace:*",
     "@nmnmcc/wsctl-einvoicebe": "workspace:*",
     "@nmnmcc/wsctl-enhance": "workspace:*",
+    "@nmnmcc/wsctl-facture": "workspace:*",
     "@nmnmcc/wsctl-fossbilling": "workspace:*",
     "@nmnmcc/wsctl-gocardless": "workspace:*",
     "@nmnmcc/wsctl-hcaptcha": "workspace:*",

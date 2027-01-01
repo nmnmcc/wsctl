@@ -14,6 +14,7 @@ import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
+import facturePlugin from "@nmnmcc/wsctl-facture";
 import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
 import hcaptchaPlugin from "@nmnmcc/wsctl-hcaptcha";
@@ -77,6 +78,7 @@ const plugins = [
   ["@nmnmcc/wsctl-ksef", ksefPlugin],
   ["@nmnmcc/wsctl-avalara", avalaraPlugin],
   ["@nmnmcc/wsctl-sdi", sdiPlugin],
+  ["@nmnmcc/wsctl-facture", facturePlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
