@@ -101,7 +101,8 @@ wsctl was written from public documentation of behaviour, not from anyone's code
 Copyright © the wsctl contributors.
 
 wsctl is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public
-License, version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE).
+License, version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE). [NOTICES.md](NOTICES.md) names
+what others have made.
 
 It comes with ABSOLUTELY NO WARRANTY, not even that it is fit for a particular purpose, as sections 15 and 16 of the
 license say. Whoever runs it is responsible for what it issues, charges and sends, and for meeting the law where they and

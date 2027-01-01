@@ -235,6 +235,12 @@ const ready = Effect.fnUntraced(function* (image: string) {
   assert.strictEqual(yield* compiled(), "");
 });
 
+const named = Effect.fnUntraced(function* (image: string) {
+  const shown = (file: string) => does(["run", "--rm", "--entrypoint=cat", image, `/opt/wsctl/${file}`]);
+  assert.include(yield* shown("NOTICES.md"), "https://github.com/google/libaddressinput");
+  assert.include(yield* shown("dist/client/licenses.md"), "@novnc/novnc");
+});
+
 /** Does something with the image, if there is one. */
 const withImage =
   <E, R>(act: (image: string) => Effect.Effect<void, E, R>) =>
@@ -249,6 +255,8 @@ const withImage =
 
 layer(NodeServices.layer, { excludeTestServices: true })("The image", (it) => {
   it.effect("has compiled what every command loads, so that none of them has to", withImage(ready));
+
+  it.effect("names what others have made, with their licenses", withImage(named));
 
   it.effect("is set up by a link in its log, goes to the next version, and comes back", withImage(tried), 900_000);
 });

@@ -33,7 +33,7 @@
     "./domain/*": "./dist/domain/*.js"
   },
   "scripts": {
-    "prepack": "rm -rf dist && effect-tsgo tsc"
+    "prepack": "rm -rf dist && effect-tsgo tsc && cp ../../NOTICES.md dist"
   },
   "dependencies": {
     "libphonenumber-js": "catalog:",

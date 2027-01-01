@@ -10,7 +10,8 @@ between, wsctl writes the invoices, takes the payments, sets up accounts at your
 mails, and suspends what is not paid.
 
 It is one program and one PostgreSQL database. It is free software under the
-[GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE). There is no license key, and no limit on how many
+[GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE), and [names what others have
+made](https://github.com/nmnmcc/wsctl/blob/main/NOTICES.md). There is no license key, and no limit on how many
 customers you have. It comes
 without any warranty: whoever runs it is responsible for what it issues, charges and sends, and for meeting the law.
 

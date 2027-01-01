@@ -11,6 +11,8 @@ export default defineConfig({
   build: {
     outDir: "dist/client",
     manifest: true,
+    // The packages whose code is in the scripts are not beside them where wsctl is installed, and so neither are their licenses.
+    license: { fileName: "licenses.md" },
     target: browsers,
     // The server writes the tags for them, with those for the language and the page.
     modulePreload: { polyfill: false },

@@ -916,7 +916,7 @@ the tax that it says is zero.
 A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it
 sells enough there. **Add EU rules** in **Settings → Taxes** adds a rule on the first level for every member state that
 has none for the whole country. The rates come from TEDB, the database in which the European Commission publishes what
-the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
+the states report, under the licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
 common tax area. The list shows your own country and those where you have customers, and has all others of the union in one row,
 which opens and closes. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
 the **Rate of each country**, and all of the rules get it.
