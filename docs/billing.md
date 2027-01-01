@@ -2034,16 +2034,20 @@ dispute is lost, the customer would have the money twice.
 
 When a dispute at Stripe is lost, the money has gone back, and wsctl takes the payment out of the books as described above,
 with the fee that Stripe kept for the dispute. The invoices are owed again from that day, the time that they were for is unpaid,
-and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. If part of the
-payment went back before, the customer took back only a part, or has spent the credit that came of the payment, wsctl leaves
-the payment as it is and says so on the dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
-which wsctl books as any other.
+and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. When PayPal decides
+for the customer, it pays them back with a refund, which wsctl books as any other.
+
+If the customer disputed only a part of the payment, only that leaves the books, and the rest stays. It is taken first from what
+no invoice got, and then from the newest invoice, which is owed again by that much. Several disputes about one payment each take
+their own part. If less is left of the payment than the customer got back, as you refunded some of it before, or if the customer
+has spent the credit that came of it, wsctl leaves the payment as it is and says so on the dispute; staff decide on the page of the
+payment.
 
 A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
 arrives as a dispute that is lost at once. Banks give no way to answer those. Neither does Mollie for any chargeback: each
 is lost at once, and won if Mollie reverses it.
 
-If a dispute is won after it was lost, the payment is back in the books from that day, and with it what it paid for. An invoice
+If a dispute is won after it was lost, the money is back in the books from that day, and with it what it paid for. An invoice
 that was paid otherwise meanwhile leaves the money as credit. The page of the payment shows both, when it was taken out and
 when it came back.
 

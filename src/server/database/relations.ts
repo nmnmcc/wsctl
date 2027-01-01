@@ -480,7 +480,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     strikes: r.many.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
     struck: r.one.transactions({ from: r.transactions.strikeOf, to: r.transactions.id }),
-    restores: r.many.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
+    restore: r.one.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
     restored: r.one.transactions({ from: r.transactions.restoreOf, to: r.transactions.id }),
     takenIn: r.one.currencies({ from: r.transactions.takenCurrency, to: r.currencies.code }),
   },

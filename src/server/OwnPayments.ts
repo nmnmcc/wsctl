@@ -97,7 +97,7 @@ const paidFor = Effect.fnUntraced(function* (session: CustomerSession, lines: Re
   );
 });
 
-/** A payment of the account, or money that went back. What only puts the books right is none of it. */
+/** A payment of the account, or money that went back. What took it out of the books is only told with it. */
 export const view = Effect.fn("OwnPayments.view")(function* (session: CustomerSession, id: TransactionId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
@@ -112,11 +112,12 @@ export const view = Effect.fn("OwnPayments.view")(function* (session: CustomerSe
         credit: { columns: { amount: true } },
         refunded: true,
         refunds: { orderBy: { id: "asc" } },
+        strikes: { where: { isStruck: false }, orderBy: { id: "asc" } },
         takenIn: true,
       },
     }),
   );
-  const { allocations, amount, credit, rate, refunded, refunds, takenAmount, takenIn } = found;
+  const { allocations, amount, credit, rate, refunded, refunds, strikes, takenAmount, takenIn } = found;
   const kind = kindOf(found);
   const isGone = kind !== "payment" || found.isStruck;
   return {
@@ -136,7 +137,9 @@ export const view = Effect.fn("OwnPayments.view")(function* (session: CustomerSe
       })),
     ),
     credit: yield* accountMoney(Amount.sumAll(Array.map(credit, Struct.get("amount")))),
-    related: Array.map([...Array.fromNullishOr(refunded), ...refunds], (other) => movementFrom(other, other.amount)),
+    related: Array.map([...Array.fromNullishOr(refunded), ...refunds, ...strikes], (other) =>
+      movementFrom(other, other.amount),
+    ),
     paidFor: isGone
       ? []
       : yield* paidFor(

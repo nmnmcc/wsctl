@@ -464,7 +464,7 @@ export const TransactionEntry = Schema.Struct({
   ...PaymentView.fields,
   ...forStaff,
   amount: Money,
-  /** How much of it went back to whoever paid it. */
+  /** How much of it went back to whoever paid it, or was taken out of the books as they disputed it. */
   returned: Money,
   fee: Money,
   /** The invoices that got a part of it. */

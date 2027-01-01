@@ -666,9 +666,9 @@ export const billing: StaffTexts["billing"] = {
     stays: "O pagamento permanece nos registros",
     outcome: {
       won: "Pagamento mantido",
-      takenBack: "Pagamento fora dos registros; as faturas voltaram a ficar em aberto",
+      takenBack: "Valor contestado fora dos registros; as faturas voltaram a ficar em aberto",
       refunded: "Reembolso pelo provedor de pagamento registrado",
-      left: "Pagamento ainda nos registros, pois foi contestado ou reembolsado só em parte, ou já gasto como crédito",
+      left: "Pagamento ainda nos registros, pois resta pouco dele depois de reembolsos, ou já foi gasto como crédito",
     },
     files: "Arquivos",
     addFile: "Adicionar arquivo",

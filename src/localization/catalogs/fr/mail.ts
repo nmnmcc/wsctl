@@ -139,10 +139,10 @@ export const mail: Messages["mail"] = {
   disputeOutcome: {
     won: "Le litige est gagné. L’argent vous reste acquis.",
     takenBack:
-      "Le litige est perdu. Le paiement est sorti des comptes, et les factures qu’il a réglées sont de nouveau à payer.",
+      "Le litige est perdu. Le montant contesté est sorti des comptes, et les factures qu’il a réglées sont de nouveau à payer.",
     refunded:
       "Le litige est perdu. Le prestataire de paiement rend l’argent, ce qui est comptabilisé comme un remboursement.",
-    left: "Le litige est perdu, mais le paiement figure encore dans les comptes : une partie a déjà été rendue, le client n’en a repris qu’une partie, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
+    left: "Le litige est perdu, mais le paiement figure encore dans les comptes : après remboursement, il en reste moins que le montant contesté, ou le crédit qui en est issu est dépensé. Décidez sur le paiement de ce qu’il en advient.",
   },
   sample: {
     customer: "Camille Martin",

@@ -673,9 +673,9 @@ export const billing: StaffTexts["billing"] = {
     stays: "Le paiement reste dans les comptes",
     outcome: {
       won: "Paiement conservé",
-      takenBack: "Paiement sorti des comptes ; ses factures sont de nouveau impayées",
+      takenBack: "Montant contesté sorti des comptes ; ses factures sont de nouveau impayées",
       refunded: "Remboursement par le prestataire de paiement comptabilisé",
-      left: "Paiement encore dans les comptes, car contesté ou remboursé en partie seulement, ou déjà dépensé comme crédit",
+      left: "Paiement encore dans les comptes, car il en reste trop peu après remboursement, ou il est déjà dépensé comme crédit",
     },
     files: "Fichiers",
     addFile: "Ajouter un fichier",

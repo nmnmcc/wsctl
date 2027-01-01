@@ -147,10 +147,10 @@ export const mail: Messages["mail"] = {
   disputeOutcome: {
     won: "Ha ganado la disputa. El dinero es suyo.",
     takenBack:
-      "Ha perdido la disputa. El pago se ha anulado y las facturas que cubría vuelven a estar pendientes de pago.",
+      "Ha perdido la disputa. El importe disputado se ha anulado y las facturas que cubría vuelven a estar pendientes de pago.",
     refunded:
       "Ha perdido la disputa. El proveedor de pagos devuelve el dinero al cliente, lo que se registra como reembolso.",
-    left: "Ha perdido la disputa, pero el pago no se ha anulado: una parte ya se había reembolsado, el cliente solo disputó una parte o el saldo procedente del pago ya se ha gastado. Decida en la página del pago qué hacer con él.",
+    left: "Ha perdido la disputa, pero el pago no se ha anulado: tras los reembolsos queda menos que el importe disputado, o el saldo procedente del pago ya se ha gastado. Decida en la página del pago qué hacer con él.",
   },
   sample: {
     customer: "Alex García",

@@ -600,9 +600,9 @@ export const billing: StaffTexts["billing"] = {
     stays: "付款保留在帳簿中",
     outcome: {
       won: "付款保留",
-      takenBack: "付款已從帳簿中移除；其帳單恢復未付",
+      takenBack: "爭議金額已從帳簿中移除；其帳單恢復未付",
       refunded: "付款平台的退款已入帳",
-      left: "付款仍在帳簿中，因僅部分有爭議、先前已部分退款，或已作為餘額用掉",
+      left: "付款仍在帳簿中，因退款後剩餘不足，或已作為餘額用掉",
     },
     files: "檔案",
     addFile: "新增檔案",

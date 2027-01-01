@@ -666,9 +666,9 @@ export const billing = {
     stays: "Payment stays in the books",
     outcome: {
       won: "Payment kept",
-      takenBack: "Payment reversed; its invoices are unpaid again",
+      takenBack: "Disputed amount reversed; its invoices are unpaid again",
       refunded: "Refund by the payment provider recorded",
-      left: "Payment not reversed, as only a part was disputed, refunded before or is spent as credit",
+      left: "Payment not reversed, as too little is left of it after refunds, or it is spent as credit",
     },
     files: "Files",
     addFile: "Add file",

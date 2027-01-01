@@ -1045,24 +1045,27 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
 ) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { allocations, credit, customer, gateway, method, paidOn, reference, refunds, ...payment } = yield* asked(
-    read.query.transactions.findFirst({
-      where: { id, customerId: given(customerId), amount: { gt: Amount.zero }, isStruck: false },
-      with: {
-        customer: { with: { money: { columns: { code: true, decimals: true } } } },
-        allocations: {
-          where: { invoiceId: given(invoiceId) },
-          with: { invoice: { columns: { number: true } } },
-          orderBy: { invoiceId: "asc" },
+  const ofPart = {
+    columns: { amount: true },
+    with: { allocations: { where: { invoiceId: given(invoiceId) }, columns: { amount: true } } },
+  } as const;
+  const { allocations, credit, customer, gateway, method, paidOn, reference, refunds, strikes, ...payment } =
+    yield* asked(
+      read.query.transactions.findFirst({
+        where: { id, customerId: given(customerId), amount: { gt: Amount.zero }, isStruck: false },
+        with: {
+          customer: { with: { money: { columns: { code: true, decimals: true } } } },
+          allocations: {
+            where: { invoiceId: given(invoiceId) },
+            with: { invoice: { columns: { number: true } } },
+            orderBy: { invoiceId: "asc" },
+          },
+          credit: { columns: { amount: true } },
+          refunds: ofPart,
+          strikes: { ...ofPart, where: { isStruck: false } },
         },
-        credit: { columns: { amount: true } },
-        refunds: {
-          columns: { amount: true },
-          with: { allocations: { where: { invoiceId: given(invoiceId) }, columns: { amount: true } } },
-        },
-      },
-    }),
-  );
+      }),
+    );
   if (invoiceId !== undefined && Array.isReadonlyArrayEmpty(allocations)) return yield* new NotFound();
   const amount = invoiceId === undefined ? payment.amount : Amount.sumAll(Array.map(allocations, Struct.get("amount")));
   const { language, money: currency } = customer;
@@ -1072,11 +1075,9 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
   const { document, vocabulary } = messages;
   const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
   const money = (part: Amount.Amount) => format.money({ amount: part, currency });
+  const gone = [...refunds, ...strikes];
   const refunded = Amount.sumAll(
-    Array.map(
-      invoiceId === undefined ? refunds : Array.flatMap(refunds, Struct.get("allocations")),
-      Struct.get("amount"),
-    ),
+    Array.map(invoiceId === undefined ? gone : Array.flatMap(gone, Struct.get("allocations")), Struct.get("amount")),
   );
   const rest = Amount.subtract(amount, Amount.sumAll(Array.map(allocations, Struct.get("amount"))));
   const isCredit = Array.isReadonlyArrayNonEmpty(credit);

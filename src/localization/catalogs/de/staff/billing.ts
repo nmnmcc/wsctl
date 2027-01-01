@@ -627,9 +627,9 @@ export const billing: StaffTexts["billing"] = {
     stays: "Zahlung bleibt gebucht",
     outcome: {
       won: "Zahlung bleibt",
-      takenBack: "Zahlung ausgebucht; die Rechnungen sind wieder offen",
+      takenBack: "Angefochtener Betrag ausgebucht; die Rechnungen sind wieder offen",
       refunded: "Erstattung durch den Zahlungsanbieter gebucht",
-      left: "Zahlung noch in den Büchern, da nur ein Teil angefochten war, schon erstattet wurde oder als Guthaben verbraucht ist",
+      left: "Zahlung noch in den Büchern, da nach Erstattungen zu wenig davon übrig oder sie als Guthaben verbraucht ist",
     },
     files: "Dateien",
     addFile: "Datei hinzufügen",

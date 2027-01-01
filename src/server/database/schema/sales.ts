@@ -1841,15 +1841,15 @@ export const transactions = snakeCase.table(
       .references((): AnyPgColumn => transactions.id),
     /** Why it went back, as its customer reads it. */
     reason: text().notNull().default(""),
-    /** What it takes out of the books. */
+    /** The payment that it takes out of the books, or a part of it. */
     strikeOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** The payment that it puts back into the books after it was taken out, as a dispute was won after all. */
+    /** The entry that it undoes, which took a payment or a part of it out of the books: the dispute was won after all. */
     restoreOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** Whether another one takes it out of the books, or undoes that it takes one out. A trigger keeps this. */
+    /** Whether nothing of it is left in the books, or another one undoes that it takes one out. A trigger keeps this. */
     isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
     /** What the processor took or gave back, if it was another currency than the customer's. */
@@ -1883,9 +1883,6 @@ export const transactions = snakeCase.table(
     index().on(t.customerId, t.id),
     index().on(t.refundOf),
     index().on(t.strikeOf),
-    uniqueIndex("transactions_struck_once")
-      .on(t.strikeOf)
-      .where(sql`not ${t.isStruck}`),
     index().on(t.restoreOf),
     index().on(t.paidOn),
     check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
@@ -2030,7 +2027,7 @@ export const disputes = snakeCase.table(
     /** What was written for the bank. */
     evidence: json(Evidence),
     submittedAt: instant(),
-    /** What took the payment out of the books when the dispute was lost. */
+    /** What took the disputed amount out of the books when the dispute was lost. */
     strikeId: uuid()
       .$type<TransactionId>()
       .references(() => transactions.id),
