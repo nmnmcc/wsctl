@@ -50,7 +50,8 @@ export const NewWordPress = Schema.Struct({
   folder: SiteFolder,
   /** The one who looks after it. */
   username: Schema.String.check(
-    Schema.isBetweenLength(3, 60),
+    Schema.isMinLength(3),
+    Schema.isMaxLength(60),
     Schema.isPattern(/^[A-Za-z0-9][\w.-]*$/, expects("user_name")),
   ),
   email: Email,
