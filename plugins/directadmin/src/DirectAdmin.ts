@@ -337,19 +337,15 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return yield* explain(answered);
   });
 
-  /** Has the newer interface keep something at a path. What it answers can have secrets in it, and is not read. */
-  const put = (path: string, content: Schema.Json) =>
-    Effect.flatMap(
-      answer(HttpClientRequest.put(`${base}${path}`).pipe(HttpClientRequest.bodyJsonUnsafe(content))),
-      (answered) => {
-        if (Http.isSuccess(answered)) return Effect.void;
-        return answered.status === 404
-          ? Failure.refused("DirectAdmin does not know this website, or this version of it is too old for that.")
-          : explain(answered);
-      },
+  /** Asks the newer interface for something that belongs to a website. */
+  const askNewer = (request: HttpClientRequest.HttpClientRequest) =>
+    Effect.filterOrElse(answer(HttpClientRequest.prependUrl(request, base)), Http.isSuccess, (answered) =>
+      answered.status === 404
+        ? Failure.refused("DirectAdmin does not know this website, or this version of it is too old for that.")
+        : explain(answered),
     );
 
-  return { ask, askOr, loginUrl, namesFrom, open, put, read, run };
+  return { ask, askNewer, askOr, loginUrl, namesFrom, open, read, run };
 };
 
 /** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */

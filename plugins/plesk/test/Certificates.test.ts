@@ -12,6 +12,7 @@ const bought = {
   certificate: "-----BEGIN CERTIFICATE-----\nb25l\n-----END CERTIFICATE-----\n",
   above: "-----BEGIN CERTIFICATE-----\ndHdv\n-----END CERTIFICATE-----\n",
   key: Redacted.make(key),
+  request: "-----BEGIN CERTIFICATE REQUEST-----\nYXNr\n-----END CERTIFICATE REQUEST-----\n",
 };
 
 const start = '<?xml version="1.0" encoding="UTF-8"?><packet>';
@@ -52,7 +53,7 @@ const open = Effect.fnUntraced(function* (
 const listing =
   "<certificate><get-pool><filter><domain-name>example.com</domain-name></filter></get-pool></certificate>";
 const putting = (operation: string, above = bought.above) =>
-  `<certificate><${operation}><name>wsctl example.com</name><site>example.com</site><content><csr></csr>` +
+  `<certificate><${operation}><name>wsctl example.com</name><site>example.com</site><content><csr>${bought.request}</csr>` +
   `<pvt>${key}</pvt><cert>${bought.certificate}</cert><ca>${above}</ca></content></${operation}></certificate>`;
 const showing =
   "<site><set><filter><id>31</id></filter><values><hosting><vrt_hst>" +

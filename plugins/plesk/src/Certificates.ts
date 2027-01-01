@@ -17,7 +17,7 @@ export const certificatesOf = (
   { one, read }: Asking,
   siteOf: (account: Panel.Mailed) => Effect.Effect<string, Failure.ModuleError>,
 ): Panel.PanelCertificates => ({
-  install: Effect.fn("Plesk.installCertificate")(function* (account, { above, certificate, key }) {
+  install: Effect.fn("Plesk.installCertificate")(function* (account, { above, certificate, key, request }) {
     const { domain } = account;
     const site = yield* siteOf(account);
     const name = `wsctl ${domain}`;
@@ -34,8 +34,7 @@ export const certificatesOf = (
         element("site", domain),
         element(
           "content",
-          // Plesk wants to be told the request too, but takes it if there is none.
-          element("csr"),
+          element("csr", request),
           element("pvt", Redacted.value(key)),
           element("cert", certificate),
           element("ca", above),

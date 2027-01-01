@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Effect, Redacted, Schema } from "effect";
+import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
+import { Array, Effect, Predicate, Redacted, Schema, String } from "effect";
 
 import { directadmin } from "../src/DirectAdmin.ts";
 
@@ -12,17 +12,30 @@ const bought = {
   certificate: `${pem("b25l")}\n`,
   above: `${pem("dHdv")}\n${pem("dGhyZWU=")}\n`,
   key: Redacted.make(key),
+  request: "-----BEGIN CERTIFICATE REQUEST-----\nYXNr\n-----END CERTIFICATE REQUEST-----\n",
 };
+
+const website = "/api/domain-tls/domains/example.com/";
+/** What is asked for of the website. */
+const commandOf = ({ method, url }: Received) => `${method} ${String.replace(website, "")(url.pathname)}${url.search}`;
 
 const Json = Schema.fromJsonString(Schema.Unknown);
 const read = Schema.decodeEffect(Json);
 const write = Schema.encodeEffect(Json);
 
-const open = Effect.fnUntraced(function* (reply: Reply, reseller = false) {
-  const { driver, received } = yield* play(directadmin, () => reply);
+const open = Effect.fnUntraced(function* (reply: Reply | ((command: string) => Reply), reseller = false) {
+  const { driver, received } = yield* play(directadmin, (request) =>
+    Predicate.isFunction(reply) ? reply(commandOf(request)) : reply,
+  );
   const { certificates } = yield* driver.open(server, { package: "basic", ip: "", reseller });
   assert(certificates !== undefined);
-  return { install: (certificate = bought) => certificates.install(account, certificate), received };
+  const { release } = certificates;
+  assert(release !== undefined);
+  return {
+    install: (certificate = bought) => certificates.install(account, certificate),
+    received,
+    release: release(account),
+  };
 });
 
 layer(database())("A certificate that was bought, at DirectAdmin", (it) => {
@@ -76,6 +89,28 @@ layer(database())("A certificate that was bought, at DirectAdmin", (it) => {
         detail: "The disk is full.",
       });
       assert.strictEqual((yield* problemOf(403, { type: "ACCESS_DENIED" })).reason, "Refused");
+    }),
+  );
+
+  it.effect("makes room for those that DirectAdmin gets by itself, if it does so for the website", () =>
+    Effect.gen(function* () {
+      const commandsOf = Effect.fnUntraced(function* (enabled: boolean, begun: Reply) {
+        const { received, release } = yield* open((command) => {
+          if (command === "GET acme-config") return { body: `{"enabled":${enabled}}` };
+          return String.startsWith("POST ")(command) ? begun : { status: 204, body: null };
+        });
+        yield* release;
+        return Array.map(yield* received, commandOf);
+      });
+      const all = [
+        "GET acme-config",
+        "DELETE certs/example.com?update-acme-skiplist=true",
+        "POST provision-certs?nonblock=true",
+      ];
+      assert.deepStrictEqual(yield* commandsOf(true, { body: "{}" }), all);
+      const early = { status: 490, body: yield* write({ type: "RATELIMIT_REACHED" }) };
+      assert.deepStrictEqual(yield* commandsOf(true, early), all);
+      assert.deepStrictEqual(yield* commandsOf(false, { body: "{}" }), ["GET acme-config"]);
     }),
   );
 });

@@ -12,6 +12,7 @@ const bought = {
   certificate: "-----BEGIN CERTIFICATE-----\nb25l\n-----END CERTIFICATE-----\n",
   above: "-----BEGIN CERTIFICATE-----\ndHdv\n-----END CERTIFICATE-----\n",
   key: Redacted.make(key),
+  request: "-----BEGIN CERTIFICATE REQUEST-----\nYXNr\n-----END CERTIFICATE REQUEST-----\n",
 };
 
 const product = {
