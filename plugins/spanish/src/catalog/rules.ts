@@ -164,6 +164,7 @@ export const rule: Messages["rule"] = {
   snapshots_full: "La máquina ya tiene todas las instantáneas permitidas; elimine una antes",
   relocation_doubted: "La cuenta anterior todavía es necesaria",
   relocation_over: "Ya está en el otro servidor o no se está trasladando",
+  relocation_account_missing: "Ninguna cuenta con este dominio y este nombre de usuario",
   relocation_shared: "Otros servicios usan la misma cuenta",
   relocation_temporary: "Dirección provisional de su servidor",
   relocation_unready: "Falta algo en el otro servidor",

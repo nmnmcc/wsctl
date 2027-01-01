@@ -163,6 +163,7 @@ export const titles: StaffTexts["titles"] = {
   IpRanges: "IP-Bereiche",
   IpRange: "IP-Bereich",
   ServerAccounts: "Konten auf dem Server",
+  ServerMoves: "Dienste umziehen",
   Connections: "Alle Verbindungen",
   NewConnection: "Neue Verbindung",
   Connection: "Verbindung",

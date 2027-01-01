@@ -162,6 +162,7 @@ export const rule: Messages["rule"] = {
   snapshots_full: "このマシンのスナップショットは上限に達しているため、先に 1 つ削除する必要があります",
   relocation_doubted: "以前のアカウントはまだ必要です",
   relocation_over: "すでに移行済みか、移行中ではありません",
+  relocation_account_missing: "同じドメインとユーザー名のアカウントがありません",
   relocation_shared: "同じアカウントを使うサービスがほかにあります",
   relocation_temporary: "サーバーの仮アドレスを使用中です",
   relocation_unready: "移行先サーバーの準備が不足しています",

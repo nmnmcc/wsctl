@@ -1210,6 +1210,32 @@ it made, took over or linked.
 does not have the mark of the service. **Update wsctl** links the two. Enhance and the panels of machines do nothing for the service
 before that.
 
+### Services whose accounts you took to another server
+
+Panels have tools of their own that copy accounts from one server to another: the Migrator of Plesk, the backups of DirectAdmin,
+HestiaCP, InterWorx and Virtualmin, a migration between nodes of Proxmox VE or a restored backup of a machine. wsctl does not
+start them, but it follows: once the accounts are at the new server, open the old one in **Operations → Servers** and choose
+**Move services** in its menu.
+
+1. Choose the new server. It has to have the same panel, and [that panel has to list its accounts](#panels).
+2. wsctl asks it for its accounts, and says of each service of the old server whether its account is there: with the same domain
+   and the same username. At Enhance the domain is enough, as the user there can be another one. A machine is found only by
+   [its mark](#machines-that-wsctl-did-not-make), which a copy keeps.
+3. Tick some or all that are ready. wsctl asks the new server once more, and then the services have that server, its name servers
+   and the address of their account there, with their add-ons. If you want, customers get a mail with the new server and its
+   address. Those whose domain is known to lead elsewhere get none.
+
+A service stays where it is if another service here has the account at the new server, if several services stand for its account at
+the old one, if its domain is a temporary address of the old server, or while a backup of it or a move by WHM is under way. The page says
+which of these it is.
+
+wsctl copies nothing and deletes nothing at either server, and does not suspend the old accounts. Whether the copy is complete, and
+whether the domains lead to the new server, is for you to see to. What differs afterwards, such as the plan or a suspension that was not
+copied, is in the **Account check** of the new server. The old accounts are in that of the old one, as accounts that only the server has,
+until you delete them at the panel.
+
+At cPanel & WHM wsctl can [move an account itself](#another-server-for-a-service), one at a time.
+
 ### Machines that wsctl did not make
 
 wsctl does nothing to a machine without the mark of its service, so that a number that was given anew never leads to the machine of

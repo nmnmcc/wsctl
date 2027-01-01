@@ -142,6 +142,12 @@ export const Server = Html.component({
                       props: {
                         subject: id,
                         entries: More.possible([
+                          does("lists") &&
+                            visit.sees("ServerMoves") && {
+                              label: titles.ServerMoves,
+                              icon: "server",
+                              href: StaffRoute.ServerMoves.href({ params }),
+                            },
                           visit.sees("NewNetworkIssue") && {
                             label: titles.NewNetworkIssue,
                             icon: "add",

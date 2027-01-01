@@ -35,6 +35,7 @@ import { ReleasesApi } from "./Releases.ts";
 import { ReportsApi } from "./Reports.ts";
 import { SecondStepsApi } from "./SecondSteps.ts";
 import { SellingApi } from "./Selling.ts";
+import { ServerMovesApi } from "./ServerMoves.ts";
 import { SetupApi } from "./Setup.ts";
 import { type GroupsOf, inside, type Inside } from "./Side.ts";
 import { AdminsApi, StaffSelfApi, StaffSignInApi } from "./Staff.ts";
@@ -108,6 +109,7 @@ const staff = HttpApi.make("staff")
     SetupApi,
     LookApi,
     ComparisonApi,
+    ServerMovesApi,
     UnenteredApi,
     PackagesApi,
     TrialsApi,

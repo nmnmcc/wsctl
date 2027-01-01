@@ -114,6 +114,7 @@ const usual: Words = {
   "staffContent.removeCategory.into":
     "The category that gets what is in this one. Without it, only an empty one can be deleted.",
   "staffSignIn.access.needs": "The permission that is missing, or several of which one is enough.",
+  "serverMoves.view.to": "The server that is asked whether it has the accounts by now.",
   "store.directions.name": "The domain that it is about.",
   "catalog.extensions.years": "For how many years the prices are.",
 };

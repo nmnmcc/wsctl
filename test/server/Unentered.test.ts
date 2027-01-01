@@ -13,24 +13,6 @@ import * as Things from "#server/Unentered";
 
 import * as World from "../support/world.ts";
 
-/** Puts an account on the panel that nobody here asked for. */
-const putAccount = (username: string, account: Partial<World.PanelAccount> = {}) =>
-  Effect.flatMap(World.Outside, ({ accounts }) =>
-    Ref.update(
-      accounts,
-      HashMap.set(username, {
-        domain: `${username}.example`,
-        package: "gold",
-        quantity: 1,
-        options: {},
-        password: "",
-        isSuspended: false,
-        links: [],
-        ...account,
-      }),
-    ),
-  );
-
 /** Puts a domain into the account of the operator at the registrar. */
 const putDomain = (name: string, values: Partial<ReturnType<typeof World.registered>> = {}) =>
   Effect.flatMap(World.Outside, ({ domains }) =>
@@ -52,7 +34,7 @@ const enter = (entries: Array.NonEmptyReadonlyArray<Entry>, options: Partial<Omi
 
 /** An account and a domain that nobody knows, a customer, and a product with the plan of the account. */
 const setUp = Effect.gen(function* () {
-  yield* putAccount("choir");
+  yield* World.strayAccount("choir");
   yield* putDomain("choir.com", { expiresOn: CalendarDate.make("2025-08-19") });
   const { id: customerId } = yield* World.addCustomer("Chorverein Harmonie", {
     email: Email.make("info@choir.example"),
@@ -105,7 +87,7 @@ layer(World.layer, { buildPerTest: true })("What only servers and registrars kno
   test.effect("tells what is taken when nobody says until when it is paid for and what it costs", () =>
     Effect.gen(function* () {
       const since = CalendarDate.make("2024-06-20");
-      yield* putAccount("singers", { since });
+      yield* World.strayAccount("singers", { since });
       const { customerId, productId, serverId } = yield* setUp;
       const account = { _tag: "Service", customerId, productId, since } as const;
       const yearly = yield* usual({ ...account, cycle: "annually" });
@@ -187,7 +169,7 @@ layer(World.layer, { buildPerTest: true })("What only servers and registrars kno
     Effect.gen(function* () {
       const { customerId, productId, serverId } = yield* setUp;
       const { id: closed } = yield* World.addCustomer("Gone", { status: "closed" });
-      yield* putAccount("other");
+      yield* World.strayAccount("other");
       const { found } = yield* view;
       const common = { _tag: "Account", serverId, productId, cycle: "monthly", nextDue: null, price: null } as const;
       const { entered, left } = yield* enter(

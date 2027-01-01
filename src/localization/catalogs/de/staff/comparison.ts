@@ -85,4 +85,23 @@ export const comparison: StaffTexts["comparison"] = {
     left: "Nicht übernommen",
     why: "Grund",
   },
+  /** Services whose accounts are at another server by now. */
+  move: {
+    about: (server) => `Für Konten, die das Panel schon von ${server} kopiert hat; die alten Konten bleiben`,
+    target: "Neuer Server",
+    noTarget: "Kein anderer Server mit diesem Panel",
+    none: "Keine Dienste auf diesem Server",
+    /** Where the domain of a service leads. */
+    leading: "Domain",
+    there: "Konto gefunden",
+    ready: "Bereit zum Umzug",
+    missing: "Nicht bereit",
+    notify: "Der Kundschaft den neuen Server per E-Mail mitteilen",
+    notifyHint: "Nicht, wenn die Domain woandershin zeigt",
+    submit: (count: Count) =>
+      plural(count, { one: `${count.text} Dienst umziehen`, other: `${count.text} Dienste umziehen` }),
+    moved: (count: Count) =>
+      plural(count, { one: `${count.text} Dienst umgezogen`, other: `${count.text} Dienste umgezogen` }),
+    left: "Nicht umgezogen",
+  },
 };

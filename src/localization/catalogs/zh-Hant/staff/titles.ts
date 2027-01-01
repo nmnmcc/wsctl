@@ -163,6 +163,7 @@ export const titles: StaffTexts["titles"] = {
   IpRanges: "IP 位址範圍",
   IpRange: "IP 位址範圍",
   ServerAccounts: "伺服器上的帳戶",
+  ServerMoves: "將服務移至其他伺服器",
   Connections: "全部連接",
   NewConnection: "新增連接",
   Connection: "連接",

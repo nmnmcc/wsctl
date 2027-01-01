@@ -51,6 +51,7 @@ import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
 import { SecondStepsLive } from "./SecondSteps.ts";
 import { SellingLive } from "./Selling.ts";
+import { ServerMovesLive } from "./ServerMoves.ts";
 import { PassesLive, PasswordLinksLive, ServicesLive, StaffServicesLive } from "./Services.ts";
 import { SetupLive } from "./Setup.ts";
 import { SiteToolsLive } from "./SiteTools.ts";
@@ -137,6 +138,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     CatalogLive,
     SetupLive,
     ComparisonLive,
+    ServerMovesLive,
     UnenteredLive,
     PackagesLive,
     TrialsLive,

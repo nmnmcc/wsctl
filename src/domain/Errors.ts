@@ -155,6 +155,8 @@ export const ProgramRule = Schema.Literals([
   "snapshots_full",
   "relocation_doubted",
   "relocation_over",
+  /** The other server has no account with the domain and the username of the service. */
+  "relocation_account_missing",
   "relocation_shared",
   "relocation_temporary",
   "relocation_unready",

@@ -546,7 +546,8 @@ and until when it runs. None of that makes an invoice. The username, the server 
 customer gets into, so they need the permission for passwords.
 
 **Change server** is there at cPanel & WHM if you have several servers. It moves the account with all that is in it
-[to another one](integrations.md#another-server-for-a-service), and says before what is missing there.
+[to another one](integrations.md#another-server-for-a-service), and says before what is missing there. At the other panels you move
+the accounts, and wsctl [follows](integrations.md#services-whose-accounts-you-took-to-another-server) with all services at once.
 
 **Edit** on the page of a domain is the same with its registrar, which tells the status and the day of expiry.
 

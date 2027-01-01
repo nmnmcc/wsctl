@@ -161,6 +161,7 @@ export const rule: Messages["rule"] = {
   snapshots_full: "這台機器的快照已達上限，須先刪除一個",
   relocation_doubted: "舊帳戶仍有用處",
   relocation_over: "已移至另一台伺服器，或沒有進行中的遷移",
+  relocation_account_missing: "沒有網域和使用者名稱相同的帳戶",
   relocation_shared: "其他服務使用同一帳戶",
   relocation_temporary: "使用伺服器的臨時位址",
   relocation_unready: "另一台伺服器尚未就緒",

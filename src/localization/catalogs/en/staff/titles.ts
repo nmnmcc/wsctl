@@ -162,6 +162,7 @@ export const titles = {
   IpRanges: "IP ranges",
   IpRange: "IP range",
   ServerAccounts: "Accounts on the server",
+  ServerMoves: "Move services",
   Connections: "All connections",
   NewConnection: "New connection",
   Connection: "Connection",

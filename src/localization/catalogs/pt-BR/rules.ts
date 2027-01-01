@@ -162,6 +162,7 @@ export const rule: Messages["rule"] = {
   snapshots_full: "A máquina já tem todos os snapshots permitidos; exclua um primeiro",
   relocation_doubted: "Conta antiga ainda necessária",
   relocation_over: "Já está no outro servidor ou não está em andamento",
+  relocation_account_missing: "Nenhuma conta com este domínio e este nome de usuário",
   relocation_shared: "Outros serviços usam a mesma conta",
   relocation_temporary: "Endereço provisório do servidor",
   relocation_unready: "Falta algo no outro servidor",

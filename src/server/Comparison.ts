@@ -69,7 +69,7 @@ import * as Services from "./Services.ts";
 import * as Trials from "./Trials.ts";
 
 /** What the server and its services are, as far as they are compared. */
-const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
+export const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
   const server = yield* asked(read.query.servers.findFirst({ where: { id } }));
   const services = yield* read.query.services.findMany({
@@ -91,6 +91,8 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
       choices: true,
       packageName: true,
       moduleData: true,
+      parentId: true,
+      isTemporaryDomain: true,
     },
     with: {
       product: { columns: { ...ofProduct.columns, moduleSettings: true } },
@@ -136,8 +138,8 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
   };
 });
 
-type Records = Effect.Success<ReturnType<typeof recordsOf>>;
-type Kept = Records["services"][number];
+export type Records = Effect.Success<ReturnType<typeof recordsOf>>;
+export type Kept = Records["services"][number];
 
 /** Whether a service knows by what its panel finds the account. */
 const knows = ({ moduleData }: Kept, { data }: Listed): boolean =>
@@ -352,7 +354,7 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
  * The accounts of a server. Those of trials are no customer's, and end by themselves. What has the mark of a service that
  * has ended is free for another one.
  */
-const accountsOf = Effect.fnUntraced(function* (id: ServerId) {
+export const accountsOf = Effect.fnUntraced(function* (id: ServerId) {
   const accounts = yield* Provisioning.accounts(id);
   const marks = Array.filter(Array.map(accounts, Struct.get("mark")), Predicate.isNotNullish);
   const { ended, tried } = yield* inquiry(
@@ -433,7 +435,7 @@ export const accountOf = Effect.fn("Comparison.accountOf")(function* (id: Servic
  * Asks the server, and compares what it says with the records as they are then, while nobody else does. What still
  * differs afterwards is counted anew.
  */
-const anew = <A, E, R>(
+export const anew = <A, E, R>(
   id: ServerId,
   act: (records: Records, accounts: ReadonlyArray<Listed>) => Effect.Effect<A, E, R>,
 ) =>
@@ -743,14 +745,16 @@ export const foresee = Effect.fn("Comparison.foresee")(function* (
 
 type Corrected = Partial<Services.Service>;
 
+/** By what a service finds an account from now on. One without its mark is to get that before anything else. */
+export const linkTo = ({ data, mark }: Listed, { id, moduleData }: Pick<Kept, "id" | "moduleData">) => ({
+  moduleData: { ...moduleData, ...data },
+  awaitsMark: mark !== undefined && mark !== id,
+});
+
 /** What a service takes over of a difference. Its plan comes with a product, which a service has. */
-const correctionOf = ({ data, mark }: Listed, { id: serviceId, moduleData }: Kept, difference: Difference) =>
+const correctionOf = (account: Listed, service: Kept, difference: Difference) =>
   Match.valueTags(difference, {
-    Link: () =>
-      Option.some<Corrected>({
-        moduleData: { ...moduleData, ...data },
-        awaitsMark: mark !== undefined && mark !== serviceId,
-      }),
+    Link: () => Option.some<Corrected>(linkTo(account, service)),
     Domain: ({ there }) => Option.some<Corrected>({ domain: there }),
     Username: ({ there }) => Option.some<Corrected>({ username: there }),
     Address: ({ there }) => Option.some<Corrected>({ ip: there }),

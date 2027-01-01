@@ -1089,6 +1089,11 @@ export const StaffRoute = Route.union({
       take: Schema.optional(Schema.String),
     },
   }),
+  ServerMoves: Route.make("/admin/servers/:id/moves", {
+    params: { id: ServerId },
+    /** The server that is asked for the accounts. */
+    search: { to: Schema.optionalKey(ServerId) },
+  }),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", {
     params: { id: MailAccountId },
@@ -1566,6 +1571,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   IpRanges: "settings",
   IpRange: "settings",
   ServerAccounts: "services",
+  ServerMoves: "services",
   NewMailAccount: "all",
   MailAccount: "settings",
   Connections: "settings",

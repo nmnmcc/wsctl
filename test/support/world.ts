@@ -54,6 +54,7 @@ import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import type { DailyEntryFilter } from "#domain/DailyWork";
+import { agree } from "#domain/Discount";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { NewDownload } from "#domain/Downloads";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
@@ -68,6 +69,7 @@ import {
   type OccasionId,
   type ProductId,
   type RoleId,
+  type ServerId,
   type ServiceId,
   UserId,
 } from "#domain/Ids";
@@ -2033,6 +2035,78 @@ export const draft = (written: Pick<Composition, "due" | "lines" | "notes">) =>
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) =>
     known(read.query.invoices.findFirst({ where: { id }, with: { items: { orderBy: { id: "asc" } } } })),
+  );
+
+/** The server that there is from the start. */
+export const firstServer = Database.use(({ read }) =>
+  known(read.query.servers.findFirst({ orderBy: { createdAt: "asc" } })),
+);
+
+/** Puts an account on the panel that nobody here asked for. */
+export const strayAccount = (username: string, account: Partial<PanelAccount> = {}) =>
+  Outside.use((outside) =>
+    putAccount(outside, username, {
+      domain: `${username}.example`,
+      package: "gold",
+      quantity: 1,
+      options: {},
+      password: "",
+      isSuspended: false,
+      links: [],
+      ...account,
+    }),
+  );
+
+/** A service of a server, as if it had been set up long ago. */
+export const addService = (
+  customerId: CustomerId,
+  productId: ProductId,
+  serverId: ServerId,
+  values: Partial<typeof tables.services.$inferInsert> = {},
+) => {
+  const row: typeof tables.services.$inferInsert = {
+    customerId,
+    productId,
+    serverId,
+    status: "active",
+    cycle: "monthly",
+    firstAmount: Amount.zero,
+    recurringAmount: agree(Amount.zero),
+    anchorDay: 1,
+    registeredOn: CalendarDate.make("2024-06-01"),
+    nextDue: CalendarDate.make("2025-02-01"),
+    nextInvoice: CalendarDate.make("2025-02-01"),
+    choices: [],
+    ...values,
+  };
+  return operation(
+    Writer.use((writer) =>
+      known(first(writer.insert(tables.services).values(row).returning({ id: tables.services.id }))),
+    ),
+  ).pipe(Effect.map(({ id }) => id));
+};
+
+/** Somebody has seen where the domain of a service leads: to its server, or elsewhere. */
+export const led = (serviceId: ServiceId, domain: HostName, leading: "elsewhere" | "here") =>
+  operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const look = {
+        checkedAt: yield* DateTime.now,
+        addresses: ["203.0.113.10"],
+        nameservers: null,
+        certificate: { _tag: "Missing", reason: "no_answer", detail: null } as const,
+        certificateState: "missing" as const,
+      };
+      yield* writer
+        .insert(tables.looks)
+        .values({ name: domain, ...look })
+        .onConflictDoUpdate({ target: tables.looks.name, set: look });
+      yield* writer
+        .insert(tables.hostedLooks)
+        .values({ serviceId, domain, leading, mailLeading: leading })
+        .onConflictDoUpdate({ target: tables.hostedLooks.serviceId, set: { leading } });
+    }),
   );
 
 export const serviceNow = (id: ServiceId) =>

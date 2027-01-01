@@ -74,4 +74,21 @@ export const comparison: StaffTexts["comparison"] = {
     left: "未接管",
     why: "原因",
   },
+  /** Services whose accounts are at another server by now. */
+  move: {
+    about: (server) => `适用于已由控制面板从 ${server} 复制的账户；原账户会保留`,
+    target: "新服务器",
+    noTarget: "没有使用此控制面板的其他服务器",
+    none: "此服务器上没有服务",
+    /** Where the domain of a service leads. */
+    leading: "域名",
+    there: "已找到账户",
+    ready: "可迁移",
+    missing: "不可迁移",
+    notify: "邮件通知客户新服务器",
+    notifyHint: "域名指向别处的除外",
+    submit: (count: Count) => plural(count, { other: `迁移 ${count.text} 项服务` }),
+    moved: (count: Count) => plural(count, { other: `已迁移 ${count.text} 项服务` }),
+    left: "未迁移",
+  },
 };

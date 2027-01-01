@@ -163,6 +163,7 @@ export const titles: StaffTexts["titles"] = {
   IpRanges: "Faixas de IP",
   IpRange: "Faixa de IP",
   ServerAccounts: "Contas no servidor",
+  ServerMoves: "Mover serviços",
   Connections: "Todas as conexões",
   NewConnection: "Nova conexão",
   Connection: "Conexão",
