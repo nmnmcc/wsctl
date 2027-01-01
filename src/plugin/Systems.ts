@@ -7,6 +7,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { Array, Effect, Layer, Ref, Result, Schema, Stream, String, Struct } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
+import { RateLimiter } from "effect/persistence";
 
 import { unanswered } from "#domain/Unanswered";
 import type { Database } from "#server/database/Database";
@@ -198,8 +199,8 @@ export const converse = (connect: (listener: Listener) => Effect.Effect<Speaker,
 /**
  * The services that wsctl gives a module, but the database: the clients of
  * `simulate`, the mailbox of `correspond` or one whose servers do not answer,
- * the wires of `converse` or some at whose end nobody answers, and the
- * cryptography of Node.js.
+ * the wires of `converse` or some at whose end nobody answers, the
+ * cryptography of Node.js, and a limiter that has counted nothing yet.
  *
  * @since 0.1.0
  */
@@ -207,7 +208,14 @@ export const services = <E, R>(
   http: Layer.Layer<Http, E, R>,
   mailbox: Layer.Layer<Mailbox> = none,
   wires: Layer.Layer<Wires> = noWires,
-): Layer.Layer<Exclude<Services, Database>, E, R> => Layer.mergeAll(http, mailbox, wires, NodeCrypto.layer);
+): Layer.Layer<Exclude<Services, Database>, E, R> =>
+  Layer.mergeAll(
+    http,
+    mailbox,
+    wires,
+    NodeCrypto.layer,
+    Layer.provide(RateLimiter.layer, RateLimiter.layerStoreMemory),
+  );
 
 /**
  * An answer of 200 with a body.

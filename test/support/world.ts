@@ -1276,6 +1276,10 @@ const salesTax = (outside: Outer): TaxService => {
   };
 };
 
+const limits = Layer.effectContext(
+  TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
+);
+
 /**
  * The plugins that come with wsctl, with Stripe, the VIES, the registrars, the
  * access point and three panels played. The bank transfer is the real one, as
@@ -1345,7 +1349,7 @@ const plugins = Loader.playing(
       secondStep: { yubikey: codesOfKeys(outside), duo: approvals(outside) },
     };
   }),
-).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.merge(Mailbox.none, Wires.none)));
+).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.mergeAll(Mailbox.none, Wires.none, limits)));
 
 const outer = Layer.mergeAll(
   Layer.effect(
@@ -1539,10 +1543,6 @@ const furnish = Effect.gen(function* () {
  * would run their timers once for every minute of it.
  */
 const database = Layer.effectContext(TestClock.withLive(Layer.build(Layer.provideMerge(enrolled, TestDatabase.layer))));
-
-const limits = Layer.effectContext(
-  TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
-);
 
 /** Every test keeps files in a directory of its own. */
 const storage = Layer.unwrap(

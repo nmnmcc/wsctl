@@ -1017,6 +1017,9 @@ Access Rules, in Enom's settings for resellers (for its test environment on the 
 account), and in the settings for the API of a company on LogicBoxes. Openprovider and CentralNic Reseller can be told to let in no
 others, and registries mostly do so.
 
+**Namecheap takes only so many calls** with one key: 50 a minute, 700 an hour and 8000 a day. wsctl makes no more than that, whatever it
+has to do. The next one waits, and fails after a minute. Another program with the same key has its calls from the same share, and wsctl does not see those.
+
 At all of them but a registry itself wsctl looks up, registers, transfers and renews domains, changes their name servers, their contacts and the transfer
 lock, [hides the registrant](billing.md#extras-of-domains), keeps DNS records, makes name servers below a domain, [lists your
 domains](first-steps.md#customers-you-already-have), and, at all but CentralNic Reseller, reads [what is left

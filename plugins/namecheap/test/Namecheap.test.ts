@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, Registrar } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Registrars, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Record, type Schema, String, Struct } from "effect";
+import { Array, Effect, Exit, Fiber, Record, type Schema, String, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import { namecheap } from "../src/Namecheap.ts";
 
@@ -395,8 +396,8 @@ layer(database())("Namecheap", (it) => {
 
   it.effect("tells the language of a name", () =>
     Effect.gen(function* () {
-      const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
       const codeOf = Effect.fnUntraced(function* (language: Registrar.NameLanguage | null) {
+        const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
         yield* registrar.register({ ...registration, name: Registrar.HostName.make("xn--bcher-kva.com"), language });
         const [, parameters] = yield* lastCall;
         assert.strictEqual(parameters["DomainName"], "xn--bcher-kva.com");
@@ -1092,6 +1093,31 @@ layer(database())("Namecheap", (it) => {
       assert.strictEqual(yield* reasonOf({ status: 405, body: "<html>Too many requests</html>" }), "Unreachable");
       assert.strictEqual(yield* reasonOf({ status: 503, body: "Service Unavailable" }), "Unreachable");
       assert.strictEqual(yield* reasonOf(failed([1011102, "API Key is invalid"])), "Refused");
+    }),
+  );
+
+  it.effect("asks no more often than Namecheap allows, and waits for its turn for a minute at most", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        "users.getBalances": ok('<UserGetBalancesResult Currency="USD" AvailableBalance="4932.96" />'),
+      });
+      const balance = extra(registrar.balance);
+      const asking = yield* Effect.forkChild(
+        Effect.forEach(Array.range(1, 60), () => Effect.exit(balance), { concurrency: "unbounded" }),
+      );
+      const made = Effect.map(calls, Array.length);
+
+      yield* TestClock.adjust("1 second");
+      assert.strictEqual(yield* made, 10);
+      yield* TestClock.adjust("2 seconds");
+      assert.strictEqual(yield* made, 12);
+      yield* TestClock.adjust("1 minute");
+      const exits = yield* Fiber.join(asking);
+      const answered = Array.filter(exits, Exit.isSuccess);
+      assert.strictEqual(yield* made, answered.length);
+      assert.isAtLeast(answered.length, 45);
+      assert.isAtMost(answered.length, 50);
+      assert.include((yield* failureOf(Array.lastNonEmpty(exits))).detail, "50 calls a minute");
     }),
   );
 

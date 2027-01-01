@@ -72,6 +72,8 @@ layer(World.layer, { buildPerTest: true })("A name that somebody else has", (tes
         Array.map(entries, ({ activity }) => activity._tag),
         ["WatchedNameFree", "NameWatched"],
       );
+      assert.deepStrictEqual(yield* read.query.domains.findMany(), []);
+      assert.deepStrictEqual(yield* read.query.orders.findMany(), []);
     }),
   );
 

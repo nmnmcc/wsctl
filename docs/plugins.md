@@ -1235,6 +1235,9 @@ A module is given what its `open` asks for, and a plugin that hears of something
   has to be valid, and wsctl goes only where it goes with `Http`.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
+- `RateLimiter` of `effect/persistence`, for a system that takes only so many calls. It counts in the database, for all
+  processes of wsctl together. Its algorithm is `token-bucket`, as wsctl has no other, and a key begins with the name of your
+  plugin. The driver of Namecheap waits with it until it may ask again.
 
 The plugin API has what the plugins of wsctl need besides: money in the units of a provider (`Money`), XML (`Xml`),
 certificates (`Certificates`), tokens of OAuth (`Http.authorized`), whether a signature or another secret is the right one
@@ -1286,6 +1289,8 @@ brings. `open` takes it after the answers, and without one no mail server answer
 `converse` plays the servers at the other end of `Wires`: what each says to whoever has connected, and what it answers to
 what the module sends. A server that has said all it had to say has closed the connection. `open` takes it as its last argument, and without
 it nobody answers there either.
+
+The `RateLimiter` counts from nothing in every `open`, and its calls come back with the clock of the test.
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does. `hear` tells a plugin of an activity as wsctl does,
 and `heard` makes the entry with which a connector is told. Both take the customer whom it concerns: a plugin that keeps a row for

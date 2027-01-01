@@ -1917,7 +1917,7 @@ registry would let the name go today.
 
 Whoever wants a name that somebody has presses **Notify when available** there. The [daily work](operating.md#the-daily-work) asks for
 it once a day, and on the first day on which it is free the account gets a mail with the way to the order. It is the only one:
-the name is not watched any more then. What an account watches stands above the prices in **Domains**. There can be 50 names, with
+the name is not watched any more then. wsctl never orders it by itself, which registrars such as Namecheap do not allow. What an account watches stands above the prices in **Domains**. There can be 50 names, with
 extensions that are on sale, and people who have [not confirmed their address](security.md#whose-an-address-is) cannot add one.
 
 The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own

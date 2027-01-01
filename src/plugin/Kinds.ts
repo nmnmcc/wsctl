@@ -6,6 +6,7 @@
  */
 import { Effect, type Schema, type Stream } from "effect";
 import type { Aead, Cipher, Digest, KeyWrap, Mac, SecureRandom, Signature } from "effect/crypto";
+import type { RateLimiter } from "effect/persistence";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { SettingsSchema } from "#domain/Modules";
@@ -48,7 +49,10 @@ import type { Listens } from "./Activity.ts";
 /**
  * What a module may use when it is opened: the clients of HTTP, mailboxes of
  * the operator, connections over TLS, the database of wsctl with the tables of
- * its plugin, and cryptography.
+ * its plugin, cryptography, and the `RateLimiter` of Effect, for a system that
+ * takes only so many calls. That one counts for all processes of wsctl, and
+ * knows the algorithm `token-bucket` only. Begin a key with the name of your
+ * plugin.
  *
  * @since 0.1.0
  */
@@ -63,15 +67,16 @@ export type Services =
   | Cipher.Cipher
   | KeyWrap.KeyWrap
   | Signature.Signature
-  | SecureRandom.SecureRandom;
+  | SecureRandom.SecureRandom
+  | RateLimiter.RateLimiter;
 
 /**
- * What a reader of another system may use. The database is not among it, as
+ * What a reader of another system may use. The database is not among it, nor what is counted there, as
  * people can read before wsctl is set up.
  *
  * @since 0.1.0
  */
-export type ReaderServices = Exclude<Services, Database>;
+export type ReaderServices = Exclude<Services, Database | RateLimiter.RateLimiter>;
 
 /**
  * The settings of a module: a struct of the shapes of `Setting`, which needs

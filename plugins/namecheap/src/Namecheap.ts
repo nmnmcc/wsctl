@@ -23,6 +23,7 @@ import {
 } from "effect";
 import { Xml } from "effect/encoding";
 import { HttpClientRequest, type UrlParams } from "effect/http";
+import { RateLimiter } from "effect/persistence";
 
 import { attributes } from "./attributes.ts";
 
@@ -40,6 +41,18 @@ const Settings = Schema.Struct({
 const mostNames = 50;
 /** How many domains are told at once. */
 const mostDomains = 100;
+/**
+ * How often Namecheap may be asked with one key, by all processes of wsctl together: 50 times a minute, 700 an hour and
+ * 8000 a day. Calls come back while others are made, so each share is less than that by what comes back meanwhile: in any
+ * minute 10 at once and 40 that came back.
+ */
+const shares = [
+  { limit: 2000, window: "8 hours" },
+  { limit: 100, window: "10 minutes" },
+  { limit: 10, window: "15 seconds" },
+] as const;
+const usedUp =
+  "Namecheap takes 50 calls a minute, 700 an hour and 8000 a day, and wsctl has made them. Try again later.";
 /** For how many seconds others may remember a record at most. */
 const longestTtl = 60_000;
 
@@ -481,10 +494,32 @@ const inParts = (name: Domain.HostName): Parameters => {
   return { SLD, TLD };
 };
 
-const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => {
+const isTooOften = ({ reason }: RateLimiter.RateLimiterError) => reason._tag === "RateLimitExceeded";
+
+const connect = (http: Http.Http["Service"], limiter: RateLimiter.RateLimiter, settings: typeof Settings.Type) => {
   const host = settings.sandbox ? "api.sandbox.namecheap.com" : "api.namecheap.com";
 
+  /** Waits until one more call is allowed, for a minute at most, as for an answer. */
+  const turn = Effect.forEach(
+    shares,
+    ({ limit, window }) =>
+      limiter
+        .consume({ algorithm: "token-bucket", key: `namecheap ${host} ${settings.apiUser} ${window}`, limit, window })
+        .pipe(
+          Effect.tapError(({ reason }) =>
+            reason._tag === "RateLimitExceeded" ? Effect.sleep(reason.retryAfter) : Effect.void,
+          ),
+          Effect.retry({ while: isTooOften }),
+        ),
+    { discard: true },
+  ).pipe(
+    Effect.orDie,
+    Effect.timeoutOrElse({ duration: "1 minute", orElse: () => Failure.unreachable(usedUp) }),
+    Effect.withSpan("Namecheap.turn"),
+  );
+
   const run = Effect.fn("Namecheap.run")(function* (command: string, parameters: Parameters) {
+    yield* turn;
     const answer = yield* Http.exchange(
       http.verifying,
       HttpClientRequest.post(`https://${host}/xml.response`).pipe(
@@ -753,8 +788,8 @@ export const namecheap = Registrar.make({
   // Whoever has an account there has agreed to that by the terms: it agrees for both sides, and refuses the lock.
   onNewRegistrant: { asks: [], lock: null },
   open: (settings) =>
-    Effect.map(Http.Http, (http) => {
-      const account = connect(http, settings);
+    Effect.gen(function* () {
+      const account = connect(yield* Http.Http, yield* RateLimiter.RateLimiter, settings);
       const { addressOf, ask, contactsOf, costsOf, details, find, forwardsOf, hostsOf, order, run } = account;
       return {
         isTest: settings.sandbox,
