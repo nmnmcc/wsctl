@@ -34,6 +34,8 @@ const ownSignIn: ReadonlyArray<EventName> = [
   "TotpDisabled",
   "PasskeyAdded",
   "PasskeyRemoved",
+  "SecondStepAdded",
+  "SecondStepRemoved",
   "RecoveryCodesRenewed",
   "RecoveryCodeUsed",
 ];

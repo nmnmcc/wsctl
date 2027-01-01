@@ -282,12 +282,15 @@ for (const product of groups.flatMap(({ products }) => products)) {
 ```
 
 Whoever has set up a second step is asked for it after the code: `PUT /sessions/customer/code` answers `SecondStep` then instead of
-`Entered`, and `POST /sessions/customer/second-step` takes it.
+`Entered`, and `POST /sessions/customer/second-step` takes it. `services` in that answer names the [services of
+plugins](security.md#two-steps) at which they can show it. The code of one with the `shape` `code` goes the same way, as `atService`.
 
 ## What it does not do
 
 - A website that sells never sees a password. Whoever has forgotten something, or wants a passkey, does that on the pages of wsctl, and
   so does everybody who looks after what they have bought. Lead them there with a link to `/login`.
+- A second step on the pages of a service, which has the `shape` `visit`, leads back to wsctl only. Ask for a recovery code
+  instead, or lead them to `/login`.
 - A puzzle with the `_tag` `Widget` comes from the service that you have chosen under **Settings → Bot protection**. Show its
   widget on your page then, and add your website where you have the site key from, as such a service works on the websites that it
   knows.

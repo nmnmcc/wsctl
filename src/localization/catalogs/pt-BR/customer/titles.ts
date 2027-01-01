@@ -14,6 +14,7 @@ export const titles: CustomerTexts["titles"] = {
   SignIn: "Entrar",
   Register: "Criar conta",
   SignInWith: "Acesso",
+  SecondStepAt: "Acesso em duas etapas",
   SignInCode: "Código por e-mail",
   Recover: "Recuperar o acesso",
   KeepSecondStep: "Manter o acesso em duas etapas",

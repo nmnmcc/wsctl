@@ -460,6 +460,8 @@ export const hooks = {
     AccountFileRemoved: "File of an account deleted",
     PasskeyAdded: "Passkey added",
     PasskeyRemoved: "Passkey deleted",
+    SecondStepAdded: "Second step at a service added",
+    SecondStepRemoved: "Second step at a service deleted",
     RecoveryCodesRenewed: "New recovery codes created",
     RecoveryCodeUsed: "Recovery code used",
     SecondStepsRemoved: "Two-step sign-in turned off by staff",

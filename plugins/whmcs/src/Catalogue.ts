@@ -1,32 +1,29 @@
+import { Answers, type Importer } from "@nmnmcc/wsctl/plugin";
 /**
  * What is sold at a WHMCS, as its answers tell of it. What they leave out, such as products that are gone and add-ons, is
  * found by what customers have of it, and what they do not name gets a name by which a person can tell what it is.
  */
 import { Array, Effect, Option, Order, Record, String } from "effect";
 
-import type { FieldKind, ImportFile } from "#domain/Imports";
-import type { OptionKind, PayType } from "#domain/Vocabulary";
-
-import { textOf } from "../../mail/HtmlText.ts";
-import { type Entry, idIn, isEntry, isNothing, isYes, text, yes } from "../Answers.ts";
-import type { Lines } from "../Reading.ts";
 import { listIn } from "./Asking.ts";
+
+const { idIn, isEntry, isNothing, isYes, plainly, text, yes } = Answers;
 
 /** What is asked for in one currency. */
 export interface Tariff {
   readonly currency: string;
   /** The extensions with their prices. */
-  readonly extensions: ReadonlyArray<Entry>;
+  readonly extensions: ReadonlyArray<Answers.Entry>;
 }
 
 /** What was told that says something about what is sold. */
 export interface Said {
-  readonly products: ReadonlyArray<Entry>;
+  readonly products: ReadonlyArray<Answers.Entry>;
   readonly tariffs: ReadonlyArray<Tariff>;
-  readonly clients: ReadonlyArray<{ readonly id: string; readonly client: Entry }>;
-  readonly services: ReadonlyArray<Entry>;
-  readonly addons: ReadonlyArray<Entry>;
-  readonly domains: ReadonlyArray<Entry>;
+  readonly clients: ReadonlyArray<{ readonly id: string; readonly client: Answers.Entry }>;
+  readonly services: ReadonlyArray<Answers.Entry>;
+  readonly addons: ReadonlyArray<Answers.Entry>;
+  readonly domains: ReadonlyArray<Answers.Entry>;
 }
 
 /** Services and their add-ons have IDs of their own, which can be the same, and so have the products of both. */
@@ -52,10 +49,6 @@ const named = (written: string): { readonly key: string; readonly name: string }
   return name === "" ? { key: "", name: String.trim(before) } : { key: String.trim(before), name };
 };
 
-/** Some texts are HTML. Any other is what it says. */
-export const plainly = (written: string): Effect.Effect<string> =>
-  /<[a-z/!][^>]*>/i.test(written) ? Effect.map(textOf(written), String.trim) : Effect.succeed(written);
-
 const cycleNames: Readonly<Record<string, string>> = {
   "one time": "onetime",
   "free account": "free",
@@ -67,7 +60,7 @@ export const cycleNamed = (name: string): string => {
   const said = String.toLowerCase(name);
   return cycleNames[said] ?? said;
 };
-export const cycleOf = (entry: Entry): string => cycleNamed(text(entry, "billingcycle"));
+export const cycleOf = (entry: Answers.Entry): string => cycleNamed(text(entry, "billingcycle"));
 
 const cycles = [
   ["monthly", "m"],
@@ -79,13 +72,13 @@ const cycles = [
 ] as const;
 
 /** What an amount says, if it is one: what is not offered costs less than nothing. */
-const amountIn = (entry: Entry, name: string): string => {
+const amountIn = (entry: Answers.Entry, name: string): string => {
   const amount = text(entry, name);
   return String.startsWith("-")(amount) ? "" : amount;
 };
 
 /** What something costs in each currency and cycle. What is paid once stands where others have the price of a month. */
-const pricesIn = (entry: Entry, paid: ReadonlyArray<string>) =>
+const pricesIn = (entry: Answers.Entry, paid: ReadonlyArray<string>) =>
   Array.flatMap(isEntry(entry["pricing"]) ? Record.toEntries(entry["pricing"]) : [], ([currency, pricing]) => {
     if (!isEntry(pricing)) return [];
     const priceOf = (cycle: string, from: string, letter: string) => {
@@ -109,7 +102,7 @@ const kinds: Readonly<Record<string, string>> = {
 /** How many of a product an order can have, in the order in which its settings offer it. */
 const quantities: Readonly<Record<string, string>> = { 0: "one", 1: "several", 2: "scaling" };
 
-const productIn = (service: Entry): string => idIn(service, "pid");
+const productIn = (service: Answers.Entry): string => idIn(service, "pid");
 
 /** The products, also those that only customers still have. */
 const productsOf = Effect.fnUntraced(function* ({ products, services }: Said) {
@@ -173,23 +166,24 @@ const productsOf = Effect.fnUntraced(function* ({ products, services }: Said) {
 });
 
 /** What the kinds of options are called, by a number in one answer and by a word in another. */
-const optionKinds: Readonly<Record<string, OptionKind>> = {
+const optionKinds: Readonly<Record<string, Importer.OptionKind>> = {
   3: "toggle",
   yesno: "toggle",
   4: "quantity",
   quantity: "quantity",
 };
-const kindOf = (option: Entry): OptionKind => optionKinds[String.toLowerCase(text(option, "type"))] ?? "select";
+const kindOf = (option: Answers.Entry): Importer.OptionKind =>
+  optionKinds[String.toLowerCase(text(option, "type"))] ?? "select";
 
 const isAlike = (one: string, other: string): boolean => String.toLowerCase(one) === String.toLowerCase(other);
 
 /** What programs and people know an option or one of its values by. */
-const nameOf = (entry: Entry) => named(text(entry, "rawName") || text(entry, "name") || text(entry, "option"));
+const nameOf = (entry: Answers.Entry) => named(text(entry, "rawName") || text(entry, "name") || text(entry, "option"));
 
 const nothings = ["", "0", "no", "off", "none"];
 
 /** What somebody has of an option, or an empty text if that is nothing. */
-const chosenIn = (option: Entry): string => {
+const chosenIn = (option: Answers.Entry): string => {
   const value = String.trim(text(option, "value"));
   const kind = kindOf(option);
   if (kind === "select") return named(value).name;
@@ -198,7 +192,7 @@ const chosenIn = (option: Entry): string => {
 };
 
 /** What there is below an option. One that is switched on or counted has one thing there, which says what that is. */
-const valuesIn = (option: Entry): ReadonlyArray<Entry> => {
+const valuesIn = (option: Answers.Entry): ReadonlyArray<Answers.Entry> => {
   const values = listIn(option, "options");
   return kindOf(option) === "select" ? values : Array.take(values, 1);
 };
@@ -316,7 +310,7 @@ const secret = /pass(?:word|wort|phrase)|kennwort|mot de passe|senha|secret|\bpi
 const longestLine = 500;
 
 /** What a field seems to be by its name and by what stands in it, as nobody tells it. */
-const seemingly = (name: string, values: ReadonlyArray<string>): FieldKind => {
+const seemingly = (name: string, values: ReadonlyArray<string>): Importer.FieldKind => {
   if (secret.test(name)) return "password";
   if (Array.isReadonlyArrayNonEmpty(values) && Array.every(values, (value) => value === "on")) return "tick";
   return Array.some(values, (value) => value.length > longestLine || /[\r\n]/.test(value)) ? "lines" : "line";
@@ -396,7 +390,7 @@ const fieldsOf = ({ clients, products, services }: Said) => {
   };
 };
 
-const paidIn = (addon: Entry): PayType => {
+const paidIn = (addon: Answers.Entry): Importer.PayType => {
   const cycle = cycleOf(addon);
   return cycle === "free" || cycle === "onetime" ? cycle : "recurring";
 };
@@ -457,7 +451,7 @@ const addonsOf = ({ addons, clients, services }: Said) => {
 const labels = ["hot", "new", "sale"];
 
 /** How many days a period has, and what it costs then, if it is told. */
-const periodIn = (extension: Entry, name: string) => {
+const periodIn = (extension: Answers.Entry, name: string) => {
   const period = extension[name];
   const days = isEntry(period) ? text(period, "days") : "";
   const price = isEntry(period) ? amountIn(period, "price") : "";
@@ -541,7 +535,7 @@ export const catalogueOf = Effect.fnUntraced(function* (said: Said) {
       fees: extensions.fees,
       choices: options.choices,
       answers: fields.answers,
-    } satisfies Readonly<Partial<Record<ImportFile, Lines>>>,
+    } satisfies Importer.Lines,
     told: {
       unnamed: products.unnamed + fields.unnamed,
       guessed: fields.rows.length,

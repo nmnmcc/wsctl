@@ -5,18 +5,21 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { ListedPages, StartContents } from "../Front.ts";
-import { LookFile, LookFileKind } from "../Look.ts";
+import { LookFile, LookFileKind, ThemeView } from "../Look.ts";
 import { OwnTextInput, TextSearch, TextsFound } from "../OwnWords.ts";
 import { DocumentPreview, DocumentTrial } from "../Preview.ts";
 import { expects } from "../Problem.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, WhileLooking } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway, WhileLooking } from "./Access.ts";
 
 const error = [Refused, NotFound];
 
+const file = Schema.NonEmptyArray(Multipart.PersistedFileSchema).check(Schema.isMaxLength(1, expects("one_file")));
+
 /** A little more than is accepted arrives, so that people are told that it is too large. */
-const oneFile = Schema.Struct({
-  file: Schema.NonEmptyArray(Multipart.PersistedFileSchema).check(Schema.isMaxLength(1, expects("one_file"))),
-}).pipe(HttpApiSchema.asMultipart({ maxParts: 2, maxTotalSize: "4 MiB" }));
+const oneFile = Schema.Struct({ file }).pipe(HttpApiSchema.asMultipart({ maxParts: 2, maxTotalSize: "4 MiB" }));
+
+/** Each of its files can be as large as when it is sent alone, and is a third longer as text. */
+const onePackage = Schema.Struct({ file }).pipe(HttpApiSchema.asMultipart({ maxParts: 2, maxTotalSize: "12 MiB" }));
 
 export class LookApi extends HttpApiGroup.make("look")
   .add(
@@ -31,6 +34,27 @@ export class LookApi extends HttpApiGroup.make("look")
       success: LookFile,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /**
+     * The themes that the pages for customers can wear, of the plugins that are on. The rule `theme` names one of them. What each of
+     * them begins with goes into the rules `brandColor`, `brandPalette` and `brandCorners`.
+     */
+    HttpApiEndpoint.get("themes", "/look/themes", { success: Schema.Array(ThemeView), error }),
+    /**
+     * The look as one file: the rules under Branding, Pages and menus, and Page texts as they are in the draft, and the
+     * files that they name. It has nothing secret.
+     */
+    HttpApiEndpoint.get("exportLook", "/look/package", {
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/json" }),
+      error,
+    }).annotate(TakesAway, "nobody"),
+    /**
+     * Takes in the look of another installation, as a form with the field `file`. All of it waits in the draft, and customers see
+     * it once that is published. Rules that the file does not have stay as they are.
+     */
+    HttpApiEndpoint.post("importLook", "/look/package", { payload: onePackage, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /**
      * How much there is on the first page of what is written elsewhere, as whoever is not signed in would find it. A part without
      * anything is not on the page, whatever the rules say.

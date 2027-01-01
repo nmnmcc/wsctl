@@ -19,6 +19,17 @@ but staff sees any of it before you publish. The cart has the first product of y
 all else that only a customer sees, belongs to Kim Lee, who does not exist, so no preview shows anything of your customers. What
 the pages have on them, and the page for the time of a maintenance, are shown beside their forms in the same way.
 
+## Themes
+
+A **Theme** changes what the colour leaves alone: the grounds of the pages, their greys, the typeface, and details such as lines and the weight of headings. Two of them
+come with wsctl. **Paper** has warm grounds and a typeface with serifs, and **Harbour** has blue greys and round corners. [Plugins](plugins.md#a-theme) bring others.
+
+When you choose one, its colour, shades and corners are filled in below, and you change what does not suit you. Like everything here it waits in the
+draft, and the preview shows it. The mails follow the theme, and invoices stay black on white, as they are made to be printed. A typeface and a style sheet of
+your own come before those of the theme.
+
+If you switch off the plugin of the theme in use, your pages have the look of wsctl at once, and yours is back as soon as you switch it on again.
+
 ## Logos, icon and typeface
 
 | File                             | Where it is seen                                                   | Types          |
@@ -50,6 +61,17 @@ change them, so look at your pages after one.
 
 It is only for the pages for customers. The pages for staff never get it, not even the one for signing in. If something goes
 wrong, the way back is always open. Pictures and fonts from other addresses do not load.
+
+## The look as a file
+
+**Export** under **As a file** saves the whole look as one file: the rules under **Branding**, **Pages and menus** and **Page texts**, with the logos, the icon and the
+typeface. It has them as your draft has them, so what you save is what the preview shows. Nothing else is in it, neither the name of your company nor anything
+of your customers.
+
+**Import** puts such a file into the draft of an installation, where you see it before you publish it. That is how a look that you have tried on a second
+installation gets to the first one, how you keep one to go back to, and how a designer sends you theirs. Whatever a file does not name stays as it is. A file is
+taken in whole or not at all: each logo in it is looked into like one that you choose by hand, and what is wrong is named with its place. A theme does not come along, as
+it is a plugin: install it first.
 
 ## What the pages have on them
 

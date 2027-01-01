@@ -11,13 +11,16 @@ import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
+import duoPlugin from "@nmnmcc/wsctl-duo";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
+import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
 import hcaptchaPlugin from "@nmnmcc/wsctl-hcaptcha";
 import hestiacpPlugin from "@nmnmcc/wsctl-hestiacp";
 import hetznerPlugin from "@nmnmcc/wsctl-hetzner";
 import hmrcPlugin from "@nmnmcc/wsctl-hmrc";
+import hostbillPlugin from "@nmnmcc/wsctl-hostbill";
 import interworxPlugin from "@nmnmcc/wsctl-interworx";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
@@ -39,6 +42,7 @@ import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
+import themesPlugin from "@nmnmcc/wsctl-themes";
 import turnstilePlugin from "@nmnmcc/wsctl-turnstile";
 import unionpayPlugin from "@nmnmcc/wsctl-unionpay";
 import viesPlugin from "@nmnmcc/wsctl-vies";
@@ -46,6 +50,8 @@ import virtualizorPlugin from "@nmnmcc/wsctl-virtualizor";
 import virtualminPlugin from "@nmnmcc/wsctl-virtualmin";
 import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
+import whmcsPlugin from "@nmnmcc/wsctl-whmcs";
+import yubikeyPlugin from "@nmnmcc/wsctl-yubikey";
 import { Array, Result } from "effect";
 
 import packageJson from "../../../package.json" with { type: "json" };
@@ -74,8 +80,13 @@ const plugins = [
   ["@nmnmcc/wsctl-hcaptcha", hcaptchaPlugin],
   ["@nmnmcc/wsctl-turnstile", turnstilePlugin],
   ["@nmnmcc/wsctl-recaptcha", recaptchaPlugin],
+  ["@nmnmcc/wsctl-yubikey", yubikeyPlugin],
+  ["@nmnmcc/wsctl-duo", duoPlugin],
   ["@nmnmcc/wsctl-s3", s3Plugin],
   ["@nmnmcc/wsctl-azure-blob", azureBlobPlugin],
+  ["@nmnmcc/wsctl-whmcs", whmcsPlugin],
+  ["@nmnmcc/wsctl-hostbill", hostbillPlugin],
+  ["@nmnmcc/wsctl-fossbilling", fossbillingPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],
@@ -96,6 +107,7 @@ const plugins = [
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],
   ["@nmnmcc/wsctl-volume-discounts", volumeDiscountsPlugin],
+  ["@nmnmcc/wsctl-themes", themesPlugin],
 ] as const;
 
 /** They have the version of wsctl, as they come with it. Where they lie is known where there are files. */

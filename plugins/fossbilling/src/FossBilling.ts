@@ -1,3 +1,4 @@
+import { Answers, Failure, Http, type Importer, Setting } from "@nmnmcc/wsctl/plugin";
 /**
  * Reads what a FOSSBilling knows through its API and writes it down as the files of an import, which can be read,
  * corrected and taken over like any others. Nothing is changed there.
@@ -5,38 +6,15 @@
  * It follows what version 0.8.9 answers by its public source. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
-import { Array, BigDecimal, Effect, Option, type Redacted, Schema, Stream, String } from "effect";
+import { Array, BigDecimal, Effect, Option, Schema, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import type { ImportFile, ImportPlan } from "#domain/Imports";
-
-import { type Answer as HttpAnswer, exchange, Http, json } from "../modules/Http.ts";
-import { refused, unreachable } from "../modules/ModuleError.ts";
-import {
-  Answer,
-  count,
-  dayIn,
-  decimalIn,
-  type Entry,
-  idIn,
-  isEntry,
-  entriesIn,
-  isYes,
-  partsOf,
-  politely,
-  taken,
-  text,
-  within,
-  yes,
-} from "./Answers.ts";
-import type { Lines } from "./Reading.ts";
+const { Answer, count, dayIn, decimalIn, entriesIn, idIn, isEntry, isYes, partsOf, politely, text, within, yes } =
+  Answers;
 
 /** How somebody gets in: with the API key of an administrator. */
-export interface Access {
-  /** Where the installation is, such as `https://billing.example.com`. */
-  readonly address: URL;
-  readonly key: Redacted.Redacted;
-}
+export const settings = Setting.Struct({ address: Setting.Address, key: Setting.Secret });
+type Access = typeof settings.Type;
 
 const Said = Schema.Struct({
   result: Schema.Unknown,
@@ -44,14 +22,14 @@ const Said = Schema.Struct({
 });
 
 /** An account and an address may only ask so often in an hour. The answer to one question too many says how long to wait. */
-const isTooMany = ({ status }: HttpAnswer): boolean => status === 429;
-const waitOf = ({ headers }: HttpAnswer): `${number} seconds` =>
+const isTooMany = ({ status }: Http.Answer): boolean => status === 429;
+const waitOf = ({ headers }: Http.Answer): `${number} seconds` =>
   `${Number(headers["retry-after"] ?? Number.NaN) || 60} seconds`;
 
 /** Asks for one thing. */
 const asking = ({ address, key }: Access) =>
   Effect.fnUntraced(function* (action: string, given: Readonly<Record<string, number | string>> = {}) {
-    const { verifying } = yield* Http;
+    const { verifying } = yield* Http.Http;
     const url = within(address, `api/admin/${action}`);
     const request = HttpClientRequest.post(url).pipe(
       HttpClientRequest.basicAuth("admin", key),
@@ -59,14 +37,14 @@ const asking = ({ address, key }: Access) =>
       HttpClientRequest.setHeader("referer", address.href),
       HttpClientRequest.bodyJsonUnsafe(given),
     );
-    const told = yield* exchange(verifying, request).pipe(
+    const told = yield* Http.exchange(verifying, request).pipe(
       Effect.tap((answer) => (isTooMany(answer) ? Effect.sleep(waitOf(answer)) : Effect.void)),
       Effect.repeat({ while: isTooMany }),
     );
-    const { error, result } = yield* Effect.catch(json(Said)(told), () =>
-      unreachable(`No FOSSBilling answers at ${url.href} (status ${told.status}).`),
+    const { error, result } = yield* Effect.catch(Http.json(Said)(told), () =>
+      Failure.unreachable(`No FOSSBilling answers at ${url.href} (status ${told.status}).`),
     );
-    return error === null ? result : yield* refused(`${action}: ${error.message}`);
+    return error === null ? result : yield* Failure.refused(`${action}: ${error.message}`);
   });
 
 type Ask = ReturnType<typeof asking>;
@@ -81,7 +59,7 @@ const listed = Effect.fnUntraced(function* (ask: Ask, action: string) {
   const part = Effect.fnUntraced(function* (page: number) {
     const answer = yield* ask(action, { page, per_page: atOnce });
     const { list, pages, total } = yield* Effect.catch(partIn(answer), () =>
-      unreachable(`${action} answers with something else than a list.`),
+      Failure.unreachable(`${action} answers with something else than a list.`),
     );
     return [[{ list, total }], page < pages ? Option.some(page + 1) : Option.none()] as const;
   });
@@ -92,7 +70,7 @@ const listed = Effect.fnUntraced(function* (ask: Ask, action: string) {
   const isWhole = total === own.size || action === orders;
   return isWhole && Array.isReadonlyArrayEmpty(others)
     ? Array.fromIterable(own.values())
-    : yield* unreachable(`What ${action} lists has changed meanwhile. Try again when nobody works there.`);
+    : yield* Failure.unreachable(`What ${action} lists has changed meanwhile. Try again when nobody works there.`);
 });
 
 const orders = "order/get_list";
@@ -111,14 +89,15 @@ const languageOf = (written: string): string => {
   return Array.contains(["en", "de", "fr", "ja"], language) ? language : "";
 };
 
-const phoneIn = (client: Entry): string => {
+const phoneIn = (client: Answers.Entry): string => {
   const [country, number] = [String.replaceAll(/\D/g, "")(text(client, "phone_cc")), text(client, "phone")];
   return country === "" || number === "" || String.startsWith("+")(number) ? number : `+${country}${number}`;
 };
 
-const personIn = (client: Entry): string => String.trim(`${text(client, "first_name")} ${text(client, "last_name")}`);
+const personIn = (client: Answers.Entry): string =>
+  String.trim(`${text(client, "first_name")} ${text(client, "last_name")}`);
 
-const customerOf = (client: Entry) => {
+const customerOf = (client: Answers.Entry) => {
   const status = text(client, "status");
   return {
     id: text(client, "id"),
@@ -146,7 +125,7 @@ const customerOf = (client: Entry) => {
 };
 
 /** Another address to which the invoices of a client go. */
-const billingOf = (client: Entry) => ({
+const billingOf = (client: Answers.Entry) => ({
   id: `billing-${text(client, "id")}`,
   customer: text(client, "id"),
   email: text(client, "billing_email"),
@@ -165,22 +144,22 @@ const cycles: Readonly<Record<string, string>> = {
 };
 
 /** What is paid once has no period there. One that wsctl does not know stays, and is found by the check. */
-const cycleOf = (order: Entry, total: BigDecimal.BigDecimal): string => {
+const cycleOf = (order: Answers.Entry, total: BigDecimal.BigDecimal): string => {
   const period = text(order, "period");
   return period === "" ? (BigDecimal.isZero(total) ? "free" : "onetime") : (cycles[period] ?? period);
 };
 
-const isDomain = (order: Entry): boolean => text(order, "service_type") === "domain";
-const isAddon = (order: Entry): boolean => !isYes(order, "group_master");
-const isCanceled = (order: Entry): boolean => text(order, "status") === "canceled";
+const isDomain = (order: Answers.Entry): boolean => text(order, "service_type") === "domain";
+const isAddon = (order: Answers.Entry): boolean => !isYes(order, "group_master");
+const isCanceled = (order: Answers.Entry): boolean => text(order, "status") === "canceled";
 
 /** The price of an order or of a line is for one piece, and the discount for the first period of all. */
-const totalOf = (entry: Entry): BigDecimal.BigDecimal => {
+const totalOf = (entry: Answers.Entry): BigDecimal.BigDecimal => {
   const [price, quantity] = [decimalIn(entry, "price"), decimalIn(entry, "quantity")];
   return BigDecimal.isZero(quantity) ? price : BigDecimal.multiply(price, quantity);
 };
 
-const amountsOf = (order: Entry) => {
+const amountsOf = (order: Answers.Entry) => {
   const total = totalOf(order);
   return {
     firstAmount: BigDecimal.format(BigDecimal.subtract(total, decimalIn(order, "discount"))),
@@ -201,17 +180,17 @@ const serviceStatuses: Readonly<Record<string, string>> = {
 };
 
 /** An order and its add-ons are of one group. */
-const groupOf = (order: Entry): string => `${text(order, "client_id")}-${text(order, "group_id")}`;
+const groupOf = (order: Answers.Entry): string => `${text(order, "client_id")}-${text(order, "group_id")}`;
 
 /** What is known of the things that orders are for. */
 interface Known {
-  readonly products: Entry;
-  readonly servers: Entry;
-  readonly accounts: ReadonlyMap<string, Entry>;
+  readonly products: Answers.Entry;
+  readonly servers: Answers.Entry;
+  readonly accounts: ReadonlyMap<string, Answers.Entry>;
   readonly parents: ReadonlyMap<string, string>;
 }
 
-const serviceOf = (order: Entry, { accounts, parents, products, servers }: Known) => {
+const serviceOf = (order: Answers.Entry, { accounts, parents, products, servers }: Known) => {
   const status = text(order, "status");
   const account = text(order, "service_type") === "hosting" ? accounts.get(text(order, "service_id")) : undefined;
   const title = text(order, "title");
@@ -248,17 +227,17 @@ const domainStatuses: Readonly<Record<string, string>> = {
   canceled: "cancelled",
 };
 
-const endsWithPeriod = ({ meta }: Entry): boolean => isEntry(meta) && isYes(meta, "cancel_at_period_end");
-const isInvoiced = (order: Entry): boolean => text(order, "invoice_option") === "issue-invoice";
+const endsWithPeriod = ({ meta }: Answers.Entry): boolean => isEntry(meta) && isYes(meta, "cancel_at_period_end");
+const isInvoiced = (order: Answers.Entry): boolean => text(order, "invoice_option") === "issue-invoice";
 
 /** Before a domain is set up, only the order says what it is called. */
-const orderedName = ({ config }: Entry): string => {
+const orderedName = ({ config }: Answers.Entry): string => {
   const asked = isEntry(config) ? config : {};
   const action = text(asked, "action");
   return `${text(asked, `${action}_sld`)}${text(asked, `${action}_tld`)}`;
 };
 
-const domainOf = (order: Entry, domain: Entry) => {
+const domainOf = (order: Answers.Entry, domain: Answers.Entry) => {
   const status = text(order, "status");
   const years = /^(\d+)Y$/.exec(text(order, "period"))?.[1];
   return {
@@ -282,17 +261,17 @@ const domainOf = (order: Entry, domain: Entry) => {
   };
 };
 
-const subtotalOf = (invoice: Entry): BigDecimal.BigDecimal =>
+const subtotalOf = (invoice: Answers.Entry): BigDecimal.BigDecimal =>
   BigDecimal.sumAll(Array.map(partsOf(invoice, "lines"), totalOf));
 
 /** A refund is an invoice of its own there, with the lines of the other and less than nothing to pay. */
-const isReturn = (invoice: Entry): boolean => BigDecimal.isNegative(subtotalOf(invoice));
+const isReturn = (invoice: Answers.Entry): boolean => BigDecimal.isNegative(subtotalOf(invoice));
 
 /** The invoice that such a one reverses is only named in its notes. */
-const returnedBy = (invoice: Entry): ReadonlyArray<string> =>
+const returnedBy = (invoice: Answers.Entry): ReadonlyArray<string> =>
   Array.fromNullishOr(/Refund for #(\d+) invoice/.exec(text(invoice, "notes"))?.[1]);
 
-const invoiceOf = (invoice: Entry, returned: ReadonlySet<string>) => {
+const invoiceOf = (invoice: Answers.Entry, returned: ReadonlySet<string>) => {
   const id = text(invoice, "id");
   const status = text(invoice, "status");
   return {
@@ -317,7 +296,7 @@ interface Holding {
   readonly domains: ReadonlySet<string>;
 }
 
-const lineOf = (invoice: string, line: Entry, { domains, services }: Holding) => {
+const lineOf = (invoice: string, line: Answers.Entry, { domains, services }: Holding) => {
   const order = text(line, "order_id");
   return {
     invoice,
@@ -329,15 +308,15 @@ const lineOf = (invoice: string, line: Entry, { domains, services }: Holding) =>
   };
 };
 
-const isRefund = (transaction: Entry): boolean => text(transaction, "type") === "refund";
+const isRefund = (transaction: Answers.Entry): boolean => text(transaction, "type") === "refund";
 
 /** What was only announced, has failed or was no payment moves no money. */
-const isMoney = (transaction: Entry): boolean =>
+const isMoney = (transaction: Answers.Entry): boolean =>
   text(transaction, "status") === "processed" &&
   !String.startsWith("subscription")(text(transaction, "type")) &&
   !BigDecimal.isZero(decimalIn(transaction, "amount"));
 
-const paymentOf = (transaction: Entry, payers: ReadonlyMap<string, string>, invoices: ReadonlySet<string>) => {
+const paymentOf = (transaction: Answers.Entry, payers: ReadonlyMap<string, string>, invoices: ReadonlySet<string>) => {
   const invoice = idIn(transaction, "invoice_id");
   const amount = BigDecimal.abs(decimalIn(transaction, "amount"));
   return {
@@ -353,12 +332,12 @@ const paymentOf = (transaction: Entry, payers: ReadonlyMap<string, string>, invo
 };
 
 /** Whoever has no account any more is known by the ticket alone, as somebody who never had one. */
-const askerOf = (ticket: Entry, customers: ReadonlySet<string>): string => {
+const askerOf = (ticket: Answers.Entry, customers: ReadonlySet<string>): string => {
   const customer = idIn(ticket, "client_id");
   return customers.has(customer) ? customer : "";
 };
 
-const ticketOf = (ticket: Entry, customers: ReadonlySet<string>, services: ReadonlySet<string>) => {
+const ticketOf = (ticket: Answers.Entry, customers: ReadonlySet<string>, services: ReadonlySet<string>) => {
   const customer = askerOf(ticket, customers);
   const [{ author, helpdesk }, about] = [ticket, text(ticket, "rel_type") === "order" ? text(ticket, "rel_id") : ""];
   const guest = customer === "" && isEntry(author) ? author : {};
@@ -376,7 +355,7 @@ const ticketOf = (ticket: Entry, customers: ReadonlySet<string>, services: Reado
 };
 
 /** Notes are only for the staff. */
-const messagesOf = (ticket: Entry, customers: ReadonlySet<string>, staff: Entry) => {
+const messagesOf = (ticket: Answers.Entry, customers: ReadonlySet<string>, staff: Answers.Entry) => {
   const own = { ticket: text(ticket, "id"), markdown: "yes" };
   const asker = askerOf(ticket, customers) === "" ? "guest" : "customer";
   return [
@@ -404,14 +383,14 @@ const messagesOf = (ticket: Entry, customers: ReadonlySet<string>, staff: Entry)
   ];
 };
 
-const idsOf = (entries: ReadonlyArray<Entry>): ReadonlySet<string> =>
+const idsOf = (entries: ReadonlyArray<Answers.Entry>): ReadonlySet<string> =>
   new Set(Array.map(entries, (entry) => text(entry, "id")));
 
 /** A client has twenty fields that the operator can use as they like. */
 const custom = Array.makeBy(20, (index) => `custom_${index + 1}`);
 
 /** Its clock is that of UTC unless somebody has set another one. A ticket is on hold there once staff have answered. */
-const plan: typeof ImportPlan.Encoded = {
+const plan: Importer.Plan = {
   source: "fossbilling",
   timeZone: "UTC",
   values: { tickets: { status: { on_hold: "answered" } } },
@@ -427,9 +406,9 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
   const accounts = yield* listed(ask, "servicehosting/account_get_list");
 
   const main = yield* listed(ask, orders);
-  const settings = yield* ask("extension/config_get", { ext: "mod_order" });
+  const ordering = yield* ask("extension/config_get", { ext: "mod_order" });
   const hidden =
-    isEntry(settings) && isYes(settings, "show_addons")
+    isEntry(ordering) && isYes(ordering, "show_addons")
       ? []
       : yield* Effect.forEach(
           main,
@@ -478,7 +457,7 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
   ]);
   const payers = new Map(Array.map(invoices, (invoice) => [text(invoice, "id"), text(invoice, "client_id")]));
   const brought = idsOf(issued);
-  const lines: Readonly<Partial<Record<ImportFile, Lines>>> = {
+  const lines: Importer.Lines = {
     customers: Array.map(clients, customerOf),
     contacts: Array.map(
       Array.filter(clients, (client) => !Array.contains(["", text(client, "email")], text(client, "billing_email"))),
@@ -495,7 +474,7 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
     messages: Array.flatMap(tickets, (ticket) => messagesOf(ticket, customers, staff)),
   };
   const running = Array.filter(ordered, (order) => !isCanceled(order) && text(order, "period") !== "");
-  return yield* taken(plan, lines, {
+  const told = {
     drafts: invoices.length - issued.length - returns.length,
     returns: returns.length,
     attachments: count(
@@ -506,5 +485,6 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
     extras: Array.filter(domains, ({ domain }) => isYes(domain, "privacy")).length,
     passwords: clients.length,
     uninvoiced: Array.filter(running, (order) => !isDomain(order) && !isInvoiced(order)).length,
-  });
+  };
+  return { plan, lines, told };
 });

@@ -850,6 +850,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "内向きの接続（ポート 22）",
     incoming: "内向きの接続（その他のポート）",
   },
+  stepAudience: { label: "対象", choices: { everyone: "すべての人", staff: "スタッフ", customers: "顧客" } },
   signInWay: {
     password: "パスワード",
     passkey: "パスキー",
@@ -857,6 +858,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "メール",
     link: "別のサイトのリンク",
     totp: "認証アプリ",
+    second_step: "外部サービスの 2 段階認証",
     recovery_code: "リカバリーコード",
     let_in: "別の端末からの許可",
   },

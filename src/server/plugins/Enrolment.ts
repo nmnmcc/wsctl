@@ -10,7 +10,7 @@
 import { Array, Data, Effect, Record, Schema, Struct } from "effect";
 import { SqlClient, type SqlError, Statement } from "effect/sql";
 
-import { ModuleKind, ModuleName } from "#domain/Modules";
+import { ModuleName, ServingKind } from "#domain/Modules";
 import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { called, type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
@@ -22,12 +22,13 @@ const tables = {
   gateway: "gateways",
   accessPoint: "access_points",
   fileStore: "file_services",
-} as const satisfies Partial<Record<ModuleKind, string>>;
-const Referred = ModuleKind.pick(["panel", "registrar", "gateway", "accessPoint", "fileStore"]);
+  secondStep: "step_services",
+} as const satisfies Partial<Record<ServingKind, string>>;
+const Referred = ServingKind.pick(["panel", "registrar", "gateway", "accessPoint", "fileStore", "secondStep"]);
 const isReferred = Schema.is(Referred);
 
 /** A driver, or a plugin that listens for what happens by itself. */
-const Kind = Schema.Literals([...ModuleKind.literals, "plugin"]);
+const Kind = Schema.Literals([...ServingKind.literals, "plugin"]);
 type Kind = typeof Kind.Type;
 
 const Part = Schema.Struct({ kind: Kind, name: ModuleName, plugin: ModuleName });
@@ -41,7 +42,7 @@ const partsOf = ({ modules, plugin }: Checked): ReadonlyArray<Part> => {
   const name = ModuleName.make(plugin.name);
   return [
     ...(plugin.listens === undefined ? [] : [{ kind: "plugin" as const, name, plugin: name }]),
-    ...Array.flatMap(ModuleKind.literals, (kind) =>
+    ...Array.flatMap(ServingKind.literals, (kind) =>
       Array.map(modules[kind], (module): Part => ({ kind, name: module.name, plugin: name })),
     ),
   ];
@@ -104,6 +105,11 @@ const needsOf = Effect.fnUntraced(function* ({ kind, name }: Part) {
       SELECT 'documents on their way that need it' AS what, count(*)::int AS times FROM deliveries
       WHERE access_point = ${name} AND state = 'transit'`,
     fileStore: sql`SELECT 'stores for files that need it' AS what, count(*)::int AS times FROM stores WHERE service = ${name}`,
+    theme: sql`
+      SELECT 'rules that name it' AS what, count(*)::int AS times FROM settings
+      WHERE key = 'settings' AND value ->> 'theme' = ${name}
+      UNION ALL SELECT 'drafts of rules that name it', count(*)::int FROM setting_drafts
+      WHERE rule = 'theme' AND value #>> '{}' = ${name}`,
   };
   const found = yield* Effect.flatMap(records[kind] ?? Effect.succeed([]), Schema.decodeUnknownEffect(Counts));
   return counted(found);
@@ -131,17 +137,22 @@ const mentions: Partial<Record<Kind, ReadonlyArray<Mention>>> = {
     { table: "domains", column: "gateway", what: "domains that are paid with it", isWhole: false },
     { table: "invoices", column: "gateway", what: "invoices that are paid with it", isWhole: false },
   ],
+  secondStep: [{ table: "second_steps", column: "service", what: "second steps that people show", isWhole: true }],
   accessPoint: [
     { table: "deliveries", column: "access_point", what: "documents that were handed to it", isWhole: false },
   ],
 };
 const mentionsOf = ({ kind }: Part) => mentions[kind] ?? [];
 
-/** Something of which there can be something to forget. A panel and a service for files are either needed, or nothing is kept of them. */
+/** Of these, something is either needed, or nothing is kept of it. */
+const Needed = ServingKind.pick(["panel", "fileStore", "theme"]);
+const isNeeded = Schema.is(Needed);
+
+/** Something of which there can be something to forget. */
 interface Forgettable extends Part {
-  readonly kind: Exclude<Kind, "fileStore" | "panel">;
+  readonly kind: Exclude<Kind, typeof Needed.Type>;
 }
-const isForgettable = (part: Part): part is Forgettable => part.kind !== "panel" && part.kind !== "fileStore";
+const isForgettable = (part: Part): part is Forgettable => !isNeeded(part.kind);
 
 /** What of something would be lost with it, such as that it was on. */
 const keptOf = Effect.fnUntraced(function* (part: Forgettable) {

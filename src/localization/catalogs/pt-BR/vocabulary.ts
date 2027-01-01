@@ -856,6 +856,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "Conexões de entrada, porta 22",
     incoming: "Conexões de entrada, outras portas",
   },
+  stepAudience: { label: "Para", choices: { everyone: "Todos", staff: "Equipe", customers: "Clientes" } },
   signInWay: {
     password: "Senha",
     passkey: "Chave de acesso",
@@ -863,6 +864,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "E-mail",
     link: "Link de outro site",
     totp: "Aplicativo autenticador",
+    second_step: "Segunda etapa em um serviço",
     recovery_code: "Código de recuperação",
     let_in: "Autorização por outro dispositivo",
   },

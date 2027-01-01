@@ -1,3 +1,4 @@
+import { Answers, Failure, Http, type Importer, Setting } from "@nmnmcc/wsctl/plugin";
 /**
  * Reads what a HostBill knows through its Admin API and writes it down as the files of an import, which can be read,
  * corrected and taken over like any others. Nothing is changed there.
@@ -8,15 +9,10 @@
 import { Array, Effect, Option, Record, Redacted, Schema, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import type { ImportFile, ImportPlan } from "#domain/Imports";
-
-import { exchange, Http, json } from "../modules/Http.ts";
-import { refused, unreachable } from "../modules/ModuleError.ts";
-import {
+const {
   Answer,
   count,
   dayIn,
-  type Entry,
   idIn,
   isEntry,
   isNothing,
@@ -25,38 +21,36 @@ import {
   partsOf,
   politely,
   sumOf,
-  taken,
   text,
   within,
   worded,
   yes,
-} from "./Answers.ts";
-import type { Lines } from "./Reading.ts";
+} = Answers;
 
 /** How somebody gets in: with an API ID and its key. */
-export interface Access {
-  /** Where the installation is, such as `https://billing.example.com`. */
-  readonly address: URL;
-  readonly identifier: string;
-  readonly secret: Redacted.Redacted;
-}
+export const settings = Setting.Struct({
+  address: Setting.Address,
+  identifier: Setting.Line,
+  secret: Setting.Secret,
+});
+type Access = typeof settings.Type;
 
 /** Asks for one thing. */
 const asking = ({ address, identifier, secret }: Access) =>
   Effect.fnUntraced(function* (call: string, given: Readonly<Record<string, string>> = {}) {
-    const { verifying } = yield* Http;
+    const { verifying } = yield* Http.Http;
     const url = within(address, "admin/api.php");
     const request = HttpClientRequest.post(url).pipe(
       HttpClientRequest.bodyUrlParams({ ...given, api_id: identifier, api_key: Redacted.value(secret), call }),
     );
-    const told = yield* exchange(verifying, request);
-    const answer = yield* Effect.catch(json(Answer)(told), () =>
-      unreachable(`No HostBill answers at ${url.href} (status ${told.status}).`),
+    const told = yield* Http.exchange(verifying, request);
+    const answer = yield* Effect.catch(Http.json(Answer)(told), () =>
+      Failure.unreachable(`No HostBill answers at ${url.href} (status ${told.status}).`),
     );
     if (answer["success"] === true) return answer;
     const { error } = answer;
     const why = Array.isArray(error) ? Array.filter(error, Schema.is(Schema.String)) : [];
-    return yield* refused(`${call}: ${Array.join(why, " ") || "It did not say why."}`);
+    return yield* Failure.refused(`${call}: ${Array.join(why, " ") || "It did not say why."}`);
   });
 
 type Ask = ReturnType<typeof asking>;
@@ -91,12 +85,12 @@ const listed = Effect.fnUntraced(function* (
     Array.flatMap(parts, ({ entries }) => Array.map(entries, (entry) => [text(entry, "id"), entry] as const)),
   );
   return Array.some(parts, ({ total }) => total !== own.size)
-    ? yield* unreachable(`What ${call} lists has changed meanwhile. Try again when nobody works there.`)
+    ? yield* Failure.unreachable(`What ${call} lists has changed meanwhile. Try again when nobody works there.`)
     : Array.fromIterable(own.values());
 });
 
 /** What an answer has under a name, such as the `client` of its details. */
-const partOf = (answer: Entry, name: string): Entry => {
+const partOf = (answer: Answers.Entry, name: string): Answers.Entry => {
   const part = answer[name];
   return isEntry(part) ? part : {};
 };
@@ -104,9 +98,10 @@ const partOf = (answer: Entry, name: string): Entry => {
 /** A list with names of its own is no list in the answer, but one without entries is. */
 const sizeOf = (list: unknown): number => (Array.isArray(list) ? list.length : isEntry(list) ? Record.size(list) : 0);
 
-const personIn = (entry: Entry): string => String.trim(`${text(entry, "firstname")} ${text(entry, "lastname")}`);
+const personIn = (entry: Answers.Entry): string =>
+  String.trim(`${text(entry, "firstname")} ${text(entry, "lastname")}`);
 
-const profileOf = (client: Entry) => ({
+const profileOf = (client: Answers.Entry) => ({
   id: text(client, "id"),
   email: text(client, "email"),
   name: personIn(client) || text(client, "companyname") || text(client, "email"),
@@ -122,12 +117,12 @@ const profileOf = (client: Entry) => ({
 });
 
 /** An older HostBill has made something of passwords that nobody should go on with. */
-const hashIn = (client: Entry): string => {
+const hashIn = (client: Answers.Entry): string => {
   const hash = text(client, "password");
   return String.startsWith("$")(hash) ? hash : "";
 };
 
-const customerOf = (client: Entry, currencies: ReadonlyMap<string, string>) => {
+const customerOf = (client: Answers.Entry, currencies: ReadonlyMap<string, string>) => {
   const group = text(client, "group_name");
   return {
     ...profileOf(client),
@@ -148,7 +143,7 @@ const customerOf = (client: Entry, currencies: ReadonlyMap<string, string>) => {
 /** Services and their add-ons have IDs of their own, which can be the same. */
 const addonId = (id: string): string => `addon-${id}`;
 
-const serviceOf = (account: Entry, isEnding: boolean) => ({
+const serviceOf = (account: Answers.Entry, isEnding: boolean) => ({
   id: text(account, "id"),
   customer: text(account, "client_id"),
   parent: idIn(account, "parent_id"),
@@ -172,7 +167,7 @@ const serviceOf = (account: Entry, isEnding: boolean) => ({
 });
 
 /** When an add-on began is not told, but not before what it belongs to. */
-const addonOf = (account: Entry, addon: Entry) => ({
+const addonOf = (account: Answers.Entry, addon: Answers.Entry) => ({
   id: addonId(text(addon, "id")),
   customer: text(account, "client_id"),
   parent: text(account, "id"),
@@ -185,7 +180,7 @@ const addonOf = (account: Entry, addon: Entry) => ({
   paidUntil: dayIn(addon, "next_due"),
 });
 
-const domainOf = (listing: Entry, domain: Entry) => ({
+const domainOf = (listing: Answers.Entry, domain: Answers.Entry) => ({
   id: text(domain, "id"),
   customer: text(domain, "client_id"),
   name: String.toLowerCase(text(domain, "name")),
@@ -205,7 +200,7 @@ const domainOf = (listing: Entry, domain: Entry) => ({
   notes: text(domain, "notes"),
 });
 
-const invoiceOf = (invoice: Entry) => {
+const invoiceOf = (invoice: Answers.Entry) => {
   const status = worded(text(invoice, "status"));
   const isOpen = Array.contains(["unpaid", "collections", "payment_pending"], status);
   return {
@@ -233,7 +228,7 @@ interface Holding {
   readonly domains: ReadonlySet<string>;
 }
 
-const lineOf = (item: Entry, { domains, services }: Holding) => {
+const lineOf = (item: Answers.Entry, { domains, services }: Holding) => {
   const type = text(item, "type");
   const id = type === "Addon" ? addonId(text(item, "item_id")) : text(item, "item_id");
   return {
@@ -246,7 +241,7 @@ const lineOf = (item: Entry, { domains, services }: Holding) => {
   };
 };
 
-const paymentOf = (transaction: Entry) => ({
+const paymentOf = (transaction: Answers.Entry) => ({
   id: text(transaction, "id"),
   customer: text(transaction, "client_id"),
   invoice: idIn(transaction, "invoice_id"),
@@ -260,7 +255,7 @@ const paymentOf = (transaction: Entry) => ({
 });
 
 /** A ticket is told with what was written in it beside it. */
-const ticketOf = (answer: Entry) => {
+const ticketOf = (answer: Answers.Entry) => {
   const ticket = partOf(answer, "ticket");
   const customer = idIn(ticket, "client_id");
   return {
@@ -276,11 +271,11 @@ const ticketOf = (answer: Entry) => {
 };
 
 /** The ticket itself has the message with which it was opened. Notes are only for the staff. */
-const messagesOf = (answer: Entry) => {
+const messagesOf = (answer: Answers.Entry) => {
   const ticket = partOf(answer, "ticket");
   const id = text(ticket, "id");
   const asker = idIn(ticket, "client_id") === "" ? "guest" : "customer";
-  const written = (message: Entry, name: string) => {
+  const written = (message: Answers.Entry, name: string) => {
     const isStaff = text(message, "type") === "Admin";
     return {
       id: name,
@@ -308,7 +303,7 @@ const messagesOf = (answer: Entry) => {
 };
 
 /** What stands there for a status that is called otherwise here. */
-const plan: typeof ImportPlan.Encoded = {
+const plan: Importer.Plan = {
   source: "hostbill",
   values: { tickets: { status: { "Client-Reply": "open", "In-Progress": "open", Resolved: "closed" } } },
 };
@@ -324,7 +319,7 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     ]),
   );
   /** Everything of a list with all that is known of each. */
-  const detailed = (entries: ReadonlyArray<Entry>, call: string, name = "id") =>
+  const detailed = (entries: ReadonlyArray<Answers.Entry>, call: string, name = "id") =>
     Effect.forEach(
       entries,
       (entry) => Effect.map(ask(call, { id: text(entry, name) }), (answer) => ({ entry, answer })),
@@ -377,7 +372,7 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     domains: new Set(Array.map(domains, ({ domain }) => text(domain, "id"))),
   };
   const issued = Array.filter(invoices, (invoice) => text(invoice, "status") !== "Draft");
-  const lines: Readonly<Partial<Record<ImportFile, Lines>>> = {
+  const lines: Importer.Lines = {
     customers: Array.map(clients, (client) => customerOf(client, currencies)),
     contacts: Array.map(people, (person) => ({ ...profileOf(person), customer: text(person, "parent_id") })),
     services,
@@ -394,7 +389,7 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
   const running = Array.filter(accounts, ({ account }) =>
     Array.contains(["Active", "Suspended"], text(account, "status")),
   );
-  return yield* taken(plan, lines, {
+  const told = {
     drafts: invoices.length - issued.length,
     attachments: count(tickets, ({ attachments }) => sizeOf(attachments)),
     options: count(
@@ -404,5 +399,6 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     extras: Array.filter(domains, ({ domain }) => isYes(domain, "idprotection")).length,
     passwords: Array.filter(clients, (client) => hashIn(client) === "").length,
     uninvoiced: Array.filter(running, ({ account }) => text(account, "autorenew") === "0").length,
-  });
+  };
+  return { plan, lines, told };
 });

@@ -20,7 +20,7 @@ import { FrameParts, Menu, OwnLink, SocialAccount, StartPanel, StartParts } from
 import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
-import { GatewayName, MachineAction } from "./Modules.ts";
+import { GatewayName, MachineAction, ModuleName } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { Series } from "./Numbering.ts";
 import { OwnScripts, Statistics } from "./Others.ts";
@@ -324,6 +324,8 @@ const usual = {
   termsPage: setting(inEach(PageAddress), {}),
   privacyPage: setting(inEach(PageAddress), {}),
 
+  /** What the pages for customers wear: a theme that a plugin brings, or the look of wsctl. */
+  theme: setting(Schema.NullOr(ModuleName), null),
   /** The colour of the company, from which all others follow. */
   brandColor: setting(Color, usualColor),
   brandPalette: setting(Palette, "close"),
@@ -770,9 +772,7 @@ type Guarded = typeof Guarded.Type;
 export const isGuarded = Schema.is(Guarded);
 
 /** Where each rule is edited. */
-export const sectionOf: Readonly<
-  Record<keyof typeof usual, Exclude<Section, Guarded>> & Record<keyof typeof safeguards, Guarded>
-> = {
+export const sectionOf = {
   companyName: "company",
   companyEmail: "company",
   companyAddress: "company",
@@ -785,6 +785,7 @@ export const sectionOf: Readonly<
   timeZone: "company",
   termsPage: "pages",
   privacyPage: "pages",
+  theme: "look",
   brandColor: "look",
   brandPalette: "look",
   brandCorners: "look",
@@ -986,7 +987,9 @@ export const sectionOf: Readonly<
   untaxedCategory: "einvoicing",
   untaxedReason: "einvoicing",
   peppolId: "einvoicing",
-};
+} as const satisfies Readonly<
+  Record<keyof typeof usual, Exclude<Section, Guarded>> & Record<keyof typeof safeguards, Guarded>
+>;
 
 /** The languages that customers can choose, in the order of all of them. */
 export const languagesOffered = ({ language, offeredLanguages }: Pick<Settings, "language" | "offeredLanguages">) =>

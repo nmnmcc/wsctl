@@ -51,7 +51,8 @@ type Carried =
   | "recoveryCodes"
   | "signOut"
   | "stockWait"
-  | "unsubscribe";
+  | "unsubscribe"
+  | "visit";
 
 export type Purpose = Kept | Carried;
 

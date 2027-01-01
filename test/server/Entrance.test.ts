@@ -262,6 +262,7 @@ layer(World.layer, { buildPerTest: true })("A code from a mail", (test) => {
         email: ada,
         hasAuthenticator: true,
         hasPasskeys: false,
+        services: [],
       });
       assert.isFalse(yield* isIn(token));
       assert.isTrue(yield* isIn(yield* Entrance.showSecondStep("customer", token, yield* shown)));

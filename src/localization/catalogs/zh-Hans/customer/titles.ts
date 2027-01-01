@@ -14,6 +14,7 @@ export const titles: CustomerTexts["titles"] = {
   SignIn: "登录",
   Register: "注册",
   SignInWith: "登录",
+  SecondStepAt: "两步验证",
   SignInCode: "邮箱验证码",
   Recover: "找回登录",
   KeepSecondStep: "保留两步验证",

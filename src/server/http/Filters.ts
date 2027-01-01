@@ -159,6 +159,7 @@ const parts: Words = {
   part: "Which part of the product it is.",
   realm: "The side on which somebody signs in.",
   registrar: "The registrar, by the name that its plugin has.",
+  service: "The service for the second step, by the name that its plugin has.",
   setting: "The name of the setting.",
   slug: "The end of the address of its page.",
   "elsewhere.slug": "The service at which somebody signs in, by its `slug`.",

@@ -98,8 +98,10 @@ const jpeg = (bytes: Uint8Array): Option.Option<Found> => {
   return Option.none();
 };
 
+export const isTypeface = (bytes: Uint8Array): boolean => beginsWith(bytes, [0x77, 0x4f, 0x46, 0x32]);
+
 const woff2 = (bytes: Uint8Array): Option.Option<Found> =>
-  beginsWith(bytes, [0x77, 0x4f, 0x46, 0x32]) ? Option.some({ type: "woff2", width: 0, height: 0 }) : Option.none();
+  isTypeface(bytes) ? Option.some({ type: "woff2", width: 0, height: 0 }) : Option.none();
 
 const drawing = "http://www.w3.org/2000/svg";
 

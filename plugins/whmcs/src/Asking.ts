@@ -1,3 +1,4 @@
+import { Answers, Failure, Http, Setting } from "@nmnmcc/wsctl/plugin";
 /**
  * How a WHMCS is asked, by its public reference: each question is an action by its name, and what it lists comes in parts
  * and in several shapes.
@@ -5,21 +6,19 @@
 import { Array, Effect, Option, Record, Redacted, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import { exchange, Http, json } from "../../modules/Http.ts";
-import { ModuleError, refused, unreachable } from "../../modules/ModuleError.ts";
-import { Answer, type Entry, isEntry, text, within } from "../Answers.ts";
+const { Answer, isEntry, text, within } = Answers;
 
 /** How somebody gets in: with a pair of API credentials, and with a key if the addresses that may ask are limited. */
-export interface Access {
-  /** Where the installation is, such as `https://billing.example.com`. */
-  readonly address: URL;
-  readonly identifier: string;
-  readonly secret: Redacted.Redacted;
-  readonly accessKey: Option.Option<Redacted.Redacted>;
-}
+export const settings = Setting.Struct({
+  address: Setting.Address,
+  identifier: Setting.Line,
+  secret: Setting.Secret,
+  accessKey: Setting.OptionalSecret,
+});
+export type Access = typeof settings.Type;
 
 /** Some answers have a name such as `domains[domain][0][id]` where others have one thing in another. */
-const nested = (parts: ReadonlyArray<readonly [path: ReadonlyArray<string>, value: unknown]>): Entry =>
+const nested = (parts: ReadonlyArray<readonly [path: ReadonlyArray<string>, value: unknown]>): Answers.Entry =>
   Record.map(
     Array.groupBy(parts, ([[name = ""]]) => name),
     (own) => {
@@ -30,7 +29,7 @@ const nested = (parts: ReadonlyArray<readonly [path: ReadonlyArray<string>, valu
     },
   );
 
-const unfolded = (answer: Entry): Entry =>
+const unfolded = (answer: Answers.Entry): Answers.Entry =>
   nested(
     Array.map(Record.toEntries(answer), ([name, value]) => [
       String.split(/\]\[|\[/)(String.replace(/\]$/, "")(name)),
@@ -39,7 +38,7 @@ const unfolded = (answer: Entry): Entry =>
   );
 
 /** The entries of a list, such as those of `clients`, which are in its `client`. An empty list is an empty text. */
-export const listIn = (answer: Entry, name: string): ReadonlyArray<Entry> => {
+export const listIn = (answer: Answers.Entry, name: string): ReadonlyArray<Answers.Entry> => {
   const list = answer[name];
   const [inner] = isEntry(list) ? Record.values(list) : [];
   const held = Array.isArray(list) ? list : inner;
@@ -50,31 +49,31 @@ export const listIn = (answer: Entry, name: string): ReadonlyArray<Entry> => {
 /** Asks for one thing. */
 export const asking = ({ accessKey, address, identifier, secret }: Access) =>
   Effect.fnUntraced(function* (action: string, given: Readonly<Record<string, string>> = {}) {
-    const { verifying } = yield* Http;
+    const { verifying } = yield* Http.Http;
     const url = within(address, "includes/api.php");
     const request = HttpClientRequest.post(url).pipe(
       HttpClientRequest.bodyUrlParams({
         ...given,
         identifier,
         secret: Redacted.value(secret),
-        ...Option.match(accessKey, { onNone: () => ({}), onSome: (key) => ({ accesskey: Redacted.value(key) }) }),
+        ...(accessKey === undefined ? {} : { accesskey: Redacted.value(accessKey) }),
         action,
         responsetype: "json",
       }),
     );
-    const told = yield* exchange(verifying, request);
+    const told = yield* Http.exchange(verifying, request);
     const answer = unfolded(
       yield* Effect.mapError(
-        json(Answer)(told),
+        Http.json(Answer)(told),
         () =>
-          new ModuleError({
+          new Failure.ModuleError({
             reason: "Unreachable",
             detail: `No WHMCS answers at ${url.href} (status ${told.status}).`,
           }),
       ),
     );
     if (text(answer, "result") === "success") return answer;
-    return yield* refused(`${action}: ${text(answer, "message") || "It did not say why."}`);
+    return yield* Failure.refused(`${action}: ${text(answer, "message") || "It did not say why."}`);
   });
 
 export type Ask = ReturnType<typeof asking>;
@@ -96,9 +95,9 @@ export const listed = Effect.fnUntraced(function* (
     const entries = listIn(answer, name);
     const next = start + entries.length;
     const total = Number(text(answer, "totalresults") || Number.NaN);
-    if (!Number.isSafeInteger(total)) return yield* unreachable(`${action} does not say how many there are.`);
+    if (!Number.isSafeInteger(total)) return yield* Failure.unreachable(`${action} does not say how many there are.`);
     if (next < total && Array.isReadonlyArrayEmpty(entries)) {
-      return yield* unreachable(`${action} says that there are ${total} and gives ${next}.`);
+      return yield* Failure.unreachable(`${action} says that there are ${total} and gives ${next}.`);
     }
     return [[{ entries, total }], next < total ? Option.some(next) : Option.none()] as const;
   });
@@ -107,6 +106,6 @@ export const listed = Effect.fnUntraced(function* (
     Array.flatMap(parts, ({ entries }) => Array.map(entries, (entry) => [text(entry, "id"), entry] as const)),
   );
   return Array.some(parts, ({ total }) => total !== own.size)
-    ? yield* unreachable(`What ${action} lists has changed meanwhile. Try again when nobody works there.`)
+    ? yield* Failure.unreachable(`What ${action} lists has changed meanwhile. Try again when nobody works there.`)
     : Array.fromIterable(own.values());
 });

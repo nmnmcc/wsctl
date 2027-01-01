@@ -169,6 +169,23 @@ class RenewCodes extends UiHttpApi.CommandService<RenewCodes>()("customer/RenewC
   group,
   endpoint: "renewCodes",
 }) {}
+class AddSecondStep extends UiHttpApi.CommandService<AddSecondStep>()("customer/AddSecondStep", {
+  ...commands,
+  group,
+  endpoint: "addSecondStep",
+}) {}
+class SetOutToAdd extends UiHttpApi.CommandService<SetOutToAdd>()("customer/SetOutToAddSecondStep", {
+  ...commands,
+  group,
+  endpoint: "setOutToAddSecondStep",
+  // The browser goes to the service.
+  invalidates: () => [],
+}) {}
+class RemoveSecondStep extends UiHttpApi.CommandService<RemoveSecondStep>()("customer/RemoveSecondStep", {
+  ...commands,
+  group,
+  endpoint: "removeSecondStep",
+}) {}
 class RemovePassword extends UiHttpApi.CommandService<RemovePassword>()("customer/RemovePassword", {
   ...commands,
   group,
@@ -200,6 +217,7 @@ const Sheets = makeSheets({
   proposeTotp: ProposeTotp,
   enableTotp: EnableTotp,
   addPasskey: AddPasskey,
+  addSecondStep: AddSecondStep,
   proposeCodes: ProposeCodes,
   renewCodes: RenewCodes,
 });
@@ -207,6 +225,8 @@ const Own = Entrance.make({
   removePassword: RemovePassword,
   disableTotp: DisableTotp,
   removePasskey: RemovePasskey,
+  setOutToAddSecondStep: SetOutToAdd,
+  removeSecondStep: RemoveSecondStep,
   endSession: EndSession,
   endOtherSessions: EndOtherSessions,
   chooseNotice: ChooseNotice,
@@ -444,6 +464,7 @@ export const Security = Html.component({
                   props: {
                     signIn,
                     open: isSignInPart(edit) ? edit : null,
+                    adding: h.props.route.search.step ?? null,
                     back,
                     device: hereAmong(sessions),
                     company: visit.site.companyName,
@@ -461,6 +482,11 @@ export const Security = Html.component({
                     visit.person?.accounts === 0 && removal(),
                   ],
                   Own.Passkeys(h, words, signIn, linkTo("passkey")),
+                  Own.SecondSteps(h, words, signIn, {
+                    hrefTo: (step) => CustomerRoute.Security.href({ search: { step } }),
+                    next: back,
+                    away: (url) => Message.Away({ url }),
+                  }),
                   Entrance.Ways(h, words, [
                     ...Own.ways(h, words, signIn, linkTo, (part) => Message.Opened({ part })),
                     byMail(signIn),
@@ -510,6 +536,9 @@ export const Security = Html.component({
       DisableTotp.layer,
       AddPasskey.layer,
       RemovePasskey.layer,
+      AddSecondStep.layer,
+      SetOutToAdd.layer,
+      RemoveSecondStep.layer,
       ProposeCodes.layer,
       RenewCodes.layer,
       EndSession.layer,

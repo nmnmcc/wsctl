@@ -40,7 +40,7 @@ import {
   Merchant,
   type ModuleInput,
   type ModuleName,
-  ModuleKind,
+  ServingKind,
   ModuleSettings,
   OpenSettings,
   type ModuleView,
@@ -326,6 +326,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   relay: ownTrial,
   assessor: ownTrial,
   captcha: ownTrial,
+  secondStep: ownTrial,
   bookkeeper: ownTrial,
   connector: ownTrial,
   decider: trialAlone(nobodySays),
@@ -892,7 +893,7 @@ const setUp = Effect.gen(function* () {
 });
 
 /** Whether customers read which modules of a kind there are. */
-const isOpen = (kind: PlainKind) => kind === "authority";
+const isOpen = (kind: PlainKind) => kind === "authority" || kind === "secondStep";
 
 const known = Effect.gen(function* () {
   const registry = yield* Registry;
@@ -908,7 +909,7 @@ const known = Effect.gen(function* () {
       ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
     ],
     closed: [
-      ...Array.flatMap(["panel", "fileStore"] as const, (kind) =>
+      ...Array.flatMap(["panel", "fileStore", "theme"] as const, (kind) =>
         Array.map([...registry[kind].values()], ({ label, name }): readonly [ModuleName, Named] => [
           name,
           { kind, label },
@@ -923,7 +924,7 @@ const known = Effect.gen(function* () {
   };
 });
 
-/** The names of the panels and of the services for files, and of the modules that were ever set up, as the staff read them. */
+/** The names of the panels, of the services for files and of the themes, and of the modules that were ever set up, as the staff read them. */
 export const named = Effect.map(known, ({ closed, open }) => Record.fromEntries([...open, ...closed])).pipe(
   Effect.withSpan("Modules.named"),
 );
@@ -1038,7 +1039,7 @@ export const nameOf = (module: string) =>
   inquiry(
     Effect.map(Effect.all([officeWording, Registry]), ([{ translate }, registry]) =>
       pipe(
-        Array.flatMap(ModuleKind.literals, (kind) => Array.fromIterable<Module>(registry[kind].values())),
+        Array.flatMap(ServingKind.literals, (kind) => Array.fromIterable<Module>(registry[kind].values())),
         Array.findFirst(({ name }) => name === module),
         Option.match({ onNone: () => module, onSome: ({ label }) => translate(label) }),
       ),

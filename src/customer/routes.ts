@@ -44,7 +44,7 @@ import {
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
-import { GatewayName } from "#domain/Modules";
+import { GatewayName, ModuleName } from "#domain/Modules";
 import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
@@ -244,6 +244,15 @@ export const CustomerRoute = Route.union({
       do: Schema.optionalKey(Schema.Literals(["register", "confirm"])),
     },
   }),
+  /** Where a service sends back whoever shows a second step on its pages. What it says stands in the address as well. */
+  SecondStepAt: Route.make("/login/step/:service", {
+    params: { service: ModuleName },
+    search: {
+      state: text,
+      /** Whether they go there to show again that it is them. */
+      do: Schema.optionalKey(Schema.Literal("confirm")),
+    },
+  }),
   ChoosePassword: Route.make("/password/:token", { params: { token: LinkSecret } }),
   /** Where a mail leads that has a link to the new password of a service. */
   ServicePassword: Route.make("/service-password/:token", { params: { token: LinkSecret } }),
@@ -277,7 +286,13 @@ export const CustomerRoute = Route.union({
   Account: Route.make("/account", { search: { edit: Schema.optionalKey(Schema.Literals(["owner", "closing"])) } }),
   /** What is kept about the customer. With `ask` there is in front of it what they ask staff to do with that. */
   OwnData: Route.make("/account/data", { search: { ask: Schema.optionalKey(DataRequestKind) } }),
-  Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
+  Security: Route.make("/account/security", {
+    search: {
+      edit: Schema.optionalKey(SecurityPart),
+      /** The service at which they set up a second step. */
+      step: Schema.optionalKey(ModuleName),
+    },
+  }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
   /** Where they read why that cannot be. */
@@ -499,6 +514,7 @@ const open: ReadonlyArray<Name> = [
   "SignIn",
   "Register",
   "SignInWith",
+  "SecondStepAt",
   "SignInCode",
   "Recover",
   "KeepSecondStep",
@@ -558,7 +574,11 @@ export const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> 
  * else learns of it, such as a script that counts visits.
  */
 export const isSecret = (route: CustomerRoute): boolean =>
-  letsIn(route.params) || hasKey(route) || route._tag === "SignInWith" || Option.exists(nextOf(route), isSecret);
+  letsIn(route.params) ||
+  hasKey(route) ||
+  route._tag === "SignInWith" ||
+  route._tag === "SecondStepAt" ||
+  Option.exists(nextOf(route), isSecret);
 
 /** The code of a promotion that a link to the page has brought along. */
 export const codeIn = ({ search }: CustomerRoute): PromotionCode | null =>

@@ -14,6 +14,7 @@ export const titles: CustomerTexts["titles"] = {
   SignIn: "ログイン",
   Register: "アカウント作成",
   SignInWith: "ログイン",
+  SecondStepAt: "2 段階認証",
   SignInCode: "メール認証コード",
   Recover: "ログインの復旧",
   KeepSecondStep: "2 段階認証の維持",

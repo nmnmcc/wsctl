@@ -38,7 +38,7 @@ import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
 import { type Heard, tell } from "./Activity.ts";
-import type { GatewayKind, Kind, Settings } from "./Kinds.ts";
+import type { GatewayKind, ImporterKind, Kind, Settings } from "./Kinds.ts";
 import type { Plugin } from "./Plugin.ts";
 import { type Received, type Reply, services, simulate } from "./Systems.ts";
 
@@ -365,6 +365,22 @@ const parametersOf = ({ body, headers, url }: Received): Effect.Effect<Readonly<
   headers["content-type"] === "application/json"
     ? Effect.orDie(Schema.decodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)))(body))
     : Effect.succeed(Record.fromEntries([...url.searchParams, ...new URLSearchParams(body)]));
+
+/**
+ * What a reader brings from a system that answers as `answer` says, and what
+ * that system was asked. Its settings are as they would be stored.
+ *
+ * @since 0.1.0
+ */
+export const reading = Effect.fnUntraced(function* (
+  importer: ImporterKind,
+  settings: Schema.Json,
+  answer: (received: Received) => Reply | Effect.Effect<Reply>,
+) {
+  const { http, received } = yield* simulate(answer);
+  const taken = yield* Effect.provide(importer.read(settings), yield* Layer.build(services(http)));
+  return { taken, received: yield* received };
+});
 
 const missing = () => Effect.die("The gateway has no such function.");
 

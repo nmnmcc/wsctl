@@ -43,6 +43,7 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "时区" },
     termsPage: { label: "服务条款", help: "其他网站，或本站页面，如 /help/terms" },
     privacyPage: { label: "隐私政策", help: "其他网站，或本站页面，如 /help/terms" },
+    theme: { label: "外观主题", help: "同时设定颜色、色调和边角" },
     brandColor: { label: "颜色" },
     brandPalette: { label: "色调" },
     brandCorners: { label: "边角" },

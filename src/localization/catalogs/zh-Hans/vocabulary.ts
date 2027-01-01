@@ -844,6 +844,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "入站连接，端口 22",
     incoming: "入站连接，其他端口",
   },
+  stepAudience: { label: "适用于", choices: { everyone: "所有人", staff: "员工", customers: "客户" } },
   signInWay: {
     password: "密码",
     passkey: "通行密钥",
@@ -851,6 +852,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "邮件",
     link: "其他网站的链接",
     totp: "身份验证器",
+    second_step: "外部服务的两步验证",
     recovery_code: "恢复码",
     let_in: "由其他设备批准",
   },

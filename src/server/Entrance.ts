@@ -20,7 +20,6 @@ import {
   ConfirmationAnswer,
   type Joining,
   type PasswordReset,
-  type SecondStep,
   type SignIn,
   type StaffLink,
 } from "#domain/Credentials";
@@ -96,7 +95,7 @@ export const pass = Effect.fn("Entrance.pass")(function* (
   const isAsked = Logins.isTwoStep(login);
   return {
     answer: isAsked
-      ? ({ _tag: "SecondStep", email, ...SecondSteps.meansOf(login) } as const)
+      ? ({ _tag: "SecondStep", email, ...(yield* SecondSteps.meansOf(login)) } as const)
       : ({ _tag: "Entered" } as const),
     /** For the browser: that of the session, or that with which it goes on. */
     token: yield* isAsked
@@ -335,21 +334,24 @@ const holderOf = Effect.fnUntraced(function* (
   };
 });
 
+/** Who has shown the first thing in a browser, and shows the second one next. */
+export const halfIn = (realm: Realm, token: Redacted.Redacted) =>
+  Effect.map(inquiry(holderOf(realm, token, "second_step")), ({ login }) => login);
+
 /** Has a browser ask for one of the passkeys of somebody who has shown the first thing. */
 export const requestSecondPasskey = Effect.fn("Entrance.requestSecondPasskey")(function* (
   realm: Realm,
   token: Redacted.Redacted,
 ) {
   yield* welcome(realm);
-  const { login } = yield* inquiry(holderOf(realm, token, "second_step"));
-  return yield* SecondSteps.requestProof(login);
+  return yield* SecondSteps.requestProof(yield* halfIn(realm, token));
 });
 
 /** Signs in somebody who has shown the second step as well. Answers the token of the session. */
 export const showSecondStep = Effect.fn("Entrance.showSecondStep")(function* (
   realm: Realm,
   token: Redacted.Redacted,
-  shown: SecondStep,
+  shown: SecondSteps.Shown,
 ) {
   const ip = yield* welcome(realm);
   const { email, login, providerId, shown: before } = yield* inquiry(holderOf(realm, token, "second_step"));
@@ -388,7 +390,7 @@ export const recovery = Effect.fn("Entrance.recovery")(
 /** Has the browser of somebody wait until they are let in, who has shown the first thing. */
 export const askToBeLetIn = Effect.fn("Entrance.askToBeLetIn")(function* (realm: Realm, token: Redacted.Redacted) {
   const ip = yield* welcome(realm);
-  const { login } = yield* inquiry(holderOf(realm, token, "second_step"));
+  const login = yield* halfIn(realm, token);
   const { isOpen, person } = login;
   return yield* isOpen ? LettingIn.ask(login, token).pipe(asThemselves(person, ip)) : refuse("account_closed");
 });
@@ -477,7 +479,7 @@ export const begun = Effect.fn("Entrance.begun")(function* (realm: Realm, token:
   const login = yield* Logins.byPerson(person);
   const answer: BegunSignIn =
     stage === "second_step"
-      ? { _tag: "SecondStep", email: login.email, ...SecondSteps.meansOf(login) }
+      ? { _tag: "SecondStep", email: login.email, ...(yield* SecondSteps.meansOf(login)) }
       : { _tag: "NewPassword", ...(yield* choiceOf(login, expiresAt)) };
   return answer;
 });
@@ -697,7 +699,7 @@ const confirmByMail = Effect.fnUntraced(function* (
  * still have to show.
  */
 export const confirm = Effect.fn("Entrance.confirm")(function* (token: Redacted.Redacted, shows: Confirmation) {
-  const { code, passkey, password } = shows;
+  const { atService, code, passkey, password } = shows;
   const holder = yield* inquiry(Sessions.holderOf(token));
   if (Option.isNone(holder)) return yield* new Unauthorized();
   const person = holder.value;
@@ -727,11 +729,18 @@ export const confirm = Effect.fn("Entrance.confirm")(function* (token: Redacted.
         const settle = Effect.andThen(Logins.holdSame(login, "password_wrong"), Guesses.giveBack(guess));
         return { _tag: "Shown", settle } as const;
       }
-      const proof = passkey === undefined ? (code === undefined ? null : { code }) : { passkey };
+      const proof =
+        passkey !== undefined
+          ? { passkey }
+          : atService !== undefined
+            ? { atService }
+            : code === undefined
+              ? null
+              : { code };
       if (proof !== null) return { _tag: "Shown", ...(yield* SecondSteps.prove(login, proof)) } as const;
-      const { hasAuthenticator, hasPasskeys } = SecondSteps.meansOf(login);
+      const { hasAuthenticator, hasPasskeys, services } = yield* SecondSteps.meansOf(login);
       const request = hasPasskeys ? yield* SecondSteps.requestProof(login) : null;
-      return ConfirmationAnswer.cases.SecondStep.make({ hasAuthenticator, passkey: request });
+      return ConfirmationAnswer.cases.SecondStep.make({ hasAuthenticator, passkey: request, services });
     });
     const answer = yield* proven;
     if (answer._tag !== "Shown") return answer;

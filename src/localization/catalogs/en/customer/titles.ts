@@ -13,6 +13,7 @@ export const titles = {
   SignIn: "Sign in",
   Register: "Create account",
   SignInWith: "Sign-in",
+  SecondStepAt: "Two-step sign-in",
   SignInCode: "Email code",
   Recover: "Recover sign-in",
   KeepSecondStep: "Keep two-step sign-in",

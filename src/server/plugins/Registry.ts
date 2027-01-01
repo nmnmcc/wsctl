@@ -25,7 +25,9 @@ import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { RelayModule } from "../modules/Relay.ts";
+import type { SecondStepModule } from "../modules/SecondStep.ts";
 import type { TaxServiceModule } from "../modules/TaxService.ts";
+import type { ThemeModule } from "../modules/Theme.ts";
 import type { AccountModule } from "./Module.ts";
 
 /** What a module of each kind is. */
@@ -34,12 +36,14 @@ export interface ModuleOf {
   readonly authority: AuthorityModule;
   readonly panel: PanelModule;
   readonly fileStore: FileStoreModule;
+  readonly theme: ThemeModule;
   readonly registrar: RegistrarModule;
   readonly accessPoint: AccessPointModule;
   readonly rateSource: RateSourceModule;
   readonly relay: RelayModule;
   readonly assessor: AssessorModule;
   readonly captcha: CaptchaModule;
+  readonly secondStep: SecondStepModule;
   readonly bookkeeper: BookkeeperModule;
   readonly connector: ConnectorModule;
   readonly decider: DeciderModule;
@@ -58,6 +62,7 @@ export type AccountModules = {
 export type Modules = AccountModules & {
   readonly panel: ReadonlyMap<ModuleName, PanelModule>;
   readonly fileStore: ReadonlyMap<ModuleName, FileStoreModule>;
+  readonly theme: ReadonlyMap<ModuleName, ThemeModule>;
 };
 
 export class Registry extends Context.Service<Registry, Modules>()("wsctl/server/plugins/Registry") {}

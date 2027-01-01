@@ -37,18 +37,26 @@ const endings: Readonly<Record<LookFileType, string>> = {
   woff2: ".woff2",
 };
 
+/** What a browser offers to choose from for a kind. */
+export const acceptedFor = (kind: LookFileKind): string =>
+  Array.join(
+    Array.map(acceptedTypes[kind], (type) => endings[type]),
+    ",",
+  );
+
 /** What a file is chosen with. */
 export const FileChooser = <M>(
   h: Html.H<M>,
   {
     about,
+    accept,
     isBusy,
-    kind,
     label,
     name,
     onChosen,
   }: {
-    readonly kind: LookFileKind;
+    /** The endings of the files that there are to choose from. */
+    readonly accept: string;
     readonly label: string;
     /** What the button does, with what it is for, as whoever only hears it knows no more. */
     readonly name: string;
@@ -67,10 +75,7 @@ export const FileChooser = <M>(
         .class("unseen")
         .attrs({
           type: "file",
-          accept: Array.join(
-            Array.map(acceptedTypes[kind], (type) => endings[type]),
-            ",",
-          ),
+          accept,
           "aria-label": name,
           "aria-describedby": about,
         })
@@ -151,7 +156,7 @@ const LookFileRow = Html.component({
       ),
       h.div.class("lines-end").children(
         FileChooser(h, {
-          kind,
+          accept: acceptedFor(kind),
           label: choosing,
           name: `${label} · ${choosing}`,
           about,

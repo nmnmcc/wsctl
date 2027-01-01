@@ -5,7 +5,8 @@ import { UrlParams } from "effect/http";
 import { PagePicture } from "./Documents.ts";
 import { CorrectionId, InvoiceId, LookFileId, QuoteId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Color, Corners, Palette } from "./Look.ts";
+import { Color, Corners, noTheme, Palette } from "./Look.ts";
+import { ModuleName } from "./Modules.ts";
 import { Settings } from "./Settings.ts";
 
 /**
@@ -29,7 +30,8 @@ export const Preview = Schema.Struct({
   page: PreviewPage,
   language: Language,
   mode: Schema.Literals(["light", "dark"]),
-  // Colours are seen while they are chosen. All else is as it waits in the draft.
+  // The theme and the colours are seen while they are chosen. All else is as it waits in the draft.
+  theme: Schema.optionalKey(Schema.Union([ModuleName, Schema.Literal(noTheme)])),
   brandColor: Schema.optionalKey(Color),
   brandPalette: Schema.optionalKey(Palette),
   brandCorners: Schema.optionalKey(Corners),
@@ -52,8 +54,9 @@ export const previewOf = ({
   mode,
   page,
   texts,
+  theme,
 }: Preview): `/${string}` =>
-  `${previewPath}?${UrlParams.toString({ page, language, mode, brandColor, brandPalette, brandCorners, texts })}`;
+  `${previewPath}?${UrlParams.toString({ page, language, mode, theme, brandColor, brandPalette, brandCorners, texts })}`;
 
 /** The rules for how documents are printed. */
 const DocumentRules = Schema.Struct(

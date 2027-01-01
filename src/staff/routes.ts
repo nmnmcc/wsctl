@@ -295,6 +295,15 @@ export const StaffRoute = Route.union({
       do: Schema.optionalKey(Schema.Literal("confirm")),
     },
   }),
+  /** Where a service sends back whoever shows a second step on its pages. What it says stands in the address as well. */
+  SecondStepAt: Route.make("/admin/login/step/:service", {
+    params: { service: ModuleName },
+    search: {
+      state: text,
+      /** Whether they go there to show again that it is them. */
+      do: Schema.optionalKey(Schema.Literal("confirm")),
+    },
+  }),
   /** For whoever cannot sign in: a colleague lets them in, or they choose another password. */
   Recover: Route.make("/admin/password", {
     search: { next: text, way: Schema.optionalKey(Schema.Literals(["link", "code"])) },
@@ -305,7 +314,13 @@ export const StaffRoute = Route.union({
 
   /** With a picture for others to know them by in front of it. */
   Profile: Route.make("/admin/profile", { search: { form: Schema.optionalKey(Schema.Literal("picture")) } }),
-  Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
+  Security: Route.make("/admin/profile/security", {
+    search: {
+      edit: Schema.optionalKey(SignInPart),
+      /** The service at which they set up a second step. */
+      step: Schema.optionalKey(ModuleName),
+    },
+  }),
   OwnKeys: Route.make("/admin/profile/keys", { search: { state: Schema.optionalKey(KeyFilter) } }),
   NewKey: Route.make("/admin/profile/keys/new"),
   OwnKey: Route.make("/admin/profile/keys/:id", {
@@ -1370,6 +1385,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Done: "any",
   SignIn: "any",
   SignInWith: "self",
+  SecondStepAt: "self",
   Recover: "any",
   ChoosePassword: "any",
   Installation: "any",
@@ -1634,5 +1650,7 @@ export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustome
 
 const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "ChoosePassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
-/** Whoever is signed in comes back from a service as well, once they have connected an account there or shown that it is them. */
-export const isOpen = (route: StaffRoute): boolean => isEntrance(route) || route._tag === "SignInWith";
+/** The pages to which services lead back. Whoever is signed in gets there as well, with an account there or a second step. */
+export const isReturn = ({ _tag }: StaffRoute): boolean => _tag === "SignInWith" || _tag === "SecondStepAt";
+
+export const isOpen = (route: StaffRoute): boolean => isEntrance(route) || isReturn(route);

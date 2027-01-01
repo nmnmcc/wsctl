@@ -5,11 +5,11 @@
  * what is most important. Each colour can be read on the other, in the light
  * and in the dark, and with more contrast for whoever asks their system for that.
  */
-import { Array, Number, pipe, Record, String, Struct } from "effect";
+import { Array, Function, Iterable, Number, Option, pipe, Record, String, Struct } from "effect";
 
-import type { Color, Palette } from "#domain/Look";
+import type { Color, Grounds, GroundsByMode, Palette } from "#domain/Look";
 
-import { readableOn, type Shade, shadeOf, toward } from "./Shade.ts";
+import { between, colorOf, contrastOf, readableOn, type Shade, shadeOf, toward } from "./Shade.ts";
 
 const grey = {
   10: "#f9f9f9",
@@ -137,6 +137,66 @@ const dark: Neutral = {
   focus: "#558fff",
 };
 
+/** As much as a text needs, as much as one needs for whoever asks for more, and as much as something without words does. */
+const contrasts = { usual: 4.5, more: 7, shape: 3 };
+
+/** How well the text of a theme has to be read on its grounds, as all that is fainter lies between them. */
+export const leastContrast = 10;
+
+/** A colour as it is, or as much lighter or darker as it needs to be seen on some grounds. */
+const seenOn = (color: Color, contrast: number, on: ReadonlyArray<Color>): Color =>
+  Array.reduce(on, color, (seen, ground) => readableOn(shadeOf(seen), ground, contrast));
+
+/**
+ * Where a grey of wsctl goes on the grounds of a theme: it lies as far between the surface and the text as before, or
+ * as much nearer to the text as it needs to be seen on some grounds.
+ */
+const placing =
+  (own: Neutral, { ink, surface }: Grounds) =>
+  (tone: Color, contrast = 1, on: ReadonlyArray<Color> = []): Color => {
+    const [start, end] = [shadeOf(own.surface).lightness, shadeOf(own.ink).lightness];
+    const share = (shadeOf(tone).lightness - start) / (end - start);
+    return pipe(
+      Iterable.makeBy((step) => colorOf(between(surface, ink, share + ((1 - share) * step) / 50)), { length: 51 }),
+      Iterable.findFirst((color) => Array.every(on, (ground) => contrastOf(color, ground) >= contrast)),
+      Option.getOrElse(() => ink),
+    );
+  };
+
+/** What a page is drawn with on the grounds of a theme. The red, which says that something is lost, stays what it is. */
+const drawnOn = (own: Neutral, grounds: Grounds): Neutral => {
+  const { base, ink, surface } = grounds;
+  const place = placing(own, grounds);
+  const [field, head, chosen] = [place(own.field), place(own.head), place(own.chosen)];
+  const page = [base, surface];
+  return {
+    ...own,
+    base,
+    surface,
+    ink,
+    field,
+    head,
+    chosen,
+    key: place(own.key),
+    keyHover: place(own.keyHover),
+    keyPress: place(own.keyPress),
+    line: place(own.line),
+    edge: place(own.edge),
+    controlLine: place(own.controlLine, contrasts.shape, page),
+    dim: place(own.dim, contrasts.usual, [...page, field, head, chosen]),
+    off: place(own.off),
+    inverse: place(own.inverse),
+    onInverse: place(own.onInverse),
+    side: place(own.side),
+    focus: seenOn(own.focus, contrasts.shape, page),
+  };
+};
+
+const neutralOf = (isDark: boolean, grounds: GroundsByMode | null): Neutral => {
+  const own = isDark ? dark : light;
+  return grounds === null ? own : drawnOn(own, grounds[isDark ? "dark" : "light"]);
+};
+
 /** For whoever wants more contrast, nothing is fainter than a text has to be. */
 const plainer = {
   light: { dim: grey[80], line: grey[60], edge: grey[70], controlLine: black, off: grey[70] },
@@ -198,10 +258,10 @@ const byNight = (shade: Shade): Shade => ({
   lightness: Number.clamp(1.114 - 0.785 * shade.lightness, { minimum: shade.lightness, maximum: 1 }),
 });
 
-const mainOf = (color: Color, palette: Palette, isDark: boolean, contrast: number): Main => {
+const mainOf = ({ color, grounds, palette }: Brand, isDark: boolean, contrast: number): Main => {
   const given = shadeOf(color);
   const shade = { ...given, chroma: strengths[palette](given.chroma) };
-  const { surface } = isDark ? dark : light;
+  const { surface } = grounds === null ? (isDark ? dark : light) : grounds[isDark ? "dark" : "light"];
   const main = readableOn(isDark ? byNight(shade) : shade, surface, contrast);
   // What is under the pointer comes nearer to the page, as long as the words on it can still be read.
   const nearer = (share: number) => readableOn(toward(shadeOf(main), surface, share), surface, contrast);
@@ -209,27 +269,37 @@ const mainOf = (color: Color, palette: Palette, isDark: boolean, contrast: numbe
   return { main, onMain: surface, mainHover: nearer(hover), mainPress: nearer(press) };
 };
 
-/** As much as a text needs, and as much as one needs for whoever asks for more. */
-const contrasts = { usual: 4.5, more: 7 };
-
 export interface Brand {
   readonly color: Color;
   readonly palette: Palette;
+  /** What a theme draws the pages on, if they wear one. */
+  readonly grounds: GroundsByMode | null;
 }
 
 /** The colour of wsctl itself, for whoever has not chosen one. */
-export const usual: Brand = { color: black, palette: "close" };
+export const usual: Brand = { color: black, palette: "close", grounds: null };
 
-export const schemeOf = ({ color, palette }: Brand, isDark: boolean): Scheme => ({
-  ...(isDark ? dark : light),
-  ...mainOf(color, palette, isDark, contrasts.usual),
+export const schemeOf = (brand: Brand, isDark: boolean): Scheme => ({
+  ...neutralOf(isDark, brand.grounds),
+  ...mainOf(brand, isDark, contrasts.usual),
 });
+
+/** The colours for whoever wants more contrast that are others than those of everyone. */
+const plainerOf = (brand: Brand, isDark: boolean) => {
+  const mode = isDark ? "dark" : "light";
+  const grounds = brand.grounds?.[mode];
+  const place = grounds === undefined ? Function.identity<Color> : placing(isDark ? dark : light, grounds);
+  return {
+    ...Record.map(plainer[mode], (tone: Color) => place(tone)),
+    ...mainOf(brand, isDark, contrasts.more),
+  };
+};
 
 const nameOf = (role: string): string => `--${pipe(role, String.camelToSnake, String.replaceAll("_", "-"))}`;
 
 /** The colour of an operator for a part of a page, whatever the page itself is drawn with. */
 export const mainStyle = (brand: Brand, isDark: boolean): Readonly<Record<string, string>> =>
-  Record.mapKeys(mainOf(brand.color, brand.palette, isDark, contrasts.usual), nameOf);
+  Record.mapKeys(mainOf(brand, isDark, contrasts.usual), nameOf);
 
 const both = (name: string, day: string, night: string): string =>
   `${name}:${day === night ? day : `light-dark(${day},${night})`}`;
@@ -248,7 +318,14 @@ const moodSteps = Array.flatMap(Struct.keys(moods), (mood) =>
     return { name: step === "plain" ? `--${mood}` : `--${mood}-${step}`, step, day, night };
   }),
 );
-const ofMoods = Array.map(moodSteps, ({ day, name, night }) => both(name, day, night));
+const readIn = (color: Color, { base, surface }: Grounds): Color => seenOn(color, contrasts.usual, [surface, base]);
+
+/** The words that tell a mood have to be read on the grounds of a theme as well. */
+const ofMoods = ({ grounds }: Brand): ReadonlyArray<string> =>
+  Array.map(moodSteps, ({ day, name, night, step }) => {
+    if (grounds === null || step === "soft") return both(name, day, night);
+    return both(name, readIn(day, grounds.light), readIn(night, grounds.dark));
+  });
 
 /** The typeface of the operator comes first, and the others have what it lacks. */
 const faceOf = (address: string): string =>
@@ -260,13 +337,10 @@ export const sheetOf = (brand: Brand, typeface: string | null = null): string =>
   Array.join(
     [
       rule(schemeOf(brand, false), schemeOf(brand, true), [
-        ...ofMoods,
+        ...ofMoods(brand),
         "--scrim:light-dark(rgb(10 10 10/.55),rgb(0 0 0/.67))",
       ]),
-      `@media (prefers-contrast:more){${rule(
-        { ...plainer.light, ...mainOf(brand.color, brand.palette, false, contrasts.more) },
-        { ...plainer.dark, ...mainOf(brand.color, brand.palette, true, contrasts.more) },
-      )}}`,
+      `@media (prefers-contrast:more){${rule(plainerOf(brand, false), plainerOf(brand, true))}}`,
       `@media (forced-colors:active){${rule(
         forced,
         forced,

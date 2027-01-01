@@ -14,17 +14,25 @@ import * as Toggle from "#components/Toggle";
 import type { Wording } from "#components/Words";
 import { hasSecondStep, lastStep, type NoticeChoice, type SignInPart, type SignInView } from "#domain/Credentials";
 import type { Departure, Destination, IdentityView } from "#domain/Identities";
-import { PasskeyId, SessionId } from "#domain/Ids";
+import { PasskeyId, SecondStepId, SessionId } from "#domain/Ids";
+import { ModuleName } from "#domain/Modules";
 import { codesEach } from "#domain/Password";
 import type { SessionView, SignInEvent } from "#domain/Sessions";
 import { Slug } from "#domain/Text";
 import { SignInNotice } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 
 /** What a side can do about it on the page itself. */
-interface Calls<Forget, Disable, Remove, End, EndOthers, Choose, Connect, Disconnect> {
+interface Calls<Forget, Disable, Remove, SetOut, RemoveStep, End, EndOthers, Choose, Connect, Disconnect> {
   readonly removePassword: Sender<{}, void, Forget>;
   readonly disableTotp: Sender<{}, void, Disable>;
   readonly removePasskey: Sender<{ readonly params: { readonly id: PasskeyId } }, void, Remove>;
+  readonly setOutToAddSecondStep: Sender<
+    { readonly params: { readonly service: ModuleName }; readonly payload: typeof Departure.Type },
+    typeof Destination.Type,
+    SetOut
+  >;
+  readonly removeSecondStep: Sender<{ readonly params: { readonly id: SecondStepId } }, void, RemoveStep>;
   readonly endSession: Sender<{ readonly params: { readonly id: SessionId } }, void, End>;
   readonly endOtherSessions: Sender<{}, void, EndOthers>;
   readonly chooseNotice: Sender<
@@ -156,8 +164,8 @@ export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray
 };
 
 /** Makes what is on the page for one of the two sides, with its calls. */
-export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, Disconnect>(
-  calls: Calls<Forget, Disable, Remove, End, EndOthers, Choose, Connect, Disconnect>,
+export const make = <Forget, Disable, Remove, SetOut, RemoveStep, End, EndOthers, Choose, Connect, Disconnect>(
+  calls: Calls<Forget, Disable, Remove, SetOut, RemoveStep, End, EndOthers, Choose, Connect, Disconnect>,
 ) => {
   const PasswordSwitch = Action.make("PasswordSwitch", Schema.Null, {
     command: calls.removePassword,
@@ -169,6 +177,14 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, D
   });
   const PasskeyRemoval = Action.make("PasskeyRemoval", PasskeyId, {
     command: calls.removePasskey,
+    args: (id) => ({ params: { id } }),
+  });
+  const StepButton = Action.make("StepButton", Schema.Struct({ service: ModuleName, next: Schema.String }), {
+    command: calls.setOutToAddSecondStep,
+    args: ({ next, service }) => ({ params: { service }, payload: { next } }),
+  });
+  const StepRemoval = Action.make("StepRemoval", SecondStepId, {
+    command: calls.removeSecondStep,
     args: (id) => ({ params: { id } }),
   });
   const EndSession = Action.make("EndSession", SessionId, {
@@ -227,6 +243,71 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, D
                     look: "text",
                     isOff: isKept,
                     doubt: { question: passkeys.question(name), consequence: passkeys.consequence },
+                  },
+                }),
+            },
+          ],
+        }),
+      );
+    },
+
+    /** What somebody has set up at services that plugins bring. Whoever has none and is offered none sees nothing of it. */
+    SecondSteps: <M>(
+      h: Html.H<M>,
+      words: Wording,
+      signIn: SignInView,
+      {
+        away,
+        hrefTo,
+        next,
+      }: {
+        /** Where they show a code of a service for the first time. */
+        readonly hrefTo: (service: ModuleName) => string;
+        /** Where they go on once they come back from the pages of a service. */
+        readonly next: string;
+        /** The browser goes there. */
+        readonly away: (url: string) => M;
+      },
+    ) => {
+      const { secondSteps: all, stepServices } = signIn;
+      const { format, messages, naming } = words;
+      const { added, lastUsed, name: nameOf, never, remove, steps } = messages.entrance.security;
+      const isKept = lastStep(signIn) === "second_step";
+      if (Array.isReadonlyArrayEmpty([...all, ...stepServices])) return null;
+      const adding = Array.map(stepServices, ({ service, shape }) => {
+        const label = steps.add(moduleName(service, naming));
+        return shape === "code"
+          ? h.a.key(service).attr("href", hrefTo(service)).children(label)
+          : StepButton(h, {
+              key: service,
+              props: { subject: { service, next }, label, look: "text" },
+              onEmit: { Done: ({ result }) => away(result.url) },
+            });
+      });
+      return Part(
+        h,
+        { title: steps.title, more: Array.isReadonlyArrayNonEmpty(adding) && h.div.class("row").children(...adding) },
+        Table(h, words, {
+          rows: all,
+          empty: { text: steps.none, add: null },
+          key: ({ id }) => id,
+          columns: [
+            { name: nameOf, cell: ({ name }) => name },
+            { name: steps.service, cell: ({ service }) => moduleName(service, naming) },
+            { name: added, cell: ({ createdAt }) => Day(h, words, format.dayOf(createdAt)) },
+            { name: lastUsed, cell: ({ lastUsedAt }) => (lastUsedAt === null ? never : Recent(h, words, lastUsedAt)) },
+            {
+              name: null,
+              isShort: true,
+              cell: ({ id, name }) =>
+                StepRemoval(h, {
+                  key: id,
+                  props: {
+                    subject: id,
+                    label: remove,
+                    look: "text",
+                    isOff: isKept,
+                    doubt: { question: steps.question(name), consequence: steps.consequence },
                   },
                 }),
             },

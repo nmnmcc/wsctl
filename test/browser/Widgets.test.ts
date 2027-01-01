@@ -14,6 +14,8 @@ import { at, services } from "./walk.ts";
 
 /** It draws a button, and asks for a click on it as each of the real ones does. One that cannot be taken away begins again. */
 const script = (opens: Widget["opens"]) => `
+  // Only while it runs does the document say which script it is.
+  const ready = new URL(document.currentScript.src).searchParams.get("onload");
   const told = {};
   window.gate = {
     render: (container, options) => {
@@ -27,7 +29,7 @@ const script = (opens: Widget["opens"]) => `
     execute: () => ${opens === "itself" ? 'told.callback("t.oken")' : 'told["before-interactive-callback"]()'},
     ${opens === "always" ? "reset" : "remove"}: () => {},
   };
-  setTimeout(() => window[new URL(document.currentScript?.src ?? document.scripts[document.scripts.length - 1].src).searchParams.get("onload")]());
+  setTimeout(() => window[ready]());
 `;
 
 /** A page on which somebody signs in, and is asked by a widget that opens in one way. */
@@ -70,8 +72,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The widget
       yield* Effect.forEach(["asked", "always"] as const, (opens) =>
         Effect.gen(function* () {
           const { dialog, page, proofs } = yield* asking(opens);
-          yield* asked(() => dialog.getByRole("button", { name: "I am a person, small site" }).click());
-          yield* asked(() => page.waitForResponse((response) => response.status() === 429));
+          yield* asked(() =>
+            Promise.all([
+              page.waitForResponse((response) => response.status() === 429),
+              dialog.getByRole("button", { name: "I am a person, small site" }).click(),
+            ]),
+          );
           assert.deepStrictEqual(proofs, [undefined, "chall.t.oken"]);
           assert.strictEqual(yield* asked(() => dialog.count()), 0);
         }),

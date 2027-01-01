@@ -3,7 +3,7 @@
  * there is a new version of all. What is not to hold yet waits in a draft, which all administrators share.
  */
 import { and, desc, eq, inArray, lt, notExists, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Equal, flow, Option, Record, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Equal, flow, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import type { AdminId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
@@ -41,6 +41,7 @@ import {
 import * as PanelLinks from "./PanelLinks.ts";
 import { verifyPlace, verifyRegistrant } from "./Places.ts";
 import * as Sessions from "./Sessions.ts";
+import * as Themes from "./Themes.ts";
 
 const encode = Schema.encodeEffect(KeptSettings);
 const decode = Schema.decodeUnknownEffect(KeptSettings);
@@ -152,13 +153,14 @@ const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSet
   return yield* Array.isReadonlyArrayEmpty(gone) ? Effect.void : refuse("reference_missing");
 });
 
-/** A change of the rules, with areas of their countries in its addresses, and with files of the look that are there. */
+/** A change of the rules, with areas of their countries in its addresses, and with a theme and files of the look that are there. */
 const placed = Effect.fnUntraced(function* ({
   companyAddress,
   companyAddressAbroad,
   domainContact,
   ...given
 }: RulesChange) {
+  if (Predicate.isNotNullish(given.theme)) yield* Themes.requireThere(given.theme);
   return {
     ...given,
     ...(yield* Look.named(given)),

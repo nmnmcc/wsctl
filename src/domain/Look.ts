@@ -5,6 +5,7 @@
 import { Schema } from "effect";
 
 import { LookFileId } from "./Ids.ts";
+import { ModuleName, Words } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { OptionalLine } from "./Text.ts";
 
@@ -23,6 +24,34 @@ export type Palette = typeof Palette.Type;
 
 export const Corners = Schema.Literals(["round", "soft", "sharp"]);
 export type Corners = typeof Corners.Type;
+
+/** What pages are drawn on: their ground, what stands on it, and the text. All greys between the last two follow from them. */
+export const Grounds = Schema.Struct({ base: Color, surface: Color, ink: Color });
+export type Grounds = typeof Grounds.Type;
+
+/** The grounds of light pages, and those of dark ones. */
+/** What stands for no theme where only a text can stand, as no theme is called so. */
+export const noTheme = "";
+
+export const GroundsByMode = Schema.Struct({ light: Grounds, dark: Grounds });
+export type GroundsByMode = typeof GroundsByMode.Type;
+
+/** What the operator begins with who chooses a theme. Each of them can be changed from there. */
+const beginning = { color: Color, palette: Palette, corners: Corners };
+
+/** A theme as a page shows it to whoever chooses one. */
+export const ThemeView = Schema.Struct({
+  name: ModuleName,
+  /** The plugin that brings it. */
+  plugin: ModuleName,
+  label: Words,
+  about: Words,
+  ...beginning,
+  grounds: GroundsByMode,
+  /** Whether it has a typeface, which that of the operator comes before. */
+  hasTypeface: Schema.Boolean,
+});
+export type ThemeView = typeof ThemeView.Type;
 
 /**
  * The files that make the look: a logo for light pages, one for dark ones, one

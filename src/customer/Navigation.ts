@@ -146,6 +146,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   CodeLink: null,
   SignIn: null,
   SignInWith: null,
+  SecondStepAt: null,
   Enter: null,
   Register: null,
   VerifyEmail: null,
@@ -331,6 +332,7 @@ export const isPlaced = (route: CustomerRoute): boolean =>
 const doors: ReadonlyArray<Tag> = [
   "SignIn",
   "SignInWith",
+  "SecondStepAt",
   "Register",
   "SignInCode",
   "Recover",

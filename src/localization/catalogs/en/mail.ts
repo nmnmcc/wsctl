@@ -113,6 +113,8 @@ export const mail: Messages["mail"] = {
     authenticator_removed: "Authenticator removed",
     passkey_added: "Passkey added",
     passkey_removed: "Passkey removed",
+    second_step_added: "Second step added",
+    second_step_removed: "Second step removed",
     identity_added: "Account at another service connected",
     identity_removed: "Account at another service disconnected",
     application_allowed: "Access for an application",

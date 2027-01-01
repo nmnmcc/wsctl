@@ -13,6 +13,7 @@ import { Actor, adminId } from "../Actor.ts";
 import { Database } from "../database/Database.ts";
 import { asked, Office } from "../Operation.ts";
 import { Site } from "../Site.ts";
+import * as Themes from "../Themes.ts";
 import { wordingFor } from "../Wording.ts";
 import { compose } from "./Letter.ts";
 import { type Letter, Mailer, type Route } from "./Mailer.ts";
@@ -85,6 +86,7 @@ const sayingOf = Effect.fnUntraced(function* (
     wording,
     settings,
     url,
+    yield* Themes.groundsOf(settings),
   );
   return rendition;
 });

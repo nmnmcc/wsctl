@@ -673,6 +673,8 @@ export const SignInChange = Schema.Literals([
   "authenticator_removed",
   "passkey_added",
   "passkey_removed",
+  "second_step_added",
+  "second_step_removed",
   "identity_added",
   "identity_removed",
   "application_allowed",
@@ -692,6 +694,7 @@ export const SignInWay = Schema.Literals([
   "mail",
   "link",
   "totp",
+  "second_step",
   "recovery_code",
   "let_in",
 ]);
@@ -726,6 +729,7 @@ export const TokenPurpose = Schema.Literals([
   "keep",
   "restore",
   "recovery_codes",
+  "second_step",
   "phone",
 ]);
 export type TokenPurpose = typeof TokenPurpose.Type;
