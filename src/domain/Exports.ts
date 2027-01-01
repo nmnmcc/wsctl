@@ -351,6 +351,21 @@ const parts = {
 /** Whoever may see the records of a kind may download their exports, and nobody else, as an export holds them all. */
 export const neededFor: Readonly<Record<ExportKind, Permission>> = { ...parts, disputes: "billing.disputes" };
 
+/**
+ * What somebody needs to take a list away with a file, whatever else the file is about. What is to do is different for
+ * each, and has only what they may see anyway.
+ */
+export const neededToTake: Readonly<Record<TakenList, Permission | null>> = {
+  ...neededFor,
+  // It has whole numbers of bank accounts.
+  transfers: "billing.change",
+  recipients: "customers",
+  notices: "services",
+  queue: null,
+  log: "logs",
+  books: "billing",
+};
+
 /** What somebody has to be allowed to see for what an export tells, also of those that it leaves out. */
 export const needsOfExport = ({
   columns,
