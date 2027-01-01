@@ -189,12 +189,14 @@ const taxesOn = (
     const tax1 = Rate.of(taxable, rate1);
     return [tax1, Rate.of(compound ? Amount.sum(taxable, tax1) : taxable, rate2)];
   }
-  // The net amount is rounded once, and what is left is divided exactly, so
-  // that the net amount and the taxes always add up to the price.
+  // The net amount is rounded once, and what is left is divided, so that
+  // the net amount and the taxes always add up to the price.
   const left = compound ? Rate.net(Rate.net(taxable, rate1), rate2) : Rate.net(taxable, Rate.Rate.make(rate1 + rate2));
   const weights = compound ? [rate1 * Rate.whole, rate2 * (Rate.whole + rate1)] : [rate1, rate2];
   const [tax1 = Amount.zero, tax2 = Amount.zero] = Amount.allocate(Amount.subtract(taxable, left), weights);
-  return [tax1, tax2];
+  // Two halves of one rate, as in India, are the same on every document. What cannot be halved stays in the net amount.
+  const half = Amount.min(tax1, tax2);
+  return !compound && rate1 === rate2 ? [half, half] : [tax1, tax2];
 };
 
 type Named = Pick<Charge, "level" | "name" | "rate">;

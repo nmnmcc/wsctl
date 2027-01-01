@@ -315,14 +315,26 @@ export const creditFor = (
 ): { readonly totals: Tax.Totals; readonly lines: ReadonlyArray<Amount.Amount> } => {
   // All taxes are rounded as one, as each for itself could come to more than the amount.
   const allTaxes = Tax.taxesOf(left);
-  const taxes = Amount.scale(allTaxes, amount, left.total);
-  const parts = Amount.shares(taxes, Array.map(left.charges, Struct.get("amount")), allTaxes);
-  const subtotal = Amount.subtract(amount, taxes);
-  const charges = Array.zipWith(left.charges, parts, (charge, part) => ({
+  const parts = Amount.shares(
+    Amount.scale(allTaxes, amount, left.total),
+    Array.map(left.charges, Struct.get("amount")),
+    allTaxes,
+  );
+  // Two halves of one rate stay the same, and what cannot be halved is taken from the net amount, as long as there is one.
+  const alike = Array.map(left.charges, (charge) =>
+    Array.reduce(Array.zip(left.charges, parts), charge.amount, (least, [other, part]) =>
+      other.rate === charge.rate && other.base === charge.base && other.amount === charge.amount
+        ? Amount.min(least, part)
+        : least,
+    ),
+  );
+  const hasRoom = Amount.subtract(amount, Amount.sumAll(alike)) <= left.subtotal;
+  const charges = Array.zipWith(left.charges, hasRoom ? alike : parts, (charge, part) => ({
     ...charge,
     base: Amount.scale(charge.base, amount, left.total),
     amount: part,
   }));
+  const subtotal = Amount.subtract(amount, Tax.taxesOf({ charges }));
   const [taken, whole] = inclusive ? [amount, left.total] : [subtotal, left.subtotal];
   return { totals: { subtotal, charges, total: amount }, lines: Amount.shares(taken, lines, whole) };
 };

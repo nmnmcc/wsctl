@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, pipe, Schema } from "effect";
+import { Array, Effect, pipe, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { corrected, creditFor, creditOf } from "#domain/Corrections";
@@ -133,6 +133,29 @@ describe("Credit notes", () => {
         assert.isTrue(isSound(left));
         assert.isTrue(Array.every(rest, (line) => line >= 0));
         assert.strictEqual(Amount.sumAll(rest), policy.inclusive ? left.total : left.subtotal);
+      }),
+  );
+
+  it.effect.prop(
+    "and invoices charge the same for both halves of a rate, as the law wants it in India",
+    [Schema.Struct({ ...Struct.pick(Policy.fields, ["inclusive", "tax1"]), perLine: Schema.Boolean }), Lines, Parts],
+    ([{ inclusive, perLine, tax1 }, priced, parts]) =>
+      Effect.sync(() => {
+        const halves = { ...policyOf({ tax1, tax2: tax1, compound: false, inclusive }), perLine };
+        const whole = Tax.compute(halves, settled(priced, null));
+        const notes = Array.reduce(parts, [] as ReadonlyArray<ReturnType<typeof note>>, (before, part) => {
+          const left = corrected(whole, before);
+          const amount = Amount.scale(left.total, part, 100);
+          if (amount === 0 || amount === left.total) return before;
+          const { totals } = creditFor(amount, left, inclusive, []);
+          // Once there is no net amount any more, nothing can take what cannot be halved.
+          return totals.subtotal === left.subtotal ? before : [...before, note(totals)];
+        });
+        for (const totals of [whole, ...notes, corrected(whole, notes)]) {
+          assert.isTrue(isSound(totals));
+          const [first, second] = totals.charges;
+          if (tax1 > 0) assert.deepStrictEqual(first?.amount, second?.amount);
+        }
       }),
   );
 
