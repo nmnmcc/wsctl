@@ -206,6 +206,9 @@ const naming = (ip: string, name: string | null) => [
   ),
 ];
 
+/** One series of what was measured. */
+const values = (...told: ReadonlyArray<readonly [number, string]>) => ({ values: told });
+
 layer(database())("Hetzner Cloud", (it) => {
   it.effect("lets wsctl in with a token alone, at the address of its API", () =>
     Effect.gen(function* () {
@@ -482,6 +485,55 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
         reason: "Unreachable",
         detail: "Hetzner does not tell yet what the machine uses.",
       });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("tells what the machine did before, with all that was measured at one moment together", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-01-30T12:00:00Z")));
+      const at = 1_769_774_100;
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn(
+          "GET /servers/42/metrics?type=cpu,disk,network&start=2026-01-29T12:00:00.000Z&end=2026-01-30T12:00:00.000Z",
+          {
+            data: {
+              metrics: {
+                time_series: {
+                  cpu: values([at, "150"], [at + 60, "NaN"]),
+                  "disk.0.iops.read": values([at, "3"]),
+                  "disk.0.bandwidth.read": values([at, "1024.5"]),
+                  "disk.0.bandwidth.write": values([at, "0"]),
+                  "network.0.bandwidth.in": values([at, "77"]),
+                  "network.0.bandwidth.out": values([at + 60, "12"]),
+                },
+              },
+            },
+          },
+        ),
+      ]);
+      const moments = yield* (yield* Effect.fromNullishOr(hypervisor.course))(account, "day");
+      assert.deepStrictEqual(moments, [
+        {
+          at: DateTime.makeUnsafe(at * 1000),
+          load: 0.75,
+          memoryMegabytes: null,
+          received: 77,
+          sent: null,
+          read: 1024.5,
+          written: 0,
+        },
+        {
+          at: DateTime.makeUnsafe((at + 60) * 1000),
+          load: null,
+          memoryMegabytes: null,
+          received: null,
+          sent: 12,
+          read: null,
+          written: null,
+        },
+      ]);
       yield* assertHeard;
     }),
   );

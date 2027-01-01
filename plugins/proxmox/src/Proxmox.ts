@@ -120,6 +120,19 @@ const Screen = Schema.Struct({
 /** In bytes. */
 const Disk = Schema.Struct({ disk: Schema.Finite, maxdisk: Schema.Finite });
 
+/** What was measured of a guest at some time, in seconds, with sizes in bytes. Nothing of it is there while it was off. */
+const Measured = Schema.Array(
+  Schema.Struct({
+    time: Schema.Finite,
+    cpu: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+    mem: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+    netin: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+    netout: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+    diskread: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+    diskwrite: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
+  }),
+);
+
 /** What a guest does, with sizes in bytes. Of the disk of a virtual machine Proxmox only knows how large it is. */
 const Doing = Schema.Struct({
   status: Schema.String,
@@ -801,6 +814,20 @@ export const proxmox = Panel.make({
             addresses: isRunning ? addressesOn(cardsIn(configured), yield* cardsOf(guest)) : [],
             connections: yield* connectionsOf(guest, configured),
           };
+        }),
+        course: Effect.fn("Proxmox.course")(function* (account, span) {
+          const guest = yield* existing(account);
+          const urlParams = { timeframe: span, cf: "AVERAGE" };
+          const told = yield* ask(get(pathTo(guest, "rrddata"), { urlParams }), Measured);
+          return Array.map(told, (one) => ({
+            at: DateTime.makeUnsafe(one.time * 1000),
+            load: one.cpu ?? null,
+            memoryMegabytes: megabytesIn(one.mem ?? undefined),
+            received: one.netin ?? null,
+            sent: one.netout ?? null,
+            read: one.diskread ?? null,
+            written: one.diskwrite ?? null,
+          }));
         }),
         backups: {
           all: Effect.fn("Proxmox.snapshots")(function* (account) {

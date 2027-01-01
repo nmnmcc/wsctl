@@ -305,6 +305,8 @@ export const PanelAbilities = Schema.Struct({
   space: Schema.Boolean,
   /** Whether it is a machine of which the panel tells what it does at the moment. */
   machine: Schema.Boolean,
+  /** Whether the panel tells what the machine did before. */
+  course: Schema.Boolean,
   /** Whether the names can be changed to which the addresses of a machine lead back. */
   naming: Schema.Boolean,
   /** Whether its provider lets somebody to the screen and the keyboard of the machine. */

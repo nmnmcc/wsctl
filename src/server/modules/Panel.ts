@@ -10,7 +10,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { MachineConnections, MachineState } from "#domain/Machines";
+import type { CourseSpan, MachineConnections, MachineMoment, MachineState } from "#domain/Machines";
 import type { Deed, DeedChoice, KeptValue, MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { ArrivalCheck } from "#domain/Relocations";
@@ -404,6 +404,11 @@ export interface Panel {
   readonly space?: (account: Held) => Effect.Effect<SpaceUse, ModuleError>;
   /** What the machine of the account does now. This is asked every minute for as long as somebody looks at it. */
   readonly machine?: (account: Held) => Effect.Effect<MachineState, ModuleError>;
+  /**
+   * What the machine of the account did in the last hour, day, week or month, in as small parts as the panel has, in any
+   * order. wsctl makes averages of them.
+   */
+  readonly course?: (account: Held, span: CourseSpan) => Effect.Effect<ReadonlyArray<MachineMoment>, ModuleError>;
   /** Has an address of a machine lead back to a name, or without one to that which it had at first. */
   readonly nameAddress?: (account: Held, address: string, name: HostName | null) => Effect.Effect<void, ModuleError>;
   /**

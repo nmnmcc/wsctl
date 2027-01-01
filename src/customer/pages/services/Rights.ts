@@ -91,7 +91,7 @@ export const partsOf = (
   const there: Readonly<Record<ServicePart, boolean>> = {
     mail,
     backups,
-    usage: abilities.usage || space !== null || isMetered,
+    usage: abilities.usage || abilities.course || space !== null || isMetered,
     access: isLive && (server !== null || abilities.login || abilities.password !== null),
     console,
     plan: changesPlan,

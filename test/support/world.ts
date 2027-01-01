@@ -730,6 +730,9 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
   },
 });
 
+/** What a panel tells of a machine of which nothing was measured. */
+export const unmeasured = { load: null, memoryMegabytes: null, received: null, sent: null, read: null, written: null };
+
 /** Machines in a cloud that chooses their passwords itself. */
 const cloud = (outside: Outer): Panel.PanelDriver => ({
   test: () => called(outside, "test"),
@@ -748,6 +751,11 @@ const cloud = (outside: Outer): Panel.PanelDriver => ({
         ),
       act: actingAt(outside),
       machine: telling(outside, ({ machine }) => machine, idle),
+      course: (_account, span) =>
+        Effect.map(DateTime.now, (now) => [
+          { ...unmeasured, at: now, load: 0.5, received: span === "hour" ? 2000 : 8000 },
+          { ...unmeasured, at: now, load: 0.25 },
+        ]),
       nameAddress: ({ domain }, address, name) => called(outside, `name ${domain} ${address} ${name}`),
       console: ({ domain }) =>
         Effect.andThen(

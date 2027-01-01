@@ -436,6 +436,43 @@ layer(database())("A container", (it) => {
       }),
   );
 
+  it.effect("tells what it did before, and nothing of when it was off", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        turn(
+          "GET /nodes/pve1/lxc/101/rrddata",
+          yes(
+            `[{"time":1735689600,"cpu":0.25,"maxcpu":2,"mem":1048576,"netin":10.5,"netout":20,"diskread":0,"diskwrite":4},{"time":1735689660}]`,
+          ),
+          { timeframe: "week", cf: "AVERAGE" },
+        ),
+      ]);
+      const moments = yield* (yield* Effect.fromNullishOr(hypervisor.course))(account, "week");
+      assert.deepStrictEqual(moments, [
+        {
+          at: DateTime.makeUnsafe("2025-01-01T00:00:00Z"),
+          load: 0.25,
+          memoryMegabytes: 1,
+          received: 10.5,
+          sent: 20,
+          read: 0,
+          written: 4,
+        },
+        {
+          at: DateTime.makeUnsafe("2025-01-01T00:01:00Z"),
+          load: null,
+          memoryMegabytes: null,
+          received: null,
+          sent: null,
+          read: null,
+          written: null,
+        },
+      ]);
+      yield* assertHeard;
+    }),
+  );
+
   it.effect("shows its screen to whoever has its password, through wsctl, which alone has the token for it", () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make(Array.empty<readonly [string, Http.Beginning]>());

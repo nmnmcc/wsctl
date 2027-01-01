@@ -161,6 +161,19 @@ export const services = {
     refreshed: "Usage updated",
     atMonthsEnd: "At the end of each month",
     inEachMonth: "In each month",
+    /** What a machine did before, in parts of a span. */
+    course: {
+      title: "Activity",
+      span: { hour: "Hour", day: "Day", week: "Week", month: "Month" },
+      gauge: {
+        load: "Processor",
+        received: "Received",
+        sent: "Sent",
+        read: "Read from disk",
+        written: "Written to disk",
+      },
+      perSecond: (size: string) => `${size}/s`,
+    },
     /** What takes the space. */
     kinds: "By kind",
     name: "Name",

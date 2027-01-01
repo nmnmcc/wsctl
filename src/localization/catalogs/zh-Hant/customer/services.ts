@@ -144,6 +144,19 @@ export const services: CustomerTexts["services"] = {
     refreshed: "用量已更新",
     atMonthsEnd: "各月月底",
     inEachMonth: "各月",
+    /** What a machine did before, in parts of a span. */
+    course: {
+      title: "運作情形",
+      span: { hour: "小時", day: "天", week: "週", month: "月" },
+      gauge: {
+        load: "處理器",
+        received: "接收",
+        sent: "傳送",
+        read: "磁碟讀取",
+        written: "磁碟寫入",
+      },
+      perSecond: (size: string) => `${size}/秒`,
+    },
     kinds: "分類",
     name: "名稱",
     noDatabases: "沒有資料庫",

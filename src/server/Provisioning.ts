@@ -1258,6 +1258,7 @@ const none: PanelAbilities = {
   keys: false,
   space: false,
   machine: false,
+  course: false,
   naming: false,
   console: false,
   password: null,
@@ -1316,6 +1317,7 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
   if (!(yield* getsTo(service.status))) return { ...none, ...kept };
   const atMachine = {
     machine: panel.machine !== undefined,
+    course: panel.course !== undefined,
     actions: yield* Effect.filter(Struct.keys(panel.act ?? {}), mayDo),
   };
   if (!isRunningService(service.status)) return { ...none, ...kept, ...atMachine };

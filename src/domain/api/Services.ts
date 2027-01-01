@@ -7,7 +7,15 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { ConsoleAccess, MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
+import {
+  ConsoleAccess,
+  CourseSpan,
+  MachineMoment,
+  MachineRead,
+  Reinstallation,
+  ReinstallOffer,
+  ReverseName,
+} from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { DeedChoice, DeedDone, DeedOrder, MachineAction, ModuleName } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
@@ -108,6 +116,16 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.get("machine", "/services/:id/machine", {
       params,
       success: Schema.NullOr(MachineRead),
+      error,
+    }),
+    /**
+     * What the machine did in the last hour, day, week or month, as the average of up to thirty parts of that, the latest
+     * last. A part of which nothing is known is left out. Nothing while the panel does not tell.
+     */
+    HttpApiEndpoint.get("machineCourse", "/services/:id/machine/course", {
+      params,
+      query: { span: CourseSpan },
+      success: Schema.NullOr(Schema.Array(MachineMoment)),
       error,
     }),
     /** Starts, restarts or shuts down the machine, as far as the operator lets customers do that. */
@@ -310,7 +328,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.delete("removeBackup", "/services/:id/backups/:backup", {
       params: oneBackup,
       error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** A backup of the service as a file, if its panel hands them out. The log says that somebody has got it. */
     HttpApiEndpoint.get("downloadBackup", "/services/:id/backups/:backup/file", {
       params: oneBackup,

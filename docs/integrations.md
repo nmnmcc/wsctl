@@ -767,6 +767,11 @@ page of the service, and staff on theirs, which ask once a minute while they are
 a minute at most, and for each server a thousand times an hour. After that, and as long as the server does not
 answer, customers see what the machine has used last, without its state, and staff that the panel does not respond.
 
+At Proxmox VE and Hetzner Cloud, the page **Usage** of the service also has what the machine did in the last hour, day, week or
+month: how much of its processors was in use, what came from the network and went there, and what was read from its disk and written
+to it, at Proxmox VE its memory as well. wsctl keeps none of that and asks for it when somebody looks. Proxmox VE has it for
+whoever may see the guest, with `VM.Audit`.
+
 Staff start, restart, shut down and reinstall it there, as far as that makes sense: what is off can only be started. While
 the service is suspended, customers get to nothing of the machine, and staff still see it. They cannot start it then, but
 they can reinstall it, such as after a break-in, before they resume the service. It is off again after that.
@@ -799,7 +804,7 @@ each time is in the log of the account, and it is given 20 times in an hour at m
 
 Some panels have more that can be done, such as starting a machine in a system for repairs. Staff find it in the menu of the
 service. Customers find it in theirs if **Machine actions for customers** in **Settings → Orders and services** has it: each
-stands there with the name of its panel, and none is on at first. They have to confirm that it is them, and need the permission
+stands there with the name of its panel, and none is on at first. Whoever has one done confirms that it is them, staff too. Customers need the permission
 **Services: control panel, passwords, mailboxes, backups**. Each time is in the log, and there are 30 in an hour at most for one service.
 
 A password that comes of it is shown once. wsctl does not keep it.
@@ -814,7 +819,7 @@ A password that comes of it is shown once. wsctl does not keep it.
 
 A product for machines of Hetzner Cloud, Proxmox VE or SolusVM 2 says under **Snapshots** how many its customers may have, and an
 [option](#options-that-change-a-setting) can let them buy more. They make them on the page **Backups** of their machine, go back to
-them, and delete them. There is no new one while there are as many as they may have. They stay until the customer deletes
+them, and delete them, for both of which they confirm that it is them. There is no new one while there are as many as they may have. They stay until the customer deletes
 them, and all go with the machine. You pay Hetzner for each by its size, so let the price of the option cover that. At Proxmox
 VE they lie on the storage of the guest, and are deleted when it is reinstalled, which the form says. SolusVM 2 does not tell
 whether they outlast that, so the form says the same there.

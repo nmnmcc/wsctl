@@ -162,7 +162,9 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       payload: DeedOrder,
       success: DeedDone,
       error: limited,
-    }).annotate(NeedsOfStaff, "services.commands"),
+    })
+      .annotate(NeedsOfStaff, "services.commands")
+      .middleware(Confirmed),
     /**
      * Lets connections of the machine through or stops them, which its provider does outside of it, also while its service
      * is suspended. So its owner can repair a machine that somebody has broken into, while it does nobody any harm.

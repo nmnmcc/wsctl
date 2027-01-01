@@ -29,7 +29,7 @@ import {
   DateTime,
   Effect,
   Function,
-  Number,
+  HashMap,
   Option,
   Predicate,
   Record,
@@ -108,11 +108,15 @@ const Several = Schema.Struct({ servers: Schema.Array(Machine) });
 /** What was measured, each with the moment and what it was then, the latest last. */
 const Metrics = Schema.Struct({
   metrics: Schema.Struct({
-    time_series: Schema.Struct({
-      cpu: Schema.optionalKey(Schema.Struct({ values: Schema.Array(Schema.Tuple([Schema.Finite, Schema.String])) })),
-    }),
+    time_series: Schema.Record(
+      Schema.String,
+      Schema.Struct({ values: Schema.Array(Schema.Tuple([Schema.Finite, Schema.String])) }),
+    ),
   }),
 });
+
+/** How many hours each span has. */
+const hours: Readonly<Record<Panel.CourseSpan, number>> = { hour: 1, day: 24, week: 7 * 24, month: 30 * 24 };
 
 /** A copy of the disk of a machine, in gigabytes, once it is there. */
 const Image = Schema.Struct({
@@ -258,6 +262,12 @@ const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
 
 const on = ({ id }: Machine, action: string) => post(`/servers/${id}/actions/${action}`);
 
+/** What was measured, if it is a number. */
+const numberIn = Schema.decodeOption(Schema.FiniteFromString);
+
+/** Which part of all its processors a machine has used. Hetzner counts 100 for each. */
+const partOf = ({ server_type: { cores } }: Machine, used: number) => Math.min(used / 100 / cores, 1);
+
 const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const { base, client } = Panel.endpoint(http, server);
 
@@ -363,19 +373,47 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
   });
 
-  /** How much of its processors a machine has used in the last minutes. Hetzner counts 100 for each processor. */
-  const loadOf = Effect.fn("Hetzner.loadOf")(function* ({ id, server_type: { cores } }: Machine) {
+  /** What was measured of a machine until now, by the names that Hetzner has for that. */
+  const measured = Effect.fn("Hetzner.measured")(function* (
+    { id }: Machine,
+    type: string,
+    since: Parameters<typeof DateTime.subtract>[1],
+  ) {
     const end = yield* DateTime.now;
-    const start = DateTime.subtract(end, { minutes: 5 });
-    const urlParams = { type: "cpu", start: DateTime.formatIso(start), end: DateTime.formatIso(end) };
-    const {
-      metrics: { time_series },
-    } = yield* ask(get(`/servers/${id}/metrics`, { urlParams }), Metrics);
-    return Array.last(time_series.cpu?.values ?? []).pipe(
-      Option.flatMap(([, used]) => Number.parse(used)),
-      Option.map((used) => Math.min(used / 100 / cores, 1)),
+    const start = DateTime.formatIso(DateTime.subtract(end, since));
+    const urlParams = { type, start, end: DateTime.formatIso(end) };
+    const { metrics } = yield* ask(get(`/servers/${id}/metrics`, { urlParams }), Metrics);
+    return metrics.time_series;
+  });
+
+  /** How much of its processors a machine has used in the last minutes. */
+  const loadOf = Effect.fn("Hetzner.loadOf")(function* (machine: Machine) {
+    const { cpu } = yield* measured(machine, "cpu", { minutes: 5 });
+    return Array.last(cpu?.values ?? []).pipe(
+      Option.flatMap(([, used]) => numberIn(used)),
+      Option.map((used) => partOf(machine, used)),
       Option.getOrNull,
     );
+  });
+
+  /** What was measured in a span, by the moment. Hetzner measures everything at the same moments. */
+  const courseOf = Effect.fn("Hetzner.courseOf")(function* (machine: Machine, span: Panel.CourseSpan) {
+    const series = yield* measured(machine, "cpu,disk,network", { hours: hours[span] });
+    const told = Record.map(series, ({ values }) => HashMap.fromIterable(values));
+    const at = (seconds: number, name: string) =>
+      Option.fromUndefinedOr(told[name]).pipe(Option.flatMap(HashMap.get(seconds)), Option.flatMap(numberIn));
+    const moments = Array.dedupe(
+      Array.flatMap(Record.values(series), ({ values }) => Array.map(values, ([seconds]) => seconds)),
+    );
+    return Array.map(moments, (seconds): Panel.MachineMoment => ({
+      at: DateTime.makeUnsafe(seconds * 1000),
+      load: Option.getOrNull(Option.map(at(seconds, "cpu"), (used) => partOf(machine, used))),
+      memoryMegabytes: null,
+      received: Option.getOrNull(at(seconds, "network.0.bandwidth.in")),
+      sent: Option.getOrNull(at(seconds, "network.0.bandwidth.out")),
+      read: Option.getOrNull(at(seconds, "disk.0.bandwidth.read")),
+      written: Option.getOrNull(at(seconds, "disk.0.bandwidth.write")),
+    }));
   });
 
   /** The firewalls of wsctl that a machine has. */
@@ -446,6 +484,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   return {
     ask,
     discs,
+    courseOf,
     existing,
     find,
     findMade,
@@ -484,6 +523,7 @@ export const hetzner = Panel.make({
       const {
         ask,
         discs,
+        courseOf,
         existing,
         find,
         findMade,
@@ -583,6 +623,7 @@ export const hetzner = Panel.make({
             connections: passesOf(yield* firewallsOf(machine)),
           };
         }),
+        course: (account, span) => Effect.flatMap(existing(account), (machine) => courseOf(machine, span)),
         letThrough: (account, passes) => Effect.flatMap(existing(account), (machine) => letThrough(machine, passes)),
         newPassword: Effect.fn("Hetzner.newPassword")(function* (account) {
           const machine = yield* existing(account);

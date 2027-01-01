@@ -143,6 +143,19 @@ export const services: CustomerTexts["services"] = {
     refreshed: "使用量を更新しました",
     atMonthsEnd: "各月末",
     inEachMonth: "各月",
+    /** What a machine did before, in parts of a span. */
+    course: {
+      title: "稼働状況",
+      span: { hour: "1 時間", day: "1 日", week: "1 週間", month: "1 か月" },
+      gauge: {
+        load: "プロセッサ",
+        received: "受信",
+        sent: "送信",
+        read: "ディスクの読み取り",
+        written: "ディスクへの書き込み",
+      },
+      perSecond: (size: string) => `${size}/秒`,
+    },
     kinds: "種類別",
     name: "名前",
     noDatabases: "データベースはありません",

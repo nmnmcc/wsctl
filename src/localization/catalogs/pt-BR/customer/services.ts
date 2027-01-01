@@ -151,6 +151,19 @@ export const services: CustomerTexts["services"] = {
     refreshed: "Uso atualizado",
     atMonthsEnd: "No fim de cada mês",
     inEachMonth: "Em cada mês",
+    /** What a machine did before, in parts of a span. */
+    course: {
+      title: "Atividade",
+      span: { hour: "Hora", day: "Dia", week: "Semana", month: "Mês" },
+      gauge: {
+        load: "Processador",
+        received: "Recebido",
+        sent: "Enviado",
+        read: "Lido do disco",
+        written: "Gravado no disco",
+      },
+      perSecond: (size: string) => `${size}/s`,
+    },
     kinds: "Por tipo",
     name: "Nome",
     noDatabases: "Nenhum banco de dados",

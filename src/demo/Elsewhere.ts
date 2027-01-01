@@ -36,7 +36,7 @@ import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { DisputeState } from "#domain/Disputes";
 import { PayableId } from "#domain/Ids";
-import { MachineConnections } from "#domain/Machines";
+import { type CourseSpan, MachineConnections, type MachineMoment } from "#domain/Machines";
 import { notificationsPath } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import * as Outgoing from "#domain/Outgoing";
@@ -367,6 +367,7 @@ const panel = Effect.map(
           }),
           ...(Array.isReadonlyArrayNonEmpty(nature.actions) && {
             ...(Array.contains(watching, name) && { letThrough, machine }),
+            ...(Array.contains(measuring, name) && { course }),
             act: Struct.pick(acts, nature.actions),
           }),
         });
@@ -379,6 +380,30 @@ const panel = Effect.map(
 const choosing = ["hetzner", "solusvm2"];
 /** Those that tell what a machine does at the moment. */
 const watching = ["hetzner", "proxmox"];
+/** Those that tell what it did before. */
+const measuring = ["hetzner", "proxmox"];
+/** How long each span is for which they do. */
+const minutesIn: Readonly<Record<CourseSpan, number>> = { hour: 60, day: 1440, week: 7 * 1440, month: 30 * 1440 };
+/** What a machine did before, and more of it by day than at night. */
+const course = ({ username }: Panel.Held, span: CourseSpan) =>
+  Effect.map(DateTime.now, (now) =>
+    Array.makeBy(120, (index): MachineMoment => {
+      const at = DateTime.subtract(now, { minutes: (index * minutesIn[span]) / 120 });
+      const { hour } = DateTime.toPartsUtc(at);
+      const byDay = 1 - Math.cos((hour / 12) * Math.PI);
+      const some = (most: number, what: string) =>
+        (0.3 + byDay) * (Math.abs(Hash.string(`${what} ${index} ${username}`)) % most);
+      return {
+        at,
+        load: some(18, "load") / 100,
+        memoryMegabytes: 900 + some(700, "memory"),
+        received: some(90_000, "received"),
+        sent: some(400_000, "sent"),
+        read: some(60_000, "read"),
+        written: some(200_000, "written"),
+      };
+    }),
+  );
 
 /** For how many days a domain is on its way from another registrar. */
 const journey = 5;

@@ -32,7 +32,7 @@ import type { Account, Panel, PanelDeed, PanelDriver, Reached, Server } from "#s
 
 import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 
-export type { MachineAddress, MachineConnections, MachineState } from "#domain/Machines";
+export type { CourseSpan, MachineAddress, MachineConnections, MachineMoment, MachineState } from "#domain/Machines";
 export { addonPrefix, type Limit, limits, type MachineAction, MachineConnection, type Shortcut } from "#domain/Modules";
 export type { PanelPackage as Package } from "#domain/Packages";
 export type { ArrivalCheck } from "#domain/Relocations";

@@ -45,6 +45,31 @@ export const MachineState = Schema.Struct({
 });
 export type MachineState = typeof MachineState.Type;
 
+/** How far back it is told what a machine did. */
+export const CourseSpan = Schema.Literals(["hour", "day", "week", "month"]);
+export type CourseSpan = typeof CourseSpan.Type;
+
+const BytesPerSecond = Schema.NullOr(Schema.Finite);
+
+/** What a machine did on average from some moment on, until the next one. What is `null` is not told by the panel. */
+export const MachineMoment = Schema.Struct({
+  at: Schema.DateTimeUtc,
+  /** How much of all its processors was in use: 0 is nothing, and 1 is everything. */
+  load: Schema.NullOr(Schema.Finite),
+  memoryMegabytes: Schema.NullOr(Megabytes),
+  /** What came from the network, and what went there. */
+  received: BytesPerSecond,
+  sent: BytesPerSecond,
+  /** What was read from its disk, and what was written there. */
+  read: BytesPerSecond,
+  written: BytesPerSecond,
+});
+export type MachineMoment = typeof MachineMoment.Type;
+
+/** All that is measured of a machine. */
+export const Gauge = Schema.Literals(["load", "memoryMegabytes", "received", "sent", "read", "written"]);
+export type Gauge = typeof Gauge.Type;
+
 /** Whether something makes sense for a machine as it is now, as far as that is known. One that is off has nothing to shut down. */
 export const isUseful = (action: MachineAction, machine: Pick<MachineState, "isRunning"> | null): boolean =>
   machine === null || action === "reinstall" || (action === "start") !== machine.isRunning;

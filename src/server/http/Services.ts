@@ -143,6 +143,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
         (password) => ({ password }),
       ),
     machine: ({ params: { id } }) => own((customerId) => Machines.view({ customerId, id })),
+    machineCourse: ({ params: { id }, query: { span } }) =>
+      own((customerId) => Machines.course({ customerId, id }, span)),
     act: ({ params: { action, id } }) => wished((customerId) => Machines.act({ customerId, id }, action)),
     deedChoices: ({ params: { deed, id } }) =>
       wished((customerId) => Provisioning.deedChoices({ customerId, id }, deed)),
