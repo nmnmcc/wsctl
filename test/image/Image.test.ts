@@ -222,18 +222,17 @@ const tried = Effect.fnUntraced(function* (image: string) {
   assert.strictEqual(yield* name, "Ada");
 });
 
-/** How many files Node.js has compiled, before and after commands that end at once, as they know of no database. */
+/** Names what Node.js compiles for commands that end soon, as they know of no database. */
 const compiling = `
-count() { find "$NODE_COMPILE_CACHE" -type f | wc -l; }
-count
-for command in serve status work; do wsctl $command > /dev/null 2>&1; done
-count`;
+for command in serve status work; do
+  NODE_DEBUG_NATIVE=COMPILE_CACHE wsctl $command 2>&1 | sed -n 's/^.* code cache for \\(.*\\) was not initialized.*$/\\1/p'
+done`;
 
 const ready = Effect.fnUntraced(function* (image: string) {
-  const counted = yield* does(["run", "--rm", "--entrypoint=sh", image, "-c", compiling]);
-  const [before, after] = String.split(String.trim(counted), "\n");
-  assert.isAbove(Number(before), 0);
-  assert.strictEqual(after, before);
+  const compiled = (...options: ReadonlyArray<string>) =>
+    does(["run", "--rm", ...options, "--entrypoint=sh", image, "-c", compiling]);
+  assert.include(yield* compiled("--env=NODE_COMPILE_CACHE=/tmp/nothing"), "/src/cli/Serving.ts");
+  assert.strictEqual(yield* compiled(), "");
 });
 
 /** Does something with the image, if there is one. */
