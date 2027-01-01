@@ -1,8 +1,8 @@
 /** The demo, as a host for files serves it: the server with its database runs in the browser. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, Option, String } from "effect";
-import type { FrameLocator, Locator, Page } from "playwright-core";
+import { Array, Effect, FileSystem, Layer, String } from "effect";
+import type { Locator, Page, Response } from "playwright-core";
 
 import * as Demo from "#demo/Demo";
 import { lena, staffEmail } from "#demo/Sample";
@@ -35,34 +35,30 @@ const asCustomer = Effect.fnUntraced(function* (page: Page) {
 });
 
 /**
- * Asks the shop without a pause for what its pages ask now and then, until it is over, and keeps what was refused. It is
- * only a moment in which one session has ended and the next has not begun, so several ask at once.
+ * Has every page that a customer sees ask without a pause, for as long as it is there, for what it asks now and then, and
+ * keeps how that was answered. It is only a moment in which one session has ended and the next has not begun, or in which
+ * somebody else has come in and the page of the one before is still there, so several ask at once.
  */
-const pester = Effect.fnUntraced(function* (page: Page, shop: FrameLocator) {
-  const address = yield* asked(() => shop.locator("html").evaluate(({ baseURI }) => baseURI));
-  const [base = ""] = String.match(/^.*\/at\/[^/]+/u)(address).pipe(Option.getOrElse(Array.empty));
-  const heard = yield* asked(() =>
-    page.evaluateHandle((path) => {
-      const all = { isOver: false, answers: 0, refused: new globalThis.Array<number>() };
-      const ask = (): Promise<void> =>
-        // oxlint-disable-next-line effecttsgo/global-fetch -- This runs in the page, which has nothing of Effect.
-        fetch(path).then(({ ok, status }) => {
-          all.answers += 1;
-          if (!ok) all.refused.push(status);
-          return all.isOver ? undefined : ask();
-        });
-      for (let asker = 0; asker < 8; asker += 1) void ask();
-      return all;
-    }, `${base}/api/sign-in/requests`),
+const pester = Effect.fnUntraced(function* (page: Page) {
+  const question = "/api/cart";
+  const isAnswer = (response: Response) => String.endsWith(question)(response.url());
+  const answers = Array.empty<number>();
+  page.on("response", (response) => {
+    if (isAnswer(response)) answers.push(response.status());
+  });
+  yield* asked(() =>
+    page.addInitScript((path) => {
+      const ask = window.fetch;
+      window.fetch = (what, how) => {
+        const again = (): Promise<void> => ask(what, { ...how, signal: null }).then(again);
+        // oxlint-disable-next-line effecttsgo/prefer-effect-string -- This runs in the page, which does not have it.
+        if (`${what instanceof Request ? what.url : what}`.endsWith(path))
+          for (let asker = 0; asker < 8; asker += 1) void again();
+        return ask(what, how);
+      };
+    }, question),
   );
-  return {
-    stop: asked(() =>
-      heard.evaluate((all) => {
-        all.isOver = true;
-        return { answers: all.answers, refused: all.refused };
-      }),
-    ),
-  };
+  return { answers, next: asked(() => page.waitForResponse(isAnswer)) };
 });
 
 /** Waits for the day after the one that the calendar of the demo shows. One that never comes is named by the day before it. */
@@ -146,32 +142,43 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
     }).pipe(Effect.scoped),
   );
 
-  it.effect("knows who is signed in also while days pass, and when somebody else opens a mail", () =>
+  it.effect("knows who is signed in also while days pass, and when somebody opens a mail", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const { answers, next } = yield* pester(page);
       const shop = page.frameLocator("iframe[title=Customer]");
+      const office = page.frameLocator("iframe[title=Staff]");
+      const mails = page.locator(".mails-list li");
+      const toMails = asked(() => page.locator(".stage-places .views button").filter({ hasText: "Emails" }).click());
       yield* asked(() => page.goto(`${url}/`));
       yield* asCustomer(page);
-      const { stop } = yield* pester(page, shop);
-      yield* asked(() => page.locator(".stage-places .views button").filter({ hasText: "Emails" }).click());
-      // Every day ends the sessions and begins new ones.
-      const days = 3;
-      yield* Effect.replicateEffect(passDay(page), days, { discard: true });
+      yield* toMails;
+      // Every day ends the sessions and begins new ones. Then the page is shown anew, and has yet to ask before the next.
+      const anew = asked(() =>
+        page.waitForEvent("framenavigated", (frame) => String.startsWith(`${url}/at/`)(frame.url())),
+      );
+      const day = Effect.andThen(next, Effect.all([anew, passDay(page)], { concurrency: "unbounded", discard: true }));
+      yield* Effect.replicateEffect(day, 3, { discard: true });
       // Who is written to about an invoice on which day depends on the calendar. It takes some days at most.
-      const others = page
-        .locator(".mails-list li", { hasText: "INV-", hasNotText: lena })
-        .filter({ hasNotText: staffEmail });
+      const others = mails.filter({ hasText: "INV-", hasNotText: lena }).filter({ hasNotText: staffEmail });
       yield* Effect.gen(function* () {
         const isTold = (yield* asked(() => others.count())) > 0;
-        if (!isTold) yield* passDay(page);
+        if (!isTold) yield* day;
         return isTold;
       }).pipe(Effect.repeat({ until: (isTold) => isTold }));
+      yield* next;
+      assert.deepStrictEqual(Array.dedupe(answers), [200]);
+
+      // Staff who read a mail of theirs take nobody's place.
+      yield* follow(page, mails.filter({ hasText: staffEmail }).filter({ hasText: "Daily work" }));
+      yield* asked(() => office.getByRole("heading", { level: 1, name: /\d{4}/u }).waitFor());
+      assert.deepStrictEqual(Array.dedupe(answers), [200]);
+
+      yield* toMails;
       yield* follow(page, others);
       yield* asked(() => shop.getByRole("heading", { level: 1, name: /INV-/u }).waitFor());
-      const { answers, refused } = yield* stop;
-      assert.isAtLeast(answers, days);
-      assert.deepStrictEqual(refused, []);
+      assert.deepStrictEqual(Array.dedupe(answers), [200]);
     }).pipe(Effect.scoped),
   );
 
