@@ -1758,8 +1758,8 @@ Customers pay on a page of Adyen, in any way that is switched on for your mercha
 real service, so try it with a test account first.
 
 1. Enter the **Merchant account** by its code, and not that of the company, and an **API key**, which you make in the Customer Area
-   under **Developers → API credentials**. Without the **Prefix of the live addresses** payments are only tried. You find it in the live
-   Customer Area under **Developers → API URLs**, and the two environments have keys of their own.
+   under Developers › API credentials. Without the **Prefix of the live addresses** payments are only tried. You find it in the live
+   Customer Area under Developers › API URLs, and the two environments have keys of their own.
 2. Give the key the role for Checkout web services. To keep payment methods it also needs _Merchant Recurring_ and _API tokenise
    payment details_, to give up a dispute _API dispute management_, to look whether payments are captured _Management API—Account
    read_, and to make the webhook _Management API—Webhooks read and write_.
@@ -1805,9 +1805,9 @@ more.
 For an account of Razorpay in India. Customers pay on a page of Razorpay by card, UPI, net banking or whatever else is switched on there.
 wsctl has never been tried with the real service, so try it with the keys of the test mode first. It is not certified by Razorpay.
 
-1. Enter the **Key ID** and the **Key secret** from **Account & Settings → API Keys** in the Razorpay Dashboard, and the **Name on the
+1. Enter the **Key ID** and the **Key secret** from Account & Settings › API Keys in the Razorpay Dashboard, and the **Name on the
    payment page**.
-2. Add a webhook under **Account & Settings → Webhooks**, for the address `https://my.example.com/api/gateways/razorpay/notifications` with
+2. Add a webhook under Account & Settings › Webhooks, for the address `https://my.example.com/api/gateways/razorpay/notifications` with
    the events that the form names, and a long random text as its secret. Enter the same as **Webhook secret**. The test mode and the
    live mode have webhooks of their own.
 3. Say whether **International payments are activated** for your account. Without them, everything is paid in Indian rupees, and what is
@@ -1836,8 +1836,8 @@ Customers pay in Bitcoin, over Lightning, or in what else your own [BTCPay Serve
 your own wallet. It needs BTCPay Server 2.4 or later. wsctl has never been tried with a server that runs, so try it with one in a test
 network first.
 
-1. Enter the **Address** where customers open it, and the **Store ID** from **Settings → General** of the store.
-2. Make an **API key** under **Account → API Keys** for this store alone, with the permissions to create invoices and to view them. With
+1. Enter the **Address** where customers open it, and the **Store ID** from Settings › General of the store.
+2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices and to view them. With
    the one to modify webhooks, wsctl makes the webhook as you save, and you can take it away after that. None that moves money is needed.
 3. Without that permission, add a webhook in the store for the address `https://my.example.com/api/gateways/btcpay/notifications`, with
    automatic redelivery and the events about payments that were received and settled, and invoices that are settled, expired or
