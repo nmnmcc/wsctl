@@ -160,6 +160,7 @@ export const taxedAt = (
   isAsked: false,
   classes: [],
   place: null,
+  taxedIn: null,
   compound: false,
   inclusive: others.inclusive ?? false,
   perLine: false,

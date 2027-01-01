@@ -174,6 +174,7 @@ export const titles: StaffTexts["titles"] = {
   Backups: "Backups",
   Imports: "Importações",
   NewImport: "Nova importação",
+  FormerAddresses: "Links antigos",
   TaxRules: "Impostos",
   Blocks: "Lista de bloqueio",
   Captcha: "Proteção contra robôs",

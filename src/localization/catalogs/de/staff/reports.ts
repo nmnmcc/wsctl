@@ -39,6 +39,8 @@ export const reports: StaffTexts["reports"] = {
     setUp: "Konten festlegen",
     journal: "Journal (CSV)",
     datev: "DATEV (CSV)",
+    datevDebtors: "DATEV-Debitoren (CSV)",
+    datevDocuments: "DATEV-Belege (ZIP)",
     datevNotSetUp: "DATEV: Berater- und Mandantennummer fehlen",
     datevTwoYears: "DATEV: nur Tage eines Wirtschaftsjahres",
     left: "DATEV: nur Euro, ohne Rechnungen mit zwei Steuern",

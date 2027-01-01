@@ -8,7 +8,7 @@ import { Related } from "./Matter.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { Rate } from "./Rate.ts";
-import { AccountNumber } from "./Settings.ts";
+import { AccountNumber, DebtorNumber } from "./Settings.ts";
 import { Span, SpanFilter } from "./Spans.ts";
 import { CountryCode } from "./Text.ts";
 
@@ -85,6 +85,10 @@ export const BooksView = Schema.Struct({
   span: Span,
   isSetUp: Schema.Boolean,
   datev: Schema.Literals(["ready", "not_set_up", "two_years"]),
+  /** Whether each customer has an account of their own, so that DATEV can have a file of them. */
+  hasDebtors: Schema.Boolean,
+  /** Whether the documents themselves go to DATEV as well. */
+  hasDocuments: Schema.Boolean,
   /** Nothing unless the file for DATEV can be made. */
   batch: Schema.NullOr(Batch),
 });
@@ -144,6 +148,8 @@ export const BooksHandover = Schema.Struct({
   handedAt: Schema.DateTimeUtc,
   /** Who said so, unless they are no longer there. */
   admin: Schema.NullOr(Schema.String),
+  /** Whether each customer had an account of their own in it. */
+  hasDebtors: Schema.Boolean,
   entries: Schema.Int,
 });
 export type BooksHandover = typeof BooksHandover.Type;
@@ -158,8 +164,11 @@ export const BooksMonthView = Schema.Struct({
 });
 export type BooksMonthView = typeof BooksMonthView.Type;
 
+/** An account of the ledger, or that of a customer. */
+const BookedOn = Schema.Union([AccountNumber, DebtorNumber]);
+
 /** An amount that leaves one account and arrives at another. */
-const Posting = Schema.Struct({ text: Schema.String, debit: AccountNumber, credit: AccountNumber, amount: Money });
+const Posting = Schema.Struct({ text: Schema.String, debit: BookedOn, credit: BookedOn, amount: Money });
 
 /** Something that was booked, with its postings. */
 export const BooksEntry = Schema.Struct({

@@ -68,7 +68,7 @@ export const view = Effect.gen(function* () {
   );
   const isTakenBack = or(eq(commissions.reversed, true), eq(commissions.amount, Amount.zero));
   return {
-    ...Struct.pick(affiliate, ["code", "payable", "maturing", "paidOut", "gift", "billing"]),
+    ...Struct.pick(affiliate, ["code", "payable", "maturing", "paidOut", "gift", "carried", "billing"]),
     link: yield* affiliateLink(affiliate.code),
     customers,
     lately: {

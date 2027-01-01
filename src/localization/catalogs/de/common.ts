@@ -10,6 +10,7 @@ const plural = pluralOf("de");
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 bis 8 Ziffern",
+  debtor_number: "5 bis 9 Ziffern, die erste von 1 bis 6",
   affiliate_code: "3 bis 20 Zeichen: a bis z, 0 bis 9",
   iban: "Prüfziffer der IBAN stimmt nicht",
   sepa_iban: "Keine IBAN eines SEPA-Landes, oder die Prüfziffer stimmt nicht",
@@ -33,6 +34,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Format: 2026-12-31",
   email: "Keine E-Mail-Adresse",
   end_after_start: "Ende vor dem Beginn",
+  within_a_year: "Mehr als ein Jahr nach dem Beginn",
   once_at_a_server: "Nur für Termine an einem Server ohne Wiederholung möglich",
   one_day: "Höchstens ein Tag",
   extension: "Format: .com, .jp",
@@ -65,6 +67,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "Teil vor dem @: info",
   browser_key: "Schlüssel eines Browsers",
   site_path: "Pfad: /katalog",
+  former_address: "Pfad: /viewinvoice.php?id={id}",
+  former_record: "Einmal {id} nötig oder {name}, wenn der Datensatz eine Nummer oder einen Namen hat",
   language: "Sprache wie en oder pt-BR",
   registry_tag: "Buchstaben, Ziffern und Bindestriche: EXAMPLE-TAG",
   registrar_parameter: "Buchstaben, Ziffern und . _ : - [ ], am Anfang ein Buchstabe oder eine Ziffer: X-IT-PIN",
@@ -83,6 +87,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "16 Buchstaben und Ziffern",
   second_code: "Sechs Ziffern oder ein Wiederherstellungscode mit 16 Zeichen",
   same_length: "Andere Zahl von Ziffern als bei den übrigen Konten",
+  one_digit_longer: "Nicht eine Ziffer mehr als die übrigen Konten",
   share: "0 bis 100 Prozent",
   single_line: "Nur eine Zeile",
   six_weeks: "Höchstens sechs Wochen",

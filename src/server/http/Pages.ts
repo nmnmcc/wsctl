@@ -70,11 +70,12 @@ import * as Captcha from "../Captcha.ts";
 import * as Currencies from "../Currencies.ts";
 import type { Database } from "../database/Database.ts";
 import * as Entrance from "../Entrance.ts";
+import * as FormerAddresses from "../FormerAddresses.ts";
 import { frameOf } from "../Front.ts";
 import * as Identities from "../Identities.ts";
 import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
-import { inquiry, office, supposing } from "../Operation.ts";
+import { type Inquirer, inquiry, office, supposing } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
 import * as OwnWords from "../OwnWords.ts";
 import * as PageTexts from "../PageTexts.ts";
@@ -146,6 +147,11 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly viewer: Effect.Effect<Viewer, never, R>;
   /** How they read, if they are known. */
   readonly preferences: (viewer: Viewer) => Preferences | null;
+  /** Where they are sent from an address that is of no page here, as it may be one of another system. */
+  readonly former: (
+    viewer: Viewer,
+    here: string,
+  ) => Effect.Effect<HttpServerResponse.HttpServerResponse | null, never, Database | Inquirer | Site>;
   /** Where they are sent if a page, whose address is `here`, is not for them. */
   readonly detour: (viewer: Viewer, route: A, here: string) => string | null;
   /** Where an address leads on to that names something in another way than its page does, or whose page has nothing yet. */
@@ -276,8 +282,8 @@ const lively = ({ common, rendered, visit }: Page): string =>
     "",
   );
 
-/** Where else a browser is sent. What answers the address depends on who asks. */
-const elsewhere = (to: string, status: 302 | 303) =>
+/** Where else a browser is sent. What answers the address depends on who asks, or on what staff say of it. */
+const elsewhere = (to: string, status: 301 | 302 | 303) =>
   HttpServerResponse.redirect(to, { status, headers: { "cache-control": "no-store" } });
 
 const notFound = HttpServerResponse.text("Not found", { status: 404 });
@@ -342,6 +348,8 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     if (early !== null) return elsewhere(early, 302);
 
     const viewer = yield* side.viewer;
+    const former = isKnown ? null : yield* side.former(viewer, here);
+    if (former !== null) return former;
     const detour = side.detour(viewer, route, here);
     if (detour !== null) return elsewhere(detour, 303);
 
@@ -497,6 +505,19 @@ const customers = ready({
     };
   }),
   preferences: ({ person, session }) => session ?? person,
+  former: ({ person, session }, here) =>
+    Effect.gen(function* () {
+      const { url } = yield* Site;
+      const follower = { customerId: session?.id ?? null, userId: person?.id ?? null };
+      const way = yield* Effect.orDie(inquiry(FormerAddresses.follow(new URL(here, url), follower)));
+      return Option.match(way, {
+        onNone: () => null,
+        onSome: (found) =>
+          found._tag === "Closed"
+            ? elsewhere(CustomerRoute.SignIn.href({ search: { next: here } }), 303)
+            : elsewhere(found.url.href, found._tag === "Moved" ? 301 : 303),
+      });
+    }),
   lead: () => Effect.succeed(null),
   early: () => null,
   languages: readableByCustomers,
@@ -608,6 +629,7 @@ const staff = ready({
     };
   }),
   preferences: ({ session }) => session,
+  former: () => Effect.succeed(null),
   lead: ({ session }, route, standing) => {
     if (session === null) return Effect.succeed(null);
     // Nothing can wait for whoever has not opened yet, but what is still missing for that does.

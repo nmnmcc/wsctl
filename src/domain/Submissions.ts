@@ -1,6 +1,6 @@
 /**
- * What a program for accounting has got of the documents of customers. Each document is submitted once to each program that
- * is in use when it is issued, and earlier ones when staff ask for that.
+ * What a program for accounting has got of the documents of customers and of their payments. Each is submitted once to each
+ * program that is in use when it is issued or paid, and earlier ones when staff ask for that.
  */
 import { Schema } from "effect";
 
@@ -8,6 +8,7 @@ import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { InvoiceId, TaxRecordId } from "./Ids.ts";
 import { ModuleName } from "./Modules.ts";
+import { Money } from "./Money.ts";
 import { CustomerName } from "./Reference.ts";
 import { WebAddress } from "./Text.ts";
 import { BillKind } from "./Vocabulary.ts";
@@ -36,6 +37,8 @@ export const SubmittedDocuments = Schema.Struct({
       invoiceId: InvoiceId,
       kind: BillKind,
       number: Schema.String,
+      /** What the document got of a payment, if it is about that and not about the document itself. It is negative for what went back. */
+      payment: Schema.NullOr(Money),
       customer: CustomerName,
       state: SubmissionState,
       /** Where people find it in the program, if that is known. */

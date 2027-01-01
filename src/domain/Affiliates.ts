@@ -51,6 +51,8 @@ const balance = {
   paidOut: Money,
   /** What they got for joining. It is a part of `maturing` until some commission can be paid out, and then of `payable`. */
   gift: Money,
+  /** What they had earned in the system that the operator used before, and were not paid there. It is a part of `payable`, or paid out. */
+  carried: Money,
 };
 
 /** What an affiliate earns with each payment of someone they brought. */

@@ -77,6 +77,8 @@ export const document: Messages["document"] = {
   pastLine: "As stated on the invoice from our earlier system",
   reverseCharge: "Reverse charge",
   onReverseCharge: "Reverse charge",
+  throughShop: (country) =>
+    `Value added tax of the buyer’s country: ${country}. Declared through the one-stop shop of the European Union.`,
   total: "Total",
   deposit: (share) => `Deposit of ${share}, due on acceptance`,
   rest: (days) => `Remainder, due ${plural(days, { one: `${days.text} day`, other: `${days.text} days` })} later`,

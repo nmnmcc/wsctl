@@ -10,9 +10,11 @@ import authorizeNetPlugin from "@nmnmcc/wsctl-authorize-net";
 import avalaraPlugin from "@nmnmcc/wsctl-avalara";
 import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
+import blestaPlugin from "@nmnmcc/wsctl-blesta";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
 import btcpayPlugin from "@nmnmcc/wsctl-btcpay";
 import centralnicPlugin from "@nmnmcc/wsctl-centralnic";
+import clientexecPlugin from "@nmnmcc/wsctl-clientexec";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
@@ -40,6 +42,7 @@ import mailchimpPlugin from "@nmnmcc/wsctl-mailchimp";
 import mauticPlugin from "@nmnmcc/wsctl-mautic";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
 import molliePlugin from "@nmnmcc/wsctl-mollie";
+import moneybirdPlugin from "@nmnmcc/wsctl-moneybird";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
@@ -56,6 +59,7 @@ import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
 import s3Plugin from "@nmnmcc/wsctl-s3";
 import sdiPlugin from "@nmnmcc/wsctl-sdi";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
+import sevdeskPlugin from "@nmnmcc/wsctl-sevdesk";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import spanishPlugin from "@nmnmcc/wsctl-spanish";
@@ -71,6 +75,7 @@ import virtualminPlugin from "@nmnmcc/wsctl-virtualmin";
 import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
 import whmcsPlugin from "@nmnmcc/wsctl-whmcs";
+import wisecpPlugin from "@nmnmcc/wsctl-wisecp";
 import yubikeyPlugin from "@nmnmcc/wsctl-yubikey";
 import { Array, Result } from "effect";
 
@@ -106,6 +111,8 @@ const plugins = [
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
+  ["@nmnmcc/wsctl-sevdesk", sevdeskPlugin],
+  ["@nmnmcc/wsctl-moneybird", moneybirdPlugin],
   ["@nmnmcc/wsctl-mailchimp", mailchimpPlugin],
   ["@nmnmcc/wsctl-brevo", brevoPlugin],
   ["@nmnmcc/wsctl-listmonk", listmonkPlugin],
@@ -121,6 +128,9 @@ const plugins = [
   ["@nmnmcc/wsctl-whmcs", whmcsPlugin],
   ["@nmnmcc/wsctl-hostbill", hostbillPlugin],
   ["@nmnmcc/wsctl-fossbilling", fossbillingPlugin],
+  ["@nmnmcc/wsctl-blesta", blestaPlugin],
+  ["@nmnmcc/wsctl-clientexec", clientexecPlugin],
+  ["@nmnmcc/wsctl-wisecp", wisecpPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],

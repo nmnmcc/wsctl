@@ -280,6 +280,7 @@ export const billing: CustomerTexts["billing"] = {
     maturing: "未確定",
     paidOut: "出金済み",
     gift: "入会特典",
+    carried: "繰越分",
     withCommission: (amount) => `${amount}（最初の報酬とともに出金可能）`,
     customers: "顧客",
     visits: "訪問数",

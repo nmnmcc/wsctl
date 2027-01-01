@@ -15,6 +15,7 @@ import { isBilledService, isLiveDomain, isLiveService, isOpenService, OpenDomain
 import type * as tables from "../database/schema/index.ts";
 import { Office } from "../Operation.ts";
 import { located, type PlacedRegistrant } from "../Places.ts";
+import type { Affiliates } from "./Affiliates.ts";
 import type { Brought } from "./Catalogue.ts";
 import { type Catalog, type Ground, type Origin, pair } from "./Ground.ts";
 import {
@@ -85,6 +86,7 @@ export const services = Effect.fn("Holdings.services")(function* (
   ground: Ground,
   files: Tables,
   owners: Customers,
+  affiliates: Affiliates,
   { asked, chosen, goods }: Brought,
 ) {
   const { settings, today } = yield* Office;
@@ -132,10 +134,11 @@ export const services = Effect.fn("Holdings.services")(function* (
       const gateway = gatewayOf(ground, record.gateway);
       return Result.gen(function* () {
         // What nobody here knows is told at once, also of a line whose customer is rejected.
-        const { owner, product, server } = yield* all({
+        const { affiliateId, owner, product, server } = yield* all({
           owner: must("customer", owners.find(record.customer)),
           product: may("product", record.product, productOf),
           server: may("server", record.server, catalog.server),
+          affiliateId: may("affiliate", record.affiliate, affiliates.find),
         });
         const price = priceIn(line, owner.decimals);
         const found = yield* all({
@@ -222,7 +225,21 @@ export const services = Effect.fn("Holdings.services")(function* (
           createdAt: noonOf(registeredOn),
         } satisfies NewService;
         return {
-          value: { service, password: record.password, filled: found.filled, ending },
+          value: {
+            service,
+            password: record.password,
+            filled: found.filled,
+            ending,
+            referral:
+              affiliateId === null
+                ? null
+                : {
+                    affiliateId,
+                    serviceId: service.id,
+                    renews: paidUntil === null || CalendarDate.isBefore(registeredOn, paidUntil),
+                    createdAt: service.createdAt,
+                  },
+          },
           remarks: [
             ...gateway.remarks,
             ...unbilled(record.id, isBilledService(status) ? paidUntil : null),

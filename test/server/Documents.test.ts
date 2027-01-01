@@ -169,7 +169,7 @@ const inEuro = String.replace(/\u00A0/g, " ");
 const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "NotFound" }));
 
-/** The office is in Germany and adds 19 %. */
+/** The office is in Germany, adds 19 %, and is registered in France as well. */
 const office = Effect.gen(function* () {
   yield* World.setRules({
     taxes: true,
@@ -184,6 +184,7 @@ const office = Effect.gen(function* () {
       lines: ["Weg 1"],
     },
     companyTaxId: "DE123456789",
+    taxNumbers: [{ country: "FR", number: "FR40303265045" }],
     timeZone: "Europe/Berlin",
   });
   yield* operation(
@@ -296,6 +297,23 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
 
       const brazilian = yield* sheetFor("BR", "en", "12.345.678/0001-95");
       World.isWith(factsOf(brazilian), { CNPJ: "12.345.678/0001-95" });
+    }),
+  );
+
+  test.effect("an invoice names the tax number of where its tax goes, or the one-stop shop", () =>
+    Effect.gen(function* () {
+      yield* office;
+      yield* Effect.forEach(["FR", "ES"], (code) => World.addTax(code, 20_000));
+      const said = Effect.fnUntraced(function* (code: string) {
+        const { foot, notes } = yield* sheetFor(code, "en", "");
+        return [Array.some(foot, String.includes("FR40303265045")), notes?.text ?? ""];
+      });
+      assert.deepStrictEqual(yield* said("DE"), [false, ""]);
+      assert.deepStrictEqual(yield* said("FR"), [true, ""]);
+      assert.deepStrictEqual(yield* said("ES"), [
+        false,
+        "Value added tax of the buyer’s country: Spain. Declared through the one-stop shop of the European Union.",
+      ]);
     }),
   );
 

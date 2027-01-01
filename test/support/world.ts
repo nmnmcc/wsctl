@@ -134,7 +134,7 @@ import * as Modules from "#server/Modules";
 import type * as AccessPoint from "#server/modules/AccessPoint";
 import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
-import type { Bill, Buyer } from "#server/modules/Bookkeeper";
+import type { Bill, Buyer, Payment as BilledPayment } from "#server/modules/Bookkeeper";
 import type { CaptchaService } from "#server/modules/Captcha";
 import type { CertificateSupplier, WantedCertificate } from "#server/modules/CertificateSupplier";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
@@ -309,6 +309,8 @@ export class Outside extends Context.Service<
     /** The buyers whom the program for accounting knows, by the IDs that it gives them, and what it has in its books. */
     readonly buyers: Ref.Ref<HashMap.HashMap<string, Buyer>>;
     readonly bills: Ref.Ref<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>;
+    /** What a program for accounting was told of payments, with by what it knows the bill of each. */
+    readonly paid: Ref.Ref<ReadonlyArray<{ readonly payment: BilledPayment; readonly bill: string }>>;
     /** The sales tax of an address, by its postcode and the code of what is sold, or by the postcode alone. */
     readonly salesTaxes: Ref.Ref<Readonly<Record<string, number>>>;
     /** What the service for sales taxes was told, with the reference of what a credit note gives something back of. */
@@ -393,6 +395,7 @@ export class Outside extends Context.Service<
       verdict: Ref.make<Assessor.Assessment>(harmless),
       buyers: Ref.make(HashMap.empty<string, Buyer>()),
       bills: Ref.make<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>([]),
+      paid: Ref.make<ReadonlyArray<{ readonly payment: BilledPayment; readonly bill: string }>>([]),
       salesTaxes: Ref.make<Readonly<Record<string, number>>>({}),
       sales: Ref.make<ReadonlyArray<{ readonly sale: Sale; readonly of: string | null }>>([]),
       taxIds: Ref.make(HashSet.empty<string>()),
@@ -1323,7 +1326,11 @@ const plugins = Loader.playing(
           enter: Effect.fnUntraced(function* (bill, buyer) {
             yield* called(outside, `enter ${bill.number}`);
             yield* Ref.update(outside.bills, Array.append({ bill, buyer }));
-            return { address: `https://app.lexware.de/${bill.number}` };
+            return { id: `bill-${bill.number}`, address: `https://app.lexware.de/${bill.number}` };
+          }),
+          pay: Effect.fnUntraced(function* (payment, bill) {
+            yield* called(outside, `pay ${payment.document.number}`);
+            yield* Ref.update(outside.paid, Array.append({ payment, bill }));
           }),
         },
       },

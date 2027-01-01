@@ -90,6 +90,7 @@ export const frame: StaffTexts["frame"] = {
     promotions: "プロモーションなし",
     bundles: "セットなし",
     trackingLinks: "計測リンクなし",
+    formerAddresses: "旧リンクなし",
     replies: "定型文なし",
     rules: "ルールなし",
     texts: "文言なし",

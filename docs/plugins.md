@@ -54,6 +54,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
 | `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
+| `@nmnmcc/wsctl-sevdesk`             | sevdesk, for accounting in Germany            |
+| `@nmnmcc/wsctl-moneybird`           | Moneybird, for accounting in the Netherlands  |
 | `@nmnmcc/wsctl-mailchimp`           | Mailchimp, which sends newsletters            |
 | `@nmnmcc/wsctl-brevo`               | Brevo, which does the same                    |
 | `@nmnmcc/wsctl-listmonk`            | listmonk, which does the same                 |
@@ -61,6 +63,9 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-whmcs`               | The records of a WHMCS, for an import         |
 | `@nmnmcc/wsctl-hostbill`            | The records of a HostBill, for an import      |
 | `@nmnmcc/wsctl-fossbilling`         | The records of a FOSSBilling, for an import   |
+| `@nmnmcc/wsctl-blesta`              | The records of a Blesta, for an import        |
+| `@nmnmcc/wsctl-clientexec`          | The records of a Clientexec, for an import    |
+| `@nmnmcc/wsctl-wisecp`              | The records of a WISECP, for an import        |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -775,14 +780,20 @@ written, as wsctl removes what nobody refers to after a day.
 ## A program for accounting
 
 `Bookkeeper.make` takes the settings, the `currencies` in which the program keeps books if it does not take any, and `open`,
-which gives two functions. `customer` has the program know whoever pays, and answers with by what it knows them: wsctl gives that back
+which gives two functions, and a third if the program takes payments. `customer` has the program know whoever pays, and answers with by what it knows them: wsctl gives that back
 with the next document. `enter` enters an invoice, a credit note or a debit note, with what it charges and its PDF, and answers with
-the address at which people find it there. wsctl calls both [for each document](operating.md#straight-into-a-program-for-accounting) that is
+by what the program knows it and the address at which people find it there. wsctl calls both [for each document](operating.md#straight-into-a-program-for-accounting) that is
 issued, one document after the other.
 
 An answer can be lost on its way, and then the same document comes again. So look whether the program has one of this kind and number
 before you enter it. Fail with `Failure.refused` and a reason that says what to do if the program has no place for a
 document: staff read it, and enter the document by hand. Never enter it in a way that is only nearly right.
+
+`pay` tells what a document got of a payment, by what `enter` has answered for it: its day, the amount, the way on which the money came and
+its reference. A document can get several. The amount is negative if money went back: for a credit note that is its refund, and for an
+invoice a payment that is taken back, whose `strikes` is the `id` of that payment if it was noted by mistake. The `id` is the same when
+the payment comes again, so leave it where you find it: a payment must not be there twice. Give no `pay` if the program takes no
+payments, or if the settings say that it should not: then wsctl tells it of none.
 
 The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
 revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.
@@ -927,7 +938,8 @@ is stored.
 
 `Answers` has what most readers need for answers that promise little: `text`, `isYes`, `dayIn`, `idIn`, `sumOf` and others. If a list
 says how many there are, count what came, and fail with `Failure.unreachable` if something is missing: nobody would notice a customer who
-is not in the files. Ask with `Answers.politely`, as people work there meanwhile, and wait when the other system says that it was asked too often.
+is not in the files. Ask with `Answers.politely`, as people work there meanwhile, and with
+`Http.patiently`, which waits when the other system says that it was asked too often.
 
 ## A report
 

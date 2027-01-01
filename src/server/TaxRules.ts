@@ -177,12 +177,13 @@ const missing = Database.use(({ read }) =>
 /** What the tax is called that most countries have. */
 const valueAddedTax = Record.map(catalogs, ({ document }) => document.valueAddedTax);
 
+/** Adds a rule whose rate stays as it is until staff change it, as a part of an operation. */
+export const addFixed = (rule: Omit<TaxRuleInput, "source">, rate: Rate) =>
+  insert({ ...rule, source: { _tag: "Fixed", rate } }, rate);
+
 /** Adds the value added tax of the country in which the operator is. */
 export const addOwn = (country: CountryCode, rate: Rate) =>
-  insert(
-    { level: 1, taxClassId: null, name: valueAddedTax, country, area: null, source: { _tag: "Fixed", rate } },
-    rate,
-  );
+  addFixed({ level: 1, taxClassId: null, name: valueAddedTax, country, area: null }, rate);
 
 export const unionProposal = Effect.map(missing, (places) => ({ name: valueAddedTax, ...places })).pipe(
   Effect.withSpan("TaxRules.unionProposal"),

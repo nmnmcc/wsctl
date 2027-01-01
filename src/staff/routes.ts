@@ -79,6 +79,7 @@ import {
   ExtensionCategoryId,
   FailureId,
   FieldId,
+  FormerAddressId,
   FollowUpId,
   HookDeliveryId,
   HookId,
@@ -1126,6 +1127,7 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(BackupRunId), do: Schema.optionalKey(Schema.Literal("settings")) },
   }),
   Imports: Route.make("/admin/imports"),
+  FormerAddresses: Route.make("/admin/imports/addresses", { search: { edit: editing(FormerAddressId) } }),
   NewImport: Route.make("/admin/imports/new", {
     search: {
       /** The file of which it is told what it can have. */
@@ -1578,6 +1580,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Backups: "all",
   // What comes brings passwords and money, so only who may do everything takes it over.
   Imports: "all",
+  FormerAddresses: "all",
   NewImport: "all",
   Numbers: "settings",
   TaxRules: "settings",

@@ -4,6 +4,7 @@ import { plural } from "./plural.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "De 4 a 8 dígitos",
+  debtor_number: "De 5 a 9 dígitos, el primero del 1 al 6",
   affiliate_code: "De 3 a 20 caracteres: a-z, 0-9",
   iban: "Los dígitos de control del IBAN no coinciden",
   sepa_iban: "No es un IBAN de un país SEPA, o sus dígitos de control no coinciden",
@@ -27,6 +28,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Formato: 2026-12-31",
   email: "No es una dirección de correo electrónico",
   end_after_start: "Fin anterior al inicio",
+  within_a_year: "Más de un año después del inicio",
   once_at_a_server: "Solo para un evento único en un servidor",
   one_day: "Un día como máximo",
   extension: "Formato: .com, .jp",
@@ -60,6 +62,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "Parte anterior a la @: info",
   browser_key: "Clave de un navegador",
   site_path: "Ruta: /catalogo",
+  former_address: "Ruta: /viewinvoice.php?id={id}",
+  former_record: "Hace falta {id} una vez, o {name} si el registro tiene número o nombre",
   language: "Idioma como en o pt-BR",
   registry_tag: "Letras, dígitos y guiones: EXAMPLE-TAG",
   registrar_parameter: "Letras, dígitos y . _ : - [ ], con una letra o un dígito al principio: X-IT-PIN",
@@ -78,6 +82,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "Letras y dígitos, 16 en total",
   second_code: "Seis dígitos, o un código de recuperación de 16 caracteres",
   same_length: "No tiene el mismo número de dígitos que las demás cuentas",
+  one_digit_longer: "Debe tener un dígito más que las demás cuentas",
   share: "De 0 a 100 por ciento",
   single_line: "Solo una línea",
   six_weeks: "Seis semanas como máximo",

@@ -101,6 +101,8 @@ export const reports: StaffTexts["reports"] = {
     setUp: "Definir as contas",
     journal: "Diário (CSV)",
     datev: "DATEV (CSV)",
+    datevDebtors: "Devedores DATEV (CSV)",
+    datevDocuments: "Documentos DATEV (ZIP)",
     datevNotSetUp: "DATEV: faltam os números de consultor e de cliente",
     datevTwoYears: "DATEV: só dias de um mesmo exercício fiscal",
     left: "DATEV: só euros, sem faturas com dois impostos",

@@ -354,6 +354,9 @@ export const pages = {
   Files: Component.lazy("Files", () => import("./pages/setup/Files.ts").then((file) => file.Files)),
   Backups: Component.lazy("Backups", () => import("./pages/setup/Backups.ts").then((file) => file.Backups)),
   Imports: Component.lazy("Imports", () => import("./pages/setup/Imports.ts").then((file) => file.Imports)),
+  FormerAddresses: Component.lazy("FormerAddresses", () =>
+    import("./pages/setup/FormerAddresses.ts").then((file) => file.FormerAddresses),
+  ),
   NewImport: Component.lazy("NewImport", () => import("./pages/setup/NewImport.ts").then((file) => file.NewImport)),
   Numbers: Component.lazy("Numbers", () => import("./pages/setup/Numbers.ts").then((file) => file.Numbers)),
 
@@ -621,6 +624,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Files: (route) => pages.Files(h, of(route)),
     Backups: (route) => pages.Backups(h, of(route)),
     Imports: (route) => pages.Imports(h, of(route)),
+    FormerAddresses: (route) => pages.FormerAddresses(h, of(route)),
     NewImport: (route) => pages.NewImport(h, of(route)),
     Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),

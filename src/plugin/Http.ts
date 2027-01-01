@@ -6,4 +6,14 @@
  * @since 0.1.0
  */
 export { Access, authorized } from "#server/modules/Access";
-export { type Answer, exchange, Http, type Identity, isSuccess, json, opened, unreadable } from "#server/modules/Http";
+export {
+  type Answer,
+  exchange,
+  Http,
+  type Identity,
+  isSuccess,
+  json,
+  opened,
+  patiently,
+  unreadable,
+} from "#server/modules/Http";

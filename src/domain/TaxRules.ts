@@ -139,6 +139,8 @@ interface Region {
 
 /** What of a rule decides what somebody pays. */
 export interface TaxRule extends Pick<TaxRuleView, "area" | "country" | "level" | "name" | "rate" | "taxClassId"> {
+  /** The member state whose published rate it has, and so whose tax it is. */
+  readonly follows: CountryCode | null;
   /** Whether its rate is that of the tax of India as a whole. */
   readonly divided: boolean;
   /** Whether a service computes the tax at each address. */
@@ -151,7 +153,12 @@ export const applied = ({
   ...rule
 }: Pick<TaxRule, "area" | "country" | "level" | "name" | "rate" | "taxClassId"> & {
   readonly source: RateSource;
-}): TaxRule => ({ ...rule, divided: source._tag === "Divided", asked: source._tag === "Asked" });
+}): TaxRule => ({
+  ...rule,
+  follows: source._tag === "Published" ? source.country : null,
+  divided: source._tag === "Divided",
+  asked: source._tag === "Asked",
+});
 
 type Scope = Pick<TaxRule, "area" | "country" | "taxClassId">;
 
@@ -253,6 +260,14 @@ export const taxation = (
     const address = addressIn(where);
     return address !== null && isAskedAt(address) ? { address, isExempt } : null;
   };
+  /** The country whose tax is charged there. One that is without a rate is none. */
+  const taxedAt = (region: Region): CountryCode | null =>
+    pipe(
+      Array.map([null, ...classes], (id) => ruleAt(rules, region, 1, id)),
+      Array.getSomes,
+      Array.findFirst(({ asked, rate }) => asked || rate > 0),
+      Option.match({ onNone: () => null, onSome: ({ country, follows }) => follows ?? country ?? home.country }),
+    );
   const at = (address: Whereabouts | null): Policy => {
     const region = address ?? home;
     const usual = levelsAt(region, null);
@@ -263,6 +278,7 @@ export const taxation = (
         Array.filter((others) => !hasSameTaxes(usual, others)),
       ),
       place: placeOf(address, false),
+      taxedIn: taxedAt(region),
     };
     // Who pays nothing is charged net amounts, whatever the prices in the list contain.
     return { ...levels, compound, perLine, inclusive: taxInclusive && !isFree(levels), reverseCharge: false };
@@ -273,6 +289,7 @@ export const taxation = (
     isAsked: false,
     classes: [],
     place: null,
+    taxedIn: null,
     compound,
     perLine,
     inclusive: false,

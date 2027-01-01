@@ -224,6 +224,7 @@ export const submittedTo = Effect.fn("TaxReporting.submittedTo")(function* (serv
           settledAt,
           customer: invoice.customer,
           address: null,
+          payment: null,
         })),
     ),
   } satisfies SubmittedDocuments;

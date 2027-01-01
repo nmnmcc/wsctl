@@ -1,4 +1,4 @@
-import { Answers, Failure, Http, type Importer, Setting } from "@nmnmcc/wsctl/plugin";
+import { Answers, Failure, Http, Importer, Setting } from "@nmnmcc/wsctl/plugin";
 /**
  * Reads what a FOSSBilling knows through its API and writes it down as the files of an import, which can be read,
  * corrected and taken over like any others. Nothing is changed there.
@@ -9,8 +9,22 @@ import { Answers, Failure, Http, type Importer, Setting } from "@nmnmcc/wsctl/pl
 import { Array, BigDecimal, Effect, Option, Schema, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-const { Answer, count, dayIn, decimalIn, entriesIn, idIn, isEntry, isYes, partsOf, politely, text, within, yes } =
-  Answers;
+const {
+  Answer,
+  count,
+  dayIn,
+  decimalIn,
+  entriesIn,
+  idIn,
+  isEntry,
+  isYes,
+  languageTagged,
+  partsOf,
+  politely,
+  text,
+  within,
+  yes,
+} = Answers;
 
 /** How somebody gets in: with the API key of an administrator. */
 export const settings = Setting.Struct({ address: Setting.Address, key: Setting.Secret });
@@ -21,12 +35,7 @@ const Said = Schema.Struct({
   error: Schema.NullOr(Schema.Struct({ message: Schema.String })),
 });
 
-/** An account and an address may only ask so often in an hour. The answer to one question too many says how long to wait. */
-const isTooMany = ({ status }: Http.Answer): boolean => status === 429;
-const waitOf = ({ headers }: Http.Answer): `${number} seconds` =>
-  `${Number(headers["retry-after"] ?? Number.NaN) || 60} seconds`;
-
-/** Asks for one thing. */
+/** Asks for one thing. An account and an address may only ask so often in an hour. */
 const asking = ({ address, key }: Access) =>
   Effect.fnUntraced(function* (action: string, given: Readonly<Record<string, number | string>> = {}) {
     const { verifying } = yield* Http.Http;
@@ -37,10 +46,7 @@ const asking = ({ address, key }: Access) =>
       HttpClientRequest.setHeader("referer", address.href),
       HttpClientRequest.bodyJsonUnsafe(given),
     );
-    const told = yield* Http.exchange(verifying, request).pipe(
-      Effect.tap((answer) => (isTooMany(answer) ? Effect.sleep(waitOf(answer)) : Effect.void)),
-      Effect.repeat({ while: isTooMany }),
-    );
+    const told = yield* Http.patiently(verifying, request);
     const { error, result } = yield* Effect.catch(Http.json(Said)(told), () =>
       Failure.unreachable(`No FOSSBilling answers at ${url.href} (status ${told.status}).`),
     );
@@ -81,14 +87,6 @@ const namesFrom = (ask: Ask, action: string) =>
 
 const statuses: Readonly<Record<string, string>> = { suspended: "inactive", canceled: "closed" };
 
-/** A language goes with its country there, such as `de_DE`. */
-const languageOf = (written: string): string => {
-  const [language, region = ""] = String.split(written, /[_-]/);
-  if (language === "zh") return Array.contains(["TW", "HK", "MO"], region) ? "zh-Hant" : "zh-Hans";
-  if (language === "pt") return region === "BR" ? "pt-BR" : "";
-  return Array.contains(["en", "de", "fr", "ja"], language) ? language : "";
-};
-
 const phoneIn = (client: Answers.Entry): string => {
   const [country, number] = [String.replaceAll(/\D/g, "")(text(client, "phone_cc")), text(client, "phone")];
   return country === "" || number === "" || String.startsWith("+")(number) ? number : `+${country}${number}`;
@@ -113,7 +111,7 @@ const customerOf = (client: Answers.Entry) => {
     phone: phoneIn(client),
     taxId: text(client, "company_vat"),
     currency: text(client, "currency"),
-    language: languageOf(text(client, "lang")),
+    language: languageTagged(text(client, "lang")),
     group: text(client, "group"),
     status: statuses[status] ?? status,
     registeredOn: dayIn(client, "created_at"),
@@ -130,7 +128,7 @@ const billingOf = (client: Answers.Entry) => ({
   customer: text(client, "id"),
   email: text(client, "billing_email"),
   name: personIn(client) || text(client, "billing_email"),
-  language: languageOf(text(client, "lang")),
+  language: languageTagged(text(client, "lang")),
   copies: "invoice",
 });
 
@@ -394,9 +392,53 @@ const plan: Importer.Plan = {
   source: "fossbilling",
   timeZone: "UTC",
   values: { tickets: { status: { on_hold: "answered" } } },
+  // Invoices and news have addresses there that say nothing of which one it is.
+  addresses: Importer.addresses(
+    {
+      articles: ["/support/kb/*/{name}"],
+      services: ["/order/service/manage/{id}"],
+      domains: ["/order/service/manage/{id}"],
+      tickets: ["/support/ticket/{id}"],
+    },
+    {
+      "/client": "/",
+      "/client/profile": "/account",
+      "/invoice/*": "/invoices",
+      "/news/*": "/news",
+      "/order/*": "/store",
+      "/order/service": "/products",
+      "/support": "/tickets",
+      "/support/contact-us": "/tickets/new",
+      "/support/kb/*": "/help",
+      "/cart": "/checkout",
+    },
+  ),
 };
 
-/** Reads everything. It takes as long as the other side needs for a question for each domain and each ticket. */
+const taxOf = (tax: Answers.Entry) => ({
+  id: text(tax, "id"),
+  name: text(tax, "name"),
+  taxRate: text(tax, "taxrate"),
+  country: text(tax, "country"),
+  area: text(tax, "state"),
+});
+
+/** An article. Only its own answer has what is written there. */
+const articleOf = (article: Answers.Entry) => {
+  const isOut = text(article, "status") === "active";
+  return {
+    id: text(article, "id"),
+    category: text(article, "kb_article_category_id"),
+    title: text(article, "title"),
+    slug: text(article, "slug"),
+    body: text(article, "content") || "-",
+    readers: isOut ? "everyone" : "nobody",
+    publishedAt: isOut ? text(article, "created_at") : "",
+    views: text(article, "views"),
+  };
+};
+
+/** Reads everything. It takes as long as the other side needs for a question for each domain, ticket and article. */
 export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
   const ask = asking(access);
   const clients = yield* listed(ask, "client/get_list");
@@ -436,6 +478,17 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
     politely,
   );
 
+  const taxes = yield* listed(ask, "invoice/tax_get_list");
+  const categories = yield* listed(ask, "support/kb_category_get_list");
+  const articles = yield* Effect.forEach(
+    yield* listed(ask, "support/kb_article_get_list"),
+    (article) =>
+      Effect.map(ask("support/kb_article_get", { id: text(article, "id") }), (whole) =>
+        isEntry(whole) ? whole : article,
+      ),
+    politely,
+  );
+
   const customers = idsOf(clients);
   const holding = { services: idsOf(services), domains: idsOf(Array.map(domains, ({ order }) => order)) };
   const known = {
@@ -458,6 +511,13 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
   const payers = new Map(Array.map(invoices, (invoice) => [text(invoice, "id"), text(invoice, "client_id")]));
   const brought = idsOf(issued);
   const lines: Importer.Lines = {
+    taxes: Array.map(taxes, taxOf),
+    categories: Array.map(categories, (category) => ({
+      id: text(category, "id"),
+      name: text(category, "title"),
+      readers: "everyone",
+    })),
+    articles: Array.map(articles, articleOf),
     customers: Array.map(clients, customerOf),
     contacts: Array.map(
       Array.filter(clients, (client) => !Array.contains(["", text(client, "email")], text(client, "billing_email"))),

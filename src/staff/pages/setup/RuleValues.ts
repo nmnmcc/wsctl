@@ -82,6 +82,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     companyPhone: perhaps(format.phone),
     companyWebsite: perhaps(({ href }: URL) => href),
     companyTaxId: text,
+    taxNumbers: Array.map(({ country, number }) => ({ about: format.country(country), text: number })),
     language: (one) => line(endonymOf(one)),
     timeZone: (zone) => line(zone.id),
     offeredLanguages: Array.map((language) => ({ text: endonymOf(language) })),
@@ -321,6 +322,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
         ? []
         : [
             { about: own.books.receivable, text: accounts.receivable },
+            ...(accounts.debtors === undefined ? [] : [{ about: own.books.debtors, text: accounts.debtors }]),
             { about: own.books.credit, text: accounts.credit },
             ...Array.map(accounts.revenue, ({ account, country, rate, tax }) => ({
               about: Array.join(
@@ -351,6 +353,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
             { about: own.books.consultant, text: `${office.consultant}` },
             { about: own.books.client, text: `${office.client}` },
             { about: own.books.yearBegins, text: format.monthName(office.yearBegins) },
+            { about: own.books.documents, text: office.documents === true ? setup.isOn : setup.isOff },
           ],
 
     invoiceFormat: named(vocabulary.einvoiceFormat),

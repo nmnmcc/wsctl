@@ -414,6 +414,7 @@ describe("The contract", () => {
     // right or what would follow, what sends somebody a code to say, or what waits in a draft until somebody publishes
     // it, who is asked then.
     // A panel is opened for whoever asks, many times a day, and no password of it is told or changed by that.
+    // An address of another system leads to pages here alone, and those ask by themselves who comes.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "admins.declineAccess",
       "admins.endSessions",
@@ -428,6 +429,9 @@ describe("The contract", () => {
       "setup.draftSafeguards",
       "holdings.foreseeHandover",
       "backups.makeCopy",
+      "imports.addFormerAddress",
+      "imports.editFormerAddress",
+      "imports.removeFormerAddress",
     ]);
   });
 

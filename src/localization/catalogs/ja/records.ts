@@ -198,6 +198,7 @@ export const records: Messages["records"] = {
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
   trackingLink: "計測リンク",
+  formerAddress: "旧リンク",
   bundle: "セット",
   user: "ユーザー",
 };
@@ -331,6 +332,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `請求書 ${number} を ${program} に登録`
       : `請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number} を ${program} に登録`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `請求書 ${number} の支払い ${reference} を ${program} に登録: ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `${system} での請求書 ${number}：${vocabulary.clearanceState[state]}`

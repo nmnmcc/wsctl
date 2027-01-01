@@ -2599,6 +2599,8 @@ export const affiliates = snakeCase.table(
     billing: json(SelfBilling),
     /** What they got for joining, in the currency of their account. */
     gift: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    /** What another system still owed them when they came from there, in the currency of their account. */
+    carried: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
     toBank: boolean(),
     /** Since when staff have stopped them, if they have. */
@@ -2613,6 +2615,7 @@ export const affiliates = snakeCase.table(
     unique("affiliates_one_per_customer").on(t.customerId),
     unique("affiliates_code_taken").on(t.code),
     check("affiliates_gift", sql`${t.gift} >= 0`),
+    check("affiliates_carried", sql`${t.carried} >= 0`),
   ],
 );
 
@@ -2729,6 +2732,8 @@ export const referrals = snakeCase.table(
     serviceId: uuid()
       .$type<ServiceId>()
       .references(() => services.id, { onDelete: "set null" }),
+    /** Whether its first payment was made in another system, so that all that are made here are for renewals. */
+    renews: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

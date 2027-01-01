@@ -77,6 +77,8 @@ export const document: Messages["document"] = {
   pastLine: "Selon la facture émise par notre ancien système",
   reverseCharge: "Autoliquidation",
   onReverseCharge: "Autoliquidation",
+  throughShop: (country) =>
+    `TVA du pays de l’acheteur : ${country}. Déclarée par le guichet unique de l’Union européenne.`,
   total: "Total",
   deposit: (share) => `Acompte de ${share}, dû à l’acceptation`,
   rest: (days) =>
