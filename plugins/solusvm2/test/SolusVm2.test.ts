@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import type { Panel } from "@nmnmcc/wsctl/plugin";
+import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Option, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
+import { TestClock } from "effect/testing";
 
 import { solusvm2 } from "../src/SolusVm2.ts";
 
@@ -68,6 +69,8 @@ const machine = ({
   status = "started",
   suspended = false,
   isMeasured = true,
+  isBusy = false,
+  isNamed = true,
 }: {
   readonly description?: string;
   readonly id?: number;
@@ -76,6 +79,10 @@ const machine = ({
   readonly suspended?: boolean;
   /** SolusVM has measured what it uses. */
   readonly isMeasured?: boolean;
+  /** SolusVM does something with it. */
+  readonly isBusy?: boolean;
+  /** Its address of IPv4 leads back to a name. */
+  readonly isNamed?: boolean;
 } = {}): Schema.Json => ({
   id,
   name: "example.com",
@@ -90,7 +97,7 @@ const machine = ({
   fqdns: ["example.com"],
   boot_mode: "disk",
   is_suspended: suspended,
-  is_processing: false,
+  is_processing: isBusy,
   progress: 0,
   user: { id: 32_421, email: "admin@example.net" },
   ...(isMeasured && {
@@ -100,6 +107,16 @@ const machine = ({
       disk: { actual_size: 3_221_225_472 },
     },
   }),
+  ips: [
+    { id: 9, ip: "2001:db8::7", is_primary: true, is_reverse_dns_enabled: false, reverse_dns: [] },
+    {
+      id: 8,
+      ip: "192.0.2.7",
+      is_primary: true,
+      is_reverse_dns_enabled: true,
+      reverse_dns: isNamed ? [{ id: 5, ip_id: 8, ip: "192.0.2.7", domain: "shop.example.com", is_primary: true }] : [],
+    },
+  ],
   created_at: "2026-12-01T10:00:00+00:00",
 });
 
@@ -323,6 +340,8 @@ layer(database())("A machine of SolusVM 2", (it) => {
   );
 });
 
+const listed = (...snapshots: ReadonlyArray<Schema.Json>) => turn("GET /servers/42/snapshots", one(snapshots));
+
 /** Does what the driver offers for machines, which it must offer. */
 const acting = (hypervisor: Panel.Panel, action: Panel.MachineAction) =>
   Effect.flatMap(Effect.orDie(Effect.fromNullishOr(hypervisor.act?.[action])), (run) => run(account));
@@ -377,6 +396,136 @@ layer(database())("What can be done to a machine of SolusVM 2", (it) => {
         turn("POST /servers/42/reinstall", one(machine({ status: "processing" })), { os: 152 }),
       ]);
       yield* acting(hypervisor, "reinstall");
+      yield* assertHeard;
+    }),
+  );
+});
+
+layer(database())("What customers find at a machine of SolusVM 2", (it) => {
+  const first = { id: 31, name: "wsctl-1735689600", size: 12, status: "available", created_at: "2025-01-01" };
+  const ofStaff = { ...first, id: 32, name: "before the move" };
+
+  it.effect("is whether it runs, what it has, and where its addresses lead back to", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([reading()]);
+      const state = yield* Effect.flatMap(Effect.fromNullishOr(hypervisor.machine), (tell) => tell(account));
+      assert.deepStrictEqual(state, {
+        isRunning: true,
+        cores: 2,
+        load: null,
+        memoryMegabytes: null,
+        memoryLimit: 2048,
+        diskMegabytes: 3072,
+        diskLimit: 20_480,
+        addresses: [
+          { address: "192.0.2.7", reverse: Domain.HostName.make("shop.example.com") },
+          { address: "2001:db8::7", reverse: null },
+        ],
+        connections: null,
+      });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("are names for its addresses, which can be given, changed and taken away", () =>
+    Effect.gen(function* () {
+      const unnamed = machine({ isNamed: false });
+      const given = { ip: "192.0.2.7", domain: "www.example.com" };
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(unnamed),
+        turn("POST /reverse_dns", { status: 201, data: { data: { id: 5, ...given } } }, { ...given, ip_id: 8 }),
+        reading(),
+        turn("PATCH /reverse_dns/5", one({ id: 5, ...given }), given),
+        reading(),
+        turn("DELETE /reverse_dns/5", { data: null }),
+        reading(unnamed),
+        reading(),
+        reading(),
+      ]);
+      const name = yield* Effect.fromNullishOr(hypervisor.nameAddress);
+      const www = Domain.HostName.make("www.example.com");
+      yield* name(account, "192.0.2.7", www);
+      yield* name(account, "192.0.2.7", www);
+      yield* name(account, "192.0.2.7", null);
+      yield* name(account, "192.0.2.7", null);
+      assert.deepStrictEqual(yield* failureOf(name(account, "198.51.100.9", www)), {
+        reason: "Refused",
+        detail: "198.51.100.9 is none of the addresses of the machine.",
+      });
+      assert.deepStrictEqual(yield* failureOf(name(account, "2001:db8::7", www)), {
+        reason: "Refused",
+        detail: "Names for 2001:db8::7 are not switched on in SolusVM.",
+      });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("are the snapshots that were made for them, and none of the operator", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(1_735_689_600_000);
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          reading(),
+          turn("POST /servers/42/snapshots", one([first]), { name: "wsctl-1735689600" }),
+          reading(),
+          listed(first, ofStaff),
+          reading(),
+          listed(first, ofStaff),
+          turn("POST /snapshots/31/revert", one([])),
+          reading(machine({ isBusy: true })),
+          reading(),
+          reading(),
+          listed(first, ofStaff),
+          turn("DELETE /snapshots/31", one([])),
+        ],
+        { ...settings, snapshots: 2 },
+      );
+      const { all, restoring, snapshots } = yield* Effect.fromNullishOr(hypervisor.backups);
+      const { make, most, remove } = yield* Effect.fromNullishOr(snapshots);
+      const { restore, restored } = yield* Effect.fromNullishOr(restoring);
+      const since = yield* DateTime.now;
+      assert.strictEqual(yield* (yield* Effect.fromNullishOr(most))(account), 2);
+      yield* make(account);
+      assert.deepStrictEqual(yield* all(account), {
+        backups: [{ id: "31", madeAt: since, parts: ["files"], megabytes: null }],
+        most: null,
+      });
+      yield* restore(account, "31", ["files"]);
+      assert.strictEqual(yield* restored(account, "31", since), "running");
+      assert.strictEqual(yield* restored(account, "31", since), "done");
+      yield* remove(account, "31");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("are not those of the operator or of another machine, whatever they name", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([reading(), listed(ofStaff), reading(), listed(ofStaff)]);
+      const { restoring, snapshots } = yield* Effect.fromNullishOr(hypervisor.backups);
+      const { remove } = yield* Effect.fromNullishOr(snapshots);
+      const { restore } = yield* Effect.fromNullishOr(restoring);
+      yield* remove(account, "32");
+      assert.deepStrictEqual(yield* failureOf(restore(account, "32", ["files"])), {
+        reason: "Refused",
+        detail: "The snapshot does not exist any more.",
+      });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("is a system for repairs, until it starts from its disk", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn("PATCH /servers/42", one(machine()), { boot_mode: "rescue" }),
+        turn("POST /servers/42/restart", task, { force: true }),
+        reading(machine({ status: "stopped" })),
+        turn("PATCH /servers/42", one(machine()), { boot_mode: "disk" }),
+        turn("POST /servers/42/start", task),
+      ]);
+      const { disk, rescue } = yield* Effect.fromNullishOr(hypervisor.deeds);
+      yield* (yield* Effect.fromNullishOr(rescue)).run(account, null);
+      yield* (yield* Effect.fromNullishOr(disk)).run(account, null);
       yield* assertHeard;
     }),
   );

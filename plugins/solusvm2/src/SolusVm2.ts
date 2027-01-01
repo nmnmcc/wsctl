@@ -13,9 +13,26 @@
  *
  * SolusVM chooses a new password of root itself, which wsctl keeps as the
  * password of the service.
+ *
+ * There is no way to the screen of a machine here: SolusVM documents a call for
+ * that, and not where a browser would connect to then. So nobody is offered to
+ * start from a disc either, as what is on one is installed on the screen.
  */
-import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Record, Redacted, Schema, String, Struct } from "effect";
+import { Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
+import {
+  Array,
+  Clock,
+  DateTime,
+  Effect,
+  Option,
+  Order,
+  Record,
+  Redacted,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
@@ -27,6 +44,8 @@ const Settings = Schema.Struct({
   locationId: Whole,
   /** The image of the operating system. */
   osId: Whole,
+  /** How many snapshots its customer may have. The plan has to allow them as well. */
+  snapshots: Setting.optional(Setting.Number.check(Schema.isBetween({ minimum: 0, maximum: 50 }))),
 });
 
 /** What tells machines apart, which is all that a list or a new machine needs to have. */
@@ -35,14 +54,28 @@ const Named = Schema.Struct({
   description: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 
+/** An address of a machine, with the names to which it leads back. */
+const Address = Schema.Struct({
+  id: Schema.Int,
+  ip: Schema.String,
+  is_reverse_dns_enabled: Schema.optionalKey(Schema.Boolean),
+  reverse_dns: Schema.optionalKey(
+    Schema.NullOr(Schema.Array(Schema.Struct({ id: Schema.Int, ip: Schema.String, domain: Schema.String }))),
+  ),
+});
+type Address = typeof Address.Type;
+
 /** A machine as SolusVM describes it. What it uses may be missing while it is being made. */
 const Machine = Schema.Struct({
   ...Named.fields,
   real_status: Schema.String,
   is_suspended: Schema.Boolean,
+  /** Whether SolusVM does something with it that is not over yet. */
+  is_processing: Schema.Boolean,
   plan: Schema.Struct({ id: Schema.Int }),
-  /** In gibibytes. */
-  specifications: Schema.optionalKey(Schema.Struct({ disk: Schema.Finite })),
+  ips: Schema.optionalKey(Schema.Array(Address)),
+  /** The disk in gibibytes, and the memory in bytes. */
+  specifications: Schema.optionalKey(Schema.Struct({ disk: Schema.Finite, ram: Schema.Finite, vcpu: Schema.Finite })),
   /** In bytes. */
   usage: Schema.optionalKey(
     Schema.Struct({
@@ -57,6 +90,7 @@ const One = Schema.Struct({ data: Machine });
 const Reset = Schema.Struct({ data: Schema.Struct({ password: Schema.RedactedFromValue(Schema.String) }) });
 const Made = Schema.Struct({ data: Named });
 const Several = Schema.Struct({ data: Schema.Array(Named) });
+const Snapshots = Schema.Struct({ data: Schema.Array(Schema.Struct({ id: Schema.Int, name: Schema.String })) });
 
 /** What wsctl keeps of a machine. */
 const Kept = Schema.Struct({ id: Schema.FiniteFromString.check(Schema.isInt()) });
@@ -76,9 +110,18 @@ const settingsFor = ({ options }: Panel.Account, settings: Settings): Effect.Eff
 
 const markOf = (service: Domain.ServiceId): string => `wsctl-${service}`;
 
+/**
+ * What the name of a snapshot of wsctl says of when it was made, in seconds. SolusVM does not document how it writes
+ * that. Those of the operator have other names, and are not for customers.
+ */
+const SnapshotName = Schema.TemplateLiteralParser(["wsctl-", Schema.FiniteFromString.check(Schema.isInt())]);
+
+/** The name of an address itself, beside those that SolusVM may have for others of its network. */
+const nameOf = ({ ip, reverse_dns: names }: Address) => Array.findFirst(names ?? [], (one) => one.ip === ip);
+
 const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
 
-const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
+const { bodyJsonUnsafe, delete: del, get, patch, post } = HttpClientRequest;
 
 /** A request of a gentle stop or restart, which the system of the machine is asked to do. */
 const gently = bodyJsonUnsafe({ force: false });
@@ -140,7 +183,23 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   /** Asks SolusVM to do something, which it confirms with a task or with what it did. */
   const order = (request: HttpClientRequest.HttpClientRequest) => Effect.asVoid(ask(request, Schema.Unknown));
 
-  return { ask, existing, find, findMade, order, send };
+  const snapshotsOf = Effect.fn("SolusVm2.snapshotsOf")(function* ({ id: machine }: Machine) {
+    const { data } = yield* ask(get(`/servers/${machine}/snapshots`), Snapshots);
+    return Array.filterMap(data, ({ id, name }) =>
+      Result.fromOption(Schema.decodeUnknownOption(SnapshotName)(name), () => null).pipe(
+        Result.map(([, seconds]) => ({ id: `${id}`, madeAt: DateTime.makeUnsafe(seconds * 1000) })),
+      ),
+    );
+  });
+
+  /** One snapshot of a machine. Whoever names one of another machine finds none. */
+  const snapshotOf = (machine: Machine, wanted: string) =>
+    Effect.map(
+      snapshotsOf(machine),
+      Array.findFirst(({ id }) => id === wanted),
+    );
+
+  return { ask, existing, find, findMade, order, send, snapshotOf, snapshotsOf };
 };
 
 const isRunning = ({ real_status }: Machine): boolean => real_status === "started";
@@ -153,13 +212,26 @@ export const solusvm2 = Panel.make({
   port: 443,
   // Customers have no user there.
   usernameLength: 32,
-  options: ["planId", "locationId", "osId"],
+  options: ["planId", "locationId", "osId", "snapshots"],
   systems: ["osId"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
+  deeds: ["rescue", "disk"],
+  kept: ["id"],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).send(get("/auth"))),
     open: (server, settings) => {
-      const { ask, existing, find, findMade, order } = connect(http, server);
+      const { ask, existing, find, findMade, order, send, snapshotOf, snapshotsOf } = connect(http, server);
+
+      /** Has a machine start from something else, and does so at once. One that is broken may not do what it is asked. */
+      const startFrom = (source: "disk" | "rescue") => ({
+        run: Effect.fn("SolusVm2.startFrom")(function* (account: Panel.Held) {
+          const machine = yield* existing(account);
+          yield* order(patch(`/servers/${machine.id}`).pipe(bodyJsonUnsafe({ boot_mode: source })));
+          yield* order(
+            isRunning(machine) ? on(machine, "restart").pipe(bodyJsonUnsafe({ force: true })) : on(machine, "start"),
+          );
+        }),
+      });
 
       return {
         earlier: Effect.fn("SolusVm2.earlier")(function* (account) {
@@ -231,6 +303,85 @@ export const solusvm2 = Panel.make({
             traffic: { used: megabytes(usage.network.incoming + usage.network.outgoing), limit: null },
           };
         }),
+        machine: Effect.fn("SolusVm2.machine")(function* (account) {
+          const machine = yield* existing(account);
+          const { ips = [], specifications, usage } = machine;
+          return {
+            isRunning: isRunning(machine),
+            cores: specifications?.vcpu ?? null,
+            // SolusVM does not document what its number for the processors means, and tells nothing of the memory.
+            load: null,
+            memoryMegabytes: null,
+            memoryLimit: specifications === undefined ? null : megabytes(specifications.ram),
+            diskMegabytes: usage === undefined ? null : megabytes(usage.disk.actual_size),
+            diskLimit: specifications === undefined ? null : specifications.disk * 1024,
+            addresses: Array.map(
+              Array.sortWith(ips, ({ ip }) => String.includes(":")(ip), Order.Boolean),
+              (one) => ({
+                address: one.ip,
+                reverse: Option.getOrNull(
+                  Option.flatMap(nameOf(one), ({ domain }) => Schema.decodeOption(Domain.HostName)(domain)),
+                ),
+              }),
+            ),
+            connections: null,
+          };
+        }),
+        nameAddress: Effect.fn("SolusVm2.nameAddress")(function* (account, address, name) {
+          const { ips = [] } = yield* existing(account);
+          const one = yield* Effect.fromOption(Array.findFirst(ips, ({ ip }) => ip === address)).pipe(
+            Effect.catch(() => Failure.refused(`${address} is none of the addresses of the machine.`)),
+          );
+          if (one.is_reverse_dns_enabled === false)
+            return yield* Failure.refused(`Names for ${address} are not switched on in SolusVM.`);
+          const path = Option.map(nameOf(one), ({ id }) => `/reverse_dns/${id}`);
+          if (name === null) return yield* Option.isSome(path) ? Effect.asVoid(send(del(path.value))) : Effect.void;
+          const named = { ip: address, domain: name };
+          return yield* order(
+            Option.isSome(path)
+              ? patch(path.value).pipe(bodyJsonUnsafe(named))
+              : post("/reverse_dns").pipe(bodyJsonUnsafe({ ...named, ip_id: one.id })),
+          );
+        }),
+        backups: {
+          all: (account) =>
+            Effect.map(Effect.flatMap(existing(account), snapshotsOf), (found) => ({
+              // SolusVM does not document in what it tells how large they are.
+              backups: Array.map(found, (one) => ({ ...one, parts: ["files" as const], megabytes: null })),
+              most: null,
+            })),
+          snapshots: {
+            // SolusVM does not say whether they are still there, so nobody may count on that.
+            outlast: false,
+            most: (account) => Effect.map(settingsFor(account, settings), ({ snapshots }) => snapshots ?? 0),
+            make: Effect.fn("SolusVm2.makeSnapshot")(function* (account) {
+              const { id } = yield* existing(account);
+              const now = yield* Clock.currentTimeMillis;
+              const name = `wsctl-${Math.floor(now / 1000)}`;
+              yield* order(post(`/servers/${id}/snapshots`).pipe(bodyJsonUnsafe({ name })));
+            }),
+            remove: Effect.fn("SolusVm2.removeSnapshot")(function* (account, id) {
+              const found = yield* snapshotOf(yield* existing(account), id);
+              if (Option.isSome(found)) yield* send(del(`/snapshots/${id}`));
+            }),
+          },
+          restoring: {
+            always: ["files"],
+            passwords: ["files"],
+            restore: Effect.fn("SolusVm2.restore")(function* (account, id) {
+              const found = yield* snapshotOf(yield* existing(account), id);
+              if (Option.isNone(found)) return yield* Failure.refused("The snapshot does not exist any more.");
+              return yield* order(post(`/snapshots/${id}/revert`));
+            }),
+            restored: (account) =>
+              Effect.map(existing(account), ({ is_processing: isBusy }) => (isBusy ? "running" : "done")),
+          },
+        },
+        deeds: {
+          /** A system for repairs, in which the password of root counts as well. It stays so until the machine starts from its disk. */
+          rescue: startFrom("rescue"),
+          disk: startFrom("disk"),
+        },
         act: {
           start: Effect.fn("SolusVm2.start")(function* (account) {
             const machine = yield* existing(account);

@@ -148,7 +148,7 @@ whoever orders them. At the others customers sign in with the password.
 Customers have no user of their own at Proxmox VE, SolusVM 2 and Hetzner Cloud. At HestiaCP, InterWorx and Pterodactyl they
 have one, but these panels document no link that signs somebody in, so customers go there with their password.
 
-The page of a machine tells its customer how to sign in to it, and at Proxmox VE and Hetzner Cloud also what it does
+The page of a machine tells its customer how to sign in to it, and at Proxmox VE, SolusVM 2 and Hetzner Cloud also what it does
 [at the moment](#what-a-machine-does). Of the server on which machines run customers see nothing but its **Name for customers**.
 
 At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves, and at DirectAdmin
@@ -578,6 +578,14 @@ ID**, the **Location ID** and the **Operating system ID** of the image.
 - What a machine uses is its disk and the traffic in both directions. SolusVM does not document the units of its
   traffic limits, so wsctl shows none.
 
+- **Snapshots** of the product says how many [snapshots](#snapshots-that-customers-make) its customers may have. The plan has to
+  allow them too. Customers see those that they have made, whose names begin with `wsctl-`, and none of yours.
+- Customers who may change the service name the [addresses](#the-names-of-addresses) of their machine, if the block of addresses
+  has reverse DNS in SolusVM.
+
+> **Snapshots, names of addresses and the rescue system were never tried with a real SolusVM 2.** They are written from its
+> documentation, and tested against a server that answers so. Try them with a machine of your own first.
+
 A new password of root is one that SolusVM chooses. A change of the plan
 resizes the machine; SolusVM refuses to make a disk smaller. SolusVM does its work after it has answered, so a machine
 may still be being made, or deleted, for a while.
@@ -752,8 +760,9 @@ kept in the same way, so report what a counter shows, and not what came since th
 
 ### What a machine does
 
-Proxmox VE and Hetzner Cloud tell at any time whether a machine is on, which addresses it has, and how much of its
-processors is in use. Proxmox VE tells that of the memory too, and of the disk of containers. The customer sees it on the
+Proxmox VE, SolusVM 2 and Hetzner Cloud tell at any time whether a machine is on and which addresses it has. Proxmox VE and
+Hetzner Cloud tell how much of its processors is in use, Proxmox VE also that of the memory and of the disk of containers, and
+SolusVM 2 that of the disk. The customer sees it on the
 page of the service, and staff on theirs, which ask once a minute while they are open. However many people look, wsctl asks for each machine once
 a minute at most, and for each server a thousand times an hour. After that, and as long as the server does not
 answer, customers see what the machine has used last, without its state, and staff that the panel does not respond.
@@ -768,7 +777,7 @@ they can reinstall it, such as after a break-in, before they resume the service.
   your network is laid out. If you want them to know it, enter it at the service.
 - Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
   addresses in it.
-- The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.
+- The names to which the addresses lead back are those at Hetzner and in SolusVM 2. Proxmox VE does not know them.
 
 ### The console of a machine
 
@@ -784,6 +793,7 @@ each time is in the log of the account, and it is given 20 times in an hour at m
   four hours in any case. The [web server in front of wsctl](installation.md#put-a-web-server-in-front) has to let WebSocket through.
   The console was never tried with a real server of Proxmox VE.
 - At **Virtualizor** and **SolusVM 1**, it is in the panel, where the customer gets by signing in from the page of the service.
+- At **SolusVM 2** there is none yet: it documents a call for that, and not where a browser would connect to.
 
 ### What only one panel can do
 
@@ -797,15 +807,17 @@ A password that comes of it is shown once. wsctl does not keep it.
 | Panel         | What                                                                                                                                                                                                                |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Proxmox VE    | **Insert a disc** of those on the **Storage of the discs** of the product, from which a virtual machine starts after its next **Restart**, and **Eject the disc**, after which it starts from its own disk again    |
+| SolusVM 2     | **Start the rescue system**, which has the password of `root` that the machine has, and **Start from its disk**, after which it runs as usual again                                                                 |
 | Hetzner Cloud | **Start the rescue system**, which has the disks of the machine, and shows its password of `root`. **Insert a disc** of those that Hetzner has or that it has put into your project for you, and **Eject the disc** |
 
 ### Snapshots that customers make
 
-A product for machines of Hetzner Cloud or Proxmox VE says under **Snapshots** how many its customers may have, and an
+A product for machines of Hetzner Cloud, Proxmox VE or SolusVM 2 says under **Snapshots** how many its customers may have, and an
 [option](#options-that-change-a-setting) can let them buy more. They make them on the page **Backups** of their machine, go back to
 them, and delete them. There is no new one while there are as many as they may have. They stay until the customer deletes
 them, and all go with the machine. You pay Hetzner for each by its size, so let the price of the option cover that. At Proxmox
-VE they lie on the storage of the guest, and are deleted when it is reinstalled, which the form says.
+VE they lie on the storage of the guest, and are deleted when it is reinstalled, which the form says. SolusVM 2 does not tell
+whether they outlast that, so the form says the same there.
 
 wsctl then makes none by itself before a machine at Hetzner is reinstalled: the customer makes one on that page if they want to.
 Without a number, customers make none, and those before a reinstallation are made and deleted as
@@ -854,8 +866,8 @@ Hetzner Cloud, and the template or the operating system at Virtualizor and Solus
 
 ### The names of addresses
 
-Mail servers ask for the name to which an address leads back. At Hetzner Cloud, customers who may change the service enter
-it on its page. Without a name, an address has that of Hetzner again. wsctl does not look whether the name leads to the
+Mail servers ask for the name to which an address leads back. At Hetzner Cloud and SolusVM 2, customers who may change the
+service enter it on its page. Without a name, an address at Hetzner has that of Hetzner again, and one in SolusVM none. wsctl does not look whether the name leads to the
 address, which mail servers want as well. At the other panels, customers ask you for that.
 
 ### Somebody else in the control panel
@@ -1057,7 +1069,7 @@ be the one that the panel counts in.
 - **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
   as limits disk space and traffic, in whole gigabytes.
 - **SolusVM 1**: the plan name and the operating system template. The plan alone can change later.
-- **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
+- **SolusVM 2**: the plan, the snapshots, the location and the operating system. The first two can change later.
 - **Hetzner Cloud**: the server type, the image, the location and the snapshots. The server type and the snapshots can change later.
 - **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
 - **A system of your own**: the plan, and every other name that you give an option.
