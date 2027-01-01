@@ -50,7 +50,7 @@ import type {
 } from "#domain/Ids";
 import { IncludedDomain } from "#domain/IncludedDomains";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
-import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
+import { ModuleName, type PanelName, type RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
@@ -60,6 +60,7 @@ import { OwnFields } from "#domain/RegistryFields";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint, Storage } from "#domain/Servers";
+import { CertificateOffer } from "#domain/SiteCertificates";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Email, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -337,6 +338,8 @@ export const products = snakeCase.table(
     feature: json(Feature),
     /** Whether there is nothing to set up, so that nobody has to do anything for it. */
     needsNothing: boolean().notNull().default(false),
+    /** The certificate that a service is for, as its supplier sells it. Its customer says for which names. */
+    certificate: json(Schema.Struct({ supplier: ModuleName, offer: CertificateOffer })),
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
@@ -399,6 +402,7 @@ export const products = snakeCase.table(
     check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
     check("products_nothing", sql`not ${t.needsNothing} or (${t.module} is null and ${t.feature} is null)`),
+    check("products_certificate", sql`${t.certificate} is null or ${t.needsNothing}`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),

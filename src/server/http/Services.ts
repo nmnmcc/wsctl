@@ -31,6 +31,7 @@ import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
 import * as SiteBackups from "../SiteBackups.ts";
+import * as SiteCertificates from "../SiteCertificates.ts";
 import * as SiteKeys from "../SiteKeys.ts";
 import * as SiteMail from "../SiteMail.ts";
 import * as SiteRedirects from "../SiteRedirects.ts";
@@ -148,6 +149,20 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     nameAddress: ({ params: { id }, payload }) =>
       wished((customerId) => Machines.nameAddress({ customerId, id }, payload)),
 
+    certificate: ({ params }) => readOwn(SiteCertificates.view(params.id)),
+    orderCertificate: ({ params: { id }, payload }) =>
+      wished((customerId) => SiteCertificates.request({ customerId, id }, payload)),
+    checkCertificate: ({ params: { id } }) => wished((customerId) => SiteCertificates.check({ customerId, id })),
+    giveUpCertificate: ({ params: { id } }) => wished((customerId) => SiteCertificates.giveUp({ customerId, id })),
+    placeCertificate: ({ params: { id }, payload }) =>
+      wished((customerId) => SiteCertificates.install({ customerId, id }, payload.placeId)),
+    certificateFile: ({ params: { id } }) =>
+      Effect.map(
+        wished((customerId) => SiteCertificates.file({ customerId, id })),
+        send,
+      ),
+    showCertificateKey: ({ params: { id } }) => wished((customerId) => SiteCertificates.showKey({ customerId, id })),
+
     plans: ({ params }) => readOwn(Upgrades.plans(params.id)),
     quoteChange: ({ params, payload }) => readOwn(Upgrades.quote(params.id, payload)),
     change: ({ params, payload }) =>
@@ -247,6 +262,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     account: ({ params }) => explained(Comparison.accountOf(params.id)),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
     usageDays: ({ params }) => inquiry(Usage.lately(params.id)),
+    certificate: ({ params: { id } }) => readOwner(id, SiteCertificates.staffView(id)),
     metering: ({ params: { id } }) =>
       readOwner(
         id,

@@ -40,6 +40,7 @@ const plugins: Readonly<Record<Connection, ReadonlyArray<string>>> = {
     "resellercamp",
     "stargate",
     "epp",
+    "gogetssl",
   ],
   taxes: ["vies", "hmrc", "brreg", "uid"],
 };

@@ -771,6 +771,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "税計算サービスへの書類の報告",
     clear: "国の請求書システムへの書類の報告",
     lookIntoInbox: "仕入先からの請求書の確認",
+    certify: "証明書の取得",
     takeIn: "仕入先からの請求書の取り込み",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",

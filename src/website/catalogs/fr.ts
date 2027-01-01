@@ -50,7 +50,7 @@ export const texts: Texts = {
       panels: "Panneaux d’hébergement",
       machines: "Serveurs virtuels et de jeu",
       payments: "Paiements",
-      domains: "Domaines",
+      domains: "Domaines et certificats",
       taxes: "Taxes et factures électroniques",
     },
     untried: "Ces connexions sont testées avec des systèmes simulés, et pas encore avec des comptes réels.",

@@ -3,6 +3,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Query, UiHttpApi } from "effect/ui";
 
 import { known } from "#components/Everything";
+import { isOver } from "#domain/SiteCertificates";
 
 import { outside, queries } from "../../Client.ts";
 
@@ -63,6 +64,17 @@ export class GetBackups extends UiHttpApi.QueryService<GetBackups>()("customer/G
   tags: [...known.tags, SiteBackupsTag],
   refetchInterval: (result) =>
     AsyncResult.isSuccess(result) && result.value.run !== null && result.value.run.endedAt === null
+      ? "15 seconds"
+      : undefined,
+}) {}
+
+/** A certificate that is on its way is asked for again and again, as it can be there within minutes. */
+export class GetCertificate extends UiHttpApi.QueryService<GetCertificate>()("customer/GetCertificate", {
+  ...queries,
+  group: "services",
+  endpoint: "certificate",
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) && result.value.run !== null && !isOver(result.value.run.step)
       ? "15 seconds"
       : undefined,
 }) {}

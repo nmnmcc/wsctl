@@ -27,6 +27,7 @@ import eppPlugin from "@nmnmcc/wsctl-epp";
 import facturePlugin from "@nmnmcc/wsctl-facture";
 import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
+import gogetsslPlugin from "@nmnmcc/wsctl-gogetssl";
 import hcaptchaPlugin from "@nmnmcc/wsctl-hcaptcha";
 import hestiacpPlugin from "@nmnmcc/wsctl-hestiacp";
 import hetznerPlugin from "@nmnmcc/wsctl-hetzner";
@@ -91,6 +92,7 @@ const plugins = [
   ["@nmnmcc/wsctl-stripe", stripePlugin],
   ["@nmnmcc/wsctl-paypal", paypalPlugin],
   ["@nmnmcc/wsctl-gocardless", gocardlessPlugin],
+  ["@nmnmcc/wsctl-gogetssl", gogetsslPlugin],
   ["@nmnmcc/wsctl-mollie", molliePlugin],
   ["@nmnmcc/wsctl-authorize-net", authorizeNetPlugin],
   ["@nmnmcc/wsctl-adyen", adyenPlugin],

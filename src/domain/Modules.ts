@@ -328,6 +328,7 @@ export const PlainKind = Schema.Literals([
   "secondStep",
   "mailingList",
   "exporter",
+  "certificateSupplier",
 ]);
 export type PlainKind = typeof PlainKind.Type;
 

@@ -765,6 +765,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "向稅額計算服務報送單據",
     clear: "向國家帳單系統報送單據",
     lookIntoInbox: "查收供應商帳單",
+    certify: "取得憑證",
     takeIn: "接收供應商帳單",
     mail: "寄送郵件",
     mailbox: "讀取信箱",

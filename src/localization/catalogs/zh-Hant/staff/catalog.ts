@@ -240,6 +240,11 @@ export const catalog: StaffTexts["catalog"] = {
     panel: "控制面板",
     noPanel: "無（由員工開通）",
     nothing: "無（無需開通）",
+    supplier: "憑證供應商",
+    certificate: "憑證",
+    certificateFrom: (name) => `憑證，向 ${name} 訂購`,
+    certificateNames: ({ included, most }) =>
+      most === null ? `包含網域數：${included}` : `包含網域數：${included}。可依數量增加，最多 ${most} 個`,
     whereabouts: "伺服器和方案",
     sought: "名稱、方案",
     feature: "變更所屬服務的帳戶",

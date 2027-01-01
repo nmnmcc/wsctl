@@ -25,6 +25,7 @@ export const connections: StaffTexts["connections"] = {
     invoiceSystem: "Systèmes nationaux de facturation",
     mailingList: "Newsletters",
     exporter: "Fichiers comptables",
+    certificateSupplier: "Certificats",
   },
   funds: {
     balance: "Solde",

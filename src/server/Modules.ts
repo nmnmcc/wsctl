@@ -335,6 +335,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   invoiceSystem: ownTrial,
   mailingList: trialAlone(({ list }) => Effect.asVoid(list)),
   exporter: trialAlone(nobodySays),
+  certificateSupplier: trialAlone(({ offers }) => Effect.asVoid(offers)),
 };
 
 const { formerSettings } = tables;
@@ -1084,6 +1085,12 @@ export const mailingListsInUse = Effect.gen(function* () {
   const { mailingList: modules } = yield* Registry;
   return yield* offeredOf("mailingList", modules.values());
 }).pipe(Effect.withSpan("Modules.mailingListsInUse"));
+
+/** The suppliers of certificates that are in use, by their names. */
+export const suppliersInUse = Effect.gen(function* () {
+  const { certificateSupplier: modules } = yield* Registry;
+  return yield* offeredOf("certificateSupplier", modules.values());
+}).pipe(Effect.withSpan("Modules.suppliersInUse"));
 
 /** A module that is in use, if it is. */
 export const ifInUse = Effect.fn("Modules.ifInUse")(function* <Kind extends AccountKind>(kind: Kind, name: ModuleName) {

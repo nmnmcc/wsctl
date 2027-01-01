@@ -152,6 +152,7 @@ export const records: Messages["records"] = {
   bookkeeper: "programa de contabilidad",
   mailingList: "servicio de boletines",
   exporter: "formato de archivos contables",
+  certificateSupplier: "proveedor de certificados",
   connector: "conector",
   decider: "conjunto de reglas",
   taxService: "servicio de impuestos",
@@ -419,6 +420,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `Buzón ${address} del servicio ${service} modificado`,
   MailboxRemoved: ({ service, address }) => `Buzón ${address} del servicio ${service} eliminado`,
   SiteForwardsChanged: ({ service }) => `Reenvíos de correo del servicio ${service} modificados`,
+  CertificateOrdered: ({ names, service }) => `Certificado para ${format.list(names)} solicitado: ${service}`,
+  CertificateIssued: ({ names, service }) => `Certificado para ${format.list(names)} emitido: ${service}`,
+  CertificateInstalled: ({ names, service }) => `Certificado para ${format.list(names)} instalado: ${service}`,
+  CertificateRefused: ({ names, service }) => `Certificado para ${format.list(names)} no emitido: ${service}`,
+  CertificateGivenUp: ({ names, service }) =>
+    `Solicitud del certificado para ${format.list(names)} retirada: ${service}`,
+  CertificateKeyShown: ({ names, service }) =>
+    `Clave del certificado para ${format.list(names)} consultada: ${service}`,
   SiteBackupOrdered: ({ service }) => `Copia de seguridad del servicio ${service} solicitada`,
   SiteBackupFailed: ({ service }) => `Copia de seguridad del servicio ${service} fallida`,
   SiteRestoreOrdered: ({ madeAt, service }) =>

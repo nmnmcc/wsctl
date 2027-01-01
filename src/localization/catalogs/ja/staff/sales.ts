@@ -286,6 +286,19 @@ export const sales: StaffTexts["sales"] = {
   },
   service: {
     awaitsUser: "コントロールパネルでは、アカウントはまだ以前の顧客のユーザーに属しています",
+    certificate: {
+      title: "証明書",
+      supplier: "仕入先",
+      reference: "仕入先での注文",
+      names: "名前",
+      state: "状態",
+      steps: { ordering: "注文中", proving: "証明待ち", done: "発行済み", refused: "未発行" },
+      issuer: "発行者",
+      validUntil: "有効期限",
+      orderUntil: "無料で再発行できる期限",
+      place: "インストール先",
+      trouble: "最後の問題",
+    },
     /** Its account goes to another server of its panel. */
     mailboxes: (n) => `メールボックス ${n.text} 個`,
     relocation: {

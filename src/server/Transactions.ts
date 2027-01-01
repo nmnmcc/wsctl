@@ -301,8 +301,9 @@ type Columns = Pick<
   "amount" | "customerId" | "gateway" | "id" | "paidOn" | "reference" | "strikeOf"
 >;
 
-/** How much of some money went back to whoever paid it, which is what is not left of it. */
-const returnedOf = (money: Ledger.Booked) => Amount.subtract(money.amount, Ledger.leftOf(money).total);
+/** How much of some money went again with what is booked against it. */
+const goneWith = (booked: ReadonlyArray<Pick<Ledger.Booked, "amount">>) =>
+  Amount.negate(Amount.sumAll(Array.map(booked, Struct.get("amount"))));
 
 /** What makes that money is in a state. */
 const states = Effect.map(
@@ -466,7 +467,8 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
       ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck"]),
       kind: kindOf(transaction),
       amount: { amount: transaction.amount, currency: customer.money },
-      returned: { amount: returnedOf(transaction), currency: customer.money },
+      refunded: { amount: goneWith(transaction.refunds), currency: customer.money },
+      struck: { amount: goneWith(transaction.strikes), currency: customer.money },
       fee: { amount: transaction.fee, currency: customer.money },
       dispute: disputeAmong(disputes, customer.money),
       invoices: Array.map(transaction.allocations, Struct.get("invoice")),
@@ -537,7 +539,8 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     ]),
     kind,
     amount: { amount, currency },
-    returned: { amount: returnedOf(standing), currency },
+    refunded: { amount: goneWith(standing.refunds), currency },
+    struck: { amount: goneWith(standing.strikes), currency },
     fee: { amount: fee, currency },
     dispute: disputeAmong(found.disputes, currency),
     customer,

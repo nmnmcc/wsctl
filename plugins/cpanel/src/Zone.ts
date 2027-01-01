@@ -6,8 +6,7 @@
 import { Failure, Http, Panel } from "@nmnmcc/wsctl/plugin";
 import { Array, Effect, Option, Schema } from "effect";
 
-const telling = <S extends Schema.Constraint>(data: S) =>
-  Schema.Struct({ data: Schema.Struct({ uapi: Schema.Struct({ data }) }) });
+import { telling } from "./Reading.ts";
 
 /** What stands in a zone is told in Base64, as that can be anything. */
 const Zone = telling(

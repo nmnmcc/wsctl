@@ -136,6 +136,7 @@ import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
 import type { Bill, Buyer, Payment as BilledPayment } from "#server/modules/Bookkeeper";
 import type { CaptchaService } from "#server/modules/Captcha";
+import type { CertificateSupplier, WantedCertificate } from "#server/modules/CertificateSupplier";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
@@ -185,6 +186,7 @@ import * as UsagePricing from "#server/UsagePrices";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
+import * as Certificates from "./certificates.ts";
 import * as TestDatabase from "./database.ts";
 import { simulate } from "./http.ts";
 import { placedRegistrant } from "./places.ts";
@@ -354,6 +356,12 @@ export class Outside extends Context.Service<
     readonly peppol: Ref.Ref<ReadonlyArray<Handed>>;
     /** What suppliers have sent there, by its name. */
     readonly suppliers: Ref.Ref<HashMap.HashMap<string, Received>>;
+    /** The certificates that were bought, by what their supplier calls each order. */
+    readonly certificates: Ref.Ref<HashMap.HashMap<string, Certificates.Bought>>;
+    /** Whether that supplier does what it is asked, while its answers are lost. */
+    readonly isUnheard: Ref.Ref<boolean>;
+    /** What the websites at the panel show that were given a certificate. */
+    readonly installed: Ref.Ref<HashMap.HashMap<string, Panel.WebsiteCertificate>>;
   }
 >()("wsctl/test/Outside") {
   static readonly layer = Layer.effect(
@@ -412,6 +420,9 @@ export class Outside extends Context.Service<
       mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
       peppol: Ref.make<ReadonlyArray<Handed>>([]),
       suppliers: Ref.make(HashMap.empty<string, Received>()),
+      certificates: Ref.make(HashMap.empty<string, Certificates.Bought>()),
+      isUnheard: Ref.make(false),
+      installed: Ref.make(HashMap.empty<string, Panel.WebsiteCertificate>()),
     }),
   );
 }
@@ -583,6 +594,14 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   backups: backupsAt(outside),
+  certificates: {
+    install: ({ domain }, certificate) =>
+      Effect.andThen(
+        called(outside, `certificate ${domain}`),
+        Ref.update(outside.installed, HashMap.set<string, Panel.WebsiteCertificate>(domain, certificate)),
+      ),
+    release: ({ domain }) => called(outside, `release ${domain}`),
+  },
   space: () =>
     Effect.as(asked(outside, "space"), {
       files: 900,
@@ -960,6 +979,45 @@ const authority = (outside: Outer): Authority.Authority => ({
     }),
 });
 
+const inShort = ({ code, months, names }: WantedCertificate) => `${code} ${months} ${Array.join(names, " ")}`;
+
+/** A supplier of certificates, which are proven once a test says so. */
+const certificateSupplier = (outside: Outer): CertificateSupplier => {
+  const heard = Effect.flatMap(Ref.get(outside.isUnheard), (isUnheard) =>
+    isUnheard ? Effect.fail(unreachable) : Effect.void,
+  );
+  /** Has one issued, unless it is there by the key that wsctl gave it. */
+  const buy = Effect.fnUntraced(function* (wanted: WantedCertificate) {
+    const all = yield* Ref.get(outside.certificates);
+    const before = HashMap.findFirst(all, (bought) => wanted.askedAt !== null && bought.wanted.key === wanted.key);
+    if (Option.isSome(before)) return before.value[0];
+    const reference = `order-${HashMap.size(all) + 1}`;
+    const state = { _tag: "Proving", proofs: Certificates.proofsOf(wanted) } as const;
+    yield* Ref.set(outside.certificates, HashMap.set(all, reference, { wanted, state }));
+    yield* heard;
+    return reference;
+  });
+  return {
+    offers: Effect.as(asked(outside, "offers"), [Certificates.offer]),
+    order: (wanted) => Effect.andThen(called(outside, `order ${inShort(wanted)}`), buy(wanted)),
+    reissue: (reference, wanted) =>
+      Effect.andThen(called(outside, `reissue ${reference} ${inShort(wanted)}`), buy(wanted)),
+    renew: (reference, wanted) => Effect.andThen(called(outside, `renew ${reference} ${inShort(wanted)}`), buy(wanted)),
+    find: (reference) =>
+      Effect.andThen(
+        asked(outside, `find ${reference}`),
+        Effect.flatMap(Ref.get(outside.certificates), (all) =>
+          Option.match(HashMap.get(all, reference), {
+            onNone: () => refused("Unknown order."),
+            onSome: ({ state }) => Effect.succeed(state),
+          }),
+        ),
+      ),
+    check: (reference, proof) => called(outside, `check ${reference} ${proof}`),
+    cancel: (reference) => called(outside, `cancel ${reference}`),
+  };
+};
+
 const accessPoint = (outside: Outer): AccessPoint.AccessPoint => ({
   trial: asked(outside, "trial"),
   upload: (ubl) =>
@@ -1237,6 +1295,7 @@ const plugins = Loader.playing(
       panel: ({ driver, name }) => panels[name] ?? driver,
       registrar: registrarsOf(play(registry(outside))),
       accessPoint: { einvoicebe: accessPoint(outside) },
+      certificateSupplier: { gogetssl: certificateSupplier(outside) },
       rateSource: {
         "open-exchange-rates": {
           latest: Effect.andThen(

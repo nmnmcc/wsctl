@@ -54,6 +54,9 @@ const shape: Readonly<Record<Shape, string>> = {
   idn_language: "言語の指定は a～z 以外の文字を含む新しい名前のみ",
   host: "形式：example.com",
   host_below: "ドメインの下の名前のみ。@ と * は不可",
+  certificate_request: "形式：-----BEGIN CERTIFICATE REQUEST-----",
+  approver:
+    "形式：admin@、administrator@、hostmaster@、postmaster@、webmaster@ のいずれかと、すべての名前に共通のドメイン",
   certificate_authority: "形式：letsencrypt.org。認めない場合は ;",
   report_address: "形式：mailto:security@example.com または https://example.com",
   ip_address: "形式：203.0.113.10",

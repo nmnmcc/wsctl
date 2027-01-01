@@ -25,6 +25,7 @@ export const connections: StaffTexts["connections"] = {
     invoiceSystem: "國家帳單系統",
     mailingList: "電子報",
     exporter: "會計檔案",
+    certificateSupplier: "憑證",
   },
   funds: {
     balance: "餘額",

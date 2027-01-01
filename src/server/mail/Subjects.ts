@@ -66,6 +66,7 @@ import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { needsOfHit } from "#domain/Search";
 import { deletionOn } from "#domain/Services";
+import type { CertificateName } from "#domain/SiteCertificates";
 import { Suspension } from "#domain/Suspension";
 import type { Taxable } from "#domain/Tax";
 import * as Tax from "#domain/Tax";
@@ -686,6 +687,28 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     });
     return { service, factsOf };
   });
+
+const mostNames = 3;
+
+/** A certificate that a service is for. Of many names, those stand there that fit into a line. */
+const aboutCertificate = Effect.fnUntraced(function* (
+  { names, serviceId }: { readonly names: ReadonlyArray<CertificateName>; readonly serviceId: ServiceId },
+  website: HostName | null = null,
+) {
+  const { factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+  const { href: link } = yield* Site.certificatePage(serviceId);
+  return {
+    facts: (wording: Wording) => ({
+      ...factsOf(wording),
+      link,
+      names: wording.format.list([
+        ...Array.map(Array.take(names, mostNames), wording.format.host),
+        ...(names.length > mostNames ? ["…"] : []),
+      ]),
+      website: website === null ? "" : wording.format.host(website),
+    }),
+  };
+});
 
 /** A suspended service with the invoices that it is to run again for, and those of the add-ons that it does not run without. */
 const aboutDebt = Effect.fnUntraced(function* (id: ServiceId) {
@@ -2163,6 +2186,14 @@ const abouts = {
     if (!isStill) return yield* new NotFound();
     return { facts: (wording) => ({ ...factsOf(wording), validUntil: wording.format.instantWithZone(validUntil) }) };
   }),
+  CertificateWanted: Effect.fnUntraced(function* ({ serviceId }) {
+    const { factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const { href: link } = yield* Site.certificatePage(serviceId);
+    return { facts: (wording) => ({ ...factsOf(wording), link }) };
+  }),
+  CertificateProof: (message) => aboutCertificate(message),
+  CertificateIssued: ({ website, ...message }) => aboutCertificate(message, website),
+  CertificateRefused: (message) => aboutCertificate(message),
   DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
     const { facts, service } = yield* aboutDebt(serviceId);
     const until = yield* Ahead.deletionOf(service);

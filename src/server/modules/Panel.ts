@@ -192,6 +192,27 @@ export interface PanelZone {
   readonly add: (account: Mailed, records: ReadonlyArray<ZoneRecord>) => Effect.Effect<void, ModuleError>;
 }
 
+/** A certificate for the website of an account, each part in PEM. */
+export interface WebsiteCertificate {
+  readonly certificate: string;
+  /** Those of the authorities above it, one after the other. Nothing if there are none. */
+  readonly above: string;
+  readonly key: Redacted.Redacted;
+  /** The request that it was made of, for panels that keep it. */
+  readonly request: string;
+}
+
+/** The certificate that a website shows to whoever visits it. */
+export interface PanelCertificates {
+  /** Has the website of the domain show this one from now on, in place of the one that it has. */
+  readonly install: (account: Mailed, certificate: WebsiteCertificate) => Effect.Effect<void, ModuleError>;
+  /**
+   * Lets the panel see to the certificate of the website again, as no other one follows that was bought. Without it, a panel
+   * does so by itself once that has ended.
+   */
+  readonly release?: (account: Mailed) => Effect.Effect<void, ModuleError>;
+}
+
 /** How a panel brings back what is in a backup. */
 export interface PanelRestoring {
   /** What comes back with every restoration, as the panel does not bring back the rest without it. */
@@ -368,6 +389,8 @@ export interface Panel {
   readonly zone?: PanelZone;
   /** The backups of the account, if it can go back to one here or get one. */
   readonly backups?: PanelBackups;
+  /** What the panel does with a certificate that was bought. Its own ones it gets by itself. */
+  readonly certificates?: PanelCertificates;
   /** The SSH keys of the account. */
   readonly keys?: PanelKeys;
   /** Takes the account to another server of the panel, if the panel can do that. */

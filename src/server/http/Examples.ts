@@ -38,6 +38,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "answer.name": [{ en: "Where did you hear of us?" }],
   answeredBy: ["Ada"],
   "application.name": ["Forum"],
+  // Only a proof by mail has one.
+  approver: [null],
   area: ["BE", ""],
   "area.name": ["Bavaria"],
   assignee: ["Ada"],

@@ -94,6 +94,10 @@ export const letters: LetterWords = {
     ServiceKept: `Service maintenu : ${service}`,
     LastDayAhead: `Dernier jour le {{endsOn}} : ${service}`,
     CertificateEnding: `Le certificat expire le {{validUntil}} : ${service}`,
+    CertificateWanted: `Noms nécessaires pour un certificat : ${service}`,
+    CertificateProof: "Preuve nécessaire pour un certificat : {{names}}",
+    CertificateIssued: "Certificat pour {{names}}",
+    CertificateRefused: "Aucun certificat pour {{names}}",
     ServiceEnded: `Fin du service : ${service}`,
     ServiceDeletedSoon: `Suppression des données le {{until}} : ${service}`,
     HoldingsGiven: "Transféré à un autre client : {{holdings}}",
@@ -276,6 +280,8 @@ export const letters: LetterWords = {
     metric: "Mesure",
     name: "Nom",
     nameservers: { one: "Serveur de noms", several: "Serveurs de noms" },
+    names: "Noms",
+    website: "Site web",
     network: "Réseau",
     newAddress: "Nouvelle adresse",
     note: "Numéro",
@@ -371,6 +377,11 @@ export const letters: LetterWords = {
     former_methods:
       "Les moyens de paiement de l’ancien titulaire sont supprimés. Rien n’est prélevé automatiquement tant qu’il n’y en a pas de nouveau.",
     goes_on: "Le service continue, et ce qu’il consomme est facturé.",
+    certificate_names: "Le certificat est émis dès que nous savons pour quels noms.",
+    certificate_proof:
+      "L’autorité veut voir que les noms sont les vôtres avant d’émettre le certificat. Votre compte indique ce qu’elle cherche.",
+    certificate_again:
+      "L’autorité a mis fin à la demande. Le certificat peut être demandé de nouveau, même pour d’autres noms ou avec une autre preuve.",
     certificate_due:
       "La plupart des certificats se renouvellent plus tôt d’eux-mêmes. Une fois celui-ci expiré, les navigateurs mettent en garde les visiteurs du site.",
     held: "{{customer}} ne participe pas à cette demande. Seule l’équipe voit le message tant que personne ne l’a accepté.",

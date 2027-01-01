@@ -782,6 +782,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "Dokument an den Steuerdienst melden",
     clear: "Dokumente an ein nationales Rechnungssystem melden",
     lookIntoInbox: "Nach Rechnungen von Lieferanten sehen",
+    certify: "Zertifikat beschaffen",
     takeIn: "Rechnung eines Lieferanten entgegennehmen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",

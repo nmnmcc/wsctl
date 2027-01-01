@@ -352,6 +352,9 @@ export type AwaitedForwardId = typeof AwaitedForwardId.Type;
 
 export const InvoiceLinkId = id().pipe(Schema.brand("InvoiceLinkId"));
 export type InvoiceLinkId = typeof InvoiceLinkId.Type;
+export const SiteCertificateId = id().pipe(Schema.brand("SiteCertificateId"));
+export type SiteCertificateId = typeof SiteCertificateId.Type;
+
 export const PassId = id().pipe(Schema.brand("PassId"));
 export type PassId = typeof PassId.Type;
 

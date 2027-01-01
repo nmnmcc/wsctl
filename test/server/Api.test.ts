@@ -488,6 +488,10 @@ describe("The contract", () => {
       "services.makeBackup",
       // Whoever was let into the panel for a while gets in no more.
       "services.withdrawPass",
+      // The authority looks once more, or nothing comes of a request. The key goes only to a website of the same account.
+      "services.checkCertificate",
+      "services.giveUpCertificate",
+      "services.placeCertificate",
       "services.quoteChange",
       "services.change",
       "domains.resendVerification",

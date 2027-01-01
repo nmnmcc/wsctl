@@ -2989,7 +2989,10 @@ summary {
   /* The last word has room behind it for the button, so that this one never stands in a line of its own. */
   & > :first-child:not(button) {
     padding-inline-end: 1.75rem;
+    /* What has several lines, such as a key, is read in them, and no hyphen looks like a part of it. */
+    white-space-collapse: preserve-breaks;
     overflow-wrap: anywhere;
+    hyphens: none;
     user-select: all;
   }
   & > a {
