@@ -9,8 +9,22 @@ import { Answers, Failure, Http, Importer, Setting } from "@nmnmcc/wsctl/plugin"
 import { Array, BigDecimal, Effect, Option, Schema, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-const { Answer, count, dayIn, decimalIn, entriesIn, idIn, isEntry, isYes, partsOf, politely, text, within, yes } =
-  Answers;
+const {
+  Answer,
+  count,
+  dayIn,
+  decimalIn,
+  entriesIn,
+  idIn,
+  isEntry,
+  isYes,
+  languageTagged,
+  partsOf,
+  politely,
+  text,
+  within,
+  yes,
+} = Answers;
 
 /** How somebody gets in: with the API key of an administrator. */
 export const settings = Setting.Struct({ address: Setting.Address, key: Setting.Secret });
@@ -21,12 +35,7 @@ const Said = Schema.Struct({
   error: Schema.NullOr(Schema.Struct({ message: Schema.String })),
 });
 
-/** An account and an address may only ask so often in an hour. The answer to one question too many says how long to wait. */
-const isTooMany = ({ status }: Http.Answer): boolean => status === 429;
-const waitOf = ({ headers }: Http.Answer): `${number} seconds` =>
-  `${Number(headers["retry-after"] ?? Number.NaN) || 60} seconds`;
-
-/** Asks for one thing. */
+/** Asks for one thing. An account and an address may only ask so often in an hour. */
 const asking = ({ address, key }: Access) =>
   Effect.fnUntraced(function* (action: string, given: Readonly<Record<string, number | string>> = {}) {
     const { verifying } = yield* Http.Http;
@@ -37,10 +46,7 @@ const asking = ({ address, key }: Access) =>
       HttpClientRequest.setHeader("referer", address.href),
       HttpClientRequest.bodyJsonUnsafe(given),
     );
-    const told = yield* Http.exchange(verifying, request).pipe(
-      Effect.tap((answer) => (isTooMany(answer) ? Effect.sleep(waitOf(answer)) : Effect.void)),
-      Effect.repeat({ while: isTooMany }),
-    );
+    const told = yield* Http.patiently(verifying, request);
     const { error, result } = yield* Effect.catch(Http.json(Said)(told), () =>
       Failure.unreachable(`No FOSSBilling answers at ${url.href} (status ${told.status}).`),
     );
@@ -81,14 +87,6 @@ const namesFrom = (ask: Ask, action: string) =>
 
 const statuses: Readonly<Record<string, string>> = { suspended: "inactive", canceled: "closed" };
 
-/** A language goes with its country there, such as `de_DE`. */
-const languageOf = (written: string): string => {
-  const [language, region = ""] = String.split(written, /[_-]/);
-  if (language === "zh") return Array.contains(["TW", "HK", "MO"], region) ? "zh-Hant" : "zh-Hans";
-  if (language === "pt") return region === "BR" ? "pt-BR" : "";
-  return Array.contains(["en", "de", "fr", "ja"], language) ? language : "";
-};
-
 const phoneIn = (client: Answers.Entry): string => {
   const [country, number] = [String.replaceAll(/\D/g, "")(text(client, "phone_cc")), text(client, "phone")];
   return country === "" || number === "" || String.startsWith("+")(number) ? number : `+${country}${number}`;
@@ -113,7 +111,7 @@ const customerOf = (client: Answers.Entry) => {
     phone: phoneIn(client),
     taxId: text(client, "company_vat"),
     currency: text(client, "currency"),
-    language: languageOf(text(client, "lang")),
+    language: languageTagged(text(client, "lang")),
     group: text(client, "group"),
     status: statuses[status] ?? status,
     registeredOn: dayIn(client, "created_at"),
@@ -130,7 +128,7 @@ const billingOf = (client: Answers.Entry) => ({
   customer: text(client, "id"),
   email: text(client, "billing_email"),
   name: personIn(client) || text(client, "billing_email"),
-  language: languageOf(text(client, "lang")),
+  language: languageTagged(text(client, "lang")),
   copies: "invoice",
 });
 

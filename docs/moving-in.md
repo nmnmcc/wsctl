@@ -1,6 +1,6 @@
 ---
 title: From another system
-description: How to bring products with their prices, customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill or a FOSSBilling.
+description: How to bring products with their prices, customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill, a FOSSBilling, a Blesta, a Clientexec or a WISECP.
 order: 4.5
 ---
 
@@ -9,7 +9,7 @@ domains, the invoices of the past with their numbers, what was paid, quotes, aff
 system stay known, so an import can be done again later and brings only what is new since.
 
 It works from a CSV file for each kind of record. You write these files yourself, from what the other system exports, or
-wsctl writes them for you from the API of [a WHMCS](#from-a-whmcs), [a HostBill](#from-a-hostbill) or [a FOSSBilling](#from-a-fossbilling). They are taken over [on a page](#on-the-page) or [at the
+wsctl writes them for you from the API of [a WHMCS](#from-a-whmcs), [a HostBill](#from-a-hostbill), [a FOSSBilling](#from-a-fossbilling), [a Blesta](#from-a-blesta), [a Clientexec](#from-a-clientexec) or [a WISECP](#from-a-wisecp). They are taken over [on a page](#on-the-page) or [at the
 command line](#at-the-command-line), which do the same.
 
 An import
@@ -561,8 +561,8 @@ not there. A link to a ticket by its number leads to the page that sends guests 
 
 ## From another system by its API
 
-wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Three come
-with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill) and [FOSSBilling](#from-a-fossbilling). It reads at the command line,
+wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Six come
+with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill), [FOSSBilling](#from-a-fossbilling), [Blesta](#from-a-blesta), [Clientexec](#from-a-clientexec) and [WISECP](#from-a-wisecp). It reads at the command line,
 on any machine that reaches the other system, and before wsctl is set up as well.
 
 `wsctl import systems` says which systems it can read, and what each asks for, such as its address and a key. `wsctl import from` then takes the
@@ -748,6 +748,185 @@ and are counted. Products, prices, promotions, subscriptions at a payment provid
 > **This was never tried with a real FOSSBilling.** It is written from the public source of version 0.8.9, and tested against a
 > system that answers as that does. An older one can answer otherwise. The plan says that its times are in UTC, as they are
 > unless `i18n.timezone` in its `config.php` says something else. Then correct `timeZone`. If something is not as wsctl expects it, [tell
+> us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
+
+## From a Blesta
+
+wsctl reads a Blesta through its [API](https://docs.blesta.com/developers/api/) in the same way.
+
+1. In its settings, under **System** and **API Access**, add a credential for the company that moves. It can do everything there,
+   as Blesta knows no others, so delete it when you are done.
+2. Read it into a new folder:
+
+   ```bash
+   export WSCTL_IMPORT_SECRET='the API key'
+   wsctl import from blesta moving --with address=https://billing.example.com --with identifier='the API user'
+   ```
+
+   If its web server does not rewrite addresses, the address ends with `/index.php`. If the installation has several companies, add
+   `--with company='its name'`, and bring one after the other. Each customer takes about ten questions, and each service, invoice,
+   ticket and article one or two, so it takes a while.
+
+3. Go on as [above](#the-way) with `wsctl import try moving`. The names of panels, servers, registrars and payment providers are
+   those from there. Say in the plan what they are called here.
+
+These come:
+
+- **what you sell**: packages with their groups, prices, add-ons and configurable options, the extensions of its plugin for domains with
+  their prices, and coupons that can still be used. An option that is written and not chosen becomes a custom field of each product.
+  If renewing costs something else than the first term, the product gets the price of the renewal,
+- currencies, client groups, departments, tax rules, canned replies, and the knowledge base in the language of the company,
+- customers with their credit and their notes, and their contacts. A client that Blesta calls fraud comes as closed,
+- cards and accounts that a payment provider keeps, as `methods.csv`,
+- services with their add-ons and with what Blesta says that the next renewal costs, and domains,
+- invoices with their lines, payments with the invoices that they went to, quotations that nobody has accepted, and affiliates with their code
+  and what they have earned,
+- tickets with all replies and notes.
+
+**Everybody has one currency here.** An invoice, a payment or a service in another currency than that of its client is written
+with the name of it, such as `12.00 EUR`, and the trial rejects it. Write the amount in the currency of the client there, or
+[leave it out](#what-it-says).
+
+wsctl counts what does not come: drafts of invoices, quotations that were accepted, files attached to tickets, the values of custom fields, the
+options that services have, extensions with extras of which nobody tells what these cost, cards and accounts that Blesta keeps itself, and coupons that are over. It
+also counts the contacts who can sign in, as the reference does not say how their permissions are written:
+[invite](security.md#how-far-a-member-gets) those who still need it.
+
+- **Passwords do not come.** Blesta mixes them with a key of its own before it hashes them, so nobody else can check them. Everybody
+  chooses a [new password](#passwords).
+- The names with which services sign in to a panel come, and their passwords do not, as the reference does not say whether
+  they are told in clear.
+- Declined, voided and returned payments, recurring invoices, downloads, orders, the commission of affiliates and whom they brought, the nameservers of domains and the
+  logs do not come, and are not counted.
+
+[Old links](#old-links) to the client area, the order forms and the knowledge base lead on. The documentation names no addresses
+of single invoices, tickets or articles: if you know them, enter them.
+
+> **This was never tried with a real Blesta.** It is written from the public reference of its API alone, and tested against a
+> system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
+> little or nothing: how many entries a list gives at once, whether a list has records of other companies, whether the rate of a currency is what one of
+> yours is worth or the other way around, how the taxes of an invoice, the add-on groups of a package and the
+> shares of a payment are written, whether the next price of a service counts all pieces of it, how a module calls its servers,
+> and whether an article that is hidden can be read by anybody. Some installations need every parameter of a question, even those with a
+> value of their own. If something is not as wsctl expects it, [tell us](https://github.com/nmnmcc/wsctl/issues), without the data of your
+> customers.
+
+## From a Clientexec
+
+wsctl reads a Clientexec through version 3 of its [API](https://www.clientexec.com/api/) in the same way. It is there from Clientexec
+7.3.0 on, and its maker still calls it a beta.
+
+1. Make an API key for an administrator who may see everything, and whose language there is English, as it writes the units of its
+   billing cycles in that language. Delete the key when you are done.
+2. Read it into a new folder:
+
+   ```bash
+   export WSCTL_IMPORT_KEY='the API key'
+   wsctl import from clientexec moving --with address=https://billing.example.com
+   ```
+
+   Each customer takes four questions, and each service, product, article and ticket one. An installation that its maker hosts answers
+   about 200 in a minute. wsctl waits when it is told to.
+
+3. Go on as [above](#the-way) with `wsctl import try moving`. The names of servers, registrars and payment providers are those from there.
+   Say in the plan what they are called here.
+
+**What customers have paid in advance does not come**, as the API does not tell it. Look in Clientexec for those who have credit, and write it into
+the column `credit` of `customers.csv` before you take the files over.
+
+These come:
+
+- **what you sell**: products with their groups and prices, domain extensions with their prices, and coupons that can still be used. A
+  coupon for add-ons, or one that ends after some months, comes with that in its notes,
+- currencies, client groups, departments, the statuses of tickets, canned replies, news and the knowledge base,
+- clients with their first group and their notes, and each further email address as a contact. Staff and guests are no customers,
+- services and domains. Clientexec tells neither how often they are paid nor until when, so both are taken from the last invoices
+  for them. One that was never on an invoice has neither, unless its product has only one cycle: the trial asks for them. The next price is the one
+  that was agreed, or else what the product costs now,
+- add-ons of services, as the last invoices name them and with what they have charged,
+- invoices with their lines, and payments. If the transactions of an invoice do not add up to what was paid, one payment comes in their
+  place, as the reference does not say which of them bring money and which take it back,
+- affiliates who were let in, with what they have earned and the services that they brought,
+- tickets with their messages.
+
+**Look at private notes before you move.** The reference does not say whether notes of staff are among the messages of a ticket, and nothing
+marks them. Customers see every message that comes.
+
+**A coupon that customers keep does not come with their services**, as nothing says who has one. Their next invoice is without it: compare
+the prices of `services.csv` with their last invoices.
+
+**Everybody has one currency here.** An invoice in another currency than that of its client is written with the name of it, such as `12.00 EUR`, and the
+trial rejects it. Write the amount in the currency of the client there, or [leave it out](#what-it-says).
+
+wsctl counts what does not come: drafts of invoices, files attached to tickets, the values of custom fields of services, and coupons that are over.
+
+- **Passwords do not come**, neither those of people nor those of services. Everybody chooses a [new password](#passwords).
+- Tax numbers and whatever else you ask of clients in fields of your own, tax rules, kept cards, the other people of an account, how long a domain is
+  registered, its nameservers, add-ons that nobody has yet, archived notes, affiliates who were not let in and the logs are not told
+  or do not come, and are not counted.
+
+[Old links](#old-links) of affiliates lead on. The reference names no other addresses: if you know them, enter them.
+
+> **This was never tried with a real Clientexec.** It is written from the public reference of its API alone, and tested against a
+> system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
+> little or nothing: whether a period ends with its last day or with the next one, in which order days and months stand, which wsctl
+> finds out from the invoices, what an invoice is that is called credited, on which clock times are, whether the price of a coupon
+> on an invoice has a minus, and whether the group of a client is one of the client groups. If something is not as wsctl expects it, [tell
+> us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
+
+## From a WISECP
+
+wsctl reads a WISECP through its [API](https://dev.wisecp.com/en/the-wisecp-api) in the same way.
+
+1. Under **Settings** and **API Credentials**, add a credential, whose key begins with `wak_`. Tick what begins with `Get` in the groups
+   Affiliates, Clients, Financial, Invoices, Knowledgebase, Products, Reference, Services, Tickets and Website, but neither
+   `GetTicketPrivateData` nor `GetDomainAuthCode`, which wsctl never asks for, and of Settings nothing but `GetLocalisationSettings`. A key can do no more than whoever it belongs to. Delete it when you are
+   done.
+2. Read it into a new folder:
+
+   ```bash
+   export WSCTL_IMPORT_KEY='the API key'
+   wsctl import from wisecp moving --with address=https://billing.example.com
+   ```
+
+   Each customer takes six questions, each service and each ticket three, and each invoice, product and article one. A key may ask 120
+   times in a minute, unless you give it more for that day. wsctl waits when it is told to.
+
+3. Go on as [above](#the-way) with `wsctl import try moving`. The names of panels, servers, registrars and payment providers are those from
+   there. Say in the plan what they are called here.
+
+These come:
+
+- **what you sell**: products with their categories and **without their prices**, as the API does not tell these. So they come as drafts: enter the
+  prices here before you publish them. What a panel sets up comes with the package that the product names as its plan. Add-ons come with their prices, as one product for each of their choices, extensions with theirs, and
+  coupons that can still be used. What a coupon is for stands in its notes, as the reference does not say how that is written,
+- currencies, client groups, departments, the statuses of tickets, tax rules, news and the knowledge base in the language of the installation,
+- customers with their default address, their credit and their notes, and their sub-users with what they may do. Who may see invoices there
+  may also pay them here. Who may see the passwords of services, but not sign in to a panel, or the other way around, can do neither here,
+- services with their add-ons and with what they cost, and domains. One that somebody has asked to end with its term ends with it,
+- invoices with their lines, and payments with what was paid back. What was paid from the credit of a customer comes as that,
+- affiliates with their terms, with what they have earned and the services that they brought,
+- tickets with all replies, notes and the files that were sent with them.
+
+**Everybody has one currency here.** An invoice, a service or a credit in another currency than that of its customer is written with the name of it,
+such as `12.00 EUR`, and the trial rejects it. Write the amount in the currency of the customer there, or [leave it out](#what-it-says).
+
+wsctl counts what does not come: the values of custom fields and the answers that customers gave with an order, add-ons of domains, extensions with extras of which nobody tells what these
+cost, news in further languages, and coupons that are over. It also counts kept cards: WISECP tells that there is one, and not what the payment provider calls it, so
+customers keep them anew with their next payment.
+
+- **Passwords do not come**, neither those of people nor those of services. Everybody chooses a [new password](#passwords).
+- Secrets that are kept with a ticket stay there, and wsctl does not ask for them.
+- Whether somebody is exempt from taxes, further addresses, the priority of tickets, the discounts of resellers, a group discount that is only for some products, nameservers,
+  orders, documents, canned replies and the logs are not told or do not come, and are not counted.
+
+[Old links](#old-links) do not lead on by themselves, as every installation names its addresses as it likes. Enter those that you have.
+
+> **This was never tried with a real WISECP.** It is written from the public reference of its API alone, and tested against a
+> system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
+> little or nothing: whether the rate of a currency is what one of yours is worth or the other way around, where the name stands with which a service signs in to a
+> panel, what an invoice is that is called waiting, which comes as unpaid, whether a line below another one is part of its amount, whether a phone number begins with
+> the code of its country, and under which names a domain finds its registrar. If something is not as wsctl expects it, [tell
 > us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
 
 ## From anything else

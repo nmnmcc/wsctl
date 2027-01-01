@@ -31,12 +31,7 @@ export const repliesOf = Effect.fnUntraced(function* (ask: Ask) {
       );
     }),
   );
-  // Here each has a name of its own.
-  const alike = Record.values(Array.groupBy(Array.flatten(found), ({ name }) => String.toLowerCase(name)));
-  return Array.flatMap(alike, ([first, ...others]) => [
-    first,
-    ...Array.map(others, (reply, index) => ({ ...reply, name: `${reply.name} (${index + 2})` })),
-  ]);
+  return Answers.namedApart(Array.flatten(found));
 });
 
 /** The news in the language of the installation, as translations are entries of their own that name the original. */

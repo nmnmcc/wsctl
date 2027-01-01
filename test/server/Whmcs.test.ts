@@ -1,7 +1,7 @@
 /** The other system answers here as its public reference says. No real one was ever asked. */
 import { assert, layer } from "@effect/vitest";
 import { hashSync } from "bcryptjs";
-import { Array, Effect, type Layer, Option, Record, Schema, Stream, String } from "effect";
+import { Array, Effect, type Layer, Option, Record, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
 
 import { allRights } from "#domain/ContactRights";
@@ -12,7 +12,7 @@ import type { Http } from "#server/modules/Http";
 
 import { addAdmin } from "../support/desk.ts";
 import { json, type Received, simulate } from "../support/http.ts";
-import { readFrom } from "../support/readers.ts";
+import { linesOf, readFrom } from "../support/readers.ts";
 import * as World from "../support/world.ts";
 
 type Entry = Readonly<Record<string, Schema.Json>>;
@@ -656,9 +656,6 @@ const honest = (received: Received) => json(answers(askedIn(received)));
 
 /** Reads all of it from a system that is played. */
 const readHere = (http: Layer.Layer<Http>) => readFrom("whmcs", settings, http);
-
-/** What a file has, line by line. */
-const linesOf = (file: Uint8Array | undefined) => String.split(String.trim(new TextDecoder().decode(file)), /\r?\n/);
 
 layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
   it.effect("writes down what is sold, and what customers have that is not sold any more", () =>
