@@ -4,6 +4,8 @@ ALTER TABLE invoices DISABLE TRIGGER USER;
 --> statement-breakpoint
 ALTER TABLE corrections DISABLE TRIGGER USER;
 --> statement-breakpoint
+ALTER TABLE self_billings DISABLE TRIGGER USER;
+--> statement-breakpoint
 UPDATE invoices SET electronic = electronic || jsonb_build_object(
     'id', id, 'variant', null, 'exchange', null, 'charges', '[]'::jsonb) WHERE electronic IS NOT NULL;
 --> statement-breakpoint
@@ -16,3 +18,5 @@ UPDATE self_billings SET electronic = electronic || jsonb_build_object(
 ALTER TABLE invoices ENABLE TRIGGER USER;
 --> statement-breakpoint
 ALTER TABLE corrections ENABLE TRIGGER USER;
+--> statement-breakpoint
+ALTER TABLE self_billings ENABLE TRIGGER USER;
