@@ -54,6 +54,7 @@ import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import type { Inbox } from "#server/modules/Inbox";
+import * as Mailbox from "#server/modules/Mailbox";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
 import { Probe } from "#server/modules/Probe";
@@ -805,7 +806,7 @@ export const layer = Layer.mergeAll(
  * hear of what it does. They share what is remembered and the channels with
  * the systems above, and know where the world is by themselves.
  */
-export const plugins = Layer.provide(bundledPlayed, http).pipe(
+export const plugins = Layer.provide(bundledPlayed, Layer.merge(http, Mailbox.none)).pipe(
   Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)),
   Layer.provide(Site.layer),
 );

@@ -140,6 +140,7 @@ import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import type { Received } from "#server/modules/Inbox";
+import * as Mailbox from "#server/modules/Mailbox";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
 import { type Knocked, Probe } from "#server/modules/Probe";
@@ -1272,7 +1273,7 @@ const plugins = Loader.playing(
       secondStep: { yubikey: codesOfKeys(outside), duo: approvals(outside) },
     };
   }),
-).pipe(Layer.provideMerge(reaching));
+).pipe(Layer.provideMerge(reaching), Layer.provide(Mailbox.none));
 
 const outer = Layer.mergeAll(
   Layer.effect(

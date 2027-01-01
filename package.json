@@ -84,6 +84,7 @@
     "@nmnmcc/wsctl-recaptcha": "workspace:*",
     "@nmnmcc/wsctl-resellerclub": "workspace:*",
     "@nmnmcc/wsctl-s3": "workspace:*",
+    "@nmnmcc/wsctl-sdi": "workspace:*",
     "@nmnmcc/wsctl-sepa-debit": "workspace:*",
     "@nmnmcc/wsctl-solusvm1": "workspace:*",
     "@nmnmcc/wsctl-solusvm2": "workspace:*",

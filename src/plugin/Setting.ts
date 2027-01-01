@@ -25,6 +25,7 @@ import { Array, Option, Order, pipe, Schema, type SchemaAST, SchemaIssue, String
 import { isMarked } from "#domain/Marks";
 import {
   fieldsOf,
+  host,
   type Occasion,
   occasionally,
   place,
@@ -37,6 +38,7 @@ import * as Rate from "#domain/Rate";
 import {
   CurrencyCode,
   Email as EmailAddress,
+  HostName,
   Line as LineOfText,
   Notes,
   OptionalLine as OptionalLineOfText,
@@ -85,6 +87,15 @@ export const Text = Notes.check(Schema.isPattern(/\S/)).annotate({ ...shape, ...
  * @since 0.1.0
  */
 export const Address = WebAddress.annotate({ ...shape, ...place });
+
+/**
+ * The name of a server that the module speaks to in another way than HTTP, such
+ * as `mail.example.com`. The secrets of the module are for that server, as with
+ * an `Address`.
+ *
+ * @since 0.1.0
+ */
+export const Host = HostName.annotate({ ...shape, ...host });
 
 /**
  * A secret of one line, such as an API key. It is stored sealed, never shown

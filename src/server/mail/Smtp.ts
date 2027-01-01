@@ -11,7 +11,7 @@ import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
 import * as Graph from "./Graph.ts";
 import { mailOf } from "./Head.ts";
-import { atServer, authOf, explainedBy, type Login, patience, wrongEncryption } from "./Login.ts";
+import { atServer, authOf, explainedBy, hostOf, type Login, patience, wrongEncryption } from "./Login.ts";
 import { type Letter, Mailer, named, type ServerRoute } from "./Mailer.ts";
 import { fileOf, handedOver } from "./Mime.ts";
 
@@ -48,9 +48,11 @@ const explain = (login: Login, isRefusal: (failure: typeof Failure.Type) => bool
   });
 
 const transportOf = (login: Login) => {
-  const { encryption, hostname, port } = login;
+  const { encryption, port } = login;
+  const { host, ...tls } = hostOf(login);
   const options: SmtpTransport.Options = {
-    host: hostname,
+    host,
+    tls,
     port,
     secure: encryption === "implicit",
     requireTLS: encryption === "starttls",
@@ -64,11 +66,22 @@ const transportOf = (login: Login) => {
   return createTransport(options);
 };
 
-const sendOn = ({ from, login }: ServerRoute, letter: Letter) =>
+/** Hands a mail to a mail server. */
+export const handOver = (login: Login, mail: SmtpTransport.MailOptions) =>
+  Effect.tryPromise({ try: () => transportOf(login).sendMail(mail), catch: explain(login, isFinal) }).pipe(
+    atServer(login),
+    Effect.asVoid,
+  );
+
+/** Finds out whether a mail server lets wsctl in. */
+export const knock = (login: Login) =>
   Effect.tryPromise({
-    try: () => transportOf(login).sendMail({ ...mailOf(from, letter), envelope: { from, to: letter.recipient } }),
-    catch: explain(login, isFinal),
+    try: () => transportOf(login).verify(),
+    catch: explain(login, ({ code }) => code === "EAUTH"),
   }).pipe(atServer(login), Effect.asVoid);
+
+const sendOn = ({ from, login }: ServerRoute, letter: Letter) =>
+  handOver(login, { ...mailOf(from, letter), envelope: { from, to: letter.recipient } });
 
 /** Only says what it would send. Links and codes in letters let people in, so the log has them only with the details. */
 const toLog = ({ recipient, subject, text }: Letter) =>
@@ -130,11 +143,7 @@ export const layer = Layer.effect(
         Match.valueTags(route, {
           Graph: (graph) => Effect.provideService(Graph.check(graph), Http, http),
           Relay: ({ relay }) => relay.trial ?? Effect.void,
-          Server: ({ login }) =>
-            Effect.tryPromise({
-              try: () => transportOf(login).verify(),
-              catch: explain(login, ({ code }) => code === "EAUTH"),
-            }).pipe(atServer(login), Effect.asVoid),
+          Server: ({ login }) => knock(login),
         }),
       ),
     });

@@ -5,11 +5,12 @@
  * @since 0.1.0
  */
 import { NodeCrypto } from "@effect/platform-node";
-import { Effect, Layer, Ref, Result, Schema, Struct } from "effect";
+import { Array, Effect, Layer, Ref, Result, Schema, Stream, String, Struct } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { Database } from "#server/database/Database";
 import { Http } from "#server/modules/Http";
+import { type Letter, type Mail, Mailbox, none } from "#server/modules/Mailbox";
 import type { ModuleError } from "#server/modules/ModuleError";
 
 import type { Services } from "./Kinds.ts";
@@ -107,13 +108,61 @@ export const simulate = (answer: (received: Received) => Reply | Effect.Effect<R
   });
 
 /**
- * The services that wsctl gives a module, but the database: the clients of
- * `simulate`, and the cryptography of Node.js.
+ * The mailbox of an operator, in which lies what `answer` says that a letter
+ * brings, and what a test has `arrive` there. `answer` may fail, as a mail
+ * server does that does not take a letter, and `sent` are all letters with which it was
+ * tried. When a mail has arrived is not known, so that `read` finds it on every day.
  *
  * @since 0.1.0
  */
-export const services = <E, R>(http: Layer.Layer<Http, E, R>): Layer.Layer<Exclude<Services, Database>, E, R> =>
-  Layer.merge(http, NodeCrypto.layer);
+export const correspond = (
+  answer: (letter: Letter) => Effect.Effect<ReadonlyArray<Mail>, ModuleError> = () => Effect.succeed([]),
+) =>
+  Effect.gen(function* () {
+    const mails = yield* Ref.make<ReadonlyArray<Mail>>([]);
+    const letters = yield* Ref.make<ReadonlyArray<Letter>>([]);
+    const arrive = (...arriving: ReadonlyArray<Mail>) => Ref.update(mails, (before) => [...arriving, ...before]);
+    return {
+      mailbox: Layer.succeed(
+        Mailbox,
+        Mailbox.of({
+          check: () => Effect.void,
+          send: (_, letter) =>
+            Effect.gen(function* () {
+              yield* Ref.update(letters, (before) => [...before, letter]);
+              yield* arrive(...(yield* answer(letter)));
+            }),
+          read: (_, { among }) =>
+            Stream.fromIterableEffect(Ref.get(mails)).pipe(
+              Stream.filter(({ headers }) =>
+                Array.some(among, ({ contains, header }) =>
+                  Array.some(
+                    headers,
+                    ({ name, value }) =>
+                      name === String.toLowerCase(header) &&
+                      String.includes(String.toLowerCase(contains))(String.toLowerCase(value)),
+                  ),
+                ),
+              ),
+            ),
+        }),
+      ),
+      sent: Ref.get(letters),
+      arrive,
+    };
+  });
+
+/**
+ * The services that wsctl gives a module, but the database: the clients of
+ * `simulate`, the mailbox of `correspond` or one whose servers do not answer,
+ * and the cryptography of Node.js.
+ *
+ * @since 0.1.0
+ */
+export const services = <E, R>(
+  http: Layer.Layer<Http, E, R>,
+  mailbox: Layer.Layer<Mailbox> = none,
+): Layer.Layer<Exclude<Services, Database>, E, R> => Layer.mergeAll(http, mailbox, NodeCrypto.layer);
 
 /**
  * An answer of 200 with a body.

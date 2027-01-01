@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<p:FatturaElettronica versione="FPR12" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2">
+<FatturaElettronicaHeader>
+<DatiTrasmissione>
+<IdTrasmittente>
+<IdPaese>IT</IdPaese>
+<IdCodice>01234567890</IdCodice>
+</IdTrasmittente>
+<ProgressivoInvio>W0001</ProgressivoInvio>
+<FormatoTrasmissione>FPR12</FormatoTrasmissione>
+<CodiceDestinatario>ABC1234</CodiceDestinatario>
+</DatiTrasmissione>
+<CedentePrestatore>
+<DatiAnagrafici>
+<IdFiscaleIVA>
+<IdPaese>IT</IdPaese>
+<IdCodice>01234567890</IdCodice>
+</IdFiscaleIVA>
+<CodiceFiscale>01234567890</CodiceFiscale>
+<Anagrafica>
+<Denominazione>Esempio Hosting S.r.l.</Denominazione>
+</Anagrafica>
+<RegimeFiscale>RF01</RegimeFiscale>
+</DatiAnagrafici>
+<Sede>
+<Indirizzo>Via Dante 1</Indirizzo>
+<CAP>20121</CAP>
+<Comune>Milano</Comune>
+<Provincia>MI</Provincia>
+<Nazione>IT</Nazione>
+</Sede>
+</CedentePrestatore>
+<CessionarioCommittente>
+<DatiAnagrafici>
+<IdFiscaleIVA>
+<IdPaese>IT</IdPaese>
+<IdCodice>09876543210</IdCodice>
+</IdFiscaleIVA>
+<Anagrafica>
+<Denominazione>Rossi &amp; Figli S.r.l.</Denominazione>
+</Anagrafica>
+</DatiAnagrafici>
+<Sede>
+<Indirizzo>Via Cavour 7, Scala B</Indirizzo>
+<CAP>00184</CAP>
+<Comune>Roma</Comune>
+<Provincia>RM</Provincia>
+<Nazione>IT</Nazione>
+</Sede>
+</CessionarioCommittente>
+</FatturaElettronicaHeader>
+<FatturaElettronicaBody>
+<DatiGenerali>
+<DatiGeneraliDocumento>
+<TipoDocumento>TD01</TipoDocumento>
+<Divisa>EUR</Divisa>
+<Data>2026-03-04</Data>
+<Numero>2026-0042</Numero>
+<ImportoTotaleDocumento>0.40</ImportoTotaleDocumento>
+<Arrotondamento>-0.09</Arrotondamento>
+</DatiGeneraliDocumento>
+</DatiGenerali>
+<DatiBeniServizi>
+<DettaglioLinee>
+<NumeroLinea>1</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>2</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>3</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>4</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>5</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>6</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>7</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>8</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>9</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>10</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>11</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>12</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>13</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>14</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>15</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>16</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>17</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>18</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>19</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DettaglioLinee>
+<NumeroLinea>20</NumeroLinea>
+<Descrizione>Hosting web</Descrizione>
+<PrezzoUnitario>0.02</PrezzoUnitario>
+<PrezzoTotale>0.02</PrezzoTotale>
+<AliquotaIVA>22.00</AliquotaIVA>
+</DettaglioLinee>
+<DatiRiepilogo>
+<AliquotaIVA>22.00</AliquotaIVA>
+<ImponibileImporto>0.40</ImponibileImporto>
+<Imposta>0.09</Imposta>
+<EsigibilitaIVA>I</EsigibilitaIVA>
+</DatiRiepilogo>
+</DatiBeniServizi>
+<DatiPagamento>
+<CondizioniPagamento>TP02</CondizioniPagamento>
+<DettaglioPagamento>
+<ModalitaPagamento>MP05</ModalitaPagamento>
+<DataScadenzaPagamento>2026-03-18</DataScadenzaPagamento>
+<ImportoPagamento>0.40</ImportoPagamento>
+<IBAN>IT60X0542811101000000123456</IBAN>
+<BIC>BLOPIT22XXX</BIC>
+</DettaglioPagamento>
+</DatiPagamento>
+</FatturaElettronicaBody>
+</p:FatturaElettronica>

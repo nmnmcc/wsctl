@@ -1,7 +1,7 @@
 /**
  * What modules read of wsctl and write back: languages, countries, those of
- * the European Union, addresses, days, texts in several languages, and the
- * forms of names and addresses.
+ * the European Union, addresses, days, texts in several languages, the forms of
+ * names and addresses, and those in which Unicode can write a text.
  *
  * @since 0.1.0
  */
@@ -18,3 +18,4 @@ export { SshKey } from "#domain/SshKey";
 export { LiveServiceStatus, OpenDomainStatus } from "#domain/Vocabulary";
 export { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 export type { InEach, Translated } from "#domain/Translated";
+export { normalized } from "#domain/Unicode";

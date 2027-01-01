@@ -1778,6 +1778,60 @@ connection**, and with **Test environment** first if it has one. As soon as it i
 > writes is checked against the schemas that are published there. Try the test environment before you rely on it, and ask your tax
 > adviser whether what is told of your invoices is right.
 
+### Italy: Sistema di Interscambio
+
+Every invoice of a company in Italy goes through the Sistema di Interscambio (SdI), to companies, private persons and buyers
+abroad. An invoice that has not gone through it is not issued by the law. wsctl sends each one as a file of FatturaPA by
+certified mail (PEC), which needs no accreditation, and gives the document to the customer once SdI has taken it.
+
+1. Get a certified mailbox, best one for SdI alone. It has to let programs send by SMTP on port 465 and read by IMAP on port
+   993, both with TLS. Some providers want that switched on first, or give programs a password of their own.
+2. Open **Settings → All connections → New connection → Sistema di Interscambio (SdI)**. Enter the **Codice fiscale** of the
+   company, its **Tax scheme**, the number in the register of companies if it is there, and the mailbox with its two servers.
+   They are named by your provider. **PEC address of SdI** is `sdi01@pec.fatturapa.it` at first.
+3. In **Settings → Company details**, the VAT ID is `IT` with the 11 digits of the Partita IVA, and the address has a postcode of 5 digits.
+4. Issue the first invoice. When SdI has answered it, open the mailbox: the answer names the address to which you send from then
+   on. Enter that one as **PEC address of SdI**. SdI does not promise that anything arrives at another one.
+5. Sign in to [Fatture e corrispettivi](https://ivaservizi.agenziaentrate.gov.it/portale/) now and then and compare. The stamp duty is
+   paid there, too, every quarter.
+
+Buyers have to be known to the tax office. A company in Italy needs its Partita IVA as tax ID, or its codice fiscale, and a private person in Italy the
+codice fiscale of 16 letters and digits. Without that nothing is sent, and the document is **Rejected** with what lacks. A buyer abroad needs neither. As
+**Address at the national invoice system**, buyers in Italy enter their Codice Destinatario of 7 letters and digits or their PEC address.
+Without one SdI puts the invoice into their reserved area at the Agenzia delle Entrate, and the copy that they get from you says so.
+
+| What a line is       | Buyer in Italy                                   | Buyer abroad                             |
+| -------------------- | ------------------------------------------------ | ---------------------------------------- |
+| Taxed                | 4, 5, 10 or 22 %                                 | the same, or `N7` with the one-stop shop |
+| Reverse charge       | `N6.9`                                           | `N2.1`                                   |
+| Exempt               | `N4`, or `N2.2` in the schemes `RF02` and `RF19` | the same                                 |
+| Outside of the scope | `N2.2`                                           | `N2.1`                                   |
+
+- Switch on **VAT of other EU countries through the one-stop shop (OSS)** if you charge private customers in the Union the VAT of their
+  country. Without it, a line with a rate that Italy does not have is rejected.
+- If more than 77.47 euros of a document are not taxed, the file says that a stamp duty of 2 euros is owed. wsctl does not charge it to the
+  customer.
+- A document in another currency is told in euros, with its [rate](billing.md#several-currencies). What rounding leaves over stands apart, so that the
+  sum is that of the document.
+- Notes name the invoice that they correct. The amounts of a credit note have no sign.
+- SdI takes a number of at most 20 plain letters, digits and signs, with one digit among them.
+
+SdI answers after some minutes, and after five days at the latest. **Number there** is the IdentificativoSdI, which stands on the document too.
+If it rejects a file, **Try again** sends a new one with the same number and date, for which the law gives five days. If no answer comes
+for five days, wsctl sends the same file again. If SdI then says that it has had it (00002) and still sends no receipt, the document is **Rejected** with that reason:
+look for it in Fatture e corrispettivi, and either **Mark as accepted** with its number, or **Try again**. SdI never issues the same number twice.
+
+What it does not do:
+
+- It sends nothing to public administrations, whose invoices need a signature, and it receives no invoices of your suppliers.
+- It does not send the PDF, the codes of goods, or the capital and the shareholders of the company.
+- It does not check the signature in the receipts of SdI. It believes a receipt if the providers of certified mail vouch for the sender and
+  if the receipt has the hash of the very file that was sent.
+
+> **SdI has never taken a file from wsctl.** The files are valid by the schemas 1.2.3 and 1.2.4 of the Agenzia delle Entrate. That mailboxes behave as
+> RFC 6109 describes them was not tried with any provider. There is no test environment for certified mail that we know of, so issue one small invoice first, wait for its receipt,
+> and show the file to your tax adviser: above all the natures of the table, the stamp duty and the tax scheme.
+
 ### Poland: KSeF
 
 Companies in Poland issue their invoices in KSeF, the system of the ministry of finance. An invoice counts as issued on the

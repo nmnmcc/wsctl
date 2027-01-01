@@ -8,6 +8,11 @@ import * as Outages from "../Outages.ts";
 
 export interface Login {
   readonly hostname: string;
+  /**
+   * The address of IP that the name stands for, where somebody has looked at it before. It is the one that is connected to, as the
+   * name could stand for another one by then.
+   */
+  readonly address?: string;
   readonly port: number;
   readonly encryption: Encryption;
   /** Nothing for a server that lets everyone in, such as one of the own network. */
@@ -18,7 +23,11 @@ export interface Login {
   } | null;
 }
 
-/** What the libraries that speak to mail servers want to be told. */
+/** Where the libraries that speak to mail servers connect to, and for which name its certificate has to be. */
+export const hostOf = ({ address, hostname }: Login) =>
+  address === undefined ? { host: hostname } : { host: address, servername: hostname };
+
+/** How they show who comes. */
 export const authOf = ({ as }: Login) => {
   if (as === null) return {};
   const secret = Redacted.value(as.proof.secret);

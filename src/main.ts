@@ -49,6 +49,7 @@ import * as Server from "#server/http/Server";
 import * as Identities from "#server/Identities";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
+import * as Correspondence from "#server/mail/Correspondence";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
 import * as Migrations from "#server/Migrations";
@@ -81,6 +82,11 @@ import * as Versions from "#server/Versions";
 
 import packageJson from "../package.json" with { type: "json" };
 
+/** The ways to other systems, each of which looks at where it leads. */
+const outward = Layer.merge(Undici.layer, Layer.provide(Correspondence.layer, NodeDns.layer)).pipe(
+  Layer.provideMerge(Layer.provide(Reach.layer, NodeDns.layer)),
+);
+
 /** What every command works with that touches the installation. Files may lie in stores elsewhere. */
 const core = Program.core.pipe(
   Layer.provideMerge(Installed.layer),
@@ -97,8 +103,8 @@ const core = Program.core.pipe(
       Tries.layer,
     ),
   ),
-  Layer.provideMerge(Undici.layer),
-  Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
+  Layer.provideMerge(outward),
+  Layer.provideMerge(Postgres.layerClient),
 );
 
 /** What every command works with that may store something which has to be read again, by itself or by whoever serves. */
@@ -373,11 +379,8 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
 
 const installed = Requirements.after(Requirements.withoutPages, atWork);
 
-/** The web, for a command that needs no installation. It ends when the system that it reads does not answer. */
-const web = Undici.layer.pipe(
-  Layer.provideMerge(Layer.provide(Reach.layer, NodeDns.layer)),
-  Layer.merge(Layer.succeed(Outages.GoesOn, false)),
-);
+/** What a command needs that reads another system without an installation. It ends when that system does not answer. */
+const web = Layer.merge(outward, Layer.succeed(Outages.GoesOn, false));
 
 const importing = Command.make("import").pipe(
   Command.withDescription("Import the customers of another system, with all that belongs to them"),

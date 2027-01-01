@@ -23,7 +23,7 @@ const usual = {
 
 export type Answers = Partial<typeof usual>;
 
-const serve = Effect.fnUntraced(function* (changes: Answers) {
+export const serve = Effect.fnUntraced(function* (changes: Answers) {
   const answers: Readonly<Record<string, string>> = { ...usual, ...changes };
   const taken = yield* Ref.make<ReadonlyArray<string>>([]);
   /** What the clients have said, apart from the letters. */

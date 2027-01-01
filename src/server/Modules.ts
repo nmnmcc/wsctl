@@ -31,6 +31,7 @@ import type { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Matter } from "#domain/Matter";
 import {
+  isPlace,
   type AccessPointName,
   AccountKind,
   type AccountView,
@@ -136,7 +137,7 @@ const jsonOf = (settings: ModuleSettings) =>
   );
 
 /** The settings that are addresses, for which the secrets are. */
-const placesIn = (fields: Module["fields"]) => Array.filter(fields, ({ input }) => input._tag === "Address");
+const placesIn = (fields: Module["fields"]) => Array.filter(fields, ({ input }) => isPlace(input));
 
 /** Whether two addresses lead to the same place, however they are written, such as with a slash at the end or without. */
 const isSamePlace = (one: Schema.Json | undefined, other: Schema.Json | undefined): boolean => {

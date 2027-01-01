@@ -28,8 +28,10 @@ const proofs = ({ secret, user }: Mailbox) => ({
 
 const capabilities = "IMAP4rev1 UIDPLUS SASL-IR ID AUTH=PLAIN AUTH=XOAUTH2";
 
-const serve = Effect.fnUntraced(function* (mailbox: Mailbox) {
+/** The server itself, and what it was asked for. */
+export const serve = Effect.fnUntraced(function* (mailbox: Mailbox) {
   const mails = yield* Ref.make(mailbox.mails);
+  const searches = yield* Ref.make<ReadonlyArray<string>>([]);
   const doomed = yield* Ref.make<ReadonlyArray<number>>([]);
   const server = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
 
@@ -58,6 +60,7 @@ const serve = Effect.fnUntraced(function* (mailbox: Mailbox) {
           `OK [READ-${mailbox.isReadOnly === true ? "ONLY" : "WRITE"}] Done`,
         ];
       case "UID SEARCH":
+        yield* Ref.update(searches, Array.append(rest));
         // The order of the answer is up to the server.
         return [`* SEARCH ${Array.join(Array.map(Array.reverse(uids), globalThis.String), " ")}`, "OK Done"];
       case "UID FETCH": {
@@ -130,7 +133,11 @@ const serve = Effect.fnUntraced(function* (mailbox: Mailbox) {
   }, Effect.scoped);
 
   yield* Effect.forkScoped(server.run(converse));
-  return { address: server.address, left: Effect.map(Ref.get(mails), Record.keys) };
+  return {
+    port: server.address._tag === "InetAddressV4" ? server.address.port : 0,
+    left: Effect.map(Ref.get(mails), Record.keys),
+    searches: Ref.get(searches),
+  };
 });
 
 /** Opens a mailbox as wsctl does. Answers it with what is left in it. */
@@ -139,12 +146,12 @@ export const open = Effect.fnUntraced(function* (
   proof: NonNullable<Login["as"]>["proof"],
   encryption: Login["encryption"] = "none",
 ) {
-  const { address, left } = yield* serve(mailbox);
+  const { left, port } = yield* serve(mailbox);
   const services = yield* Layer.build(Imap.layer);
   const mailboxes = yield* Effect.provideContext(Mailboxes, services);
   const opened = yield* mailboxes.open({
     hostname: "127.0.0.1",
-    port: address._tag === "InetAddressV4" ? address.port : 0,
+    port,
     encryption,
     as: { user: mailbox.user, proof },
   });
