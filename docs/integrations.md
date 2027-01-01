@@ -126,12 +126,12 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | InterWorx     | 2443       | email and password, or a key   | disk and traffic        | no                    | 14                             | no                                   | yes                |
 | Plesk         | 8443       | user and password, or a key    | everything but websites | yes                   | add-on plans                   | no                                   | yes                |
 | Virtualmin    | 10000      | master administrator, password | disk and traffic        | yes                   | 7                              | no                                   | yes                |
-| Proxmox VE    | 8006       | API token                      | disk of containers      | no                    | cores, memory, disk, addresses | yes                                  | no                 |
-| Virtualizor   | 4085       | API key and API password       | disk and traffic        | yes                   | cores, memory, disk, traffic   | yes                                  | no                 |
+| Proxmox VE    | 8006       | API token                      | disk of containers      | no                    | cores, memory, disk, addresses | yes                                  | yes                |
+| Virtualizor   | 4085       | API key and API password       | disk and traffic        | yes                   | cores, memory, disk, traffic   | yes                                  | yes                |
 | SolusVM 1     | 5656       | API ID and API key             | no                      | yes                   | plan                           | yes                                  | no                 |
-| SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                           | yes                                  | no                 |
-| Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                    | yes                                  | no                 |
-| Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings            | yes                                  | no                 |
+| SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                           | yes                                  | yes                |
+| Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                    | yes                                  | yes                |
+| Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings            | yes                                  | yes                |
 | Your own      | 443        | path and signing secret        | as you choose           | as you choose         | any                            | no                                   | no                 |
 
 What can be shown is disk space, traffic, websites, mailboxes and databases.
@@ -1148,8 +1148,8 @@ and [takes them over](first-steps.md#customers-you-already-have). It finds the a
 account was made or taken over, else by the username, and then by the domain. A service entered by hand is found by its
 username at cPanel, DirectAdmin and HestiaCP, and by its domain at InterWorx, Plesk and Virtualmin, but by its username
 if it is a reseller at Plesk. An account found by its domain has to have the username of the service too. If it has another one, it
-is somebody else’s, and wsctl leaves it alone. At Enhance, wsctl acts only on a service that it made or took over, as it needs the IDs that
-Enhance gave.
+is somebody else’s, and wsctl leaves it alone. At Enhance, wsctl acts only on a service whose IDs there it knows, which are those of an account that
+it made, took over or linked.
 
 - Accounts that a reseller made are left out. At DirectAdmin and Plesk these are the accounts of the resellers' customers;
   at cPanel, those that a reseller owns; at InterWorx, those of every NodeWorx user but the one that wsctl signs in as; at
@@ -1166,9 +1166,36 @@ Enhance gave.
 - Virtualmin lists its top-level servers; their sub-servers and aliases belong to them.
 - Enhance lists each subscription of a customer, with the email address of the owner of the organisation as its username
   and its first website as its domain.
-- Guests of Proxmox VE that wsctl did not make cannot be compared or taken over: wsctl would not touch them. Neither can
-  machines of Virtualizor, which tells neither their plan nor whether they are suspended, nor those of SolusVM 2 and
-  Hetzner Cloud, nor servers of Pterodactyl.
+- Machines of Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud and servers of Pterodactyl [are compared as
+  well](#machines-that-wsctl-did-not-make). SolusVM 1 tells its machines only node by node, so wsctl does not read them.
+
+**Link** is a difference too: wsctl found the account by its name alone, and the service does not keep its ID there yet, or the account
+does not have the mark of the service. **Update wsctl** links the two. Enhance and the panels of machines do nothing for the service
+before that.
+
+### Machines that wsctl did not make
+
+wsctl does nothing to a machine without the mark of its service, so that a number that was given anew never leads to the machine of
+somebody else. The mark is a tag at Proxmox VE, a label at Hetzner Cloud, a word in the description at SolusVM 2 and the external ID at
+Pterodactyl. Taking a machine over gives it the mark, before wsctl does anything else with it, and changes nothing else: what it is
+called, what it may use and who gets in stay. Tags, labels and descriptions of your own stay beside it.
+
+- A machine is found by its mark first, also after it was restored under another number, then by the number that the service
+  keeps, and then by its host name. Virtualizor has no place for a mark, so there it is the number of the machine and of its user.
+- Machines of one size stand together, so that you can take over several at once. Choose a product that sets up machines at this
+  panel: they say more than a size, so wsctl makes none for you. The service gets what its product says only once its plan
+  changes, or with **Apply plan again**.
+- Virtualizor and Pterodactyl know the email address of the owner, and wsctl proposes that customer. At the others you choose
+  whose it is, as nobody reads the mail of a machine.
+- A machine that is off may be suspended or shut down by its customer, which Proxmox VE, Virtualizor and Hetzner Cloud do not tell
+  apart. So only one that runs although its service is suspended is a difference.
+- Templates of Proxmox VE are left out, and so is what the token may not see.
+- What has the mark of a service that is not here is listed, but not taken over: another wsctl may look after it. Once you are
+  sure that none does, remove the mark at the panel. A machine whose service has ended here is free without that.
+- Machines of your own, such as name servers, are listed as well. **Hide** them in [what nobody has
+  entered](first-steps.md#customers-you-already-have), and count them in the **Maximum accounts** of the server.
+
+None of this was tried with a real panel.
 
 ### Where domains lead
 

@@ -31,7 +31,9 @@ export const comparison = {
   treatment: "Action",
   none: "none",
   noProduct: "No product with this plan",
+  unlinked: "not linked",
   kinds: {
+    Link: "Link",
     Domain: "Domain",
     Username: "Username",
     Address: "IP address",
@@ -70,7 +72,7 @@ export const comparison = {
     cycle: "Billing cycle",
     price: "Price",
     email: "Email address",
-    nobody: "No address or domain",
+    nobody: "Unknown",
     since: "Since",
     group: "Group of new products",
     newGroup: (server: string) => `New group “${server}”`,

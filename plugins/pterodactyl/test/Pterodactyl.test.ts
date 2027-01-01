@@ -215,10 +215,15 @@ layer(database())("Pterodactyl", (it) => {
 layer(database())("A server of Pterodactyl", (it) => {
   it.effect("is made for the user of its owner's e-mail address, with the ID of its service", () =>
     Effect.gen(function* () {
-      const { assertHeard, panel } = yield* converse([gone, users(user()), creation({ status: 201, data: machine() })]);
+      const { assertHeard, panel } = yield* converse([
+        gone,
+        users(user()),
+        creation({ status: 201, data: machine() }),
+        reading(),
+      ]);
       assert.deepStrictEqual(yield* panel.create(account), {
         username: "exampleuser",
-        data: { userId: "9" },
+        data: { serverId: "5", userId: "9" },
         isUserKnown: true,
       });
       yield* assertHeard;
@@ -239,13 +244,15 @@ layer(database())("A server of Pterodactyl", (it) => {
         users(),
         turn("POST /api/application/users", { status: 201, data: user("joshop") }, making),
         creation({ status: 201, data: machine() }),
+        reading(),
         gone,
         users(),
         turn("POST /api/application/users", errors(422, "The email has already been taken."), making),
         users(user("joshop")),
         creation({ status: 201, data: machine() }),
+        reading(),
       ]);
-      const found = { username: "joshop", data: { userId: "9" } };
+      const found = { username: "joshop", data: { serverId: "5", userId: "9" } };
       assert.deepStrictEqual(yield* panel.create(account), { ...found, isUserKnown: false });
       assert.deepStrictEqual(yield* panel.create(account), { ...found, isUserKnown: true });
       yield* assertHeard;
@@ -262,11 +269,12 @@ layer(database())("A server of Pterodactyl", (it) => {
           turn("GET /api/application/users/8", errors(404, "The requested resource could not be found on the server.")),
           turn("GET /api/application/users/9", { data: user("joshop") }),
           creation({ status: 201, data: machine() }),
+          reading(),
         ]);
         assert.deepStrictEqual(yield* failureOf(panel.create(unproven(account))), addressUnproven);
         assert.deepStrictEqual(yield* panel.create(unproven(account, ["8", "9"])), {
           username: "joshop",
-          data: { userId: "9" },
+          data: { serverId: "5", userId: "9" },
           isUserKnown: true,
         });
         yield* assertHeard;
@@ -282,20 +290,21 @@ layer(database())("A server of Pterodactyl", (it) => {
         users(user()),
         creation(errors(422, "The external id has already been taken.")),
         reading(),
+        reading(),
       ]);
       assert.deepStrictEqual(yield* panel.create(account), {
         username: "exampleuser",
-        data: { userId: "9" },
+        data: { serverId: "5", userId: "9" },
         isUserKnown: true,
       });
       assert.deepStrictEqual(yield* panel.create(account), {
         username: "exampleuser",
-        data: { userId: "9" },
+        data: { serverId: "5", userId: "9" },
         isUserKnown: true,
       });
       yield* assertHeard;
       const left = yield* converse([reading(), gone]);
-      const own = Option.some({ username: "joshop", data: { userId: "9" }, isUserKnown: true });
+      const own = Option.some({ username: "joshop", data: { serverId: "5", userId: "9" }, isUserKnown: true });
       assert.deepStrictEqual(yield* left.panel.earlier(account), own);
       assert.deepStrictEqual(yield* left.panel.earlier(account), Option.none());
     }),
@@ -307,6 +316,7 @@ layer(database())("A server of Pterodactyl", (it) => {
         gone,
         users(user()),
         creation({ status: 201, data: machine() }, { memoryMegabytes: 2048, diskMegabytes: 0, eggId: 4 }),
+        reading(),
       ]);
       yield* panel.create({ ...account, options: { memoryMegabytes: "2048", diskMegabytes: "0", eggId: "4" } });
       yield* assertHeard;
@@ -367,7 +377,11 @@ layer(database())("A server of Pterodactyl", (it) => {
         turn(`DELETE /api/client/servers/1a7ce997/users/${guest.uuid}`, done),
       ]);
       const given = yield* handOver(panel);
-      assert.deepStrictEqual(given, { username: "exampleuser", data: { userId: "9" }, isUserKnown: true });
+      assert.deepStrictEqual(given, {
+        username: "exampleuser",
+        data: { serverId: "5", userId: "9" },
+        isUserKnown: true,
+      });
       yield* assertHeard;
     }),
   );
@@ -568,6 +582,84 @@ layer(database())("What can be done to a server of Pterodactyl", (it) => {
         turn("POST /api/application/servers/5/reinstall", done),
       ]);
       yield* doing(panel, "reinstall");
+      yield* assertHeard;
+    }),
+  );
+});
+
+const owned = { ...running, relationships: { user: user() } };
+
+/** One of two pages of the list of servers. */
+const page = (number: number, attributes: Schema.Json) =>
+  turn(`GET /api/application/servers?page=${number}&per_page=100&include=user`, {
+    data: {
+      object: "list",
+      data: [{ object: "server", attributes }],
+      meta: { pagination: { total: 2, count: 1, per_page: 1, current_page: number, total_pages: 2 } },
+    },
+  });
+
+layer(database())("The servers of Pterodactyl", (it) => {
+  it.effect("are listed on all pages with their owners and the services that they have", () =>
+    Effect.gen(function* () {
+      const { assertHeard, driver } = yield* converse([
+        page(1, owned),
+        page(2, {
+          ...owned,
+          id: 6,
+          external_id: "shop-6",
+          name: "My server",
+          suspended: true,
+          limits: { ...running.limits, memory: 0, disk: 10_240, cpu: 250 },
+        }),
+      ]);
+      const first = {
+        id: "5",
+        username: "exampleuser",
+        domain: Domain.HostName.make("example.com"),
+        called: "example.com",
+        name: "Example User",
+        company: "",
+        email: Domain.Email.make("jo@example.org"),
+        plan: "1 CPU, 128 MB RAM, 512 MB",
+        ip: "",
+        suspended: false,
+        since: Domain.CalendarDate.make("2020-10-29"),
+        reseller: null,
+        data: { serverId: "5", userId: "9" },
+        mark: shop.id,
+      };
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        first,
+        {
+          ...first,
+          id: "6",
+          domain: null,
+          called: "My server",
+          plan: "2.5 CPU, 10 GB",
+          suspended: true,
+          data: { serverId: "6", userId: "9" },
+          mark: null,
+        },
+      ]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("get the ID of a service, and stay with their owners", () =>
+    Effect.gen(function* () {
+      const { assertHeard, panel } = yield* converse([
+        turn("GET /api/application/servers/5", { data: machineOf(9) }),
+        turn("PATCH /api/application/servers/5/details", { data: machineOf(9) }, moved),
+        turn("GET /api/application/servers/5", errors(404, "The requested resource could not be found on the server.")),
+      ]);
+      const held = { ...account, data: { serverId: "5", userId: "9" } };
+      yield* panel.adopt?.(held) ?? Effect.void;
+      yield* panel.adopt?.(held) ?? Effect.void;
+      assert.deepStrictEqual(yield* failureOf(panel.adopt?.({ ...held, data: {} }) ?? Effect.void), {
+        reason: "Refused",
+        detail: "It is not known which server the service has.",
+      });
       yield* assertHeard;
     }),
   );

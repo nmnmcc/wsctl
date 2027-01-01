@@ -13,6 +13,7 @@ import { Array, Effect, HashMap, Match, Number, Option, pipe, Predicate, Record,
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import {
+  calledOf,
   type Compared,
   type Comparison,
   type Difference,
@@ -98,7 +99,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
     // An account that another service has by now is that one's.
     orderBy: (service, { asc }) => [asc(isNotNull(service.keptUntil)), asc(service.id)],
   });
-  const { plan: key } = (yield* panelOf(server.module)).nature;
+  const { actions, plan: key } = (yield* panelOf(server.module)).nature;
   const chosen = yield* read.query.optionValues.findMany({
     where: { id: { in: Array.flatMap(services, ({ choices }) => Array.map(choices, Struct.get("value"))) } },
     columns: { id: true, moduleValue: true },
@@ -110,8 +111,9 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
     with: { prices: { columns: { cycle: true } } },
     orderBy: { position: "asc", id: "asc" },
   });
-  const planOf = ({ choices, packageName, product }: (typeof services)[number]): string =>
-    pipe(
+  const planOf = ({ choices, packageName, product }: (typeof services)[number]): string | null => {
+    if (key === null) return null;
+    return pipe(
       chosen,
       Array.findFirst(
         ({ id: value, option }) => option.moduleKey === key && Array.some(choices, (choice) => choice.value === value),
@@ -120,8 +122,12 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
       Option.getOrUndefined,
       (named) => PanelChoices.packageFor(key, { packageName }, named, product),
     );
+  };
   return {
     server,
+    /** Whether products are set up with a plan that the server has for its accounts, and say nothing else. */
+    hasPlans: key !== null,
+    isOfMachines: Array.isReadonlyArrayNonEmpty(actions),
     services: Array.map(services, (service) => ({ ...service, plan: planOf(service) })),
     products: Array.map(products, (product) => ({
       ...product,
@@ -133,13 +139,20 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
 type Records = Effect.Success<ReturnType<typeof recordsOf>>;
 type Kept = Records["services"][number];
 
+/** Whether a service knows by what its panel finds the account. */
+const knows = ({ moduleData }: Kept, { data }: Listed): boolean =>
+  Record.every(data, (value, key) => moduleData[key] === value);
+
 /** The ways in which an account and a service are the same, the surest first. */
 const ways: ReadonlyArray<(account: Listed, service: Kept) => boolean> = [
-  ({ data }, { moduleData }) =>
-    !Record.isEmptyRecord(data) && Record.every(data, (value, key) => moduleData[key] === value),
+  ({ mark }, { id }) => mark === id,
+  (account, service) => !Record.isEmptyRecord(account.data) && knows(service, account),
   ({ username }, service) => username !== "" && username === service.username,
   ({ domain }, service) => domain !== null && domain === service.domain,
 ];
+
+/** Whether an account has the mark of another service. Whatever else it has in common with one, it is not that one's. */
+const isOfAnother = ({ mark = null }: Listed, { id }: Kept): boolean => mark !== null && mark !== id;
 
 interface Pairing {
   readonly pairs: ReadonlyArray<readonly [Listed, Kept]>;
@@ -155,7 +168,7 @@ export const pair = (accounts: ReadonlyArray<Listed>, services: ReadonlyArray<Ke
       { pairs: before.pairs, accounts: [], services: before.services },
       (pairing: Pairing, account) =>
         Option.match(
-          Array.findFirst(pairing.services, (service) => isSame(account, service)),
+          Array.findFirst(pairing.services, (service) => isSame(account, service) && !isOfAnother(account, service)),
           {
             onNone: () => ({ ...pairing, accounts: [...pairing.accounts, account] }),
             onSome: (service) => ({
@@ -169,9 +182,10 @@ export const pair = (accounts: ReadonlyArray<Listed>, services: ReadonlyArray<Ke
   );
 
 /** What an account is called in lists. */
-const nameOf = ({ domain, username }: PanelAccount) => domain ?? username;
+const nameOf = (account: PanelAccount) => account.domain ?? calledOf(account);
 
-const statusOf = ({ suspended }: Pick<PanelAccount, "suspended">) => (suspended ? "suspended" : "active");
+const statusOf = ({ suspended }: Pick<PanelAccount, "suspended">) =>
+  suspended === null ? null : suspended ? "suspended" : "active";
 
 /** What a service says differently from its account. A service that is still being set up says nothing yet. */
 const differencesOf = (
@@ -182,7 +196,9 @@ const differencesOf = (
   if (!isLiveService(service.status)) return [];
   const here = service.ip === "" ? server.ip : service.ip;
   const product = Array.findFirst(products, ({ plan }) => plan === account.plan);
+  const isLinked = knows(service, account) && (account.mark === undefined || account.mark === service.id);
   return Array.getSomes([
+    isLinked ? Option.none() : Option.some({ _tag: "Link", there: account.username || account.id } as const),
     Option.liftPredicate(
       { _tag: "Domain", here: service.domain, there: account.domain },
       (difference): difference is Extract<Difference, { _tag: "Domain" }> =>
@@ -202,12 +218,14 @@ const differencesOf = (
         here: service.plan,
         there: account.plan,
         product: Option.getOrNull(Option.map(product, Struct.pick(["id", "name"]))),
-      } as const,
-      ({ there }) => there !== "" && there !== service.plan,
+      },
+      (difference): difference is Extract<Difference, { _tag: "Plan" }> =>
+        difference.here !== null && difference.there !== "" && difference.there !== difference.here,
     ),
     Option.liftPredicate(
-      { _tag: "Status", here: service.status, there: statusOf(account) } as const,
-      ({ there }) => there !== service.status,
+      { _tag: "Status", here: service.status, there: statusOf(account) },
+      (difference): difference is Extract<Difference, { _tag: "Status" }> =>
+        difference.there !== null && difference.there !== difference.here,
     ),
     pipe(
       Option.fromNullishOr(account.since),
@@ -218,13 +236,15 @@ const differencesOf = (
   ]);
 };
 
-/** Who has the account, by the address that the panel knows, or else one that every domain has. */
-const addressOf = ({ domain, email }: PanelAccount): Email | null =>
-  email ?? (domain === null ? null : Email.make(`postmaster@${domain}`));
+/**
+ * Who has the account, by the address that the panel knows, or else one that every domain has. Nobody reads the mail of a
+ * machine.
+ */
+const addressOf = ({ isOfMachines }: Pick<Records, "isOfMachines">, { domain, email }: PanelAccount): Email | null =>
+  email ?? (domain === null || isOfMachines ? null : Email.make(`postmaster@${domain}`));
 
-const customersOf = Effect.fnUntraced(function* (accounts: ReadonlyArray<PanelAccount>) {
+const customersAt = Effect.fnUntraced(function* (addresses: ReadonlyArray<Email>) {
   const { read } = yield* Database;
-  const addresses = Array.filter(Array.map(accounts, addressOf), Predicate.isNotNull);
   const found = yield* read.query.customers.findMany({
     where: { email: { in: [...addresses] } },
     columns: { ...ofName.columns, email: true },
@@ -250,11 +270,11 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
     Array.sortWith(nameOf, String.Order),
   );
   const resold = pairing.accounts.length - ours.length;
-  const customers = yield* customersOf(ours);
-  const stray = Array.map(ours, (account): StrayAccount => {
-    const address = addressOf(account);
+  const owned = Array.map(ours, (account) => ({ account, address: addressOf(records, account) }));
+  const customers = yield* customersAt(Array.filter(Array.map(owned, Struct.get("address")), Predicate.isNotNull));
+  const stray = Array.map(owned, ({ account, address }): StrayAccount => {
     return {
-      account: Struct.omit(account, ["data"]),
+      account: Struct.omit(account, ["data", "mark"]),
       address,
       customer: pipe(
         Option.fromNullishOr(address),
@@ -319,6 +339,7 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
       name,
       cycles: payType === "recurring" ? Array.dedupe(Array.map(prices, Struct.get("cycle"))) : [payType],
     })),
+    makesProducts: records.hasPlans,
     groups: yield* read.query.productGroups.findMany({
       columns: { id: true, name: true },
       orderBy: { position: "asc", id: "asc" },
@@ -327,11 +348,27 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
   } satisfies Compared;
 });
 
-/** The accounts of a server. Those of trials are no customer's, and end by themselves. */
+/**
+ * The accounts of a server. Those of trials are no customer's, and end by themselves. What has the mark of a service that
+ * has ended is free for another one.
+ */
 const accountsOf = Effect.fnUntraced(function* (id: ServerId) {
   const accounts = yield* Provisioning.accounts(id);
-  const tried = yield* inquiry(Trials.accountsAt(id));
-  return Array.filter(accounts, ({ username }) => !Array.contains(tried, username));
+  const marks = Array.filter(Array.map(accounts, Struct.get("mark")), Predicate.isNotNullish);
+  const { ended, tried } = yield* inquiry(
+    Effect.all({ ended: Services.endedAmong(marks), tried: Trials.accountsAt(id) }),
+  );
+  const isTried = ({ mark, username }: Listed) =>
+    Array.some(tried, (trial) => trial.mark === mark || (username !== "" && trial.username === username));
+  return pipe(
+    accounts,
+    Array.filter((account) => !isTried(account)),
+    Array.map((account) =>
+      Predicate.isNotNullish(account.mark) && Array.contains(ended, account.mark)
+        ? { ...account, mark: null }
+        : account,
+    ),
+  );
 });
 
 /** What a server has besides its services, and where the two differ. */
@@ -365,7 +402,9 @@ const knownOf = (
           products,
           // An option of the service can say which plan it has, whatever that of its product is.
           Array.findFirst(({ id: productId, plan }) =>
-            service.plan === account.plan ? productId === service.productId : plan !== "" && plan === account.plan,
+            service.plan === null || service.plan === account.plan
+              ? productId === service.productId
+              : plan !== "" && plan === account.plan,
           ),
           Option.map(Struct.pick(["id", "name"])),
           Option.getOrNull,
@@ -454,13 +493,14 @@ const productFor = Effect.fnUntraced(function* (
 
 /** The customer of an account: the one that staff chose, or whose address it has, or a new one. */
 const ownerFor = Effect.fnUntraced(function* (
+  records: Records,
   account: PanelAccount,
   { customerId, invites }: Pick<Takeover, "customerId" | "invites">,
 ) {
   if (customerId !== null) return { customerId, isNew: false };
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const email = addressOf(account);
+  const email = addressOf(records, account);
   if (email === null) return yield* refuse("address_unknown");
   const found = yield* read.query.customers.findMany({
     where: { email },
@@ -508,6 +548,8 @@ const enter = Effect.fnUntraced(function* (
   const { today } = yield* Office;
   const { customer } = yield* Account;
   if (customer.status === "closed") return yield* refuse("account_closed");
+  // Perhaps another wsctl has it, which would go on doing with it what its own service says.
+  if (Predicate.isNotNullish(account.mark)) return yield* refuse("account_marked");
   const product = yield* known(Pricing.findProduct(productId, customer.currency));
   const buyer = yield* Pricing.buyerOf(customer);
   const listed = yield* Pricing.list(product, buyer, { choices: [], cycle, quantity: 1 });
@@ -522,9 +564,9 @@ const enter = Effect.fnUntraced(function* (
           customerId: customer.id,
           productId,
           serverId,
-          status: statusOf(account),
-          suspension: account.suspended ? { _tag: "Staff", note: "" } : null,
-          suspendedOn: account.suspended ? today : null,
+          status: statusOf(account) ?? "active",
+          suspension: account.suspended === true ? { _tag: "Staff", note: "" } : null,
+          suspendedOn: account.suspended === true ? today : null,
           domain: account.domain,
           username: account.username,
           ip: account.ip,
@@ -537,12 +579,14 @@ const enter = Effect.fnUntraced(function* (
           nextInvoice: nextDue,
           choices: listed.choices,
           moduleData: account.data,
+          awaitsMark: account.mark === null,
         })
         .returning({ id: tables.services.id }),
     ),
   );
   const service = yield* Services.serviceFrom(id);
   yield* auditAccount({ _tag: "ServiceTakenOver", ...(yield* Services.reference(service)) });
+  if (service.awaitsMark) yield* provision(id, "markAccount");
   return id;
 });
 
@@ -563,10 +607,11 @@ interface Taken {
  * others.
  */
 const enterAll = Effect.fnUntraced(function* (
-  { server, services }: Records,
+  records: Records,
   accounts: ReadonlyArray<Listed>,
   { customerId, due, groupId, invites, plans }: Takeover,
 ) {
+  const { hasPlans, server, services } = records;
   const stray = Array.filter(pair(accounts, services).accounts, ({ reseller }) => reseller === null);
   // An account is taken over with the plan under which staff saw it, unless it has changed since.
   const chosen = Array.flatMap(plans, (plan) =>
@@ -579,7 +624,9 @@ const enterAll = Effect.fnUntraced(function* (
   const unmade = Array.filter(
     plans,
     ({ plan, productId }) =>
-      productId === null && Array.some(chosen, (one) => one.plan.plan === plan && Option.isSome(one.account)),
+      hasPlans &&
+      productId === null &&
+      Array.some(chosen, (one) => one.plan.plan === plan && Option.isSome(one.account)),
   );
   const made = Array.isReadonlyArrayEmpty(unmade)
     ? []
@@ -605,7 +652,7 @@ const enterAll = Effect.fnUntraced(function* (
       ? Effect.succeed(Result.fail(leftBy(accountId, new Refused({ rule: "reference_missing" }))))
       : operation(
           Effect.gen(function* () {
-            const owner = yield* ownerFor(account.value, { customerId, invites });
+            const owner = yield* ownerFor(records, account.value, { customerId, invites });
             const service = enter(server.id, account.value, productId, { cycle: plan.cycle, due });
             return { ...owner, serviceId: yield* withAccount(owner.customerId)(service) } satisfies Taken;
           }),
@@ -697,8 +744,13 @@ export const foresee = Effect.fn("Comparison.foresee")(function* (
 type Corrected = Partial<Services.Service>;
 
 /** What a service takes over of a difference. Its plan comes with a product, which a service has. */
-const correctionOf = (difference: Difference): Option.Option<Corrected> =>
+const correctionOf = ({ data, mark }: Listed, { id: serviceId, moduleData }: Kept, difference: Difference) =>
   Match.valueTags(difference, {
+    Link: () =>
+      Option.some<Corrected>({
+        moduleData: { ...moduleData, ...data },
+        awaitsMark: mark !== undefined && mark !== serviceId,
+      }),
     Domain: ({ there }) => Option.some<Corrected>({ domain: there }),
     Username: ({ there }) => Option.some<Corrected>({ username: there }),
     Address: ({ there }) => Option.some<Corrected>({ ip: there }),
@@ -713,17 +765,19 @@ const correctionOf = (difference: Difference): Option.Option<Corrected> =>
   });
 
 /** What the server says is written down at the service. Answers for how many differences. */
-const correct = Effect.fnUntraced(function* (service: Kept, differences: ReadonlyArray<Difference>) {
-  const values = Array.getSomes(Array.map(differences, correctionOf));
+const correct = Effect.fnUntraced(function* (
+  [account, service]: readonly [Listed, Kept],
+  differences: ReadonlyArray<Difference>,
+) {
+  const values = Array.getSomes(Array.map(differences, (difference) => correctionOf(account, service, difference)));
   if (Array.isReadonlyArrayEmpty(values)) return 0;
   yield* Services.update(
     service.id,
     Array.reduce(values, {}, (all, one) => ({ ...all, ...one })),
   );
-  yield* auditAccount({
-    _tag: "ServiceCorrected",
-    ...(yield* Services.reference(yield* Services.serviceFrom(service.id))),
-  });
+  const corrected = yield* Services.serviceFrom(service.id);
+  yield* auditAccount({ _tag: "ServiceCorrected", ...(yield* Services.reference(corrected)) });
+  if (corrected.awaitsMark) yield* provision(service.id, "markAccount");
   return values.length;
 });
 
@@ -735,16 +789,17 @@ const alignments = {
 
 /** Settles what staff chose of a service and its account, of which they may have seen more than there is now. */
 const settlePair = Effect.fnUntraced(function* (
-  [account, service]: readonly [Listed, Kept],
+  both: readonly [Listed, Kept],
   records: Records,
   chosen: ReadonlyArray<Settlement>,
 ) {
+  const [account, service] = both;
   const differences = differencesOf(account, service, records);
   const isOn = (side: "Here" | "There") => (kind: DifferenceKind) =>
     Array.some(chosen, (one) => one._tag === side && one.kind === kind);
   const [here, there] = [isOn("Here"), isOn("There")];
   const corrected = yield* correct(
-    service,
+    both,
     Array.filter(differences, ({ _tag }) => here(_tag)),
   );
   const told = Array.filter(

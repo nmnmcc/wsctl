@@ -105,6 +105,11 @@ type Machine = typeof Machine.Type;
 
 const One = Schema.Struct({ server: Machine });
 const Several = Schema.Struct({ servers: Schema.Array(Machine) });
+/** Machines as staff see them beside the services, and whether there are more. */
+const Listing = Schema.Struct({
+  servers: Schema.Array(Schema.Struct({ ...Machine.fields, name: Schema.String, created: Schema.String })),
+  meta: Schema.Struct({ pagination: Schema.Struct({ next_page: Schema.NullOr(Schema.Int) }) }),
+});
 /** What was measured, each with the moment and what it was then, the latest last. */
 const Metrics = Schema.Struct({
   metrics: Schema.Struct({
@@ -258,7 +263,7 @@ const rulesFor = ({ incoming, outgoing, ssh }: Panel.MachineConnections) => [
   ...(outgoing ? [] : [{ direction: "out", protocol: "tcp", port: "9", destination_ips: ["192.0.2.1/32"] }]),
 ];
 
-const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
+const { bodyJsonUnsafe, delete: del, get, post, put } = HttpClientRequest;
 
 const on = ({ id }: Machine, action: string) => post(`/servers/${id}/actions/${action}`);
 
@@ -319,19 +324,31 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const perform = (request: HttpClientRequest.HttpClientRequest) =>
     Effect.flatMap(ask(request, Acted), ({ action }) => settle(action));
 
-  /** The machine of a service, if it still exists. */
-  const find = Effect.fn("Hetzner.find")(function* ({ data, id }: Panel.Held) {
-    const { id: machine } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
+  /** The machine that a service is to have, if it still exists, whosever it is. */
+  const lookUp = Effect.fn("Hetzner.lookUp")(function* ({ data }: Panel.Held) {
+    const { id } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
       Effect.catchTag("SchemaError", () => Failure.refused("It is not known which machine the service has.")),
     );
-    const answer = yield* send(get(`/servers/${machine}`));
-    if (answer.status === 404) return Option.none<Machine>();
-    const { server: found } = yield* Http.json(One)(answer);
-    return found.labels[mark] === id
-      ? Option.some(found)
+    const answer = yield* send(get(`/servers/${id}`));
+    return answer.status === 404 ? Option.none<Machine>() : Option.some((yield* Http.json(One)(answer)).server);
+  });
+
+  /** The machine of a service, if it still exists. */
+  const find = Effect.fn("Hetzner.find")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    return Option.isNone(found) || found.value.labels[mark] === account.id
+      ? found
       : yield* Failure.refused(
-          `The machine ${machine} does not have the label ${mark}=${id}. It may belong to someone else.`,
+          `The machine ${found.value.id} does not have the label ${mark}=${account.id}. It may belong to someone else.`,
         );
+  });
+
+  /** Gives a machine the label of a service. Hetzner takes all labels at once, so the others are repeated. */
+  const adopt = Effect.fn("Hetzner.adopt")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    if (Option.isNone(found)) return;
+    const { id, labels } = found.value;
+    yield* ask(put(`/servers/${id}`).pipe(bodyJsonUnsafe({ labels: { ...labels, [mark]: account.id } })), One);
   });
 
   const existing = (account: Panel.Held) =>
@@ -473,6 +490,14 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return undefined;
   });
 
+  /** All machines of the project. */
+  const machines = Stream.paginate(1, (page) =>
+    Effect.map(
+      ask(get("/servers", { urlParams: { page, per_page: 50 } }), Listing),
+      ({ meta, servers }) => [servers, Option.fromNullOr(meta.pagination.next_page)] as const,
+    ),
+  ).pipe(Stream.runCollect);
+
   /** All images of discs that machines of the project can have. */
   const discs = Stream.paginate(1, (page) =>
     Effect.map(
@@ -482,6 +507,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   ).pipe(Stream.runCollect);
 
   return {
+    adopt,
     ask,
     discs,
     courseOf,
@@ -492,12 +518,32 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     forget,
     letThrough,
     loadOf,
+    machines,
     perform,
     settle,
     shutDown,
     snapshotsOf,
   };
 };
+
+/** A machine as staff see it beside the services. */
+const listedAs = (machine: (typeof Listing.Type)["servers"][number]): Panel.Listed => ({
+  id: `${machine.id}`,
+  username: "",
+  domain: Panel.hostIn(machine.name),
+  called: machine.name,
+  name: "",
+  company: "",
+  email: null,
+  plan: machine.server_type.name,
+  ip: machine.public_net.ipv4?.ip ?? "",
+  // To suspend turns a machine off, and so can its customer.
+  suspended: machine.status === "running" ? false : null,
+  since: Panel.dayIn(String.slice(0, 10)(machine.created)),
+  reseller: null,
+  data: { id: `${machine.id}` },
+  mark: Panel.serviceIn(machine.labels[mark] ?? ""),
+});
 
 type Services = Digest.Digest | Http.Http | SecureRandom.SecureRandom;
 
@@ -519,8 +565,10 @@ export const hetzner = Panel.make({
       Effect.asVoid(
         connect(Context.get(services, Http.Http), server).ask(get("/servers", { urlParams: { per_page: 1 } }), Several),
       ),
+    accounts: (server) => Effect.map(connect(Context.get(services, Http.Http), server).machines, Array.map(listedAs)),
     open: (server, settings) => {
       const {
+        adopt,
         ask,
         discs,
         courseOf,
@@ -545,6 +593,7 @@ export const hetzner = Panel.make({
       });
 
       return {
+        adopt,
         earlier,
         create: Effect.fn("Hetzner.create")(function* (account) {
           const { image, location, serverType } = yield* settingsFor(account, settings);

@@ -720,6 +720,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "恢复因用量上限而暂停的服务",
     unsuspendOnDay: "在设定的日期恢复服务",
     alignStatus: "同步账户状态",
+    markAccount: "将账户标记为某项服务所有",
     rekey: "为转移的服务更换密码",
     changeUser: "在控制面板中将服务转移给新用户",
     links: "在服务的控制面板中设置链接",

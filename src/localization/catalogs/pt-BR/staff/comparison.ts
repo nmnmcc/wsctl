@@ -32,7 +32,9 @@ export const comparison: StaffTexts["comparison"] = {
   treatment: "Ação",
   none: "nenhum",
   noProduct: "Nenhum produto com este plano",
+  unlinked: "não vinculada",
   kinds: {
+    Link: "Vínculo",
     Domain: "Domínio",
     Username: "Nome de usuário",
     Address: "Endereço IP",
@@ -84,7 +86,7 @@ export const comparison: StaffTexts["comparison"] = {
     cycle: "Ciclo de cobrança",
     price: "Preço",
     email: "Endereço de e-mail",
-    nobody: "Sem endereço nem domínio",
+    nobody: "Desconhecido",
     since: "Desde",
     group: "Grupo dos produtos novos",
     newGroup: (server: string) => `Novo grupo “${server}”`,

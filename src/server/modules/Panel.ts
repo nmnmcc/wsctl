@@ -169,6 +169,11 @@ export interface Created {
 export interface Listed extends PanelAccount {
   /** What the driver needs to find the account again. A service that takes it over keeps it. */
   readonly data: Readonly<Record<string, string>>;
+  /**
+   * The service whose mark it has, or nothing if it has none, at a panel whose driver touches no account without the mark
+   * of its service.
+   */
+  readonly mark?: ServiceId | null;
 }
 
 /**
@@ -382,6 +387,11 @@ export interface Panel {
    * that is someone else's is not it. Changes nothing.
    */
   readonly earlier: (account: Account) => Effect.Effect<Option.Option<Created>, ModuleError>;
+  /**
+   * Gives an account that wsctl did not make the mark of its service, in place of another one. Nothing else about it
+   * changes. One that is gone needs none.
+   */
+  readonly adopt?: (account: Held) => Effect.Effect<void, ModuleError>;
   readonly suspend: (account: Account, reason: string) => Effect.Effect<void, ModuleError>;
   readonly unsuspend: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Deletes an account that was created, or what is left of it. One that does not exist any more is deleted. */

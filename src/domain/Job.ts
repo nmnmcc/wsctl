@@ -67,6 +67,7 @@ export const ServiceJob = Schema.Literals([
   "unsuspendLimit",
   "unsuspendOnDay",
   "alignStatus",
+  "markAccount",
   "rekey",
   "changeUser",
   "links",

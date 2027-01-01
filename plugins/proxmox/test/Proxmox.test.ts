@@ -1485,3 +1485,74 @@ layer(database())("The addresses that the operator gives a guest", (it) => {
     }),
   );
 });
+
+layer(database())("The guests of Proxmox", (it) => {
+  const unknown = {
+    username: "",
+    name: "",
+    company: "",
+    email: null,
+    ip: "",
+    since: null,
+    reseller: null,
+  };
+
+  it.effect("are listed with their sizes and their tags, without what guests are made from", () =>
+    Effect.gen(function* () {
+      const size = '"maxcpu":2,"maxmem":4294967296,"maxdisk":34359738368';
+      const { assertHeard, driver } = yield* converse([
+        listing(
+          Array.join(
+            [
+              `{"vmid":101,"node":"pve1","type":"lxc","name":"web01.example.com","status":"running","tags":"blue;${tag}",${size}}`,
+              '{"vmid":102,"node":"pve2","type":"qemu","name":"db","status":"stopped","tags":"wsctl-other"}',
+              '{"vmid":9000,"node":"pve1","type":"qemu","name":"debian","status":"stopped","template":1}',
+            ],
+            ",",
+          ),
+        ),
+      ]);
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        {
+          ...unknown,
+          id: "101",
+          domain: Domain.HostName.make("web01.example.com"),
+          called: "web01.example.com",
+          plan: "2 CPU, 4 GB RAM, 32 GB",
+          suspended: false,
+          data: { vmid: "101" },
+          mark: shop.id,
+        },
+        {
+          ...unknown,
+          id: "102",
+          domain: null,
+          called: "db",
+          plan: "",
+          suspended: null,
+          data: { vmid: "102" },
+          mark: null,
+        },
+      ]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("get the tag of a service in place of another one, and keep those of the operator", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve2", "qemu", "blue;wsctl-0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708")),
+        turn("PUT /nodes/pve2/qemu/101/config", yes(), { tags: `blue;${tag}` }),
+        listing(guestIn("pve2", "qemu")),
+        turn("GET /cluster/resources", yes("[]"), { type: "vm" }),
+        isFree(),
+      ]);
+      const adopt = hypervisor.adopt?.(account) ?? Effect.void;
+      yield* adopt;
+      // One that has it already, and one that is gone, are left as they are.
+      yield* adopt;
+      yield* adopt;
+      yield* assertHeard;
+    }),
+  );
+});

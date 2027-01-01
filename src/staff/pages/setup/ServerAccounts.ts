@@ -164,6 +164,7 @@ export const ServerAccounts = Html.component({
       /** What a service says, and what its account says. */
       const sidesOf = (difference: Difference) =>
         Match.valueTags(difference, {
+          Link: ({ there }) => [own.unlinked, there] as const,
           Domain: ({ here, there }) => [here === null ? own.none : format.host(here), format.host(there)] as const,
           Username: ({ here, there }) => [here || own.none, there] as const,
           Address: ({ here, there }) => [here, there] as const,
@@ -179,7 +180,7 @@ export const ServerAccounts = Html.component({
             return { field: own.kinds[difference._tag], here, there };
           },
           Lost: ({ of }) => ({ field: own.account, here: of.username || own.none, there: null }),
-          Stray: ({ of }) => ({ field: own.account, here: null, there: of.account.username }),
+          Stray: ({ of }) => ({ field: own.account, here: null, there: of.account.username || of.account.id }),
           Agreeing: ({ of }) => ({ field: null, here: of.username, there: of.username }),
         });
 
@@ -194,8 +195,8 @@ export const ServerAccounts = Html.component({
         const told = Array.flatMap(compared.different, ({ differences, service }) =>
           Array.flatMap(differences, (difference): ReadonlyArray<Effect> => {
             const name = service.domain === null ? translate(service.product) : format.host(service.domain);
-            const { _tag: kind } = difference;
-            if (!isPanelKind(kind) || !isChosen({ _tag: "There", serviceId: service.id, kind })) return [];
+            if (difference._tag !== "Plan" && difference._tag !== "Status") return [];
+            if (!isChosen({ _tag: "There", serviceId: service.id, kind: difference._tag })) return [];
             return [
               {
                 icon: "server",

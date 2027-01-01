@@ -11,7 +11,7 @@
  * is found by that, and one made by an earlier attempt is found too.
  */
 import { Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Record, Redacted, Schema, Stream, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
@@ -69,6 +69,26 @@ type Machine = typeof Machine.Type;
 
 const One = Schema.Struct({ attributes: Machine });
 
+/** Servers as staff see them beside the services, with their owners, and how many pages of them there are. */
+const Listing = Schema.Struct({
+  data: Schema.Array(
+    Schema.Struct({
+      attributes: Schema.Struct({
+        id: Schema.Int,
+        external_id: Schema.NullOr(Schema.String),
+        suspended: Schema.Boolean,
+        name: Schema.String,
+        user: Schema.Int,
+        created_at: Schema.String,
+        /** 0 for no limit. */
+        limits: Schema.Struct({ memory: Schema.Finite, disk: Schema.Finite, cpu: Schema.Finite }),
+        relationships: Schema.Struct({ user: OneUser }),
+      }),
+    }),
+  ),
+  meta: Schema.Struct({ pagination: Schema.Struct({ total_pages: Schema.Int }) }),
+});
+
 /** A server with whoever its owner has let in. */
 const Shared = Schema.Struct({
   attributes: Schema.Struct({
@@ -79,6 +99,11 @@ const Shared = Schema.Struct({
     }),
   }),
 });
+
+/** What wsctl keeps of a server besides its owner. */
+const Kept = Schema.Struct({ serverId: Schema.FiniteFromString });
+
+const keptOf = ({ id, user }: Pick<Machine, "id" | "user">) => ({ serverId: `${id}`, userId: `${user}` });
 
 /** In bytes. */
 const Stats = Schema.Struct({ attributes: Schema.Struct({ resources: Schema.Struct({ disk_bytes: Schema.Finite }) }) });
@@ -175,6 +200,33 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       Option.match({ onNone: () => Failure.refused("The server does not exist any more."), onSome: Effect.succeed }),
     );
 
+  /** Gives a server to a user as that of a service. What is left out would be empty. */
+  const entrust = ({ description, id, name }: Machine, service: Domain.ServiceId, user: number) =>
+    order(
+      patch(application(`/servers/${id}/details`)).pipe(
+        bodyJsonUnsafe({ external_id: service, name, user, description }),
+      ),
+    );
+
+  /** Gives a server the ID of a service, by which it is found from then on. */
+  const adopt = Effect.fn("Pterodactyl.adopt")(function* ({ data, id }: Panel.Held) {
+    const { serverId } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
+      Effect.catchTag("SchemaError", () => Failure.refused("It is not known which server the service has.")),
+    );
+    const answer = yield* send(get(application(`/servers/${serverId}`)));
+    if (answer.status === 404) return;
+    const { attributes } = yield* Http.json(One)(answer);
+    yield* entrust(attributes, id, attributes.user);
+  });
+
+  /** All servers, with their owners. */
+  const machines = Stream.paginate(1, (page) =>
+    Effect.map(
+      ask(get(application("/servers"), { urlParams: { page, per_page: 100, include: "user" } }), Listing),
+      ({ data, meta }) => [data, page < meta.pagination.total_pages ? Option.some(page + 1) : Option.none()] as const,
+    ),
+  ).pipe(Stream.runCollect);
+
   const lookUp = Effect.fn("Pterodactyl.lookUp")(function* (id: number | string) {
     const answer = yield* send(get(application(`/users/${id}`)));
     return answer.status === 404 ? Option.none<User>() : Option.some((yield* Http.json(OneUser)(answer)).attributes);
@@ -241,7 +293,34 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       order(post(client(`/servers/${identifier}/power`)).pipe(bodyJsonUnsafe({ signal }))),
     );
 
-  return { ask, emptyOf, existing, find, order, power, userNumbered, userOf };
+  return { adopt, ask, emptyOf, entrust, existing, find, machines, order, power, userNumbered, userOf };
+};
+
+const limited = (limit: number): number | null => (limit === 0 ? null : limit);
+
+/** A server as staff see it beside the services. */
+const listedAs = ({ attributes: machine }: (typeof Listing.Type)["data"][number]): Panel.Listed => {
+  const { attributes: owner } = machine.relationships.user;
+  return {
+    id: `${machine.id}`,
+    username: owner.username,
+    domain: Panel.hostIn(machine.name),
+    called: machine.name,
+    name: String.trim(`${owner.first_name} ${owner.last_name}`),
+    company: "",
+    email: Panel.emailIn(owner.email),
+    plan: Panel.sizeOf({
+      cores: limited(machine.limits.cpu / 100),
+      memoryMegabytes: limited(machine.limits.memory),
+      diskMegabytes: limited(machine.limits.disk),
+    }),
+    ip: "",
+    suspended: machine.suspended,
+    since: Panel.dayIn(String.slice(0, 10)(machine.created_at)),
+    reseller: null,
+    data: keptOf(machine),
+    mark: Panel.serviceIn(machine.external_id ?? ""),
+  };
 };
 
 const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
@@ -269,26 +348,27 @@ export const pterodactyl = Panel.make({
   actions: ["start", "shutdown", "reboot", "reinstall"],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask(get(application("/locations")), Schema.Unknown)),
+    accounts: (server) => Effect.map(connect(http, server).machines, Array.map(listedAs)),
     open: (server, settings) => {
-      const { ask, emptyOf, existing, find, order, power, userNumbered, userOf } = connect(http, server);
+      const { adopt, ask, emptyOf, entrust, existing, find, order, power, userNumbered, userOf } = connect(
+        http,
+        server,
+      );
 
       return {
+        adopt,
         earlier: (account) =>
           Effect.map(
             find(account),
-            Option.map(({ user }) => ({
-              username: account.username,
-              data: { userId: `${user}` },
-              isUserKnown: true,
-            })),
+            Option.map((machine) => ({ username: account.username, data: keptOf(machine), isUserKnown: true })),
           ),
         create: Effect.fn("Pterodactyl.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
           const environment = yield* environmentOf(wanted);
           const made = yield* find(account);
           if (Option.isSome(made)) {
-            const { id, username } = yield* userNumbered(made.value.user);
-            return { username, data: { userId: `${id}` }, isUserKnown: true };
+            const { username } = yield* userNumbered(made.value.user);
+            return { username, data: keptOf(made.value), isUserKnown: true };
           }
           const { isUserKnown, person: user } = yield* userOf(account);
           yield* Panel.once(
@@ -311,7 +391,7 @@ export const pterodactyl = Panel.make({
             ),
             Effect.map(find(account), Option.isSome),
           );
-          return { username: user.username, data: { userId: `${user.id}` }, isUserKnown };
+          return { username: user.username, data: keptOf(yield* existing(account)), isUserKnown };
         }),
         // Whoever was let in goes first, so that a key which cannot do that changes nothing.
         handOver: Effect.fn("Pterodactyl.handOver")(function* (account) {
@@ -319,17 +399,11 @@ export const pterodactyl = Panel.make({
           const { isUserKnown, person: user } = yield* userOf(account);
           if (machine.user !== user.id) {
             yield* emptyOf(machine);
-            const { description, id, name } = machine;
-            yield* order(
-              patch(application(`/servers/${id}/details`)).pipe(
-                // What is left out would be empty.
-                bodyJsonUnsafe({ external_id: account.id, name, user: user.id, description }),
-              ),
-            );
+            yield* entrust(machine, account.id, user.id);
             // Until then the owner before could let somebody in again, and cannot any more.
             yield* emptyOf(machine);
           }
-          return { username: user.username, data: { userId: `${user.id}` }, isUserKnown };
+          return { username: user.username, data: keptOf({ id: machine.id, user: user.id }), isUserKnown };
         }),
         // There is no place for the reason.
         suspend: Effect.fn("Pterodactyl.suspend")(function* (account) {

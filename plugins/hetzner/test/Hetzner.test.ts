@@ -934,3 +934,55 @@ layer(database())("What can be done to a machine of Hetzner Cloud", (it) => {
     }),
   );
 });
+
+const page = (number: number, next: number | null, ...servers: ReadonlyArray<Schema.Json>) =>
+  turn(`GET /servers?page=${number}&per_page=50`, { data: { servers, meta: { pagination: { next_page: next } } } });
+
+layer(database())("The machines of Hetzner", (it) => {
+  it.effect("are listed on all pages with their types and their labels", () =>
+    Effect.gen(function* () {
+      const { assertHeard, driver } = yield* converse([
+        page(1, 2, machine()),
+        page(2, null, machine({ labels: { team: "blue" }, status: "off" })),
+      ]);
+      const first = {
+        id: "42",
+        username: "",
+        domain: Domain.HostName.make("example.com"),
+        called: "example.com",
+        name: "",
+        company: "",
+        email: null,
+        plan: "cpx22",
+        ip: "1.2.3.4",
+        suspended: false,
+        since: Domain.CalendarDate.make("2016-01-30"),
+        reseller: null,
+        data: { id: "42" },
+        mark: shop.id,
+      };
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        first,
+        { ...first, suspended: null, mark: null },
+      ]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("get the label of a service beside those of the operator", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(machine({ labels: { team: "blue", "wsctl-service": "other" } })),
+        turn(
+          "PUT /servers/42",
+          { data: { server: machine() } },
+          { labels: { team: "blue", "wsctl-service": shop.id } },
+        ),
+        gone,
+      ]);
+      yield* hypervisor.adopt?.(account) ?? Effect.void;
+      yield* hypervisor.adopt?.(account) ?? Effect.void;
+      yield* assertHeard;
+    }),
+  );
+});

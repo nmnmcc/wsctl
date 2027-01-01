@@ -115,6 +115,7 @@ const onService = {
   unsuspendLimit: (subject) => Provisioning.unsuspend(subject, "limit"),
   unsuspendOnDay: (subject) => Provisioning.unsuspend(subject, "onDay"),
   alignStatus: Provisioning.alignStatus,
+  markAccount: Provisioning.markAccount,
   rekey: (subject) => Provisioning.setPassword(subject, { password: null, isMailed: false }),
   changeUser: Provisioning.changeUser,
   links: Provisioning.links,

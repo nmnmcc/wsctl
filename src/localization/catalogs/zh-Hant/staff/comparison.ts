@@ -27,7 +27,9 @@ export const comparison: StaffTexts["comparison"] = {
   treatment: "處理",
   none: "無",
   noProduct: "沒有使用此方案的產品",
+  unlinked: "未關聯",
   kinds: {
+    Link: "關聯",
     Domain: "網域",
     Username: "使用者名稱",
     Address: "IP 位址",
@@ -59,7 +61,7 @@ export const comparison: StaffTexts["comparison"] = {
     cycle: "計費週期",
     price: "價格",
     email: "電子郵件地址",
-    nobody: "無地址和網域",
+    nobody: "未知",
     since: "開始於",
     group: "新產品的群組",
     newGroup: (server: string) => `新群組「${server}」`,

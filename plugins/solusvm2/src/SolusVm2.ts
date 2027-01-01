@@ -26,10 +26,12 @@ import {
   Effect,
   Option,
   Order,
+  pipe,
   Record,
   Redacted,
   Result,
   Schema,
+  Stream,
   String,
   Struct,
 } from "effect";
@@ -90,6 +92,20 @@ const One = Schema.Struct({ data: Machine });
 const Reset = Schema.Struct({ data: Schema.Struct({ password: Schema.RedactedFromValue(Schema.String) }) });
 const Made = Schema.Struct({ data: Named });
 const Several = Schema.Struct({ data: Schema.Array(Named) });
+/** Machines as staff see them beside the services, and how many pages of them there are. */
+const Listing = Schema.Struct({
+  data: Schema.Array(
+    Schema.Struct({
+      ...Named.fields,
+      name: Schema.String,
+      is_suspended: Schema.Boolean,
+      plan: Schema.optionalKey(Schema.NullOr(Schema.Struct({ name: Schema.optionalKey(Schema.String) }))),
+      ips: Schema.optionalKey(Schema.Array(Address)),
+      created_at: Schema.optionalKey(Schema.NullOr(Schema.String)),
+    }),
+  ),
+  meta: Schema.Struct({ last_page: Schema.Int }),
+});
 const Snapshots = Schema.Struct({ data: Schema.Array(Schema.Struct({ id: Schema.Int, name: Schema.String })) });
 
 /** What wsctl keeps of a machine. */
@@ -109,6 +125,22 @@ const settingsFor = ({ options }: Panel.Account, settings: Settings): Effect.Eff
   );
 
 const markOf = (service: Domain.ServiceId): string => `wsctl-${service}`;
+
+/** A mark in a description, in which whoever made the machine may have written something as well. */
+const marks = /wsctl-(?<service>[\da-f-]{36})/u;
+
+const markedIn = (description: string | null | undefined): Domain.ServiceId | null =>
+  pipe(
+    String.match(marks)(description ?? ""),
+    Option.flatMapNullishOr(({ groups }) => Panel.serviceIn(groups?.["service"] ?? "")),
+    Option.getOrNull,
+  );
+
+/** Whether a machine has the mark of a service. */
+const isOf =
+  (service: Domain.ServiceId) =>
+  ({ description }: typeof Named.Type): boolean =>
+    markedIn(description) === service;
 
 /**
  * What the name of a snapshot of wsctl says of when it was made, in seconds. SolusVM does not document how it writes
@@ -153,20 +185,43 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       answer.status === 404 ? Failure.refused("SolusVM does not know what was asked for.") : Http.json(data)(answer),
     );
 
-  /** The machine of a service, if it still exists. */
-  const find = Effect.fn("SolusVm2.find")(function* ({ data, id }: Panel.Held) {
-    const { id: machine } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
+  /** The machine that a service is to have, if it still exists, whosever it is. */
+  const lookUp = Effect.fn("SolusVm2.lookUp")(function* ({ data }: Panel.Held) {
+    const { id } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
       Effect.catchTag("SchemaError", () => Failure.refused("It is not known which machine the service has.")),
     );
-    const answer = yield* send(get(`/servers/${machine}`));
-    if (answer.status === 404) return Option.none<Machine>();
-    const { data: found } = yield* Http.json(One)(answer);
-    return found.description === markOf(id)
-      ? Option.some(found)
+    const answer = yield* send(get(`/servers/${id}`));
+    return answer.status === 404 ? Option.none<Machine>() : Option.some((yield* Http.json(One)(answer)).data);
+  });
+
+  /** The machine of a service, if it still exists. */
+  const find = Effect.fn("SolusVm2.find")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    return Option.isNone(found) || isOf(account.id)(found.value)
+      ? found
       : yield* Failure.refused(
-          `The machine ${machine} does not have ${markOf(id)} as its description. It may belong to someone else.`,
+          `The machine ${found.value.id} does not have ${markOf(account.id)} in its description. It may belong to someone else.`,
         );
   });
+
+  /** Gives a machine the mark of a service in place of that of another one. What else is in its description stays. */
+  const adopt = Effect.fn("SolusVm2.adopt")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    if (Option.isNone(found)) return;
+    const { description, id } = found.value;
+    const written = String.trim(String.replace(marks, "")(description ?? ""));
+    yield* order(
+      patch(`/servers/${id}`).pipe(bodyJsonUnsafe({ description: String.trim(`${written} ${markOf(account.id)}`) })),
+    );
+  });
+
+  /** All machines that the token may see. */
+  const machines = Stream.paginate(1, (page) =>
+    Effect.map(
+      ask(get("/servers", { urlParams: { page } }), Listing),
+      ({ data, meta }) => [data, page < meta.last_page ? Option.some(page + 1) : Option.none()] as const,
+    ),
+  ).pipe(Stream.runCollect);
 
   const existing = (account: Panel.Held) =>
     Effect.flatMap(
@@ -176,9 +231,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
 
   /** The machine that an earlier attempt has made for a service. */
   const findMade = (service: Domain.ServiceId, { projectId }: Settings) =>
-    Effect.map(ask(get(`/projects/${projectId}/servers`), Several), ({ data }) =>
-      Array.findFirst(data, ({ description }) => description === markOf(service)),
-    );
+    Effect.map(ask(get(`/projects/${projectId}/servers`), Several), ({ data }) => Array.findFirst(data, isOf(service)));
 
   /** Asks SolusVM to do something, which it confirms with a task or with what it did. */
   const order = (request: HttpClientRequest.HttpClientRequest) => Effect.asVoid(ask(request, Schema.Unknown));
@@ -199,8 +252,32 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       Array.findFirst(({ id }) => id === wanted),
     );
 
-  return { ask, existing, find, findMade, order, send, snapshotOf, snapshotsOf };
+  return { adopt, ask, existing, find, findMade, machines, order, send, snapshotOf, snapshotsOf };
 };
+
+/** A machine as staff see it beside the services. Customers have no user there, so its owner is none of them. */
+const listedAs = (machine: (typeof Listing.Type)["data"][number]): Panel.Listed => ({
+  id: `${machine.id}`,
+  username: "",
+  domain: Panel.hostIn(machine.name),
+  called: machine.name,
+  name: "",
+  company: "",
+  email: null,
+  plan: machine.plan?.name ?? "",
+  ip: Option.getOrElse(
+    Option.map(
+      Array.findFirst(machine.ips ?? [], ({ ip }) => !String.includes(":")(ip)),
+      Struct.get("ip"),
+    ),
+    () => "",
+  ),
+  suspended: machine.is_suspended,
+  since: Panel.dayIn(String.slice(0, 10)(machine.created_at ?? "")),
+  reseller: null,
+  data: { id: `${machine.id}` },
+  mark: markedIn(machine.description),
+});
 
 const isRunning = ({ real_status }: Machine): boolean => real_status === "started";
 
@@ -219,8 +296,9 @@ export const solusvm2 = Panel.make({
   kept: ["id"],
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).send(get("/auth"))),
+    accounts: (server) => Effect.map(connect(http, server).machines, Array.map(listedAs)),
     open: (server, settings) => {
-      const { ask, existing, find, findMade, order, send, snapshotOf, snapshotsOf } = connect(http, server);
+      const { adopt, ask, existing, find, findMade, order, send, snapshotOf, snapshotsOf } = connect(http, server);
 
       /** Has a machine start from something else, and does so at once. One that is broken may not do what it is asked. */
       const startFrom = (source: "disk" | "rescue") => ({
@@ -234,6 +312,7 @@ export const solusvm2 = Panel.make({
       });
 
       return {
+        adopt,
         earlier: Effect.fn("SolusVm2.earlier")(function* (account) {
           const made = yield* findMade(account.id, yield* settingsFor(account, settings));
           return Option.map(made, ({ id }) => ({ username: "root", data: { id: `${id}` } }));

@@ -439,12 +439,12 @@ export const endOf = Effect.fn("Trials.endOf")(function* (productId: ProductId, 
   yield* end(id);
 });
 
-/** The names of the accounts that trials have at a server, which nobody misses a service for. */
+/** By what the accounts that trials have at a server are known there. Nobody misses a service for them. */
 export const accountsAt = Effect.fn("Trials.accountsAt")(function* (serverId: ServerId) {
   const { read } = yield* Database;
   const trials = yield* read.query.productTrials.findMany({
     where: { serverId, goneAt: { isNull: true } },
-    columns: { username: true },
+    columns: { id: true, username: true },
   });
-  return Array.map(trials, Struct.get("username"));
+  return Array.map(trials, ({ id, username }) => ({ mark: ServiceId.make(id), username }));
 });

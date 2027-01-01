@@ -86,7 +86,7 @@ export { forwardsIn, mailboxIn, type Retargeted, retargeted, type Targets } from
 export { type Limits, limitsOf } from "#server/modules/panels/Limits";
 export { once } from "#server/modules/panels/Once";
 export { notTheirs, personAt, personFor, someoneElses } from "#server/modules/panels/Person";
-export { dayIn, emailIn, hostIn } from "#server/modules/panels/Reading";
+export { dayIn, emailIn, hostIn, serviceIn, sizeOf } from "#server/modules/panels/Reading";
 
 /**
  * What a panel does for the accounts of one product. It does each of the

@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import type { Panel } from "@nmnmcc/wsctl/plugin";
+import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import {
   database,
   failureOf,
@@ -605,6 +605,41 @@ layer(database())("What can be done to a machine of Virtualizor", (it) => {
         reason: "Refused",
         detail: "The VPS is suspended",
       });
+      yield* assertHeard;
+    }),
+  );
+});
+
+layer(database())("The machines of Virtualizor", (it) => {
+  it.effect("are listed with their sizes and the addresses of their users", () =>
+    Effect.gen(function* () {
+      const { assertHeard, driver } = yield* converse([
+        listing([machine(7), machine(8, "db", 4)]),
+        turn(
+          "GET users",
+          { body: '{"users":{"3":{"uid":"3","email":"Jo@Example.org","type":"0"}}}' },
+          { page: "1", reslen: "50" },
+        ),
+      ]);
+      const first = {
+        id: "7",
+        username: "",
+        domain: Domain.HostName.make("example.com"),
+        called: "example.com",
+        name: "",
+        company: "",
+        email: Domain.Email.make("jo@example.org"),
+        plan: "2 CPU, 1 GB RAM, 20 GB",
+        ip: "203.0.113.10",
+        suspended: false,
+        since: null,
+        reseller: null,
+        data: { vpsid: "7", uid: "3" },
+      };
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        first,
+        { ...first, id: "8", domain: null, called: "db", email: null, data: { vpsid: "8", uid: "4" } },
+      ]);
       yield* assertHeard;
     }),
   );

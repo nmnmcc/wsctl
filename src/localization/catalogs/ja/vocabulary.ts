@@ -726,6 +726,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "使用料金の上限による停止の解除",
     unsuspendOnDay: "再開日による停止の解除",
     alignStatus: "アカウントの状態の反映",
+    markAccount: "アカウントへのサービスの目印の設定",
     rekey: "移管したサービスのパスワードの変更",
     changeUser: "コントロールパネルでのサービスの新しいユーザーへの移管",
     links: "サービスのコントロールパネルへのリンク設定",

@@ -732,6 +732,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "Levantar una suspensión por límite de consumo",
     unsuspendOnDay: "Levantar una suspensión en el día fijado",
     alignStatus: "Ajustar el estado de una cuenta",
+    markAccount: "Marcar una cuenta como la de un servicio",
     rekey: "Establecer una nueva contraseña para un servicio trasladado",
     changeUser: "Trasladar un servicio a su nuevo usuario en el panel",
     links: "Establecer los enlaces en el panel de un servicio",

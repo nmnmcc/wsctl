@@ -106,6 +106,13 @@ const Guests = Schema.Array(
     vmid: GuestId,
     name: Schema.optionalKey(Schema.String),
     tags: Tags,
+    /** 1 for what guests are only made from. */
+    template: Schema.optionalKey(Schema.Finite),
+    status: Schema.optionalKey(Schema.String),
+    maxcpu: Schema.optionalKey(Schema.Finite),
+    /** In bytes. */
+    maxmem: Schema.optionalKey(Schema.Finite),
+    maxdisk: Schema.optionalKey(Schema.Finite),
   }),
 );
 
@@ -236,13 +243,47 @@ const settingsFor = (
     })),
   );
 
-const tagOf = (service: Domain.ServiceId): string => `wsctl-${service}`;
+const tagPrefix = "wsctl-";
+const tagOf = (service: Domain.ServiceId): string => `${tagPrefix}${service}`;
+const tagsIn = (tags: string): ReadonlyArray<string> => Array.filter(String.split(/[;, ]/)(tags), String.isNonEmpty);
 
 /** Whether a guest is that of a service. As long as it is being made it has no tag, but the name of the tag. */
 const isOf =
   (service: Domain.ServiceId) =>
   ({ name, tags = "" }: { readonly name?: string; readonly tags?: string | undefined }): boolean =>
-    name === tagOf(service) || Array.contains(String.split(/[;, ]/)(tags), tagOf(service));
+    name === tagOf(service) || Array.contains(tagsIn(tags), tagOf(service));
+
+/** The service whose tag a guest has, or whose name as long as it is being made. */
+const markOf = ({ name = "", tags = "" }: (typeof Guests.Type)[number]): Domain.ServiceId | null =>
+  pipe(
+    [name, ...tagsIn(tags)],
+    Array.findFirst(String.startsWith(tagPrefix)),
+    Option.flatMapNullishOr((tag) => Panel.serviceIn(String.slice(tagPrefix.length)(tag))),
+    Option.getOrNull,
+  );
+
+/** A guest as staff see it beside the services. Its addresses are not told in a list. */
+const listedAs = (guest: (typeof Guests.Type)[number]): Panel.Listed => ({
+  id: `${guest.vmid}`,
+  username: "",
+  domain: Panel.hostIn(guest.name ?? ""),
+  called: guest.name ?? "",
+  name: "",
+  company: "",
+  email: null,
+  plan: Panel.sizeOf({
+    cores: guest.maxcpu ?? null,
+    memoryMegabytes: megabytesIn(guest.maxmem),
+    diskMegabytes: megabytesIn(guest.maxdisk),
+  }),
+  ip: "",
+  // To suspend stops a guest, and so can its customer.
+  suspended: guest.status === "running" ? false : null,
+  since: null,
+  reseller: null,
+  data: { vmid: `${guest.vmid}` },
+  mark: markOf(guest),
+});
 
 const hostNameOf = ({ domain }: Panel.Account, vmid: number): string => domain ?? `vm${vmid}`;
 
@@ -658,22 +699,34 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       Effect.catchIf(Failure.isRefusal, () => Effect.succeed(false)),
     );
 
-  /** The guest of a service, wherever it was moved to, if it still exists. */
-  const find = Effect.fn("Proxmox.find")(function* ({ data: { vmid }, id }: Panel.Held) {
+  const guests = ask(get("/cluster/resources", { urlParams: { type: "vm" } }), Guests);
+
+  /** The guest that a service is to have, wherever it was moved to, if it still exists, whosever it is. */
+  const lookUp = Effect.fn("Proxmox.lookUp")(function* ({ data: { vmid } }: Panel.Held) {
     if (vmid === undefined) return yield* Failure.refused("It is not known which guest the service has.");
-    const guests = yield* ask(get("/cluster/resources", { urlParams: { type: "vm" } }), Guests);
-    const found = Array.findFirst(guests, (guest) => `${guest.vmid}` === vmid);
-    if (Option.isSome(found)) {
-      return isOf(id)(found.value)
-        ? found
-        : yield* Failure.refused(
-            `The guest ${vmid} does not have the tag ${tagOf(id)}. It may belong to someone else.`,
-          );
-    }
+    const found = Array.findFirst(yield* guests, (guest) => `${guest.vmid}` === vmid);
     // A guest that the token may not see is not listed, as if it did not exist.
-    return (yield* isFree(vmid))
+    return Option.isSome(found) || (yield* isFree(vmid))
       ? found
       : yield* Failure.refused(`Proxmox does not list the guest ${vmid}, but does not call its ID free either.`);
+  });
+
+  /** The guest of a service, if it still exists. */
+  const find = Effect.fn("Proxmox.find")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    return Option.isNone(found) || isOf(account.id)(found.value)
+      ? found
+      : yield* Failure.refused(
+          `The guest ${found.value.vmid} does not have the tag ${tagOf(account.id)}. It may belong to someone else.`,
+        );
+  });
+
+  /** Gives a guest the tag of a service in place of that of another one. The tags of the operator stay. */
+  const adopt = Effect.fn("Proxmox.adopt")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    if (Option.isNone(found) || isOf(account.id)(found.value)) return;
+    const others = Array.filter(tagsIn(found.value.tags ?? ""), (tag) => !String.startsWith(tagPrefix)(tag));
+    yield* configure(found.value, { tags: Array.join([...others, tagOf(account.id)], ";") });
   });
 
   const existing = (account: Panel.Held) =>
@@ -711,6 +764,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   });
 
   return {
+    adopt,
     ask,
     cardsOf,
     configurationOf,
@@ -719,6 +773,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     existing,
     find,
     findMade,
+    guests,
     letThrough,
     make,
     perform,
@@ -774,8 +829,13 @@ export const proxmox = Panel.make({
   takesKey,
   driver: Effect.map(Effect.all([Http.Http, Http.Sockets]), ([http, sockets]) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask(get("/version"), Version)),
+    accounts: (server) =>
+      Effect.map(connect(http, server).guests, (guests) =>
+        Array.flatMap(guests, (guest) => (guest.template === 1 ? [] : [listedAs(guest)])),
+      ),
     open: (server, settings) => {
       const {
+        adopt,
         ask,
         cardsOf,
         configurationOf,
@@ -866,6 +926,7 @@ export const proxmox = Panel.make({
       const hasDiscs = settings.guest === "qemu" && settings.discs !== "";
 
       return {
+        adopt,
         addressCount: (account) => Effect.map(settingsFor(account, settings), Struct.pick(["ipv4", "ipv6"])),
         earlier: Effect.fn("Proxmox.earlier")(function* (account) {
           const made = yield* findMade(account.id, yield* settingsFor(account, settings));

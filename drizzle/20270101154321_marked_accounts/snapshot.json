@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "75683438-b5da-4b5e-8476-45eb67cdf30c",
+  "prevIds": [
+    "641f428c-cb9e-4891-b5aa-b81327dcdf2b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "awaits_mark"
+      ],
+      "writes": [
+        "s|col|public.services.awaits_mark",
+        "n|col|public.services.awaits_mark",
+        "e|col|public.services.awaits_mark"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "awaits_mark",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

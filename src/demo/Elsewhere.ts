@@ -37,7 +37,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { DisputeState } from "#domain/Disputes";
 import { PayableId } from "#domain/Ids";
 import { type CourseSpan, MachineConnections, type MachineMoment } from "#domain/Machines";
-import { notificationsPath } from "#domain/Modules";
+import { notificationsPath, PanelName } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import * as Outgoing from "#domain/Outgoing";
 import { Rate } from "#domain/Rate";
@@ -57,6 +57,7 @@ import type { Inbox } from "#server/modules/Inbox";
 import * as Mailbox from "#server/modules/Mailbox";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
+import { sizeOf } from "#server/modules/panels/Reading";
 import { Probe } from "#server/modules/Probe";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
@@ -70,6 +71,8 @@ import { dollars, play, priceList, RegisteredDomain, registrarsOf, registriesOf,
 
 /** A hosting account at the panel. Those that were there before wsctl tell who has them, and since when. */
 const PanelAccount = Schema.Struct({
+  /** The panel that it is at, as all of them are played by one. */
+  at: PanelName,
   plan: Schema.String,
   isSuspended: Schema.Boolean,
   /** Machines can be off. */
@@ -84,10 +87,11 @@ const PanelAccount = Schema.Struct({
 
 /** Accounts that were made at the panel by hand. */
 const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAccount.Type]> = [
-  ["toechter", { plan: "starter", isSuspended: false, domain: HostName.make("toechter.example") }],
+  ["toechter", { at: "cpanel", plan: "starter", isSuspended: false, domain: HostName.make("toechter.example") }],
   [
     "kissaten",
     {
+      at: "cpanel",
       plan: "starter",
       isSuspended: false,
       domain: HostName.make("kissaten-hoshi.example"),
@@ -98,6 +102,7 @@ const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAc
   [
     "lumen",
     {
+      at: "cpanel",
       plan: "business",
       isSuspended: false,
       domain: HostName.make("studio-lumen.example"),
@@ -108,10 +113,21 @@ const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAc
   [
     "nordverl",
     {
+      at: "cpanel",
       plan: "legacy",
       isSuspended: true,
       domain: HostName.make("verlag-nord.example"),
       since: CalendarDate.CalendarDate.make("2016-11-30"),
+    },
+  ],
+  [
+    "vm118",
+    {
+      at: "proxmox",
+      plan: "",
+      isSuspended: false,
+      domain: HostName.make("staging.studio-lumen.example"),
+      since: CalendarDate.CalendarDate.make("2024-02-19"),
     },
   ],
 ];
@@ -206,6 +222,9 @@ const countIn = Schema.decodeUnknownOption(
   Schema.Struct({ ipv4: Schema.NullOr(Schema.Finite), ipv6: Schema.NullOr(Schema.Finite) }),
 );
 
+/** What each machine has. */
+const size = { cores: 2, memoryMegabytes: 4096, diskMegabytes: 40_960 };
+
 /** What the plans of the sample hold, as the store says it. */
 const allowances = {
   starter: { disk: 10_240, websites: 1, mailboxes: 25 },
@@ -220,10 +239,10 @@ const panel = Effect.map(
         Effect.orDie(accounts.set(username, { ...account, ...values })),
       );
     const exists = ({ username }: Panel.Account) => Effect.asVoid(known(accounts.get(username)));
-    const panelOf = (plan: string): Panel.Panel => ({
+    const panelOf = (at: PanelName, plan: string): Panel.Panel => ({
       create: ({ addresses, domain, options, username }) =>
         accounts
-          .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain, ips: ipsOf(addresses) })
+          .set(username, { at, plan: options["package"] ?? plan, isSuspended: false, domain, ips: ipsOf(addresses) })
           .pipe(Effect.orDie, Effect.as({ username, data: {} })),
       earlier: ({ username }) => Effect.map(Effect.orDie(accounts.get(username)), Option.as({ username, data: {} })),
       suspend: ({ username }) => change(username, { isSuspended: true }),
@@ -263,12 +282,12 @@ const panel = Effect.map(
         const last = 20 + some(200, "address");
         return {
           isRunning: !isOff,
-          cores: 2,
+          cores: size.cores,
           load: isOff ? null : (2 + some(20, `hour ${hour}`)) / 100,
           memoryMegabytes: isOff ? null : 700 + some(1800, "memory"),
-          memoryLimit: 4096,
+          memoryLimit: size.memoryMegabytes,
           diskMegabytes: 2100 + some(9000, "disk"),
-          diskLimit: 40_960,
+          diskLimit: size.diskMegabytes,
           addresses: Array.map(
             Array.isReadonlyArrayNonEmpty(ips) ? ips : [`203.0.113.${last}`, `2001:db8::${last}`],
             (address) => ({ address, reverse: null }),
@@ -282,29 +301,33 @@ const panel = Effect.map(
         change(username, { isOff });
     const letThrough = ({ username }: Panel.Held, connections: MachineConnections) => change(username, { connections });
     const acts = { start: turnedOff(false), shutdown: turnedOff(true), reboot: turnedOff(false), reinstall: exists };
-    const lists = {
+    const listsOf = ({ name, nature }: Pick<Panel.PanelModule, "name" | "nature">) => ({
       accounts: () =>
         Effect.gen(function* () {
           const usernames = yield* Effect.orDie(accounts.keys);
-          return yield* Effect.forEach(usernames, (username) =>
-            Effect.map(known(accounts.get(username)), ({ domain, email, isSuspended, plan, since }): Panel.Listed => ({
+          const all = yield* Effect.forEach(usernames, (username) =>
+            Effect.map(known(accounts.get(username)), (account) => ({ username, ...account })),
+          );
+          return Array.map(
+            Array.filter(all, ({ at }) => at === name),
+            ({ domain, email, isSuspended, plan, since, username }): Panel.Listed => ({
               id: username,
               username,
               domain,
               name: "",
               company: "",
               email: email ?? null,
-              plan,
+              plan: nature.plan === null ? sizeOf(size) : plan,
               ip: "",
               suspended: isSuspended,
               since: since ?? null,
               usedMegabytes: 180 + 40 * String.length(username),
               reseller: null,
               data: {},
-            })),
+            }),
           );
         }),
-    };
+    });
     const entrance = { signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))) };
     // Its mail is not kept: each account has one mailbox, and the demo shows only that something is asked for.
     const mailing: Pick<Panel.Panel, "mail"> = {
@@ -362,12 +385,12 @@ const panel = Effect.map(
     /** Any panel, with as much of it as its plugin says that it can do. */
     return ({ driver, fields, name, nature }: Panel.PanelModule): Panel.PanelDriver => ({
       test: () => Effect.void,
-      ...(driver.accounts !== undefined && lists),
+      ...(driver.accounts !== undefined && listsOf({ name, nature })),
       ...(driver.signIn !== undefined && entrance),
       open: (_, settings) => {
         // A panel without plans has what it is told first instead, such as the kind of a machine.
         const plan = nature.plan ?? fields[0]?.name ?? "";
-        const played = panelOf(Predicate.hasProperty(settings, plan) ? globalThis.String(settings[plan]) : "");
+        const played = panelOf(name, Predicate.hasProperty(settings, plan) ? globalThis.String(settings[plan]) : "");
         const count = countIn(settings);
         return Effect.succeed({
           ...(Array.contains(choosing, name) ? newPasswords(played) : played),

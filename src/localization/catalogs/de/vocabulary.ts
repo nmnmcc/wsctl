@@ -737,6 +737,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "Sperre wegen einer Verbrauchsgrenze aufheben",
     unsuspendOnDay: "Sperre am vorgesehenen Tag aufheben",
     alignStatus: "Zustand eines Kontos angleichen",
+    markAccount: "Konto als das eines Dienstes kennzeichnen",
     rekey: "Übertragenem Dienst ein neues Passwort geben",
     changeUser: "Einen Dienst im Panel dem neuen Benutzer übergeben",
     links: "Links im Panel eines Dienstes einrichten",

@@ -250,7 +250,7 @@ layer(database())("A machine of SolusVM 2", (it) => {
       const { assertHeard, hypervisor } = yield* converse([reading(machine({ description: "wsctl-another" }))]);
       assert.deepStrictEqual(yield* failureOf(hypervisor.terminate(account)), {
         reason: "Refused",
-        detail: `The machine 42 does not have ${mark} as its description. It may belong to someone else.`,
+        detail: `The machine 42 does not have ${mark} in its description. It may belong to someone else.`,
       });
       yield* assertHeard;
     }),
@@ -526,6 +526,65 @@ layer(database())("What customers find at a machine of SolusVM 2", (it) => {
       const { disk, rescue } = yield* Effect.fromNullishOr(hypervisor.deeds);
       yield* (yield* Effect.fromNullishOr(rescue)).run(account, null);
       yield* (yield* Effect.fromNullishOr(disk)).run(account, null);
+      yield* assertHeard;
+    }),
+  );
+});
+
+/** One of two pages of the list of machines. */
+const page = (...data: ReadonlyArray<Schema.Json>) => turn("GET /servers", { data: { data, meta: { last_page: 2 } } });
+
+layer(database())("The machines of SolusVM 2", (it) => {
+  it.effect("are listed on all pages with their plans and the services in their descriptions", () =>
+    Effect.gen(function* () {
+      const { assertHeard, driver, received } = yield* converse([
+        page(machine({ description: `Rack 4 ${mark}` })),
+        page(machine({ description: "For the guild", id: 43, suspended: true })),
+      ]);
+      const first = {
+        id: "42",
+        username: "",
+        domain: Domain.HostName.make("example.com"),
+        called: "example.com",
+        name: "",
+        company: "",
+        email: null,
+        plan: "Small",
+        ip: "192.0.2.7",
+        suspended: false,
+        since: Domain.CalendarDate.make("2026-12-01"),
+        reseller: null,
+        data: { id: "42" },
+        mark: shop.id,
+      };
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        first,
+        { ...first, id: "43", suspended: true, data: { id: "43" }, mark: null },
+      ]);
+      yield* assertHeard;
+      assert.deepStrictEqual(
+        Array.map(yield* received, ({ url }) => url.search),
+        ["?page=1", "?page=2"],
+      );
+    }),
+  );
+
+  it.effect("have a service in their description after whatever else is written there", () =>
+    Effect.gen(function* () {
+      const named = (description: string) => turn("PATCH /servers/42", one(machine()), { description });
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(machine({ description: "For the guild" })),
+        named(`For the guild ${mark}`),
+        reading(machine({ description: "wsctl-0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708" })),
+        named(mark),
+        gone,
+        reading(machine({ description: `For the guild ${mark}` })),
+      ]);
+      const adopt = hypervisor.adopt?.(account) ?? Effect.void;
+      yield* adopt;
+      yield* adopt;
+      yield* adopt;
+      yield* hypervisor.unsuspend(account);
       yield* assertHeard;
     }),
   );

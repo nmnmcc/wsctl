@@ -422,13 +422,39 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
     return answer;
   });
 
+/** Has the panel mark an account that it did not make for its service, if that was not done yet. */
+const marked = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
+  const { place, service } = yield* inquiry(
+    ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), (found) => panelOf(found))),
+  );
+  if (!service.awaitsMark) return;
+  if (place?.panel.adopt !== undefined) {
+    yield* place.panel
+      .adopt(heldOf(service))
+      .pipe(logged(place.module, "adopt", service.domain ?? id, about(customerId, id, place.serverId)));
+  }
+  yield* operation(Services.withOwnerOf(id)(Services.update(id, { awaitsMark: false })));
+});
+
+/** Has the panel mark the account of a service that was taken over. */
+export const markAccount = (subject: Subject) =>
+  marked(subject).pipe(exclusively(`service:${subject.id}`), Effect.withSpan("Provisioning.markAccount"));
+
 /** Does something to a service while nothing else is done to the account that it is about. */
 const perform = <A, E1, R1, E2, R2>(subject: Subject, action: Action<A, E1, R1, E2, R2>) =>
   Effect.gen(function* () {
-    const holder = yield* inquiry(
-      ofAccount(subject.customerId)(Effect.flatMap(Services.serviceOf(subject.id), holderOf)),
+    const { holder, service } = yield* inquiry(
+      ofAccount(subject.customerId)(
+        Effect.gen(function* () {
+          const found = yield* Services.serviceOf(subject.id);
+          return { service: found, holder: yield* holderOf(found) };
+        }),
+      ),
     );
-    const acting = carryOut(subject, action);
+    const { awaitsMark, customerId, id } = holder ?? service;
+    // The panel does nothing to an account without its mark.
+    const marking = awaitsMark ? marked({ customerId, id }) : Effect.void;
+    const acting = Effect.andThen(marking, carryOut(subject, action));
     return yield* holder === undefined ? acting : exclusively(`service:${holder.id}`)(acting);
   }).pipe(exclusively(`service:${subject.id}`), Effect.withSpan(`Provisioning.${action.name}`));
 

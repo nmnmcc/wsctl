@@ -117,6 +117,16 @@ export const subjectOf = Effect.fn("Services.subjectOf")((id: ServiceId) =>
   ),
 );
 
+/** Which of some services have ended, with nothing of them left at a panel. */
+export const endedAmong = Effect.fn("Services.endedAmong")(function* (ids: ReadonlyArray<ServiceId>) {
+  const { read } = yield* Database;
+  const ended = yield* read.query.services.findMany({
+    where: { id: { in: [...ids] }, status: { notIn: [...OpenServiceStatus.literals] }, keptUntil: { isNull: true } },
+    columns: { id: true },
+  });
+  return Array.map(ended, Struct.get("id"));
+});
+
 /** Runs an effect on the locked account of the customer whose service it is. */
 export const withOwnerOf =
   (id: ServiceId) =>
