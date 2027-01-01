@@ -1,13 +1,22 @@
-import { Schema } from "effect";
-
-import { letters } from "#localization/catalogs/en/letters";
 /**
  * Languages: what wsctl says in one that it does not have itself. A language
  * is made with `make`, its texts with `@nmnmcc/wsctl/plugin/catalog`, and those
  * of emails with `draftsOf` as well.
  *
+ * **Example** (A word that is the same with every number)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Language } from "@nmnmcc/wsctl/plugin"
+ *
+ * deepStrictEqual(Language.alike("Virus"), { one: "Virus", several: "Virus" })
+ * ```
+ *
  * @since 0.1.0
  */
+import { Schema } from "effect";
+
+import { letters } from "#localization/catalogs/en/letters";
 import { completed } from "#localization/Filling";
 import * as Letters from "#localization/Letters";
 
@@ -31,7 +40,8 @@ export const draftsOf = (words: Letters.LetterWords): ReturnType<typeof Letters.
  * as `es`, `pt-pt` or `sr-latn`.
  *
  * `messages` are what emails, documents and answers of the API say, and
- * `registryFields` what registries ask for with some domains. `customer` are the texts of the pages for customers, and `staff` those of the pages for
+ * `registryFields` what registries ask for with some domains. `customer` are
+ * the texts of the pages for customers, and `staff` those of the pages for
  * staff. Without these, administrators cannot choose the language for
  * themselves. Each has the shape of the English ones, so that whatever is
  * missing does not compile. What a later version of wsctl says besides is in
@@ -41,21 +51,8 @@ export const draftsOf = (words: Letters.LetterWords): ReturnType<typeof Letters.
  * the plugin. Browsers load the texts of the pages from there:
  * `customer/index.ts` in it has `customer`, and `staff/index.ts` has `staff`.
  *
- * **Example** (How a plugin brings Spanish)
- *
- * ```ts skip-type-checking
- * import { Language, Plugin } from "@nmnmcc/wsctl/plugin"
- *
- * import * as customer from "./catalog/customer/index.ts"
- * import { messages } from "./catalog/index.ts"
- * import { registryFields } from "./catalog/registryFields.ts"
- *
- * export default Plugin.make({
- *   name: "spanish",
- *   texts: { en: { about: "Spanish for customers.", languages: { es: { label: "Spanish", about: "Spanish as it is understood everywhere" } } } },
- *   provides: { languages: { es: Language.make({ messages, registryFields, customer, folder: "src/catalog" }) } }
- * })
- * ```
+ * The plugin `@nmnmcc/wsctl-spanish`, in the folder `plugins/spanish` of the
+ * source, is one to begin with.
  *
  * @since 0.1.0
  */

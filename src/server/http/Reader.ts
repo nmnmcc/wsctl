@@ -1,3 +1,7 @@
+/**
+ * How someone who asks for a page reads: in which language, by the conventions
+ * of which place, in what time, and prices in which currency and with which taxes.
+ */
 import { Array, DateTime, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
@@ -12,10 +16,6 @@ import { calledToday } from "#domain/Zones";
 import { localeOf } from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 
-/**
- * How someone who asks for a page reads: in which language, by the conventions
- * of which place, in what time, and prices in which currency and with which taxes.
- */
 import type { Readable } from "../Wording.ts";
 
 declare global {
