@@ -85,6 +85,8 @@ export const searchable = {
     joined(number, subject, sql`${prospect} ->> 'name'`, sql`${prospect} ->> 'email'`),
   server: ({ hostname, ip, name }: Columns<"hostname" | "ip" | "name">) => joined(name, hostname, ip),
   service: ({ domain, ip, username }: Columns<"domain" | "ip" | "username">) => joined(domain, username, ip),
+  /** Customers write it to the support, as the program shows it. */
+  license: ({ key }: Columns<"key">) => joined(key),
   staffNote: ({ text, title }: Columns<"text" | "title">) => joined(title, text),
   todo: ({ text, title }: Columns<"text" | "title">) => joined(title, text),
   ticket: ({ guestEmail, guestName, number, subject }: Columns<"guestEmail" | "guestName" | "number" | "subject">) =>

@@ -179,6 +179,8 @@ export const hooks: StaffTexts["hooks"] = {
     ForwardConsentAsked: "Zustimmung zu einer E-Mail-Weiterleitung erbeten",
     ForwardConsentGiven: "E-Mail-Weiterleitung zugestimmt",
     ForwardConsentDeclined: "E-Mail-Weiterleitung abgelehnt",
+    LicenseReleased: "Lizenz von ihrem Ort gelöst",
+    LicenseKeyReplaced: "Lizenzschlüssel ersetzt",
     PassGiven: "Befristeter Zugang zu einer Verwaltungsoberfläche gegeben",
     PassWithdrawn: "Befristeter Zugang zu einer Verwaltungsoberfläche beendet",
     PassUsed: "Mit einem Link in einer Verwaltungsoberfläche angemeldet",

@@ -330,6 +330,7 @@ export const letters: LetterWords = {
     triedAs: "最近尝试的邮箱",
     until: "有效期至",
     used: "已使用",
+    license: "许可证密钥",
     username: "用户名",
     validUntil: "有效期至",
     version: "版本",

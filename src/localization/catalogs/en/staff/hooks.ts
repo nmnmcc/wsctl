@@ -181,6 +181,8 @@ export const hooks = {
     ForwardConsentAsked: "Consent to forwarded emails requested",
     ForwardConsentGiven: "Consent to forwarded emails given",
     ForwardConsentDeclined: "Consent to forwarded emails declined",
+    LicenseReleased: "License released from its place",
+    LicenseKeyReplaced: "License key replaced",
     PassGiven: "Temporary access to a control panel granted",
     PassWithdrawn: "Temporary access to a control panel ended",
     PassUsed: "Signed in to a control panel with an emailed link",

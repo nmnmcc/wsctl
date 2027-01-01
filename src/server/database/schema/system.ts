@@ -369,15 +369,27 @@ export const keyDays = snakeCase.table(
   ],
 );
 
-/** The keys with which wsctl signs who somebody is, for other programs. Their age says which of them does so now. */
-export const signingKeys = snakeCase.table("signing_keys", {
-  /** By this name, programs know which key has signed. */
-  kid: text().primaryKey(),
-  publicKey: json(Jwk.PublicJwk).notNull(),
-  /** The private half. */
-  sealed: sealed("signing").notNull(),
-  createdAt: instant().notNull(),
-});
+/** The keys with which wsctl signs what it says to other programs. */
+export const signingKeys = snakeCase.table(
+  "signing_keys",
+  {
+    /** By this name, programs know which key has signed. */
+    kid: text().primaryKey(),
+    /** What it signs: who somebody is, where the age of these keys says which of them does so now, or answers about licenses. */
+    signs: text({ enum: ["people", "licenses"] })
+      .notNull()
+      .default("people"),
+    publicKey: json(Jwk.PublicJwk).notNull(),
+    /** The private half. */
+    sealed: sealed("signing").notNull(),
+    createdAt: instant().notNull(),
+  },
+  (t) => [
+    uniqueIndex("signing_keys_licenses")
+      .on(t.signs)
+      .where(sql`${t.signs} = 'licenses'`),
+  ],
+);
 
 /**
  * Networks to which something is closed, and domains with whose addresses nobody makes an account. One that wsctl made by

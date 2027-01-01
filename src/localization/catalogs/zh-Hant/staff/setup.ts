@@ -1416,6 +1416,7 @@ export const setup: StaffTexts["setup"] = {
       until: "截止時間",
       used: "用量",
       mailbox: "郵件信箱",
+      license: "授權金鑰",
       username: "使用者名稱",
       validUntil: "有效期至",
       version: "版本號碼",

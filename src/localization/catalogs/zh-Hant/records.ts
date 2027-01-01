@@ -404,6 +404,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `向 ${to} 徵求郵件轉寄的同意`,
   ForwardConsentGiven: ({ by }) => `${by} 已同意郵件轉寄`,
   ForwardConsentDeclined: ({ by }) => `${by} 已拒絕郵件轉寄`,
+  LicenseReleased: ({ service }) => `已將服務 ${service} 的授權從其位置釋放`,
+  LicenseKeyReplaced: ({ service }) => `已更換服務 ${service} 的授權金鑰`,
   PassGiven: ({ service, to, until }) => `向 ${to} 傳送 ${service} 控制面板的連結，有效期限至 ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `取消 ${to} 對 ${service} 控制面板的臨時登入`,
   PassUsed: ({ by, service }) => `使用傳送給 ${by} 的連結登入 ${service} 的控制面板`,

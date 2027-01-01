@@ -330,6 +330,7 @@ export const letters: LetterWords = {
     triedAs: "Dernier essai avec",
     until: "Valable jusqu’au",
     used: "Consommé",
+    license: "Clé de licence",
     username: "Nom d’utilisateur",
     validUntil: "Valable jusqu’au",
     version: "Version",

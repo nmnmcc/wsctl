@@ -782,6 +782,8 @@ day before anything is signed with it, so applications notice nothing. If somebo
 backup and `WSCTL_SECRET_KEY`, replace it at once with `POST /api/staff/applications/signing-key`: what the old one has signed is
 worth nothing any more, and whoever is signing in to an application at that moment may have to begin again.
 
+Answers about [licenses](licenses.md) are signed with a key of their own, which never changes, as your software has its public half built in.
+
 #### Applications without a secret
 
 Under **Runs**, choose **In a browser or on a device** for what runs where everybody can look into it: a page that is only a script,

@@ -73,6 +73,8 @@ import type {
   MethodLinkId,
   OrderId,
   OrderLabelId,
+  LicensePlaceId,
+  LicenseUseId,
   PassId,
   PayableId,
   PayoutId,
@@ -97,6 +99,7 @@ import type {
 } from "#domain/Ids";
 import { LinePart } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
+import { type LicenseKey, LicenseState } from "#domain/Licenses";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import { GatewayName, type ModuleName, type RegistrarName } from "#domain/Modules";
@@ -1463,6 +1466,73 @@ export const passes = snakeCase.table(
     index().on(t.giverId),
     index().on(t.email),
     index().on(t.until),
+  ],
+);
+
+/** The key that a service is, if its product makes keys. It stays once the service has ended, so that its program hears that. */
+export const licenses = snakeCase.table(
+  "licenses",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .primaryKey()
+      .references(() => services.id, { onDelete: "cascade" }),
+    key: text().$type<LicenseKey>().notNull(),
+  },
+  (t) => [
+    unique("licenses_key_taken").on(t.key),
+    index("licenses_searchable").using("gin", sql`${searchable.license(t)} gin_trgm_ops`),
+  ],
+);
+
+/** Where the program of a license runs, and where it did before. */
+export const licensePlaces = snakeCase.table(
+  "license_places",
+  {
+    id: id<LicensePlaceId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => licenses.serviceId, { onDelete: "cascade" }),
+    domain: text().notNull(),
+    address: text().notNull(),
+    directory: text().notNull(),
+    boundAt: instant().notNull(),
+    releasedAt: instant(),
+    /** Whether its customer has done that by themselves, which they can so many times a year. */
+    isOwnRelease: boolean().notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex("license_places_one")
+      .on(t.serviceId)
+      .where(sql`${t.releasedAt} is null`),
+    index().on(t.serviceId),
+    check("license_places_released", sql`${t.releasedAt} is not null or not ${t.isOwnRelease}`),
+  ],
+);
+
+/** What a program has asked from one place on one day, and what it was told. */
+export const licenseUses = snakeCase.table(
+  "license_uses",
+  {
+    id: id<LicenseUseId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => licenses.serviceId, { onDelete: "cascade" }),
+    day: day().notNull(),
+    domain: text().notNull(),
+    address: text().notNull(),
+    directory: text().notNull(),
+    version: text().notNull(),
+    answer: text({ enum: LicenseState.literals }).notNull(),
+    count: integer().notNull().default(1),
+    lastAt: instant().notNull(),
+  },
+  (t) => [
+    unique("license_uses_counted").on(t.serviceId, t.day, t.domain, t.address, t.directory, t.version, t.answer),
+    index().on(t.serviceId, t.lastAt),
+    index().on(t.lastAt),
   ],
 );
 

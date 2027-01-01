@@ -329,6 +329,7 @@ export const letters: Language.LetterWords = {
     triedAs: "Último intento con",
     until: "Válido hasta",
     used: "Consumido",
+    license: "Clave de licencia",
     username: "Nombre de usuario",
     validUntil: "Válido hasta",
     version: "Versión",

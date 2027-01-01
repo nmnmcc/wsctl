@@ -145,6 +145,7 @@ type Plain = Extract<
   | "until"
   | "used"
   | "username"
+  | "license"
   | "validUntil"
   | "version"
 >;
@@ -472,6 +473,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
       maybe("nameservers"),
       maybe("username"),
       passwordApart,
+      maybe("license"),
       maybe("renewsOn"),
     ),
     link,

@@ -8,6 +8,7 @@ import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServerId, ServiceId, TransitionId } from "../Ids.ts";
+import { NewLicenseKey, StaffLicense } from "../Licenses.ts";
 import { MachineRead } from "../Machines.ts";
 import { UsageLimit } from "../Metering.ts";
 import { MachineAction, MachineConnection } from "../Modules.ts";
@@ -102,6 +103,19 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     })
       .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
+    /** The key of a service that is software, where its program runs, and what programs have asked with it. */
+    HttpApiEndpoint.get("license", "/services/:id/license", { params, success: Schema.NullOr(StaffLicense), error }),
+    /** Frees the license from the place where its program runs, whatever its customer could still do by themselves. */
+    HttpApiEndpoint.post("releaseLicense", "/services/:id/license/releases", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
+    /** Puts another key in the place of this one. A program that asks with the former one hears that there is no such key. */
+    HttpApiEndpoint.put("replaceLicenseKey", "/services/:id/license/key", {
+      params,
+      payload: NewLicenseKey,
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("remove", "/services/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
     /** The products and the servers to choose from, such as when staff edit a service. */

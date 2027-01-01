@@ -5,3 +5,6 @@ export const manualAddress = "https://nmnmcc.github.io/wsctl/docs/";
 
 /** Where it says in which countries wsctl must not be used, and why. */
 export const unusableAddress = `${manualAddress}#where-you-must-not-use-it-as-it-is`;
+
+/** How software asks about its license. */
+export const licensesAddress = `${manualAddress}licenses/`;

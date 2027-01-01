@@ -413,6 +413,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `${to} にメール転送への同意を依頼`,
   ForwardConsentGiven: ({ by }) => `${by} がメール転送に同意`,
   ForwardConsentDeclined: ({ by }) => `${by} がメール転送を拒否`,
+  LicenseReleased: ({ service }) => `サービス ${service} のライセンスを使用場所から解除`,
+  LicenseKeyReplaced: ({ service }) => `サービス ${service} のライセンスキーを変更`,
   PassGiven: ({ service, to, until }) =>
     `${service} のコントロールパネルへのリンクを ${to} に送信（有効期限 ${format.moment(until)}）`,
   PassWithdrawn: ({ service, to }) => `${to} による ${service} のコントロールパネルへのアクセスを終了`,

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { type CustomerSession, mayAccess, personIn } from "#domain/Access";
-import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff, CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
@@ -14,6 +14,8 @@ import * as Downloads from "../Downloads.ts";
 import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
 import * as Hosted from "../Hosted.ts";
+import * as LicenseAnswers from "../LicenseAnswers.ts";
+import * as Licenses from "../Licenses.ts";
 import * as Machines from "../Machines.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
@@ -128,6 +130,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     givePass: ({ params, payload }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => changeOwn(Passes.give(personIn(session), params.id, payload))),
     withdrawPass: ({ params }) => changeOwn(Passes.withdraw(params.id, params.pass)),
+    license: ({ params: { id } }) => readOwn(Effect.andThen(Services.serviceOf(id), Licenses.view(id))),
+    releaseLicense: ({ params: { id } }) => changeOwn(Services.releaseLicense(id, { isOwn: true })),
     showPassword: ({ params: { id } }) =>
       Effect.map(changeOwn(Provisioning.password(id)), (password) => ({ password })),
     setPassword: ({ params: { id }, payload }) =>
@@ -162,6 +166,13 @@ export const PassesLive = HttpApiBuilder.group(Api, "passes", (handlers) =>
   handlers.handleAll({
     view: ({ params }) => inquiry(Passes.view(params.token)),
     signIn: ({ params, query }) => summarized(Passes.signIn(params.token, query.to ?? null)),
+  }),
+);
+
+export const LicensesLive = HttpApiBuilder.group(Api, "licenses", (handlers) =>
+  handlers.handleAll({
+    check: ({ payload }) =>
+      Effect.flatMap(CurrentVisitor, ({ ip }) => asStranger(operation(LicenseAnswers.answer(payload, ip)))),
   }),
 );
 
@@ -212,6 +223,11 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       ),
     answer: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.answer(params.id, payload))),
     showAnswer: ({ params: { id, key } }) => operation(Services.withOwnerOf(id)(Services.answeredPassword(id, key))),
+    license: ({ params: { id } }) => readOwner(id, Licenses.staffView(id)),
+    releaseLicense: ({ params: { id } }) =>
+      operation(Services.withOwnerOf(id)(Services.releaseLicense(id, { isOwn: false }))),
+    replaceLicenseKey: ({ params: { id }, payload }) =>
+      operation(Services.withOwnerOf(id)(Services.replaceLicenseKey(id, payload))),
     remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),
 

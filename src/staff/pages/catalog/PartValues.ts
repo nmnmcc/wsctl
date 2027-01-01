@@ -45,7 +45,7 @@ const isTranslated = (setting: ModuleSettings[string]): setting is typeof Transl
 const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling => {
   const { choices, currencies, groups, optionGroups, pictures, products } = around;
   const { format, messages, naming, translate } = words;
-  const { vocabulary } = messages;
+  const { license, vocabulary } = messages;
   const { catalog: common, setup, titles } = texts;
   const own = common.products;
 
@@ -191,6 +191,18 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
         { text: own.feature },
         { about: own.featureKey, text: key },
         { about: own.featureValue, text: value },
+      ],
+      License: ({ terms: { binds, moves, prefix, trustedDays } }) => [
+        { text: own.license },
+        { about: own.licensePrefix, text: prefix },
+        {
+          about: own.licenseBinds,
+          text: Array.isReadonlyArrayEmpty(binds)
+            ? license.anywhere
+            : format.list(Array.map(binds, (mark) => license.mark[mark])),
+        },
+        { about: own.licenseMoves, text: moves === null ? own.licenseUnlimited : format.number(moves) },
+        { about: own.licenseTrusted, text: format.days(trustedDays) },
       ],
       Account: ({ plan, serverGroup }) => [
         { text: moduleName(plan.name, naming) },

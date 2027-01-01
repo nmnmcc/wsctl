@@ -51,6 +51,7 @@ import { GetRelocation, RelocationNotice } from "./Relocating.ts";
 import { ServiceAccount } from "./ServiceAccount.ts";
 import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
+import { ServiceLicense } from "./ServiceLicense.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
 import { ServiceLeniency } from "./ServiceOverdue.ts";
 import { WaitingChange } from "./WaitingChange.ts";
@@ -122,8 +123,9 @@ export const Service = Html.component({
       const { billing, frame, sales, titles } = texts;
       const own = sales.service;
       const { form = null } = h.props.route.search;
-      // How much of it is used has forms of its own.
+      // How much of it is used and its license have forms of their own.
       const isAboutUse = form === "reading" || form === "limit";
+      const isOfPart = isAboutUse || form === "license";
       const found = AsyncResult.all({
         service: h.queries.service,
         abilities: h.queries.abilities,
@@ -413,6 +415,7 @@ export const Service = Html.component({
                   Machine(h, { props: { service, abilities, title } }),
                 ServiceContents(h, h.reads, service, course),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
+                service.isLicense && ServiceLicense(h, { props: { id, isReplacing: form === "license" } }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
                 Array.isReadonlyArrayNonEmpty(service.fields) &&
                   Part(
@@ -447,7 +450,7 @@ export const Service = Html.component({
                   service,
                   course,
                   abilities,
-                  form: isAboutUse || (form === "keep" && cancellation === null) ? null : form,
+                  form: isOfPart || (form === "keep" && cancellation === null) ? null : form,
                 },
                 onEmit: { Finished: () => Message.Finished() },
               }),

@@ -3,6 +3,7 @@
  * system, as staff enter them. Only the records are made: no panel and no
  * registrar is told, nothing is taken off the stock, and there is no order.
  */
+import { eq } from "drizzle-orm";
 import { Array, Effect, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -21,6 +22,7 @@ import * as Domains from "./Domains.ts";
 import * as FirstPayments from "./FirstPayments.ts";
 import * as Invoices from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
+import * as Licenses from "./Licenses.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import { verifyRegistrant } from "./Places.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
@@ -93,6 +95,7 @@ export const enterService = Effect.fn("Entering.enterService")(function* (entere
         .returning({ id: tables.services.id }),
     ),
   );
+  yield* Licenses.provide(eq(tables.services.id, id));
   yield* Services.reconcile({ id, status: "pending" }, null);
   const service = yield* Services.serviceFrom(id);
   yield* auditAccount({ _tag: "ServiceEntered", ...(yield* Services.reference(service)) });

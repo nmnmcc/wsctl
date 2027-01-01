@@ -17,7 +17,7 @@ const words = ({ about, apiKey, rules }: Said) => ({
 
 export const texts = Plugin.texts({
   en: words({
-    about: "Fraud check of orders by own rules at FraudLabs Pro",
+    about: "Fraud check of orders by the rules that are set at FraudLabs Pro",
     apiKey: "API key",
     rules: "The rules at FraudLabs Pro decide which orders wait",
   }),

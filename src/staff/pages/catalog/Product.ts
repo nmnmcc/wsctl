@@ -239,6 +239,7 @@ export const Product = Html.component({
                       Staff: () => own.noPanel,
                       Nothing: () => own.nothing,
                       Feature: () => own.feature,
+                      License: () => own.license,
                       Account: ({ plan }) => moduleName(plan.name, naming),
                     }),
                   ],

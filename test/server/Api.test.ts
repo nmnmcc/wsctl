@@ -289,6 +289,7 @@ describe("The contract", () => {
       "store.quote",
       "passes.view",
       "passes.signIn",
+      "licenses.check",
       "forwardConsents.view",
       "forwardConsents.answer",
       "passwordLinks.view",
@@ -489,6 +490,8 @@ describe("The contract", () => {
       "services.makeBackup",
       // Whoever was let into the panel for a while gets in no more.
       "services.withdrawPass",
+      // A license that was let go belongs to the next website that asks with its key.
+      "services.releaseLicense",
       "services.quoteChange",
       "services.change",
       "domains.resendVerification",

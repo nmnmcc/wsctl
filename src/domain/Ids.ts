@@ -348,6 +348,12 @@ export type InvoiceLinkId = typeof InvoiceLinkId.Type;
 export const PassId = id().pipe(Schema.brand("PassId"));
 export type PassId = typeof PassId.Type;
 
+export const LicensePlaceId = id().pipe(Schema.brand("LicensePlaceId"));
+export type LicensePlaceId = typeof LicensePlaceId.Type;
+
+export const LicenseUseId = id().pipe(Schema.brand("LicenseUseId"));
+export type LicenseUseId = typeof LicenseUseId.Type;
+
 export const CartId = id().pipe(Schema.brand("CartId"));
 export type CartId = typeof CartId.Type;
 

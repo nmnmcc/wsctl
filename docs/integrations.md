@@ -188,6 +188,8 @@ the rest.
   username and domain, makes it **Active** and tells the customer. Nothing says before that it is ready.
 - **None, nothing to set up**: for what needs no work, such as a support plan. The service is **Active** as soon as its time
   has come, and nobody is asked for anything.
+- **License key for software**: for a program of yours that asks wsctl whether it may run. [Licenses for software](licenses.md)
+  says how. There is nothing to set up here either.
 
 When such a service of the first kind is suspended, reactivated, deleted or changed after a payment, a debt or a wish of the
 customer, its status changes at once, and the staff get a to-do for the rest. With a **Department for manual work** in

@@ -331,6 +331,7 @@ export const letters: LetterWords = {
     triedAs: "最後に試されたアドレス",
     until: "有効期限",
     used: "使用量",
+    license: "ライセンスキー",
     username: "ユーザー名",
     validUntil: "有効期限",
     version: "バージョン",

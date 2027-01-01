@@ -61,6 +61,7 @@ import {
 } from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as Licenses from "./Licenses.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
 import * as PanelPackages from "./PanelPackages.ts";
@@ -68,6 +69,7 @@ import * as PriceSpans from "./PriceSpans.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
+import * as SigningKeys from "./SigningKeys.ts";
 import * as StockWaits from "./StockWaits.ts";
 import { ownTemplate } from "./Templates.ts";
 import * as Traits from "./Traits.ts";
@@ -101,6 +103,7 @@ export const list = Effect.gen(function* () {
       module: products.module,
       feature: products.feature,
       needsNothing: products.needsNothing,
+      isLicense: sql<boolean>`${products.license} is not null`,
       payType: products.payType,
       setup: products.setup,
       taxable: products.taxable,
@@ -141,24 +144,34 @@ const planColumns = ({ name, settings }: PanelPlan) =>
 
 /** What each way to deliver a product sets. The others are cleared. */
 const deliveryColumns = (delivery: Delivery) => {
-  const none = { module: null, moduleSettings: {}, serverGroup: "", feature: null, needsNothing: false };
+  const none = {
+    module: null,
+    moduleSettings: {},
+    serverGroup: "",
+    feature: null,
+    needsNothing: false,
+    license: null,
+  };
   return Delivery.match(delivery, {
     Staff: () => Effect.succeed(none),
     Nothing: () => Effect.succeed({ ...none, needsNothing: true }),
     Account: ({ plan, serverGroup }) =>
       Effect.map(planColumns(plan), (columns) => ({ ...none, ...columns, serverGroup })),
     Feature: ({ feature }) => Effect.succeed({ ...none, feature }),
+    License: ({ terms }) => Effect.succeed({ ...none, needsNothing: true, license: terms }),
   });
 };
 
 const deliveryOf = Effect.fnUntraced(function* ({
   feature,
+  license,
   module: name,
   moduleSettings: settings,
   needsNothing,
   serverGroup,
 }: typeof products.$inferSelect) {
   if (Predicate.isNotNull(feature)) return Delivery.make({ _tag: "Feature", feature });
+  if (Predicate.isNotNull(license)) return Delivery.make({ _tag: "License", terms: license });
   if (Predicate.isNull(name)) return Delivery.make({ _tag: needsNothing ? "Nothing" : "Staff" });
   const plan = yield* Effect.orDie(Schema.decodeEffect(Plan)({ name, settings }));
   return Delivery.make({ _tag: "Account", plan, serverGroup });
@@ -241,11 +254,12 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
  */
 const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, place }: ProductEdit) {
   const writer = yield* Writer;
-  const { feature, module } = yield* deliveryColumns(delivery);
+  const { feature, license, module } = yield* deliveryColumns(delivery);
   const others = alias(products, "others");
   const isOtherwise = or(
     sql`${others.module} is distinct from ${module}`,
     Predicate.isNull(feature) ? isNotNull(others.feature) : isNull(others.feature),
+    Predicate.isNull(license) ? isNotNull(others.license) : isNull(others.license),
   );
   yield* writer
     .delete(productUpgrades)
@@ -272,6 +286,11 @@ const finish = Effect.fnUntraced(function* (productId: ProductId, input: Product
   yield* connect(productId, input);
   yield* savePrices([{ owner: { productId }, prices: pricesOf(input.payment) }]);
   if (input.place !== null) yield* Traits.learn(input.place.groupId);
+  if (input.delivery._tag === "License") {
+    yield* SigningKeys.prepareLicenses;
+    // Services that were there before have no key yet.
+    yield* Licenses.provide(eq(services.productId, productId));
+  }
   yield* logged("RecordSaved", "product", input.name, productId);
 });
 

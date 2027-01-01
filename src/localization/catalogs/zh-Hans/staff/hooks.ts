@@ -174,6 +174,8 @@ export const hooks: StaffTexts["hooks"] = {
     ForwardConsentAsked: "已征求邮件转发的同意",
     ForwardConsentGiven: "已同意邮件转发",
     ForwardConsentDeclined: "已拒绝邮件转发",
+    LicenseReleased: "许可证已从其位置释放",
+    LicenseKeyReplaced: "许可证密钥已更换",
     PassGiven: "已授予控制面板的临时登录",
     PassWithdrawn: "控制面板的临时登录已取消",
     PassUsed: "已使用链接登录控制面板",

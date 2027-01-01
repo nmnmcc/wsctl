@@ -456,6 +456,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `Consentimento para encaminhar e-mails pedido a ${to}`,
   ForwardConsentGiven: ({ by }) => `${by} aceitou o encaminhamento de e-mails`,
   ForwardConsentDeclined: ({ by }) => `${by} recusou o encaminhamento de e-mails`,
+  LicenseReleased: ({ service }) => `Licença do serviço ${service} liberada do lugar em que estava`,
+  LicenseKeyReplaced: ({ service }) => `Chave de licença do serviço ${service} substituída`,
   PassGiven: ({ service, to, until }) =>
     `Link do painel de controle de ${service} enviado a ${to}, válido até ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Acesso de ${to} ao painel de controle de ${service} encerrado`,

@@ -1514,6 +1514,7 @@ export const setup = {
       until: "Until",
       used: "Used",
       mailbox: "Mailbox",
+      license: "License key",
       username: "Username",
       validUntil: "Valid until",
       version: "Version number",

@@ -20,7 +20,7 @@ const allowedTo =
 
 export const rightsOf = (
   { session, site }: Pick<CustomerVisit, "session" | "site">,
-  { abilities, cancellation, domain, hasPassword, id, isWebsite, look, productId, status }: OwnServiceView,
+  { abilities, cancellation, domain, hasPassword, id, isLicense, isWebsite, look, productId, status }: OwnServiceView,
   may = allowedTo(session),
 ) => {
   const isOpen = isRunningService(status) && cancellation === null;
@@ -52,6 +52,7 @@ export const rightsOf = (
     shortcuts: opens ? abilities.shortcuts : [],
     password: opens ? abilities.password : null,
     seesPassword: opens && hasPassword,
+    seesLicense: opens && isLicense,
     actions: may("services.change") ? abilities.actions : [],
     names: may("services.change") && abilities.naming,
     /** Staff who are there for the customer get to no machine of theirs. */

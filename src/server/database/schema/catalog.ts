@@ -51,6 +51,7 @@ import type {
   TrialId,
 } from "#domain/Ids";
 import { IncludedDomain } from "#domain/IncludedDomains";
+import { LicenseTerms } from "#domain/Licenses";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import type { GatewayName, ModuleName, PanelName, RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
@@ -344,6 +345,8 @@ export const products = snakeCase.table(
     feature: json(Feature),
     /** Whether there is nothing to set up, so that nobody has to do anything for it. */
     needsNothing: boolean().notNull().default(false),
+    /** What is said of the licenses that it makes, if it makes any. Then there is nothing else to set up. */
+    license: json(LicenseTerms),
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
@@ -410,6 +413,7 @@ export const products = snakeCase.table(
     check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
     check("products_nothing", sql`not ${t.needsNothing} or (${t.module} is null and ${t.feature} is null)`),
+    check("products_license", sql`${t.license} is null or ${t.needsNothing}`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),

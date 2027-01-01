@@ -430,6 +430,9 @@ export const Activity = Schema.TaggedUnion({
   ForwardConsentAsked: { to: Text },
   ForwardConsentGiven: { by: Text },
   ForwardConsentDeclined: { by: Text },
+  /** The license of a program can go to another place. */
+  LicenseReleased: Service,
+  LicenseKeyReplaced: Service,
   /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
   PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
   PassWithdrawn: { ...Service, to: Text },

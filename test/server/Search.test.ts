@@ -480,6 +480,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         "customers_residents",
         "contacts_searchable",
         "services_searchable",
+        "licenses_searchable",
         "domains_searchable",
         "invoices_searchable",
         "orders_searchable",

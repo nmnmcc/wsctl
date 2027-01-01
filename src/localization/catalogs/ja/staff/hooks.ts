@@ -174,6 +174,8 @@ export const hooks: StaffTexts["hooks"] = {
     ForwardConsentAsked: "メール転送への同意の依頼",
     ForwardConsentGiven: "メール転送への同意",
     ForwardConsentDeclined: "メール転送の拒否",
+    LicenseReleased: "ライセンスを使用場所から解除",
+    LicenseKeyReplaced: "ライセンスキーを変更",
     PassGiven: "コントロールパネルへの一時アクセスの付与",
     PassWithdrawn: "コントロールパネルへの一時アクセスの終了",
     PassUsed: "リンクによるコントロールパネルへのログイン",

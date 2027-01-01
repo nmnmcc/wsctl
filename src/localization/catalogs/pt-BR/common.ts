@@ -94,6 +94,8 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "Nenhum destinatário escolhido",
   some_report: "Nenhum relatório nem exportação escolhido",
   some_text: "Texto obrigatório",
+  license_key: "De 8 a 100 letras de “A” a “Z”, dígitos, - e _, com uma letra ou um dígito em cada extremidade",
+  license_prefix: "No máximo 12 letras maiúsculas de “A” a “Z” e dígitos",
   key_name: "Somente letras de “A” a “Z”, dígitos, espaços e . _ @ + -",
   ssh_key: "Formato: ssh-ed25519 AAAA… ou ssh-rsa com pelo menos 2048 bits",
   statement_columns: "Colunas de data e valor obrigatórias",

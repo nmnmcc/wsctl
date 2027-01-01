@@ -9,6 +9,7 @@ import type { Choices } from "#domain/Choice";
 import type { Answers, FieldKey } from "#domain/CustomFields";
 import * as Cycle from "#domain/Cycle";
 import type { CustomerId, ServiceId } from "#domain/Ids";
+import type { NewLicenseKey } from "#domain/Licenses";
 import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
 import * as Proration from "#domain/Proration";
@@ -50,6 +51,7 @@ import * as IncludedDomains from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
+import * as Licenses from "./Licenses.ts";
 import * as Metering from "./Metering.ts";
 import {
   Account,
@@ -366,6 +368,7 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   // A link shows the password that it was sent for, and no later one.
   if ("password" in values) yield* writer.delete(tables.passwordLinks).where(eq(tables.passwordLinks.serviceId, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
+  if (values.productId !== undefined || values.status !== undefined) yield* Licenses.provide(eq(services.id, id));
   if (values.status !== undefined && values.status !== "pending") yield* Failures.settleSetup([id]);
   // No renewal comes any more that could bring another plan.
   if (!goesOn || values.nextInvoice === null) yield* PlannedChanges.giveUp(id);
@@ -784,6 +787,26 @@ export const revise = Effect.fn("Services.revise")(function* (service: Service, 
   }
 });
 
+/** Frees the license of a service from the place where its program runs. */
+export const releaseLicense = Effect.fn("Services.releaseLicense")(function* (
+  id: ServiceId,
+  by: { readonly isOwn: boolean },
+) {
+  const service = yield* serviceOf(id);
+  yield* Licenses.release(id, by);
+  yield* auditAccount({ _tag: "LicenseReleased", ...(yield* reference(service)) });
+});
+
+/** Gives a service another key for its program. */
+export const replaceLicenseKey = Effect.fn("Services.replaceLicenseKey")(function* (
+  id: ServiceId,
+  next: NewLicenseKey,
+) {
+  const service = yield* serviceOf(id);
+  yield* Licenses.replace(id, next);
+  yield* auditAccount({ _tag: "LicenseKeyReplaced", ...(yield* reference(service)) });
+});
+
 /** Decides what is done if nobody pays for a service. Its add-ons are on the same invoices, and are dealt with alike. */
 export const spare = Effect.fn("Services.spare")(function* (id: ServiceId, leniency: Leniency) {
   yield* revise(yield* serviceOf(id), leniency);
@@ -999,6 +1022,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             ...ofProduct.columns,
             kind: true,
             module: true,
+            license: true,
             moduleSettings: true,
             nameservers: true,
             quantities: true,
@@ -1062,6 +1086,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     sshKey: Predicate.isNull(rest.sshKey) ? null : yield* SshKeys.named(rest.sshKey),
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
     options: (yield* chosenAmong([rest.choices]))(rest.choices),
+    isLicense: Predicate.isNotNullish(rest.product?.license),
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => ({

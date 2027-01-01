@@ -189,6 +189,8 @@ export const needsOfEvent = {
   ForwardConsentAsked: "services",
   ForwardConsentGiven: "services",
   ForwardConsentDeclined: "services",
+  LicenseReleased: "services",
+  LicenseKeyReplaced: "services",
   PassGiven: "services",
   PassWithdrawn: "services",
   PassUsed: "services",

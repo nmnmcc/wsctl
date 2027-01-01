@@ -27,6 +27,7 @@ import {
   WantedExtensions,
 } from "../Extensions.ts";
 import { ExtensionCategoryId, OptionGroupId, ProductGroupId, ProductId, PromotionId } from "../Ids.ts";
+import { Licensing } from "../Licenses.ts";
 import { UsagePrices } from "../Metering.ts";
 import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
@@ -93,6 +94,11 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
      * customers, and categories of extensions.
      */
     HttpApiEndpoint.get("choices", "/catalog-choices", { success: CatalogChoices, error }),
+    /**
+     * Where programs ask about their licenses, and with which key they check the answers. Nothing before the first product
+     * makes licenses.
+     */
+    HttpApiEndpoint.get("licensing", "/licensing", { success: Schema.NullOr(Licensing), error }),
 
     /** The groups of products, in the order of the shop. */
     HttpApiEndpoint.get("groups", "/product-groups", { success: Schema.Array(ProductGroupEntry), error }),

@@ -8,6 +8,7 @@ import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { OptionGroupId, PictureId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
 import { IncludedDomain } from "./IncludedDomains.ts";
+import { LicenseTerms } from "./Licenses.ts";
 import { GatewayName, PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
@@ -76,6 +77,8 @@ const ways = {
   Account: { plan: PanelPlan, serverGroup: OptionalLine },
   /** A change of the account that the service has that it is for. Only an add-on is set up like this. */
   Feature: { feature: Feature },
+  /** A key for software of the operator, whose program asks wsctl whether it may run. */
+  License: { terms: LicenseTerms },
 } as const;
 
 /** What is set up of a product, and where. */
@@ -381,6 +384,8 @@ export const ProductEntry = Schema.Struct({
   feature: Schema.NullOr(Schema.String),
   /** Whether there is nothing to set up. Without this, staff set up what has neither a panel nor a feature. */
   needsNothing: Schema.Boolean,
+  /** Whether it makes keys for software. */
+  isLicense: Schema.Boolean,
   /** The products that it can be added to. */
   parents: Schema.Array(ProductId),
   payType: PayType,

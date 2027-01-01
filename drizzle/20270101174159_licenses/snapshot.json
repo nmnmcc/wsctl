@@ -1,0 +1,994 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8a1e25ca-3a52-4a89-a378-e06663f3f7be",
+  "prevIds": [
+    "ce414440-610f-43c5-b8ac-e79a0f4d3700"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "license_places"
+      ],
+      "writes": [
+        "s|tbl|public.license_places",
+        "n|tbl|public.license_places",
+        "e|tbl|public.license_places",
+        "n|rel|public.license_places",
+        "n|type|public.license_places",
+        "n|rel|public.license_places_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "license_uses"
+      ],
+      "writes": [
+        "s|tbl|public.license_uses",
+        "n|tbl|public.license_uses",
+        "e|tbl|public.license_uses",
+        "n|rel|public.license_uses",
+        "n|type|public.license_uses",
+        "n|rel|public.license_uses_pkey",
+        "n|rel|public.license_uses_counted"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "licenses"
+      ],
+      "writes": [
+        "s|tbl|public.licenses",
+        "n|tbl|public.licenses",
+        "e|tbl|public.licenses",
+        "n|rel|public.licenses",
+        "n|type|public.licenses",
+        "n|rel|public.licenses_pkey",
+        "n|rel|public.licenses_key_taken"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "license"
+      ],
+      "writes": [
+        "s|col|public.products.license",
+        "n|col|public.products.license",
+        "e|col|public.products.license"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "signing_keys",
+        "signs"
+      ],
+      "writes": [
+        "s|col|public.signing_keys.signs",
+        "n|col|public.signing_keys.signs",
+        "e|col|public.signing_keys.signs"
+      ],
+      "reads": [
+        "n|tbl|public.signing_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "license_places",
+        "license_places_one"
+      ],
+      "writes": [
+        "s|idx|public.license_places_one",
+        "n|idx|public.license_places_one",
+        "e|idx|public.license_places_one",
+        "n|rel|public.license_places_one"
+      ],
+      "reads": [
+        "n|tbl|public.license_places",
+        "n|sch|public",
+        "n|col|public.license_places.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "license_places",
+        "license_places_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.license_places_service_id_index",
+        "n|idx|public.license_places_service_id_index",
+        "e|idx|public.license_places_service_id_index",
+        "n|rel|public.license_places_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.license_places",
+        "n|sch|public",
+        "n|col|public.license_places.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "license_uses",
+        "license_uses_service_id_last_at_index"
+      ],
+      "writes": [
+        "s|idx|public.license_uses_service_id_last_at_index",
+        "n|idx|public.license_uses_service_id_last_at_index",
+        "e|idx|public.license_uses_service_id_last_at_index",
+        "n|rel|public.license_uses_service_id_last_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.license_uses",
+        "n|sch|public",
+        "n|col|public.license_uses.service_id",
+        "n|col|public.license_uses.last_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "license_uses",
+        "license_uses_last_at_index"
+      ],
+      "writes": [
+        "s|idx|public.license_uses_last_at_index",
+        "n|idx|public.license_uses_last_at_index",
+        "e|idx|public.license_uses_last_at_index",
+        "n|rel|public.license_uses_last_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.license_uses",
+        "n|sch|public",
+        "n|col|public.license_uses.last_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "licenses",
+        "licenses_searchable"
+      ],
+      "writes": [
+        "s|idx|public.licenses_searchable",
+        "n|idx|public.licenses_searchable",
+        "e|idx|public.licenses_searchable",
+        "n|rel|public.licenses_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.licenses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "signing_keys",
+        "signing_keys_licenses"
+      ],
+      "writes": [
+        "s|idx|public.signing_keys_licenses",
+        "n|idx|public.signing_keys_licenses",
+        "e|idx|public.signing_keys_licenses",
+        "n|rel|public.signing_keys_licenses"
+      ],
+      "reads": [
+        "n|tbl|public.signing_keys",
+        "n|sch|public",
+        "n|col|public.signing_keys.signs"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "license_places"
+      ],
+      "writes": [
+        "s|fk|public.license_places.license_places_service_id_licenses_service_id_fkey",
+        "n|fk|public.license_places.license_places_service_id_licenses_service_id_fkey",
+        "e|fk|public.license_places.license_places_service_id_licenses_service_id_fkey",
+        "n|con|public.license_places.license_places_service_id_licenses_service_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.license_places",
+        "n|sch|public",
+        "n|tbl|public.licenses",
+        "n|sch|public",
+        "n|col|public.license_places.service_id",
+        "n|col|public.licenses.service_id",
+        "e|uniqueness|public.licenses.service_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "license_uses"
+      ],
+      "writes": [
+        "s|fk|public.license_uses.license_uses_service_id_licenses_service_id_fkey",
+        "n|fk|public.license_uses.license_uses_service_id_licenses_service_id_fkey",
+        "e|fk|public.license_uses.license_uses_service_id_licenses_service_id_fkey",
+        "n|con|public.license_uses.license_uses_service_id_licenses_service_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.license_uses",
+        "n|sch|public",
+        "n|tbl|public.licenses",
+        "n|sch|public",
+        "n|col|public.license_uses.service_id",
+        "n|col|public.licenses.service_id",
+        "e|uniqueness|public.licenses.service_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "licenses"
+      ],
+      "writes": [
+        "s|fk|public.licenses.licenses_service_id_services_id_fkey",
+        "n|fk|public.licenses.licenses_service_id_services_id_fkey",
+        "e|fk|public.licenses.licenses_service_id_services_id_fkey",
+        "n|con|public.licenses.licenses_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.licenses",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.licenses.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|ck|public.products.products_license",
+        "n|ck|public.products.products_license",
+        "e|ck|public.products.products_license",
+        "n|con|public.products.products_license"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.products.license",
+        "n|col|public.products.needs_nothing"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "license_places",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "license_uses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "licenses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "license",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "directory",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "bound_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "released_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "is_own_release",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "directory",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "answer",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "last_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "licenses",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "licenses",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signing_keys",
+        "name": "signs",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'people'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "license_places_one",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"released_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "license_places_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "license_uses_service_id_last_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "last_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "license_uses_last_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "last_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "licenses",
+        "name": "licenses_searchable",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "folded(coalesce(\"key\", '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "signing_keys",
+        "name": "signing_keys_licenses",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "signs",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"signs\" = 'licenses'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "license_places_service_id_licenses_service_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "licenses",
+        "columnsTo": [
+          "service_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "license_uses_service_id_licenses_service_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "licenses",
+        "columnsTo": [
+          "service_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "licenses",
+        "name": "licenses_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "license_places_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "license_uses_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "licenses",
+        "name": "licenses_pkey",
+        "columns": [
+          "service_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_uses",
+        "name": "license_uses_counted",
+        "nameExplicit": true,
+        "columns": [
+          "service_id",
+          "day",
+          "domain",
+          "address",
+          "directory",
+          "version",
+          "answer"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "licenses",
+        "name": "licenses_key_taken",
+        "nameExplicit": true,
+        "columns": [
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_license",
+        "value": "\"license\" is null or \"needs_nothing\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "license_places",
+        "name": "license_places_released",
+        "value": "\"released_at\" is not null or not \"is_own_release\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

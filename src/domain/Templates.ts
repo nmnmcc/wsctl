@@ -135,6 +135,7 @@ export const Variable = Schema.Literals([
   "used",
   "mailbox",
   "username",
+  "license",
   "validUntil",
   "version",
   "view",
@@ -216,6 +217,7 @@ export const pages = ["change", "link", "opinion"] as const satisfies ReadonlyAr
 export const accesses = [
   "code",
   "ip",
+  "license",
   "nameservers",
   "password",
   "server",
@@ -231,6 +233,7 @@ const ofService = [
   "nameservers",
   "username",
   "password",
+  "license",
   "serviceFields",
   "renewsOn",
   "price",

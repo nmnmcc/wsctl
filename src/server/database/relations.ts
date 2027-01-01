@@ -609,6 +609,7 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     usageDays: r.many.usageDays(),
     look: r.one.hostedLooks({ from: r.services.id, to: r.hostedLooks.serviceId }),
+    license: r.one.licenses({ from: r.services.id, to: r.licenses.serviceId }),
     relocation: r.one.relocations({ from: r.services.id, to: r.relocations.serviceId }),
     projects: r.many.projects(),
     tickets: r.many.tickets(),
@@ -678,6 +679,16 @@ export const relations = defineRelations(schema, (r) => ({
   },
   pushBrowsers: {
     customer: r.one.customers({ from: r.pushBrowsers.customerId, to: r.customers.id, optional: false }),
+  },
+  licenses: {
+    service: r.one.services({ from: r.licenses.serviceId, to: r.services.id, optional: false }),
+    place: r.one.licensePlaces({
+      from: r.licenses.serviceId,
+      to: r.licensePlaces.serviceId,
+      where: { releasedAt: { isNull: true } },
+    }),
+    places: r.many.licensePlaces({ from: r.licenses.serviceId, to: r.licensePlaces.serviceId }),
+    uses: r.many.licenseUses({ from: r.licenses.serviceId, to: r.licenseUses.serviceId }),
   },
   passes: {
     service: r.one.services({ from: r.passes.serviceId, to: r.services.id, optional: false }),

@@ -1448,6 +1448,7 @@ export const setup: StaffTexts["setup"] = {
       until: "Bis",
       used: "Verbrauch",
       mailbox: "Postfach",
+      license: "Lizenzschlüssel",
       username: "Benutzername",
       validUntil: "Gültig bis",
       version: "Versionsnummer",

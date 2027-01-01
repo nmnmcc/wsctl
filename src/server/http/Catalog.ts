@@ -7,6 +7,7 @@ import { Api } from "#domain/api/Api";
 import * as Catalog from "../Catalog.ts";
 import * as ExtensionPrices from "../ExtensionPrices.ts";
 import * as Extensions from "../Extensions.ts";
+import { licensing } from "../LicenseAnswers.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Options from "../Options.ts";
 import * as PriceSpans from "../PriceSpans.ts";
@@ -30,6 +31,7 @@ import { send } from "./Sheets.ts";
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
   handlers.handleAll({
     choices: () => inquiry(Catalog.choices),
+    licensing: () => inquiry(licensing),
 
     groups: () => inquiry(ProductGroups.list),
     addGroup: ({ payload }) => operation(ProductGroups.add(payload)),

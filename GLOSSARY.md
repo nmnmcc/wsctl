@@ -26,6 +26,8 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | owner (of an account)                | Kontoinhaber/‑in                        | titulaire                      | titular                   | 所有者             | 所有者      | 擁有者        |
 | service                              | Dienst                                  | service                        | serviço                   | サービス           | 服务        | 服務          |
 | domain                               | Domain                                  | nom de domaine                 | domínio                   | ドメイン           | 域名        | 網域          |
+| license (for software)               | Lizenz                                  | licence                        | licença                   | ライセンス         | 许可证      | 授權          |
+| license key                          | Lizenzschlüssel                         | clé de licence                 | chave de licença          | ライセンスキー     | 许可证密钥  | 授權金鑰      |
 | order                                | Bestellung                              | commande                       | pedido                    | 注文               | 订单        | 訂單          |
 | invoice                              | Rechnung                                | facture                        | fatura                    | 請求書             | 账单        | 帳單          |
 | pro forma invoice                    | Proformarechnung                        | facture pro forma              | fatura pro forma          | 仮請求書           | 形式账单    | 形式帳單      |

@@ -122,6 +122,7 @@ import { tellingOf } from "../hooks/Telling.ts";
 import { termPrice, withIncluded } from "../IncludedDomains.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
+import * as Licenses from "../Licenses.ts";
 import * as Logs from "../Logs.ts";
 import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
@@ -840,12 +841,14 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
     );
     const server = yield* wayIn(service);
     const renewal = yield* renewalOf(service);
+    const license = (yield* Licenses.view(id))?.key ?? "";
     const facts = (wording: Wording, { getsIn }: Reader) => ({
       ...factsOf(wording),
       ...renewal(wording),
       ...placeIn(service, server),
       username: service.username,
       password: getsIn ? password : hidden(password),
+      license: getsIn ? license : hidden(license),
       serviceFields,
     });
     return { service, facts };

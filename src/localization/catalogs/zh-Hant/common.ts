@@ -92,6 +92,8 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "未選擇收件者",
   some_report: "未選擇報表或匯出",
   some_text: "需要填寫文字",
+  license_key: "8 至 100 個字母 A 至 Z、數字、- 和 _，首尾須為字母或數字",
+  license_prefix: "最多 12 個大寫字母 A 至 Z 和數字",
   key_name: "僅限字母 A 至 Z、數字、空格和 . _ @ + -",
   ssh_key: "格式：ssh-ed25519 AAAA…，或 2048 位元以上的 ssh-rsa",
   statement_columns: "需要日期欄和金額欄",

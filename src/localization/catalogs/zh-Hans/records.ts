@@ -403,6 +403,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `向 ${to} 征求邮件转发的同意`,
   ForwardConsentGiven: ({ by }) => `${by} 已同意邮件转发`,
   ForwardConsentDeclined: ({ by }) => `${by} 已拒绝邮件转发`,
+  LicenseReleased: ({ service }) => `已将服务 ${service} 的许可证从其位置释放`,
+  LicenseKeyReplaced: ({ service }) => `已更换服务 ${service} 的许可证密钥`,
   PassGiven: ({ service, to, until }) => `向 ${to} 发送 ${service} 控制面板的链接，有效期至 ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `取消 ${to} 对 ${service} 控制面板的临时登录`,
   PassUsed: ({ by, service }) => `使用发给 ${by} 的链接登录 ${service} 的控制面板`,

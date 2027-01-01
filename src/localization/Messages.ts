@@ -34,6 +34,7 @@ import type { HoldKind, RespiteKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { InclusionTerm } from "#domain/IncludedDomains";
 import type { LeftWork, Task } from "#domain/Job";
+import type { LicenseMark } from "#domain/Licenses";
 import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction, MachineConnection } from "#domain/Modules";
@@ -874,6 +875,24 @@ export interface SharedMessages extends Pick<
     readonly from: (moment: string) => string;
   };
   /** What can be done to a virtual machine. */
+  /** The key of a service that is software. */
+  readonly license: {
+    readonly title: string;
+    readonly key: string;
+    /** Where its program runs. */
+    readonly place: string;
+    readonly unused: string;
+    /** In the place of that, if its product does not say where it may run. */
+    readonly anywhere: string;
+    readonly since: string;
+    readonly checkedAt: string;
+    readonly movesLeft: string;
+    readonly release: string;
+    readonly released: string;
+    readonly releaseQuestion: string;
+    readonly releaseConsequence: string;
+    readonly mark: Names<LicenseMark>;
+  };
   readonly machine: {
     readonly title: string;
     readonly on: string;

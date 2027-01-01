@@ -4,9 +4,10 @@
  * backup is of use for a while only. What a key does follows from its age
  * alone: a new one is shown to the programs for a day before anything is signed
  * with it, as they may keep the list for that long, and an old one is shown for
- * as long as somebody can have what it has signed.
+ * as long as somebody can have what it has signed. The key that signs answers about licenses is another one, and stays, as
+ * programs have its public half built in.
  */
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Redacted, Schema, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
@@ -14,7 +15,7 @@ import { Jwk } from "effect/jose";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { audit, known, first } from "./Operation.ts";
+import { asked, audit, known, first } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
 const { signingKeys } = tables;
@@ -30,17 +31,26 @@ const settled = Duration.days(3);
 
 const PrivateText = Schema.fromJsonString(Jwk.PrivateJwk);
 
-const make = Effect.gen(function* () {
-  const writer = yield* Writer;
+type Signed = (typeof signingKeys.$inferSelect)["signs"];
+
+/** A pair of keys, as it is kept. */
+const pair = Effect.fnUntraced(function* (signs: Signed, by: "EdDSA" | "RS256") {
   const kid = Base64Url.encode(yield* SecureRandom.SecureRandom.use((random) => random.randomBytes(16)));
-  const { privateKey, publicKey } = yield* Effect.orDie(Jwk.generateKeyPair({ algorithm, kid }));
+  const { privateKey, publicKey } = yield* Effect.orDie(Jwk.generateKeyPair({ algorithm: by, kid }));
   const text = yield* Effect.orDie(Schema.encodeEffect(PrivateText)(Redacted.value(privateKey)));
   const sealed = yield* Vault.use((vault) => vault.seal("signing", Redacted.make(text)));
-  const createdAt = yield* DateTime.now;
-  return yield* known(first(writer.insert(signingKeys).values({ kid, publicKey, sealed, createdAt }).returning()));
+  return { kid, signs, publicKey, sealed, createdAt: yield* DateTime.now };
 });
 
-const all = Database.use(({ read }) => read.query.signingKeys.findMany({ orderBy: { createdAt: "desc" } }));
+const make = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const made = yield* pair("people", algorithm);
+  return yield* known(first(writer.insert(signingKeys).values(made).returning()));
+});
+
+const all = Database.use(({ read }) =>
+  read.query.signingKeys.findMany({ where: { signs: "people" }, orderBy: { createdAt: "desc" } }),
+);
 
 /**
  * The keys as they have to be now, the newest first: with a successor, if it is time for one, and without those that are
@@ -69,13 +79,39 @@ const upToDate = Effect.gen(function* () {
 /** Sees to it that there is a key which programs can learn of before anything is signed with it. */
 export const prepare = Effect.asVoid(upToDate);
 
-/** The key to sign with now. */
-export const signing = Effect.gen(function* () {
-  const { sealed } = yield* upToDate;
+const opened = Effect.fnUntraced(function* ({ sealed }: Pick<typeof signingKeys.$inferSelect, "sealed">) {
   const text = yield* Vault.use((vault) => vault.open("signing", sealed));
-  const jwk = yield* Effect.orDie(Schema.decodeEffect(PrivateText)(Redacted.value(text)));
-  return yield* Effect.orDie(Jwk.importPrivate(Redacted.make(jwk), algorithm));
+  return Redacted.make(yield* Effect.orDie(Schema.decodeEffect(PrivateText)(Redacted.value(text))));
 });
+
+/** The key to sign with now who somebody is. */
+export const signing = upToDate.pipe(
+  Effect.flatMap(opened),
+  Effect.flatMap((key) => Effect.orDie(Jwk.importPrivate(key, algorithm))),
+);
+
+const ofLicenses = Database.use(({ read }) => read.query.signingKeys.findFirst({ where: { signs: "licenses" } }));
+
+/** Sees to it that there is the key of the answers about licenses. It is made once. */
+export const prepareLicenses = Effect.gen(function* () {
+  if ((yield* ofLicenses) !== undefined) return;
+  const writer = yield* Writer;
+  yield* writer
+    .insert(signingKeys)
+    .values(yield* pair("licenses", "EdDSA"))
+    .onConflictDoNothing();
+});
+
+/** What answers about licenses are signed with. It is not found before the first product makes licenses. */
+export const signingLicenses = asked(ofLicenses).pipe(
+  Effect.flatMap(opened),
+  Effect.flatMap((key) => Effect.orDie(Jwk.importPrivate(key, "EdDSA"))),
+);
+
+/** What programs check these answers with. Nothing before the first product makes licenses. */
+export const publicLicenseKey = Effect.map(ofLicenses, (key) =>
+  key?.publicKey.kty === "OKP" ? key.publicKey.x : null,
+);
 
 /** What programs check the signatures of wsctl with. */
 export const published = Effect.map(all, (keys) => ({ keys: Array.map(keys, Struct.get("publicKey")) }));
@@ -83,7 +119,7 @@ export const published = Effect.map(all, (keys) => ({ keys: Array.map(keys, Stru
 /** Puts a new key into the place of all others at once, as somebody else may have them. What they have signed is good no more. */
 export const replace = Effect.gen(function* () {
   const writer = yield* Writer;
-  yield* writer.delete(signingKeys);
+  yield* writer.delete(signingKeys).where(eq(signingKeys.signs, "people"));
   yield* make;
   yield* audit({ _tag: "SigningKeyReplaced" });
 }).pipe(Effect.withSpan("SigningKeys.replace"));
