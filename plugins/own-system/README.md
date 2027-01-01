@@ -5,4 +5,4 @@ changed, suspended, reactivated or deleted, and takes the username, the password
 refusal with the reason.
 
 What is sent, how it is signed and what to answer is in
-[Your own system](../../docs/integrations.md#your-own-system).
+[A system of your own](../../docs/integrations.md#a-system-of-your-own).

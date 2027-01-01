@@ -9,7 +9,7 @@ const words = <Module extends { readonly about: string }>(module: Module) => ({
 
 export const texts = Plugin.texts({
   en: words({
-    label: "Your own system",
+    label: "A system of your own",
     about: "Whatever a program of yours sets up",
     access: {
       user: {
@@ -68,7 +68,7 @@ export const texts = Plugin.texts({
     settings: {
       plan: { label: "プラン", hint: "自社システムに送信されます" },
       takesPasswords: { label: "新しいパスワードを受け付ける" },
-      signsIn: { label: "顧客をサインインさせる" },
+      signsIn: { label: "顧客をログインさせる" },
       tellsUse: { label: "使用量を通知する" },
     },
   }),
