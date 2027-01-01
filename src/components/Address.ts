@@ -110,13 +110,15 @@ export const blankAddress = (country: CountryCode | null): Written => ({
 interface CountryCell<Whole> extends Omit<Form.Cell<string, Whole>, "set"> {
   /** What is different with another country, and with what one pays there, as far as that is known. */
   readonly set: (country: string, currency: string | undefined) => Whole;
+  /** Why the country that it has will be refused, if that is known. */
+  readonly refused?: string | undefined;
 }
 
 export const CountryField = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
-  { path, set, value }: CountryCell<Whole>,
+  { path, refused, set, value }: CountryCell<Whole>,
 ) => {
   const { companyCountry, format, language } = words;
   /** Many customers are where the operator is, so that country is found first. */
@@ -137,6 +139,7 @@ export const CountryField = <M, Whole extends object>(
         {
           label: words.messages.common.country,
           autocomplete: "country",
+          refused,
           options: Array.sort(countries(format, codes), isElsewhere),
         },
       ),
@@ -218,11 +221,19 @@ export const AddressFields = <M, Whole extends object>(
   words: Wording,
   fields: Fields<M, Whole>,
   address: Form.Cell<Written, Whole>,
-  isWanted = false,
+  {
+    isWanted = false,
+    refused,
+  }: {
+    /** Whether it is refused if it lacks something that addresses there have. */
+    readonly isWanted?: boolean;
+    readonly refused?: CountryCell<Whole>["refused"];
+  } = {},
 ) =>
   h.div.class("stack").children(
     CountryField(h, words, fields, {
       ...Form.at(address, "country"),
+      refused,
       // The areas of another country have other codes.
       set: (country) => address.set({ ...address.value, country, area: "" }),
     }),

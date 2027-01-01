@@ -140,6 +140,7 @@ export const common: SharedMessages["common"] = {
   signOut: "Cerrar sesión",
   signOutThere: "Cerrar sesión",
   source: "Código fuente (AGPL)",
+  noWarranty: "Sin garantía",
   save: "Guardar",
   saved: "Guardado",
   notSaved: "No guardado",

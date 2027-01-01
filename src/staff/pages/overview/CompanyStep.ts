@@ -18,6 +18,7 @@ import { isInUnion } from "#domain/TaxRules";
 import { taxIdField } from "#localization/TaxId";
 
 import { commands, queries } from "../../Client.ts";
+import { companyRefused } from "../../CompanyCountry.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -156,6 +157,7 @@ export const CompanyStep = Html.component({
                       }),
                       CountryField(h, words, fields, {
                         ...Form.at(address, "country"),
+                        refused: companyRefused(words, at.country),
                         set: (country) => ({
                           // The areas of another country have other codes.
                           ...address.set({ ...at, country, area: "" }),

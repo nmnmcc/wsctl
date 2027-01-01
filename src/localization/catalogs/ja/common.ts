@@ -144,6 +144,7 @@ export const common: Common = {
   signOut: "ログアウト",
   signOutThere: "ログアウト",
   source: "ソースコード (AGPL)",
+  noWarranty: "無保証",
   save: "保存",
   saved: "保存しました",
   notSaved: "保存できませんでした",

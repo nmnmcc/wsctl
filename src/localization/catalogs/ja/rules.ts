@@ -371,6 +371,8 @@ export const rule: Messages["rule"] = {
   price_notice_again: "顧客に通知済みのため、新しいメールが必要です",
   price_changed: "価格が変更されました",
   decision_failed: "現在、価格を計算できません",
+  company_country_refused:
+    "wsctl はこの国の法律が請求書ソフトに求める要件を満たしていないため、この国の会社は利用できません",
   country_not_served: "この国からのご注文には、確認済みの VAT 番号が必要です",
   price_not_held: "価格が日ごとに変わるため、見積書は作成できません",
   price_guaranteed: "価格の据え置き期間中のため、値上げできません",
@@ -518,6 +520,8 @@ export const denial: Messages["denial"] = {
     module_unavailable: (system) => `${system} は対応していません`,
     module_unreachable: (system) => `${system} に接続できません`,
   },
+  companyCountry: (country, manual) =>
+    `wsctl は ${country} の法律が請求書ソフトに求める要件を満たしていないため、${country} の会社は利用できません（詳細はマニュアル：${manual}）`,
   unanswered: {
     late: "{{seconds}} 秒以内に応答なし",
     brokeOff: "応答が途中で切断",

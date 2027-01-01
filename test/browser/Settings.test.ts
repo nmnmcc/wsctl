@@ -578,6 +578,32 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say beside the country of the company that wsctl cannot be used there, before anybody saves it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/setup/company"), { waitUntil: "networkidle" }));
+      const country = page.locator('[name="companyAddress.country"]');
+      const usual = yield* asked(() => country.inputValue());
+      const closed = page.getByText("Companies in Spain cannot use wsctl");
+
+      yield* asked(() => country.selectOption({ label: "Spain" }));
+      yield* asked(() => closed.waitFor());
+      assert.strictEqual(yield* asked(() => country.getAttribute("aria-invalid")), "true");
+      yield* asked(() => page.locator('[name="companyAddress.postcode"]').fill("28013"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.locator("[aria-invalid=true]:focus").waitFor());
+      assert.strictEqual(yield* asked(() => closed.count()), 1);
+      yield* asked(() => country.selectOption(usual));
+      yield* asked(() => closed.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(
+        Array.filter(problems, (problem) => !String.includes("409")(problem)),
+        [],
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("show around the expiry of a domain what happens when, each with its day and its mail", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

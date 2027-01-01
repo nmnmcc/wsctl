@@ -31,6 +31,7 @@ export const fields = {
   categories_tree: ["parentId"],
   closing_too_early: ["closesOn"],
   code_wrong: ["code"],
+  company_country_refused: ["country"],
   contacts_email_taken: ["email"],
   correction_exceeds_invoice: ["amount"],
   credentials_wrong: ["password"],

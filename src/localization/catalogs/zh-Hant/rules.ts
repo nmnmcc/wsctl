@@ -365,6 +365,7 @@ export const rule: Messages["rule"] = {
   price_notice_again: "已通知客戶，需要另寄一封郵件",
   price_changed: "價格已有變動",
   decision_failed: "目前無法計算價格",
+  company_country_refused: "wsctl 不符合該國法律對帳單程式的要求，因此該國的公司不能使用",
   country_not_served: "該國家的訂單須提供已確認的增值稅號",
   price_not_held: "價格每天變動，無法報價",
   price_guaranteed: "仍在價格保證期內，無法調漲",
@@ -511,6 +512,8 @@ export const denial: Messages["denial"] = {
     module_unavailable: (system) => `${system} 不支援`,
     module_unreachable: (system) => `無法連線至 ${system}`,
   },
+  companyCountry: (country, manual) =>
+    `wsctl 不符合 ${country} 法律對帳單程式的要求，因此 ${country} 的公司不能使用；詳見手冊：${manual}`,
   unanswered: {
     late: "{{seconds}} 秒內沒有回應",
     brokeOff: "回應中斷",

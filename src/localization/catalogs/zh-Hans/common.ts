@@ -144,6 +144,7 @@ export const common: Common = {
   signOut: "退出登录",
   signOutThere: "退出登录",
   source: "源代码 (AGPL)",
+  noWarranty: "不提供担保",
   save: "保存",
   saved: "已保存",
   notSaved: "未保存",

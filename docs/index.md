@@ -11,7 +11,8 @@ mails, and suspends what is not paid.
 
 It is one program and one PostgreSQL database. It is free software under the
 [GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE). There is no license key, and no limit on how many
-customers you have.
+customers you have. It comes
+without any warranty: whoever runs it is responsible for what it issues, charges and sends, and for meeting the law.
 
 You can look at it without installing anything. The [demo](https://nmnmcc.github.io/wsctl/demo/) is a whole wsctl that
 runs in your browser, with its database. You are a customer and one of the staff in it, read every mail that it sends, and
@@ -91,6 +92,30 @@ If you come from another billing system, look here first.
   and delivers them through Peppol with e-invoice.be as its access point. It does not write the variants of Peppol of
   Australia, Japan or Singapore, nor e-invoices with a second tax or in a currency with more than two decimals, and it
   receives none.
+
+## Where you must not use it as it is
+
+Some countries ask something of the software that writes invoices, not only of whoever sends them. wsctl has no
+certification and makes no declaration of compliance under any such rules. So it refuses companies in four countries. It
+takes no address there as that of your company, neither when you set it up nor in the settings or over the API:
+
+- **Spain:** Real Decreto 1007/2023 allows only software whose producer has declared that it complies, and there is no such
+  declaration for wsctl. It refuses every company there, also one that need not keep to that.
+- **Portugal:** invoices that software writes have to come from a program that the tax authority has certified.
+- **Croatia and Slovenia:** invoices have to be registered with the tax authority as they are issued or paid
+  (fiscalisation), which wsctl does not do.
+
+Your customers can be in these countries as in any other.
+
+Everywhere else wsctl leaves it to you. Do not issue invoices with it where your law asks that of the software, for example:
+
+- **France:** software that records payments of private customers needs a certificate or an attestation of its publisher,
+  unless you are exempt. wsctl has neither.
+
+wsctl is no cash register. Where recording cash sales takes a certified cash register or a security module, as in
+Germany, do not record them with it.
+
+This list is not complete and is no legal advice. Whoever runs wsctl has to find out what their own law asks.
 
 ## How far along it is
 

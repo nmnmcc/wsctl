@@ -146,6 +146,7 @@ export const common: Common = {
   signOut: "Se déconnecter",
   signOutThere: "Déconnecter",
   source: "Code source (AGPL)",
+  noWarranty: "Sans garantie",
   save: "Enregistrer",
   saved: "Enregistré",
   notSaved: "Non enregistré",

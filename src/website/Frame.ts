@@ -95,5 +95,7 @@ export const framed = (
         drawer,
       ),
     content,
-    h.footer.class("bottom").children(h.a.attr("href", fileAt("LICENSE")).children("Free software under the AGPL 3.0")),
+    h.footer
+      .class("bottom")
+      .children(h.a.attr("href", fileAt("LICENSE")).children("Free software under the AGPL 3.0, without any warranty")),
   );

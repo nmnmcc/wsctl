@@ -29,6 +29,7 @@ import { FreshCodes } from "#entrance/FreshCodes";
 import { makePasskey } from "#entrance/Passkeys";
 import { Step } from "#entrance/Step";
 
+import { companyRefused } from "../../CompanyCountry.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -233,6 +234,7 @@ export const Installation = Html.component({
                   fields.text(fields.cell("companyEmail"), { label: setting.companyEmail.label, type: "email" }),
                   CountryField(h, words, fields, {
                     ...Form.at(address, "country"),
+                    refused: companyRefused(words, address.value.country),
                     set: (country, paidWith) => ({
                       // The areas of another country have other codes.
                       ...address.set({ ...address.value, country, area: "" }),

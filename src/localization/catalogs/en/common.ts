@@ -151,6 +151,7 @@ export const common = {
   signOutThere: "Sign out",
   /** Of wsctl itself. */
   source: "Source code (AGPL)",
+  noWarranty: "No warranty",
   save: "Save",
   saved: "Saved",
   /** Of something that failed after somebody has gone on, before the reason. */

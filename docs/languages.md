@@ -41,7 +41,8 @@ offer it: tick it under **Settings → Company details → Languages for custome
 the others wherever you write your own texts, and in the preview of the products.
 
 What a language says to customers is the pages, the emails and the documents. Spanish has no texts for the pages for staff, so administrators cannot
-choose it for themselves. When you install wsctl at the command line, choose one of the seven and make the other one the default language
+choose it for themselves. It is for customers in every country, but a company in Spain itself [cannot use
+wsctl](index.md#where-you-must-not-use-it-as-it-is). When you install wsctl at the command line, choose one of the seven and make the other one the default language
 afterwards.
 
 If you turn off the plugin, customers who have chosen the language read your default language until you turn it on again. Their choice and your texts stay.

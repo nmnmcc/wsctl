@@ -367,6 +367,8 @@ export const rule: Messages["rule"] = {
   price_notice_again: "Customers told already; a new email is needed",
   price_changed: "Price changed in the meantime",
   decision_failed: "Price cannot be worked out at the moment",
+  company_country_refused:
+    "Companies in this country cannot use wsctl, as it does not meet the legal requirements for invoicing software there",
   country_not_served: "Orders from this country only with a confirmed VAT number",
   price_not_held: "Price changes from day to day, so no quote is possible",
   price_guaranteed: "Price guaranteed, so no increase",
@@ -515,6 +517,8 @@ export const denial: Messages["denial"] = {
     module_unavailable: (system) => `Not supported by ${system}`,
     module_unreachable: (system) => `${system} not reachable`,
   },
+  companyCountry: (country, manual) =>
+    `Companies in ${country} cannot use wsctl, as it does not meet the legal requirements for invoicing software there; details in the manual: ${manual}`,
   unanswered: {
     late: "No answer within {{seconds}} seconds",
     brokeOff: "Answer broken off",
