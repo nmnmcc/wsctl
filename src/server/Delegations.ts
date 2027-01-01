@@ -143,8 +143,8 @@ const compared = Effect.fnUntraced(function* (
 
 /** What these name servers answer for each record of a domain. */
 const compareWith = Effect.fnUntraced(function* (subject: Subject, nameservers: Delegation, zone: Zone) {
-  yield* Limits.allow(["comparison", subject.id], comparisons);
-  const { name } = yield* domainAt(subject);
+  const { id, name } = yield* domainAt(subject);
+  yield* Limits.allow(["comparison", id], comparisons);
   const { records } = yield* Management.records(subject);
   const asked = Array.filter(records ?? [], isAskable);
   const { among, delegatesOf } = yield* NameServers;

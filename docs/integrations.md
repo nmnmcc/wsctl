@@ -1522,7 +1522,8 @@ On the page **Certificate** of the service they say:
 
 - for which **names** it is. The domain of the service and the same with `www` are proposed.
 - where the **private key** is. wsctl makes one, or they paste a certificate request (CSR) from the server on which it is. Then
-  the key never leaves that server, and wsctl can install nothing.
+  the key never leaves that server, and wsctl can install nothing. A request is refused if anything in it is no host name, such as an IP
+  address or the name of a company where that of the domain belongs, as the authority reads all of it.
 - how they **prove** that the names are theirs: with a DNS record, with a file on the website, or with a mail to one of `admin`,
   `administrator`, `hostmaster`, `postmaster` and `webmaster` at the domain. The page then shows what has to be where, each part with a
   button that copies it. If a name is in a zone that wsctl keeps at a registrar, it enters the records itself. A name that

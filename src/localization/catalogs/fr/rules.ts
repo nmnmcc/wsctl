@@ -215,7 +215,8 @@ export const rule: Messages["rule"] = {
   certificate_organization: "Organisation manquante",
   certificate_place: "Site non couvert par les noms",
   certificate_proof: "Preuve impossible pour ces noms",
-  certificate_request: "Demande illisible, sans nom ou avec une clé de moins de 2048 bits",
+  certificate_request:
+    "Demande illisible, sans nom, avec des noms qui ne sont pas des noms d’hôte ou avec une clé de moins de 2048 bits",
   certificate_unpaid: "Seulement après le renouvellement du service",
   certificate_wildcard: "Pas de nom générique dans ce certificat",
   certificate_wildcard_only: "Uniquement des noms comme *.example.com dans ce certificat",

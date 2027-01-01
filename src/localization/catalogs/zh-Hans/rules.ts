@@ -212,7 +212,7 @@ export const rule: Messages["rule"] = {
   certificate_organization: "缺少组织名称",
   certificate_place: "证书域名不包含此网站",
   certificate_proof: "此验证方式不适用于这些域名",
-  certificate_request: "CSR 无法读取、没有域名，或密钥少于 2048 位",
+  certificate_request: "CSR 无法读取、没有域名、含有非主机名的名称，或密钥少于 2048 位",
   certificate_unpaid: "服务续费后才可申请",
   certificate_wildcard: "此证书不支持通配符域名",
   certificate_wildcard_only: "此证书仅支持 *.example.com 这样的域名",

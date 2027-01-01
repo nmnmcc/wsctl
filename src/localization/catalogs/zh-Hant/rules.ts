@@ -212,7 +212,7 @@ export const rule: Messages["rule"] = {
   certificate_organization: "缺少組織名稱",
   certificate_place: "憑證網域不包含此網站",
   certificate_proof: "此驗證方式不適用於這些網域",
-  certificate_request: "CSR 無法讀取、沒有網域，或金鑰少於 2048 位元",
+  certificate_request: "CSR 無法讀取、沒有網域、含有非主機名稱的名稱，或金鑰少於 2048 位元",
   certificate_unpaid: "服務續費後才可申請",
   certificate_wildcard: "此憑證不支援萬用字元網域",
   certificate_wildcard_only: "此憑證僅支援 *.example.com 這樣的網域",

@@ -216,7 +216,8 @@ export const rule: Messages["rule"] = {
   certificate_organization: "Falta la organización",
   certificate_place: "Sitio web no cubierto por los nombres",
   certificate_proof: "Prueba no posible para estos nombres",
-  certificate_request: "Solicitud ilegible, sin nombres o con una clave de menos de 2048 bits",
+  certificate_request:
+    "Solicitud ilegible, sin nombres, con nombres que no son de host o con una clave de menos de 2048 bits",
   certificate_unpaid: "Solo después de renovar el servicio",
   certificate_wildcard: "Sin nombres comodín en este certificado",
   certificate_wildcard_only: "Solo nombres como *.example.com en este certificado",

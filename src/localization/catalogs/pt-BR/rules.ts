@@ -213,7 +213,7 @@ export const rule: Messages["rule"] = {
   certificate_organization: "Falta a organização",
   certificate_place: "Site não coberto pelos nomes",
   certificate_proof: "Comprovação não permitida para esses nomes",
-  certificate_request: "CSR ilegível, sem nomes ou com chave de menos de 2048 bits",
+  certificate_request: "CSR ilegível, sem nomes, com nomes que não são de host ou com chave de menos de 2048 bits",
   certificate_unpaid: "Somente após a renovação do serviço",
   certificate_wildcard: "Sem nomes curinga neste certificado",
   certificate_wildcard_only: "Somente nomes como *.example.com neste certificado",

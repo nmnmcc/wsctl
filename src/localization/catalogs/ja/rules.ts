@@ -213,7 +213,7 @@ export const rule: Messages["rule"] = {
   certificate_organization: "組織名がありません",
   certificate_place: "サイトの名前が証明書に含まれていません",
   certificate_proof: "この名前には使えない証明方法です",
-  certificate_request: "CSR を読み取れないか、名前がないか、鍵が 2048 ビット未満です",
+  certificate_request: "CSR を読み取れないか、名前がないか、ホスト名でない名前があるか、鍵が 2048 ビット未満です",
   certificate_unpaid: "サービスの更新後に申請できます",
   certificate_wildcard: "この証明書ではワイルドカードを使えません",
   certificate_wildcard_only: "この証明書に使えるのは *.example.com のような名前だけです",

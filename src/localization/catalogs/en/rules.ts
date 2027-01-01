@@ -213,7 +213,8 @@ export const rule: Messages["rule"] = {
   certificate_organization: "Organisation missing",
   certificate_place: "Website not covered by the names",
   certificate_proof: "Proof not possible for these names",
-  certificate_request: "Unreadable request, request without names, or key of fewer than 2048 bits",
+  certificate_request:
+    "Unreadable request, request without names or with some that are no host names, or key of fewer than 2048 bits",
   certificate_unpaid: "Only after the service is renewed",
   certificate_wildcard: "No wildcard names in this certificate",
   certificate_wildcard_only: "Only names such as *.example.com in this certificate",

@@ -3,9 +3,21 @@ import { webcrypto } from "node:crypto";
 
 import { NodeCrypto } from "@effect/platform-node";
 import { assert, it } from "@effect/vitest";
-import { CertificationRequest, CertificationRequestInfo } from "@peculiar/asn1-csr";
-import { AsnConvert } from "@peculiar/asn1-schema";
-import { Name, SubjectPublicKeyInfo } from "@peculiar/asn1-x509";
+import { Attributes, CertificationRequest, CertificationRequestInfo } from "@peculiar/asn1-csr";
+import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
+import {
+  Attribute,
+  AttributeTypeAndValue,
+  AttributeValue,
+  Extension,
+  Extensions,
+  GeneralName,
+  id_ce_subjectAltName,
+  Name,
+  RelativeDistinguishedName,
+  SubjectAlternativeName,
+  SubjectPublicKeyInfo,
+} from "@peculiar/asn1-x509";
 import { Array, DateTime, Effect, Option, Redacted, Schema, String } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -22,17 +34,37 @@ const until = DateTime.makeUnsafe("2025-08-03T00:00:00Z");
 const refused = new Refused({ rule: "certificate_request" });
 const signing = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
 
-/** A request as another program makes it, with a key of some length, and with names or without them. */
-const elsewhere = Effect.fnUntraced(function* (bits: number, subject?: Name) {
+const called = (text: string) =>
+  new Name([
+    new RelativeDistinguishedName([
+      new AttributeTypeAndValue({ type: "2.5.4.3", value: new AttributeValue({ utf8String: text }) }),
+    ]),
+  ]);
+
+/** What a request asks beside its subject: a certificate for these. */
+const wanting = (...all: ReadonlyArray<ConstructorParameters<typeof GeneralName>[0]>) => {
+  const wanted = new SubjectAlternativeName(Array.map(all, (one) => new GeneralName(one)));
+  const extnValue = new OctetString(AsnConvert.serialize(wanted));
+  const extensions = new Extensions([new Extension({ extnID: id_ce_subjectAltName, extnValue })]);
+  const values = [AsnConvert.serialize(extensions)];
+  return new Attributes([new Attribute({ type: "1.2.840.113549.1.9.14", values })]);
+};
+
+/** A request for example.com as another program makes it, with a key of some length, in which something else may stand. */
+const elsewhere = Effect.fnUntraced(function* (
+  bits: number,
+  values: Partial<Pick<CertificationRequestInfo, "attributes" | "subject">> = {},
+) {
   const usual = { ...signing, publicExponent: new Uint8Array([1, 0, 1]), modulusLength: bits };
   const { publicKey } = yield* Effect.promise(() => webcrypto.subtle.generateKey(usual, true, ["sign", "verify"]));
   const spki = yield* Effect.promise(() => webcrypto.subtle.exportKey("spki", publicKey));
   const { request } = yield* CertificateRequests.make(names(["example.com"]));
   const { certificationRequestInfo: info, ...whole } = AsnConvert.parse(derOf(request), CertificationRequest);
   const changed = new CertificationRequestInfo({
-    subject: subject ?? info.subject,
+    subject: info.subject,
+    attributes: info.attributes,
+    ...values,
     subjectPKInfo: AsnConvert.parse(spki, SubjectPublicKeyInfo),
-    ...(subject === undefined && { attributes: info.attributes }),
   });
   const der = AsnConvert.serialize(new CertificationRequest({ ...whole, certificationRequestInfo: changed }));
   return `-----BEGIN CERTIFICATE REQUEST-----\n${Base64.encode(new Uint8Array(der))}\n-----END CERTIFICATE REQUEST-----`;
@@ -74,7 +106,8 @@ it.layer(NodeCrypto.layer)("A request for a certificate", (test) => {
     Effect.gen(function* () {
       const good = yield* CertificateRequests.read(yield* elsewhere(2048));
       assert.deepStrictEqual(good.names, names(["example.com"]));
-      for (const request of [yield* elsewhere(1024), yield* elsewhere(2048, new Name([]))]) {
+      const nameless = { subject: new Name([]), attributes: new Attributes() };
+      for (const request of [yield* elsewhere(1024), yield* elsewhere(2048, nameless)]) {
         assert.deepStrictEqual(yield* Effect.flip(CertificateRequests.read(request)), refused);
       }
       const text = "-----BEGIN CERTIFICATE REQUEST-----\nAAAA\n-----END CERTIFICATE REQUEST-----";
@@ -82,13 +115,38 @@ it.layer(NodeCrypto.layer)("A request for a certificate", (test) => {
     }),
   );
 
-  test.effect("has become a certificate that says itself for which names and key it is, by whom, and how long", () =>
+  test.effect(
+    "that was made elsewhere is refused if it names anything that is no host, as the authority reads all of it",
+    () =>
+      Effect.gen(function* () {
+        const both = yield* elsewhere(2048, {
+          subject: called("WWW.example.com"),
+          attributes: wanting({ dNSName: "example.com" }, { dNSName: "www.example.com" }),
+        });
+        assert.deepStrictEqual(
+          (yield* CertificateRequests.read(both)).names,
+          names(["www.example.com", "example.com"]),
+        );
+        const host = { dNSName: "example.com" };
+        for (const values of [
+          { subject: called("Analytical Engines Ltd") },
+          { attributes: wanting(host, { dNSName: "example.com/shop" }) },
+          { attributes: wanting(host, { dNSName: "intranet" }) },
+          { attributes: wanting(host, { iPAddress: "203.0.113.7" }) },
+          { attributes: wanting(host, { rfc822Name: "ada@example.com" }) },
+        ]) {
+          const request = yield* elsewhere(2048, values);
+          assert.deepStrictEqual(yield* Effect.flip(CertificateRequests.read(request)), refused);
+        }
+      }),
+  );
+
+  test.effect("has become a certificate that says itself for which key it is, by whom, and how long", () =>
     Effect.gen(function* () {
       const wanted = names(["example.com", "www.example.com"]);
       const { request } = yield* CertificateRequests.make(wanted);
       const read = yield* Effect.fromOption(CertificateRequests.issuedIn(chainFor(request, wanted, from, until)));
       assert.deepStrictEqual(read, {
-        names: wanted,
         key: (yield* CertificateRequests.read(request)).key,
         issuer: "Played Authority",
         validFrom: from,
