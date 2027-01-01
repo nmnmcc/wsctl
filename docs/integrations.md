@@ -1715,11 +1715,12 @@ deliveries, and whether your web server lets the address through without a sign-
 They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what wsctl makes of
 the answer. Switch them on with **New connection** in **Settings → Tax authorities**.
 
-|                      | VIES                                                               | HMRC                                  |
-| -------------------- | ------------------------------------------------------------------ | ------------------------------------- |
-| Knows the numbers of | the member states of the European Union, and Northern Ireland (XI) | the United Kingdom (GB)               |
-| Needs                | nothing                                                            | an application, which is free         |
-| Proves a question to | operators with a VAT number of the European Union or with XI       | operators with a VAT number of the UK |
+|                       | Knows the numbers of                                               | Needs                         | Proves a question to                                         |
+| --------------------- | ------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------ |
+| VIES                  | the member states of the European Union, and Northern Ireland (XI) | nothing                       | operators with a VAT number of the European Union or with XI |
+| HMRC                  | the United Kingdom (GB)                                            | an application, which is free | operators with a VAT number of the UK                        |
+| Brønnøysundregistrene | Norway                                                             | nothing                       | nobody                                                       |
+| UID register          | Switzerland                                                        | nothing                       | nobody                                                       |
 
 VIES passes each question on to the member state. Some of them are away for hours now and then, and some do not tell the
 name and the address that belong to a number.
@@ -1732,6 +1733,15 @@ For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk)
 subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
 each application before it opens production to it. The **Test environment** only knows
 invented numbers.
+
+Brønnøysundregistrene are the public registers of Norway, whose data is there for everybody under the
+[Norwegian licence for open data](https://data.norge.no/nlod/en/2.0). A company is valid there if it is registered for VAT, and one that
+is not still shows its name. The UID register of Switzerland lets everybody ask as well, but only so many times in a minute. What it turns
+away is asked again later. Both were written from what the registers publish, and never tried with them.
+
+No other country can be asked. In Australia the agreement for its register could not be read, and it may want answers deleted again that wsctl keeps
+as evidence. New Zealand does not publish numbers for GST, Brazil answers programs by contract only, and India shows its register to
+people alone. wsctl still checks [the form of these numbers](languages.md#names-and-addresses).
 
 ## Tax services
 

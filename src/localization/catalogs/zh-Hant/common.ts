@@ -111,7 +111,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "不能重複",
   secure_address: "格式：https://…",
   word: "一個詞，不含空格和逗號",
-  vat_number: "增值稅號格式不正確",
+  vat_number: "號碼格式不正確，或檢查碼不符",
   leitweg_id: "格式：04011000-1234512345-06，檢查碼須正確",
   bic: "格式：BYLADEM1001，8 或 11 位字母和數字",
   peppol_id: "缺少帳戶的 Peppol ID",

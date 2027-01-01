@@ -15,7 +15,7 @@ const plugins: Readonly<Record<Connection, ReadonlyArray<string>>> = {
   machines: ["proxmox", "virtualizor", "solusvm1", "solusvm2", "hetzner", "pterodactyl"],
   payments: ["stripe", "paypal", "mollie", "authorizenet", "gocardless", "alipay", "wechat-pay", "unionpay"],
   domains: ["namecheap", "namesilo", "resellerclub"],
-  taxes: ["vies", "hmrc"],
+  taxes: ["vies", "hmrc", "brreg", "uid"],
 };
 
 /** The forms of an electronic invoice are no plugins. wsctl writes them itself. */

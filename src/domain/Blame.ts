@@ -54,6 +54,7 @@ export const fields = {
   erasing_too_early: ["erasesOn", "day"],
   data_request_day: ["until"],
   exemption_unexplained: ["untaxedReason"],
+  tax_id_of_another_country: ["companyTaxId"],
   field_pattern_unreadable: ["pattern"],
   fields_key_taken: ["key"],
   hooks_name_taken: ["name"],

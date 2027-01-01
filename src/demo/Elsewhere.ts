@@ -616,7 +616,7 @@ const bundledPlayed = Loader.playing(
         kinds: (currency) => Effect.succeed(currency === "EUR" ? ["card", "sepa"] : ["card"]),
       },
     },
-    authority: { vies: authority, hmrc: authority },
+    authority: { vies: authority, hmrc: authority, brreg: authority, uid: authority },
     panel: played.panel,
     registrar: registrarsOf(play(played.registry)),
     accessPoint: { einvoicebe: accessPoint },

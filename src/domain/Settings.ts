@@ -36,7 +36,7 @@ import { Registrant } from "./Registrant.ts";
 import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
-import { OwnTaxId } from "./TaxId.ts";
+import { isWhole, OwnTaxId } from "./TaxId.ts";
 import { TaxNumbers } from "./TaxNumbers.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, PageAddress, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
@@ -229,6 +229,12 @@ const numberedAlike = (rules: Numbering) =>
     Array.map(Array.map(Struct.get("rule"))),
   );
 
+/** The number of the company, and the country whose form it has. */
+interface Registered {
+  readonly companyTaxId: string;
+  readonly companyAddress: Pick<Address, "country"> | null;
+}
+
 /** The departments that the rules name. */
 export const departmentsIn = ({ handWork, objections }: Pick<Settings, "handWork" | "objections">) =>
   Array.filter([handWork, objections?.departmentId ?? null], Predicate.isNotNull);
@@ -238,7 +244,7 @@ export const departmentsIn = ({ handWork, objections }: Pick<Settings, "handWork
  * What waits in the draft may not, as others can change meanwhile, so this is asked of rules that are there, and never in
  * order to read or write them.
  */
-export const misfits = (rules: Ending & Exemption & Numbering) => [
+export const misfits = (rules: Ending & Exemption & Numbering & Registered) => [
   ...(warnsFirst(rules)
     ? []
     : [{ reason: "termination_before_suspension", rules: ["terminateAfter", "suspendAfter"] } as const]),
@@ -246,6 +252,9 @@ export const misfits = (rules: Ending & Exemption & Numbering) => [
   ...(explainsExemption(rules)
     ? []
     : [{ reason: "exemption_unexplained", rules: ["untaxedReason", "untaxedCategory"] } as const]),
+  ...(isWhole(rules.companyTaxId, rules.companyAddress?.country ?? null)
+    ? []
+    : [{ reason: "tax_id_of_another_country", rules: ["companyTaxId", "companyAddress"] } as const]),
 ];
 
 /**

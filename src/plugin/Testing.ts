@@ -514,7 +514,7 @@ export const play = Effect.fnUntraced(function* (kind: GatewayKind, settings: Sc
  *
  * @since 0.1.0
  */
-export const vatNumber = (text: string): VatNumber => Option.getOrThrow(read(text));
+export const vatNumber = (text: string): VatNumber => Option.getOrThrow(read(text, null));
 
 const unitsOf = (units: number) => Amount.Amount.make(units);
 

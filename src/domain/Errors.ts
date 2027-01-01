@@ -473,6 +473,7 @@ export const ProgramRule = Schema.Literals([
   "time_running",
   "termination_before_suspension",
   "exemption_unexplained",
+  "tax_id_of_another_country",
   "totp_wrong",
   "upgrade_changes_nothing",
   "plan_too_small",

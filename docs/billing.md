@@ -932,12 +932,15 @@ of these are true:
 
 - Taxes are charged, and the settings have the address of your company.
 - The address of the customer is in another country than yours.
-- A tax authority has confirmed their VAT number, and the number is not one of your country.
+- A tax authority has confirmed their VAT number, and the number is not one of your country and not one of Switzerland.
+
+Switzerland has a seller from abroad who is registered there charge its tax to companies as well, so a rule for Switzerland counts for everybody there.
+If you have no such rule, nobody there is charged anything.
 
 wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
-customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
-get a mail. No customer is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
+customer sees in the account and at the checkout what is known about the number, as far as it decides about their taxes. If an authority does not know it and
+they pay taxes for that reason, they get a mail. No customer is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
 in **Operations → Status → Health**, and asks again with the next daily work.
 
 Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the

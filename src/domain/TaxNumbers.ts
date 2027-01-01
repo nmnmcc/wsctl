@@ -14,7 +14,10 @@ import { CountryCode, Line } from "./Text.ts";
 export const TaxNumber = Schema.Struct({
   /** The European Union for the number that its one-stop shop gives to a company from elsewhere. */
   country: CountryCode,
-  number: Line.check(Schema.makeFilter(isWhole, expects("vat_number"))),
+  number: Line.check(
+    // A company from abroad can have a number of another kind than those at home, such as an ARN in Australia.
+    Schema.makeFilter((number) => isWhole(number, null), expects("vat_number")),
+  ),
 });
 export type TaxNumber = typeof TaxNumber.Type;
 
@@ -55,5 +58,5 @@ export const isThroughShop = (
   taxedIn !== null &&
   taxedIn !== country &&
   isMember(taxedIn) &&
-  !Option.exists(read(taxId), ({ prefix }) => prefix === prefixOf(taxedIn)) &&
+  !Option.exists(read(taxId, country), ({ prefix }) => prefix === prefixOf(taxedIn)) &&
   (isMember(country) || /^EU/iu.test(taxId));

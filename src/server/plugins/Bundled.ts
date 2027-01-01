@@ -11,6 +11,7 @@ import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import blestaPlugin from "@nmnmcc/wsctl-blesta";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
+import brregPlugin from "@nmnmcc/wsctl-brreg";
 import clientexecPlugin from "@nmnmcc/wsctl-clientexec";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
@@ -59,6 +60,7 @@ import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
 import themesPlugin from "@nmnmcc/wsctl-themes";
 import turnstilePlugin from "@nmnmcc/wsctl-turnstile";
+import uidPlugin from "@nmnmcc/wsctl-uid";
 import unionpayPlugin from "@nmnmcc/wsctl-unionpay";
 import viesPlugin from "@nmnmcc/wsctl-vies";
 import virtualizorPlugin from "@nmnmcc/wsctl-virtualizor";
@@ -88,6 +90,8 @@ const plugins = [
   ["@nmnmcc/wsctl-unionpay", unionpayPlugin],
   ["@nmnmcc/wsctl-vies", viesPlugin],
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
+  ["@nmnmcc/wsctl-brreg", brregPlugin],
+  ["@nmnmcc/wsctl-uid", uidPlugin],
   ["@nmnmcc/wsctl-taxjar", taxjarPlugin],
   ["@nmnmcc/wsctl-ksef", ksefPlugin],
   ["@nmnmcc/wsctl-avalara", avalaraPlugin],

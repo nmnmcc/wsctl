@@ -168,7 +168,7 @@ const insert = Effect.fnUntraced(function* (
   yield* CustomFields.answer({ _tag: "Customer", customerId: id }, answers, asking);
   yield* audit({ _tag: "AccountCreated", ...(signUp === undefined ? {} : { signUp }) }, id);
   yield* noteConsent(id, values.marketing, "none", values.language);
-  yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
+  yield* TaxIds.order({ id, address, taxId: values.taxId ?? "", confirmedTaxId: null });
   return id;
 });
 
@@ -362,7 +362,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
     facts,
     yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer"),
   );
-  yield* TaxIds.order({ ...customer, taxId: profile.taxId });
+  yield* TaxIds.order({ ...customer, address: facts.address, taxId: profile.taxId });
   return Array.isReadonlyArrayNonEmpty(changes)
     ? yield* Effect.asVoid(mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes }))
     : undefined;
@@ -433,7 +433,9 @@ export const edit = Effect.fn("Accounts.edit")(function* ({
     facts,
     yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff"),
   );
-  if (taxId !== undefined) yield* TaxIds.order({ ...customer, taxId });
+  if (taxId !== undefined || facts.address !== undefined) {
+    yield* TaxIds.order({ ...customer, address: facts.address ?? customer.address, taxId: taxId ?? customer.taxId });
+  }
 });
 
 /** Changes what is agreed with the customer. The log tells of each term that is different now. */
@@ -503,7 +505,7 @@ export const view = Effect.gen(function* () {
     ]),
     postal: postalOf(customer.address),
     locked: lockedOf(customer, settings),
-    taxIdState: yield* TaxIdStates.ofAccount,
+    taxIdState: yield* TaxIdStates.ofOwner,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
     owner: owner.name,
     payer: Predicate.isNull(customer.payerId)

@@ -6,7 +6,7 @@ import { charged } from "./Discount.ts";
 import type { TaxClassId } from "./Ids.ts";
 import * as Rate from "./Rate.ts";
 import { estimate, type Policy, type Taxable } from "./Tax.ts";
-import { isNumbered } from "./TaxId.ts";
+import { owesItself } from "./TaxId.ts";
 import type { Taxation } from "./TaxRules.ts";
 import type { CountryCode } from "./Text.ts";
 
@@ -25,7 +25,7 @@ export interface Buyer {
 export const buyers = (home: CountryCode, countries: ReadonlyArray<CountryCode>): ReadonlyArray<Buyer> =>
   Array.flatMap(countries, (country) => {
     const kinds: ReadonlyArray<BuyerKind> =
-      country !== home && isNumbered(country) ? ["person", "checked", "unchecked"] : ["person"];
+      country !== home && owesItself(country) ? ["person", "checked", "unchecked"] : ["person"];
     return Array.map(kinds, (kind) => ({ country, kind }));
   });
 

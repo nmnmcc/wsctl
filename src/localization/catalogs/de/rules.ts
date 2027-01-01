@@ -454,6 +454,7 @@ export const rule: Messages["rule"] = {
   trial_unknown: "Nicht die letzte Test-E-Mail einer Domain",
   termination_before_suspension: "Löschung vor der Sperrung",
   exemption_unexplained: "Grund der Befreiung fehlt",
+  tax_id_of_another_country: "Steuernummer passt nicht zum Land des Unternehmens oder enthält einen Tippfehler",
   server_full: "Kein Server mit Platz für diesen Dienst",
   totp_wrong: "Code falsch oder bereits verwendet",
   upgrade_not_offered: "Änderung für diesen Dienst nicht verfügbar",

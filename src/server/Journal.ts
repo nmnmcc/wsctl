@@ -258,7 +258,9 @@ const revenueAccount = Effect.fnUntraced(function* (
   const isAbroad = (country: CountryCode) =>
     Array.contains(memberStates, country) && country !== companyCountry(settings);
   if (document.reverseCharge) {
-    const buyer = Option.filter(TaxId.read(document.taxId), ({ country }) => isAbroad(country));
+    const buyer = Option.filter(TaxId.read(document.taxId, document.country ?? null), ({ country }) =>
+      isAbroad(country),
+    );
     const abroad = Option.map(buyer, ({ text }): Abroad => ({ place: text, rate: null }));
     return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad), tax: accounts.tax } satisfies Taxed;
   }

@@ -32,6 +32,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-unionpay`            | UnionPay, for merchants in mainland China     |
 | `@nmnmcc/wsctl-vies`                | VIES, for VAT numbers of the European Union   |
 | `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
+| `@nmnmcc/wsctl-brreg`               | Brønnøysund, for VAT numbers of Norway        |
+| `@nmnmcc/wsctl-uid`                 | UID register, for VAT numbers of Switzerland  |
 | `@nmnmcc/wsctl-taxjar`              | TaxJar, for sales taxes of the United States  |
 | `@nmnmcc/wsctl-avalara`             | Avalara AvaTax, for the same                  |
 | `@nmnmcc/wsctl-ksef`                | KSeF, the invoice system of Poland            |
@@ -606,7 +608,8 @@ without wsctl taking part, and only with a `payee` it speaks of a transfer.
 ## A tax authority
 
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
-`check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
+`check`. Numbers of Europe begin with their prefix. Of others wsctl knows those of Australia, Brazil, India, New Zealand, Norway and
+Switzerland, by the code of the country. `check` answers what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
 
 ## A tax service
 

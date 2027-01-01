@@ -453,6 +453,7 @@ export const rule: Messages["rule"] = {
   trial_unknown: "Not the last test email of a domain",
   termination_before_suspension: "Termination before the suspension",
   exemption_unexplained: "Reason for the exemption missing",
+  tax_id_of_another_country: "Tax ID that does not fit the country of the company, or has a typo",
   server_full: "No server with room for this service",
   totp_wrong: "Wrong or used code",
   upgrade_not_offered: "Change not available for this service",

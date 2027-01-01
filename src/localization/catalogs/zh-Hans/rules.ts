@@ -449,6 +449,7 @@ export const rule: Messages["rule"] = {
   trial_unknown: "不是任何域名的上一封测试邮件",
   termination_before_suspension: "删除早于暂停",
   exemption_unexplained: "缺少免税原因",
+  tax_id_of_another_country: "税号不符合公司所在国家或地区的格式，或有输入错误",
   server_full: "没有可容纳此服务的服务器",
   totp_wrong: "验证码错误或已使用",
   upgrade_not_offered: "服务不提供此变更",

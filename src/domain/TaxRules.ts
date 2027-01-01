@@ -23,7 +23,7 @@ import {
   Policy,
   type Ruled,
 } from "./Tax.ts";
-import { type Confirmable, confirmed, read, TaxIdCheck } from "./TaxId.ts";
+import { type Confirmable, confirmed, owesItself, read, TaxIdCheck } from "./TaxId.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { type Translated, TranslatedLine } from "./Translated.ts";
 
@@ -301,11 +301,11 @@ export const taxation = (
   const isAbroad = (country: CountryCode) => home.country !== null && country !== home.country;
 
   /** Whether someone is a company in another country, with a number of another country, and so owes the tax there. */
-  const isReversed = ({ address, ...who }: Taxed): boolean =>
+  const isReversed = (who: Taxed): boolean =>
     taxes &&
-    Predicate.isNotNull(address) &&
-    isAbroad(address.country) &&
-    Option.exists(confirmed(who), ({ country }) => isAbroad(country));
+    Predicate.isNotNull(who.address) &&
+    isAbroad(who.address.country) &&
+    Option.exists(confirmed(who), ({ country }) => isAbroad(country) && owesItself(country));
   const policyFor = (who: Taxed): Policy =>
     isReversed(who)
       ? reversed
@@ -338,7 +338,7 @@ export const taxation = (
     isAsked: (who: Taxed): boolean => !who.taxExempt && !isReversed(who) && isAskedAt(who.address ?? home),
     /** Whether someone pays taxes only because nobody has confirmed their number yet. */
     awaits: (who: Taxed): boolean => {
-      const number = read(who.taxId);
+      const number = read(who.taxId, who.address?.country ?? null);
       const confirmedTaxId = Option.getOrNull(Option.map(number, ({ text }) => text));
       return !isFree(policyFor(who)) && isReversed({ ...who, confirmedTaxId });
     },

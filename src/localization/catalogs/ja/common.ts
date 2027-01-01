@@ -111,7 +111,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "重複があります",
   secure_address: "形式：https://…",
   word: "空白やコンマを含まない 1 語",
-  vat_number: "VAT 番号の形式が正しくありません",
+  vat_number: "番号の形式またはチェックディジットが正しくありません",
   leitweg_id: "形式：04011000-1234512345-06（チェックデジットが一致すること）",
   bic: "形式：BYLADEM1001（8 桁または 11 桁の英数字）",
   peppol_id: "アカウントの Peppol ID が未設定",

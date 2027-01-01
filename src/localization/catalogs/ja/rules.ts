@@ -457,6 +457,7 @@ export const rule: Messages["rule"] = {
   trial_unknown: "ドメインの最新のテストメールではありません",
   termination_before_suspension: "削除が停止より前になっています",
   exemption_unexplained: "免税の理由が未入力です",
+  tax_id_of_another_country: "納税者番号が会社の国の形式と合わないか、入力に誤りがあります",
   server_full: "このサービスを収容できるサーバーがありません",
   totp_wrong: "コードが正しくないか、使用済みです",
   upgrade_not_offered: "この変更はこのサービスでは利用できません",

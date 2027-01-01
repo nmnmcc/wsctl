@@ -113,7 +113,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Cada item apenas uma vez",
   secure_address: "Formato: https://…",
   word: "Uma palavra, sem espaços nem vírgulas",
-  vat_number: "Número de IVA em formato inválido",
+  vat_number: "Número em formato inválido ou com dígito verificador incorreto",
   leitweg_id: "Formato: 04011000-1234512345-06, com dígitos verificadores corretos",
   bic: "Formato: BYLADEM1001, 8 ou 11 letras e dígitos",
   peppol_id: "ID Peppol da conta ausente",

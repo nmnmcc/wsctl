@@ -558,7 +558,10 @@ const reasonOf = (category: Category, { taxName, untaxed }: Source): Pick<Subtot
 };
 
 const sellerFor = (format: Format, seller: SellerSource, isOutside: boolean): Seller => {
-  const vatId = Option.match(read(seller.taxId), { onNone: () => "", onSome: Struct.get("text") });
+  const vatId = Option.match(read(seller.taxId, seller.address?.country ?? null), {
+    onNone: () => "",
+    onSome: Struct.get("text"),
+  });
   return {
     name: seller.name,
     registration: seller.registration,
@@ -658,7 +661,12 @@ export const describe = (source: Source): Result.Result<Description, Rule> => {
     seller: sellerFor(format, source.seller, isOutside),
     buyer: {
       name: source.buyer.name,
-      vatId: isOutside ? "" : Option.match(read(source.buyer.taxId), { onNone: () => "", onSome: Struct.get("text") }),
+      vatId: isOutside
+        ? ""
+        : Option.match(read(source.buyer.taxId, source.buyer.address?.country ?? null), {
+            onNone: () => "",
+            onSome: Struct.get("text"),
+          }),
       address: source.buyer.address,
       endpoint: buyerEndpoint(format, source.buyer),
     },

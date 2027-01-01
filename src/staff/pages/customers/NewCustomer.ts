@@ -74,8 +74,10 @@ export const NewCustomer = Html.component({
     /** Nobody is asked about a number before all of it is there. */
     registered: {
       query: FindTaxId,
-      args: ({ model: { taxId } }) =>
-        Option.isSome(TaxId.read(taxId)) && TaxId.isWhole(taxId) ? { params: { number: taxId } } : undefined,
+      args: ({ model: { country, taxId } }) =>
+        TaxId.isWhole(taxId, country)
+          ? Option.getOrUndefined(Option.map(TaxId.read(taxId, country), ({ text }) => ({ params: { number: text } })))
+          : undefined,
     },
   },
 })
@@ -94,7 +96,7 @@ export const NewCustomer = Html.component({
         AsyncResult.value(h.queries.registered),
         Option.flatMap(Option.fromNullOr),
         // The answer to the number before stays until there is another one.
-        Option.filter(({ number }) => Option.exists(TaxId.read(taxId), ({ text }) => text === number)),
+        Option.filter(({ number }) => Option.exists(TaxId.read(taxId, country), ({ text }) => text === number)),
         Option.getOrNull,
       );
       const theirs = registered?.address ?? null;

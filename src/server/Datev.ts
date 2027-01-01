@@ -309,7 +309,9 @@ export const debtors = Effect.fn("Datev.debtors")(function* (filter: BooksFilter
       const account = owedOn(accounts, number);
       if (account === accounts.receivable) return Result.failVoid;
       const isCompany = String.isNonEmpty(company);
-      const member = Option.filter(TaxId.read(taxId), ({ country }) => Array.contains(memberStates, country));
+      const member = Option.filter(TaxId.read(taxId, where?.country ?? null), ({ country }) =>
+        Array.contains(memberStates, country),
+      );
       return Result.succeed({
         Konto: account,
         // A name is one field here, and DATEV has one for whoever says neither that they are a person nor a company.

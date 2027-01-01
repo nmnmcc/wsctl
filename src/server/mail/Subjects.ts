@@ -2480,7 +2480,8 @@ const abouts = {
       read.query.taxIdChecks.findFirst({ where: { id }, with: { customer: true } }),
     );
     const isStill =
-      Option.isNone(confirmed(customer)) && Option.exists(readTaxId(customer.taxId), ({ text }) => text === number);
+      Option.isNone(confirmed(customer)) &&
+      Option.exists(readTaxId(customer.taxId, customer.address?.country ?? null), ({ text }) => text === number);
     if (!isStill) return yield* new NotFound();
     const { href: link } = yield* Site.profilePage;
     return { facts: () => ({ taxId: customer.taxId, link }) };

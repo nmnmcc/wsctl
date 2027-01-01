@@ -1232,7 +1232,7 @@ const plugins = Loader.playing(
     };
     return {
       gateway: { stripe: gateway(outside) },
-      authority: { vies: authority(outside) },
+      authority: { vies: authority(outside), brreg: authority(outside), uid: authority(outside) },
       panel: ({ driver, name }) => panels[name] ?? driver,
       registrar: registrarsOf(play(registry(outside))),
       accessPoint: { einvoicebe: accessPoint(outside) },

@@ -54,7 +54,7 @@ const filled = Form.filled(CompanySoFar);
 const readLogo = Schema.decodeOption(Schema.NullOr(LookFile));
 
 /** The tax number that is being typed, which an authority may know. */
-const Said = Schema.Struct({ taxId: Schema.String });
+const Said = Schema.Struct({ taxId: Schema.String, country: Schema.String });
 const Saying = saying(Said);
 
 /** What was chosen as the logo the last time, of which the form is told once it has been sent. */
@@ -79,24 +79,24 @@ export const CompanyStep = Html.component({
       query: FindTaxId,
       args: ({
         model: {
-          said: { taxId },
+          said: { country, taxId },
         },
         reads: { visit },
       }) =>
-        visit.sees("NewCustomer") && Option.isSome(TaxId.read(taxId)) && TaxId.isWhole(taxId)
-          ? { params: { number: taxId } }
+        visit.sees("NewCustomer") && TaxId.isWhole(taxId, country)
+          ? Option.getOrUndefined(Option.map(TaxId.read(taxId, country), ({ text }) => ({ params: { number: text } })))
           : undefined,
     },
   },
 })
   .make({
-    init: () => ({ said: { taxId: "" }, logo: null }),
+    init: () => ({ said: { taxId: "", country: "" }, logo: null }),
     update: {
       Did: ($) => $.emit(Did.Did()),
       Said: ($, { said }) => ({ ...$.model, said }),
       Chosen: ($, { file }) => ({ ...$.model, logo: { file } }),
     },
-    view: (h, { logo, said: { taxId } }) => {
+    view: (h, { logo, said: { country: home, taxId } }) => {
       const { texts, visit, words } = h.reads;
       const {
         settings,
@@ -114,7 +114,7 @@ export const CompanyStep = Html.component({
         AsyncResult.value(h.queries.registered),
         Option.flatMap(Option.fromNullOr),
         // The answer to the number before stays until there is another one.
-        Option.filter(({ number }) => Option.exists(TaxId.read(taxId), ({ text }) => text === number)),
+        Option.filter(({ number }) => Option.exists(TaxId.read(taxId, home), ({ text }) => text === number)),
         Option.getOrNull,
       );
       return Loaded(h, words, h.queries.company, (company) => {
@@ -244,7 +244,7 @@ export const CompanyStep = Html.component({
                 ),
               );
             return Saying(h, {
-              props: { said: { taxId: value.companyTaxId } },
+              props: { said: { taxId: value.companyTaxId, country: value.companyAddress.country } },
               onEmit: { Said: ({ said: now }) => Message.Said({ said: now }) },
               view: body,
             });
