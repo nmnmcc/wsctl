@@ -1,13 +1,13 @@
 /**
- * ResellerClub and its kin, which run the system of LogicBoxes. What only reads
- * is asked for by GET, the rest is posted as a form. Errors come with any
- * status and are told by fields of the answer.
+ * The system of LogicBoxes, on which ResellerClub and other companies sell
+ * domains under their own names. All of them answer at the same address. What
+ * only reads is asked for by GET, the rest is posted as a form. Errors come
+ * with any status and are told by fields of the answer.
  *
  * Orders belong to a customer, and the people of a domain are contacts with a
  * number. All domains are ordered for the one customer that the operator names
- * in the settings, whose contacts are used again for the same people. Registries
- * that want contacts of a kind of their own, as those of some countries do,
- * refuse them.
+ * in the settings, whose contacts are used again for the same people. Some
+ * registries want contacts of a kind of their own (`contacts.ts`).
  */
 import { Domain, Failure, Http, Registrar, Setting } from "@nmnmcc/wsctl/plugin";
 import {
@@ -29,7 +29,8 @@ import {
 } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
-import { ofContact, ofOrder } from "./attributes.ts";
+import { asked, ofOrder } from "./attributes.ts";
+import { addedOf, type Contact, fieldsIn, isOne, kindOf, Person, personOf, wantedFor, withOrder } from "./contacts.ts";
 
 const Settings = Schema.Struct({
   resellerId: Setting.Line,
@@ -38,13 +39,13 @@ const Settings = Schema.Struct({
   apiKey: Setting.Secret,
 });
 
-/** Of more extensions of one registry at once ResellerClub says that it does not know. */
+/** Of more extensions of one registry at once it says that it does not know. */
 const mostExtensions = 5;
 /** How many records or contacts are told at once. */
 const pageSize = 50;
 /** How many orders a search tells of at once. */
 const mostOrders = 500;
-/** For how many seconds others may remember a record at least. ResellerClub refuses less. */
+/** For how many seconds others may remember a record at least. Less is refused. */
 const shortestTtl = 7200;
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible | ReadonlyArray<string>>>;
@@ -61,7 +62,7 @@ const isYes = (flag: typeof Flag.Type | undefined): boolean => `${flag}` === "tr
 const Things = Schema.Record(Schema.String, Schema.Unknown);
 
 const Mistake = Schema.Struct({
-  status: Schema.String.check(Schema.isPattern(/^(error|failed)$/i)),
+  status: Schema.String.check(Schema.isPattern(/^(error|failed|failure)$/i)),
   message: Schema.optionalKey(Schema.String),
   error: Schema.optionalKey(Schema.String),
   msg: Schema.optionalKey(Schema.String),
@@ -95,6 +96,20 @@ const PremiumCheck = Schema.Struct({
   resellerCostPriceHash: Schema.optionalKey(Costs),
 });
 const Reseller = Schema.Struct({ parentsellingcurrencysymbol: Domain.CurrencyCode });
+/** What is left of what the reseller paid in, in the currency that its parent sells for. */
+const Balance = Schema.Struct({ sellingcurrencysymbol: Domain.CurrencyCode, sellingcurrencybalance: Text });
+
+/** Addresses with commas between them. */
+const Targets = Schema.optionalKey(Schema.Union([Schema.String, Schema.Array(Schema.String)]));
+/** An account of the mail service. One that only forwards has no mailbox. */
+const MailAccount = Schema.Struct({
+  emailAddress: Schema.String,
+  accountType: Schema.String.check(Schema.isPattern(/^forward_only$/i)),
+  adminForwards: Targets,
+  userForwards: Targets,
+});
+type MailAccount = typeof MailAccount.Type;
+const MailAccounts = Schema.Struct({ users: Schema.optionalKey(Schema.Array(Schema.Unknown)) });
 
 const Nameservers = Schema.Array(Domain.HostName);
 
@@ -138,20 +153,6 @@ const Parent = Schema.Struct({
   cns: Schema.optionalKey(Schema.Record(Schema.String, Schema.Union([Schema.Array(Schema.String), Schema.String]))),
 });
 
-const maybeMissing = Schema.optionalKey(Text);
-const Person = Schema.Struct({
-  name: maybeMissing,
-  company: maybeMissing,
-  emailaddr: maybeMissing,
-  address1: maybeMissing,
-  address2: maybeMissing,
-  city: maybeMissing,
-  state: maybeMissing,
-  country: maybeMissing,
-  zip: maybeMissing,
-  telnocc: maybeMissing,
-  telno: maybeMissing,
-});
 const People = Schema.Struct({
   orderid: Whole,
   registrantcontactid: Whole,
@@ -187,7 +188,7 @@ const PricesOfProduct = Schema.Struct({
   restoredomain: Schema.optionalKey(PricesOfAction),
 });
 
-const noReason = "ResellerClub did not do it and gives no reason.";
+const noReason = "The registrar did not do it and gives no reason.";
 
 /** Those of several things that make sense. */
 const sound =
@@ -273,75 +274,6 @@ const nobody = -1;
 const isWithout = (name: Domain.HostName, role: Registrar.Role): boolean =>
   HashSet.has(withoutRole[role], Array.lastNonEmpty(String.split(".")(name)));
 
-const noCompany = "N/A";
-
-/** A contact in the parameters of ResellerClub. */
-const fieldsOf = (registrant: Registrar.Registrant) => {
-  const contact = Registrar.contactOf(registrant);
-  const { callingCode, national } = Domain.Phone.split(registrant.phone);
-  return {
-    name: Domain.nameOf(registrant),
-    company: contact.organization || noCompany,
-    email: contact.email,
-    "address-line-1": contact.street,
-    "address-line-2": contact.streetMore,
-    city: contact.city,
-    state: contact.state,
-    country: contact.country,
-    zipcode: contact.postcode,
-    "phone-cc": callingCode,
-    phone: national,
-  };
-};
-type Fields = Readonly<Record<keyof ReturnType<typeof fieldsOf>, string>>;
-
-/** The same fields have other names when they come back. */
-const fieldsIn = (person: typeof Person.Type): Fields => {
-  const of = (field: keyof typeof person) => `${person[field] ?? ""}`;
-  return {
-    name: of("name"),
-    company: of("company"),
-    email: of("emailaddr"),
-    "address-line-1": of("address1"),
-    "address-line-2": of("address2"),
-    city: of("city"),
-    state: of("state"),
-    country: of("country"),
-    zipcode: of("zip"),
-    "phone-cc": of("telnocc"),
-    phone: of("telno"),
-  };
-};
-
-/** A contact that the customer keeps, and that any number of domains may have. */
-interface Contact {
-  readonly id: number;
-  readonly fields: Fields;
-}
-
-/** Whether two contacts are the same, whatever capitals they are written with. */
-const isSame = (one: Fields, other: Fields): boolean => {
-  const plain = Record.map((text: string) => String.toLowerCase(String.trim(text)));
-  return Equal.equals(plain(one), plain(other));
-};
-
-/** A contact in the form of wsctl. */
-const personOf = (person: typeof Person.Type) => {
-  const fields = fieldsIn(person);
-  return Registrar.recordedOf({
-    ...Domain.namesOf(fields.name, fields.country),
-    organization: fields.company === noCompany ? "" : fields.company,
-    email: fields.email,
-    phone: `+${fields["phone-cc"]}${fields.phone}`,
-    street: fields["address-line-1"],
-    streetMore: fields["address-line-2"],
-    city: fields.city,
-    state: fields.state,
-    postcode: fields.zipcode,
-    country: fields.country,
-  });
-};
-
 type Ids = Readonly<Record<Registrar.Role, number>>;
 
 const idsIn = (people: People): Ids => ({
@@ -351,11 +283,13 @@ const idsIn = (people: People): Ids => ({
   billing: people.billingcontactid ?? nobody,
 });
 
-const contactsIn = (people: People): ReadonlyArray<Contact> => {
+const contactsIn = (name: Domain.HostName, people: People): ReadonlyArray<Contact> => {
   const ids = idsIn(people);
   const inRole = (role: Registrar.Role): ReadonlyArray<Contact> => {
     const person = people[`${role}contact`];
-    return person === undefined ? [] : [{ id: ids[role], fields: fieldsIn(person) }];
+    return person === undefined
+      ? []
+      : [{ id: ids[role], kind: kindOf(name, role), fields: fieldsIn(person), told: null }];
   };
   return Array.flatMap(Struct.keys(ids), inRole);
 };
@@ -380,7 +314,7 @@ interface Entry {
 }
 
 const cannotTell = ({ _tag }: Registrar.ZoneRecord) =>
-  Failure.unsupported(`ResellerClub cannot be told of records of the kind ${_tag}.`);
+  Failure.unsupported(`The registrar cannot be told of records of the kind ${_tag}.`);
 
 const entryOf = (record: Registrar.ZoneRecord): Effect.Effect<Entry, Failure.ModuleError> => {
   const entry = (kind: Entry["kind"], value: string, priority: Parameters = {}, more: Parameters = {}) =>
@@ -717,11 +651,27 @@ const addressesOf = (texts: ReadonlyArray<string>): ReadonlyArray<Registrar.Ipv4
     Schema.is(Registrar.Ipv4)(address) ? address : inShort(address),
   );
 
+const addressesIn = (targets: typeof Targets.Type = []): ReadonlyArray<string> =>
+  Array.flatMap(Array.ensure(targets), String.split(/[\s,;]+/));
+
+/** Of a service that does not answer for a domain that has never used it. */
+const orNothing = <A>(found: Effect.Effect<ReadonlyArray<A>, Failure.ModuleError>) =>
+  Effect.catchIf(found, Failure.isRefusal, () => Effect.succeed<ReadonlyArray<A>>([]));
+
+/** The addresses that an account of the mail service forwards to. */
+const forwardsIn = ({ adminForwards, emailAddress, userForwards }: MailAccount): ReadonlyArray<Registrar.Forward> =>
+  sound(Registrar.Forward)(
+    Array.map(Array.dedupe([...addressesIn(adminForwards), ...addressesIn(userForwards)]), (target) => ({
+      mailbox: String.replace(/@[^@]*$/, "")(emailAddress),
+      target,
+    })),
+  );
+
 const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => {
   const base = `https://${settings.sandbox ? "test.httpapi.com" : "httpapi.com"}/api`;
   const credentials = { "auth-userid": settings.resellerId, "api-key": settings.apiKey };
 
-  const send = Effect.fn("ResellerClub.send")(function* (request: HttpClientRequest.HttpClientRequest) {
+  const send = Effect.fn("LogicBoxes.send")(function* (request: HttpClientRequest.HttpClientRequest) {
     const answer = yield* Http.exchange(http.verifying, request);
     const read = <S extends Schema.ConstraintDecoder<unknown>>(schema: S) =>
       Schema.decodeOption(Schema.fromJsonString(schema))(answer.text);
@@ -794,20 +744,20 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     Nameservers,
   ).pipe(
     Effect.filterOrElse(Array.isReadonlyArrayNonEmpty, () =>
-      Failure.refused("The customer has no default name servers at ResellerClub."),
+      Failure.refused("The customer has no default name servers at the registrar."),
     ),
   );
   const nameserversOr = (given: ReadonlyArray<Domain.HostName>) =>
     Array.isReadonlyArrayNonEmpty(given) ? Effect.succeed(given) : defaultNameservers;
 
-  /** The contacts that the customer has with an address for mail. */
-  const contactsWith = (email: string) =>
+  /** The contacts of a kind that the customer has with an address for mail. */
+  const contactsWith = (kind: string, email: string) =>
     get(
       "contacts/search.json",
       {
         "customer-id": settings.customerId,
         email,
-        type: "Contact",
+        type: kind,
         status: "Active",
         "no-of-records": pageSize,
         "page-no": 1,
@@ -822,49 +772,54 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
           // Their fields are told like `contact.name` and `entity.entityid`.
           Array.map(Record.mapKeys(String.replace(/^(contact|entity)\./, ""))),
           sound(FoundPerson),
-          Array.map(({ entityid, ...person }): Contact => ({ id: entityid, fields: fieldsIn(person) })),
+          Array.map(({ entityid, ...person }): Contact => ({
+            id: entityid,
+            kind,
+            fields: fieldsIn(person),
+            told: null,
+          })),
         ),
       ),
-      // Whom ResellerClub does not find is added.
+      // Who is not found is added.
       Effect.catchIf(Failure.isRefusal, () => Effect.succeed([])),
     );
 
   /**
    * The numbers of contacts. Only those are added that neither the domain nor
    * the customer has, so that they do not pile up, and equal ones are one. But
-   * ResellerClub does not tell what a registry was told of a contact, and takes
-   * it only with a new one, so such a registrant is added each time.
+   * LogicBoxes does not tell what a registry was told of a contact, and takes
+   * it only with a new one, so somebody of whom more was asked is added each
+   * time.
    */
-  const identify = Effect.fn("ResellerClub.identify")(function* (
-    { contacts, fields: values, name }: Pick<Registrar.Transfer, "contacts" | "fields" | "name">,
+  const identify = Effect.fn("LogicBoxes.identify")(function* (
+    registration: Pick<Registrar.Transfer, "contacts" | "fields" | "name" | "parameters">,
     present: ReadonlyArray<Contact>,
     hasNobody: (role: Registrar.Role) => boolean,
   ) {
-    const told = Registrar.Attributes.toldOf(ofContact, name, values);
+    const isRegistered = Array.isReadonlyArrayNonEmpty(present);
     const known = yield* Ref.make(present);
     const idOf = Effect.fnUntraced(function* (role: Registrar.Role) {
       if (hasNobody(role)) return nobody;
-      const fields = fieldsOf(contacts[role]);
-      const own = role === "registrant" ? told : {};
-      const isNew = !Record.isEmptyRecord(own);
-      const among = Array.findFirst<Contact>((one) => isSame(one.fields, fields));
-      const found = among(isNew ? [] : yield* Ref.get(known));
+      const wanted = wantedFor(registration, role, isRegistered);
+      const among = Array.findFirst<Contact>((one) => isOne(one, wanted));
+      const found = among(yield* Ref.get(known));
       if (Option.isSome(found)) return found.value.id;
-      const kept = among(isNew ? [] : yield* contactsWith(fields.email));
+      const kept = Record.isEmptyRecord(wanted.told)
+        ? among(yield* contactsWith(wanted.kind, wanted.fields.email))
+        : Option.none();
+      const { attributes: told, ...added } = addedOf(wanted);
       const id = Option.isSome(kept)
         ? kept.value.id
         : yield* post(
             "contacts/add.json",
             {
               "customer-id": settings.customerId,
-              type: "Contact",
-              ...fields,
-              "address-line-2": fields["address-line-2"] || undefined,
-              ...attributes(own),
+              ...added,
+              ...attributes(told),
             },
             Whole,
           );
-      yield* Ref.update(known, Array.append({ id, fields }));
+      yield* Ref.update(known, Array.append({ id, ...wanted }));
       return id;
     });
     return yield* Effect.all({
@@ -878,14 +833,14 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
   /** Orders a domain at the expense of the reseller, without an invoice for the customer. */
   const order = (
     path: string,
-    { contacts, fields, idProtection, name }: Pick<Registrar.Transfer, "contacts" | "fields" | "idProtection" | "name">,
+    { idProtection, name, ...registration }: Omit<Registrar.Transfer, "authCode" | "nameservers" | "years">,
     own: Effect.Effect<Parameters, Failure.ModuleError>,
   ) =>
     Registrar.orderOnce(
       Effect.map(details(name), informationOf),
       Effect.gen(function* () {
         const parameters = yield* own;
-        const ids = yield* identify({ contacts, fields, name }, [], (role) => isWithout(name, role));
+        const ids = yield* identify({ name, ...registration }, [], (role) => isWithout(name, role));
         yield* act(path, {
           "domain-name": name,
           "customer-id": settings.customerId,
@@ -904,7 +859,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
   const currency = Effect.map(get("resellers/details.json", {}, Reseller), Struct.get("parentsellingcurrencysymbol"));
 
   /** What the operator pays for a name for which the registry wants more. */
-  const premiumOf = Effect.fn("ResellerClub.premiumOf")(function* (name: Domain.HostName) {
+  const premiumOf = Effect.fn("LogicBoxes.premiumOf")(function* (name: Domain.HostName) {
     const { premium, resellerCostPriceHash: costs } = yield* get(
       "domains/premium-check.json",
       { "domain-name": name },
@@ -916,7 +871,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
   });
 
   /** Goes on if a name costs no more than what was accepted, as an order does not say how much it may cost. */
-  const accept = Effect.fn("ResellerClub.accept")(function* (
+  const accept = Effect.fn("LogicBoxes.accept")(function* (
     name: Domain.HostName,
     action: keyof Registrar.Premium,
     accepted: Registrar.Cost | null,
@@ -927,7 +882,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
       cost !== null && cost.currency === accepted.currency && !BigDecimal.isGreaterThan(cost.amount, accepted.amount);
     return isAccepted
       ? { premium: "true" }
-      : yield* Failure.refused("ResellerClub does not sell the name at this price.");
+      : yield* Failure.refused("The registrar does not sell the name at this price.");
   });
 
   /** One kind of the records of a domain. */
@@ -947,7 +902,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     ).pipe(Stream.runCollect);
 
   /** The records of a domain. The DNS service answers only after it has been activated for the domain. */
-  const recordsOf = Effect.fn("ResellerClub.recordsOf")(function* (name: Domain.HostName, orderid: number) {
+  const recordsOf = Effect.fn("LogicBoxes.recordsOf")(function* (name: Domain.HostName, orderid: number) {
     const authorities = yield* Effect.catchIf(rowsOf(name, "NS"), Failure.isRefusal, () =>
       Effect.andThen(post("dns/activate.json", { "order-id": orderid }, Things), rowsOf(name, "NS")),
     );
@@ -965,7 +920,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
    * Whether a domain uses the DNS service, whose name servers stand in the
    * records themselves. If none do, those are asked for that domains get there.
    */
-  const isServed = Effect.fn("ResellerClub.isServed")(function* (
+  const isServed = Effect.fn("LogicBoxes.isServed")(function* (
     domain: Domain.HostName,
     nameservers: ReadonlyArray<Domain.HostName>,
     authorities: ReadonlyArray<Row>,
@@ -992,10 +947,20 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
       })),
     }));
 
+  /** The accounts of a domain that only forward mail. The others are mailboxes, which wsctl leaves alone. */
+  const mailAccountsOf = (orderId: number) =>
+    Stream.paginate(1, (page) =>
+      Effect.map(
+        get("mail/users/search.json", { "order-id": orderId, "page-no": page }, MailAccounts),
+        ({ users = [] }) => [users, Array.isReadonlyArrayEmpty(users) ? Option.none() : Option.some(page + 1)] as const,
+      ),
+    ).pipe(Stream.runCollect, Effect.map(sound(MailAccount)));
+
   return {
     get,
     post,
     act,
+    mailAccountsOf,
     about,
     details,
     changeOf,
@@ -1005,13 +970,14 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     currency,
     premiumOf,
     accept,
+    rowsOf,
     recordsOf,
     isServed,
     hostsOf,
   };
 };
 
-export const resellerclub = Registrar.make({
+export const logicboxes = Registrar.make({
   settings: Settings,
   abilities: [
     "authCode",
@@ -1021,6 +987,8 @@ export const resellerclub = Registrar.make({
     "hosts",
     "recall",
     "release",
+    "forwards",
+    "balance",
     "removal",
     "restore",
     "inventory",
@@ -1031,7 +999,7 @@ export const resellerclub = Registrar.make({
     "parameters",
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "SRV", "NS"],
-  fields: Registrar.Attributes.askedIn({ ...ofContact, ...ofOrder }),
+  fields: asked,
   onNewRegistrant: { asks: ["former", "next"], lock: { days: 60, canBeRefused: true } },
   open: (settings) =>
     Effect.map(Http.Http, (http) => {
@@ -1046,7 +1014,7 @@ export const resellerclub = Registrar.make({
           { concurrency: "unbounded" },
         );
 
-      const availabilityOf = Effect.fn("ResellerClub.availabilityOf")(function* (
+      const availabilityOf = Effect.fn("LogicBoxes.availabilityOf")(function* (
         name: Domain.HostName,
         found: Option.Option<typeof Check.Type>,
       ) {
@@ -1071,7 +1039,7 @@ export const resellerclub = Registrar.make({
 
       return {
         isTest: settings.sandbox,
-        check: Effect.fn("ResellerClub.check")(function* (names) {
+        check: Effect.fn("LogicBoxes.check")(function* (names) {
           const labels = Record.toEntries(Array.groupBy(names, (name) => Registrar.split(name)[0]));
           const answers = yield* Effect.forEach(labels, ([label, some]) => checkLabel(label, some));
           const known = Array.flatten(Array.flatten(answers));
@@ -1089,18 +1057,18 @@ export const resellerclub = Registrar.make({
           );
           return Array.getSomes(Array.map(names, (name) => Array.findFirst(checked, (one) => one.name === name)));
         }),
-        register: ({ language, nameservers, parameters, premium, years, ...registration }) =>
+        register: ({ language, nameservers, premium, years, ...registration }) =>
           order(
             "domains/register.json",
             registration,
             Effect.gen(function* () {
-              const { fields, name } = registration;
+              const { fields, name, parameters } = registration;
               const accepted = yield* account.accept(name, "register", premium);
               return {
                 years,
                 ns: yield* account.nameserversOr(nameservers),
                 ...attributes({
-                  ...Registrar.Attributes.answersOf(ofOrder, name, { fields, parameters }),
+                  ...Registrar.Attributes.answersOf(ofOrder, name, { fields, parameters: withOrder(parameters) }),
                   ...(language === null ? {} : { idnLanguageCode: languageCodeOf(name, language) }),
                   ...accepted,
                 }),
@@ -1115,7 +1083,7 @@ export const resellerclub = Registrar.make({
             registration,
             Effect.succeed({ "auth-code": authCode ?? undefined, ns: nameservers }),
           ),
-        renew: Effect.fn("ResellerClub.renew")(function* ({ expiresOn, name, premium, years }) {
+        renew: Effect.fn("LogicBoxes.renew")(function* ({ expiresOn, name, premium, years }) {
           const known = yield* details(name);
           if (Registrar.isRenewed(expiresOn, dayOf(known.endtime))) return;
           const accepted = yield* account.accept(name, "renew", premium);
@@ -1131,14 +1099,14 @@ export const resellerclub = Registrar.make({
           });
         }),
         find: (name) => Effect.map(details(name), informationOf),
-        setNameservers: Effect.fn("ResellerClub.setNameservers")(function* (name, nameservers) {
+        setNameservers: Effect.fn("LogicBoxes.setNameservers")(function* (name, nameservers) {
           const known = yield* details(name);
           const ns = yield* account.nameserversOr(nameservers);
-          // ResellerClub refuses a change to what is there already.
+          // A change to what is there already is refused.
           if (Registrar.haveSame(ns, nameserversOf(known))) return;
           yield* act("domains/modify-ns.json", { "order-id": known.orderid, ns });
         }),
-        setLock: Effect.fn("ResellerClub.setLock")(function* (name, wanted) {
+        setLock: Effect.fn("LogicBoxes.setLock")(function* (name, wanted) {
           const known = yield* details(name);
           if (isLocked(known) === wanted) return;
           const action = wanted ? "enable" : "disable";
@@ -1147,11 +1115,11 @@ export const resellerclub = Registrar.make({
         authCode: (name) =>
           Effect.flatMap(details(name), ({ domsecret }) =>
             domsecret === undefined
-              ? Failure.refused("ResellerClub tells no code for this domain.")
+              ? Failure.refused("The registrar tells no code for this domain.")
               : Effect.succeed(domsecret),
           ),
         contacts: {
-          get: Effect.fn("ResellerClub.contacts.get")(function* (name) {
+          get: Effect.fn("LogicBoxes.contacts.get")(function* (name) {
             const { admincontact, billingcontact, registrantcontact, techcontact } = yield* about(name, People);
             // Some registries have no other contacts.
             const inRole = (person = registrantcontact) => personOf(person);
@@ -1162,12 +1130,12 @@ export const resellerclub = Registrar.make({
               billing: inRole(billingcontact),
             };
           }),
-          set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts, { fields }, refusesLock) {
+          set: Effect.fn("LogicBoxes.contacts.set")(function* (name, contacts, answers, refusesLock) {
             const people = yield* about(name, People);
             const present = idsIn(people);
             const ids = yield* account.identify(
-              { contacts, fields, name },
-              contactsIn(people),
+              { contacts, name, ...answers },
+              contactsIn(name, people),
               (role) => present[role] === nobody,
             );
             if (Equal.equals(ids, present)) return;
@@ -1179,14 +1147,14 @@ export const resellerclub = Registrar.make({
           }),
         },
         verification: {
-          get: Effect.fn("ResellerClub.verification.get")(function* (name) {
+          get: Effect.fn("LogicBoxes.verification.get")(function* (name) {
             const { orderid, raaVerificationStatus: status } = yield* about(name, Verifiable);
             return {
               isVerified: status === "Verified" ? true : status === "Pending" || status === "Suspended" ? false : null,
               change: yield* account.changeOf(orderid),
             };
           }),
-          resend: Effect.fn("ResellerClub.verification.resend")(function* (name) {
+          resend: Effect.fn("LogicBoxes.verification.resend")(function* (name) {
             const { orderid } = yield* details(name);
             // Whoever does not agree in time keeps a domain from its new registrant, and an address can wait longer.
             if ((yield* account.changeOf(orderid)) !== null) {
@@ -1198,7 +1166,7 @@ export const resellerclub = Registrar.make({
           }),
         },
         records: {
-          get: Effect.fn("ResellerClub.records.get")(function* (name) {
+          get: Effect.fn("LogicBoxes.records.get")(function* (name) {
             const known = yield* details(name);
             const { authorities, known: present, odd } = yield* account.recordsOf(name, known.orderid);
             return {
@@ -1207,7 +1175,7 @@ export const resellerclub = Registrar.make({
               others: odd,
             };
           }),
-          set: Effect.fn("ResellerClub.records.set")(function* (name, records: ReadonlyArray<Registrar.ZoneRecord>) {
+          set: Effect.fn("LogicBoxes.records.set")(function* (name, records: ReadonlyArray<Registrar.ZoneRecord>) {
             // Asked for before anything changes, as one of them may be refused.
             yield* Effect.forEach(records, entryOf);
             const { orderid } = yield* details(name);
@@ -1240,7 +1208,54 @@ export const resellerclub = Registrar.make({
             yield* remove(left);
           }),
         },
-        idProtection: Effect.fn("ResellerClub.idProtection")(function* (name, isOn) {
+        forwards: {
+          get: Effect.fn("LogicBoxes.forwards.get")(function* (name) {
+            const known = yield* details(name);
+            // Neither service answers for a domain that has never used it.
+            const authorities = yield* orNothing(account.rowsOf(name, "NS"));
+            return {
+              isServed: yield* account.isServed(name, nameserversOf(known), authorities),
+              forwards: Array.flatMap(yield* orNothing(account.mailAccountsOf(known.orderid)), forwardsIn),
+            };
+          }),
+          set: Effect.fn("LogicBoxes.forwards.set")(function* (name, forwards) {
+            const wanted = Registrar.forwardedBy(forwards);
+            yield* Array.contains(wanted, "*")
+              ? Failure.unsupported("The registrar forwards mail of addresses that are named, and not all others.")
+              : Effect.void;
+            const { orderid } = yield* details(name);
+            const accounts = yield* Effect.catchIf(account.mailAccountsOf(orderid), Failure.isRefusal, () =>
+              Effect.as(post("mail/activate.json", { "order-id": orderid }, Schema.Unknown), []),
+            );
+            const present = Array.flatMap(accounts, forwardsIn);
+            const change = (action: string, mailbox: string, targets: ReadonlyArray<string>) =>
+              post(
+                `mail/user/${action}.json`,
+                {
+                  "order-id": orderid,
+                  email: `${mailbox}@${name}`,
+                  ...(Array.isReadonlyArrayNonEmpty(targets) && { forwards: Array.join(targets, ",") }),
+                },
+                Schema.Unknown,
+              );
+            yield* Effect.forEach(
+              wanted,
+              Effect.fnUntraced(function* (mailbox) {
+                const targets = Registrar.targetsOf(forwards, mailbox);
+                const before = Registrar.targetsOf(present, mailbox);
+                const missing = Array.difference(targets, before);
+                const surplus = Array.difference(before, targets);
+                if (Array.isReadonlyArrayEmpty(before)) yield* change("add-forward-only-account", mailbox, targets);
+                else if (Array.isReadonlyArrayNonEmpty(missing)) yield* change("add-admin-forwards", mailbox, missing);
+                if (Array.isReadonlyArrayNonEmpty(surplus)) yield* change("delete-admin-forwards", mailbox, surplus);
+              }),
+            );
+            yield* Effect.forEach(Array.difference(Registrar.forwardedBy(present), wanted), (mailbox) =>
+              change("delete", mailbox, []),
+            );
+          }),
+        },
+        idProtection: Effect.fn("LogicBoxes.idProtection")(function* (name, isOn) {
           const { isprivacyprotected, orderid } = yield* details(name);
           if (isYes(isprivacyprotected) === isOn) return;
           const modify = modifyPrivacy(orderid, isOn);
@@ -1259,7 +1274,7 @@ export const resellerclub = Registrar.make({
                 Array.isReadonlyArrayNonEmpty(addresses) ? [{ name: host, addresses }] : [],
               ),
             ),
-          put: Effect.fn("ResellerClub.hosts.put")(function* (name, { addresses, name: cns }: Registrar.Host) {
+          put: Effect.fn("LogicBoxes.hosts.put")(function* (name, { addresses, name: cns }: Registrar.Host) {
             const { hosts, orderid } = yield* hostsOf(name);
             const present = Array.flatMap(hosts, (one) => (one.name === cns ? one.addresses : []));
             const wanted = addressesOf(addresses);
@@ -1275,7 +1290,7 @@ export const resellerclub = Registrar.make({
             const left = Array.drop(surplus, pairs.length);
             if (Array.isReadonlyArrayNonEmpty(left)) yield* act("domains/delete-cns-ip.json", { ...host, ip: left });
           }),
-          remove: Effect.fn("ResellerClub.hosts.remove")(function* (name, cns) {
+          remove: Effect.fn("LogicBoxes.hosts.remove")(function* (name, cns) {
             const { hosts, orderid } = yield* hostsOf(name);
             const ip = Array.flatMap(hosts, (one) => (one.name === cns ? one.addresses : []));
             // A name server without addresses is none.
@@ -1284,27 +1299,27 @@ export const resellerclub = Registrar.make({
             }
           }),
         },
-        release: Effect.fn("ResellerClub.release")(function* (name, tag) {
+        release: Effect.fn("LogicBoxes.release")(function* (name, tag) {
           const { orderid } = yield* details(name);
-          // ResellerClub wants this sign before a tag of two characters.
+          // A tag of two characters has this sign before it.
           yield* act("domains/uk/release.json", { "order-id": orderid, "new-tag": tag.length === 2 ? `#${tag}` : tag });
         }),
-        recall: Effect.fn("ResellerClub.recall")(function* (name) {
+        recall: Effect.fn("LogicBoxes.recall")(function* (name) {
           const { orderid } = yield* details(name);
           yield* post("domains/cancel-transfer.json", { "order-id": orderid }, Schema.Unknown);
         }),
-        removal: Effect.fn("ResellerClub.removal")(function* (name) {
+        removal: Effect.fn("LogicBoxes.removal")(function* (name) {
           const known = yield* details(name);
           if (Option.isSome(endOf(known))) return;
           yield* act("domains/delete.json", { "order-id": known.orderid });
         }),
-        restore: Effect.fn("ResellerClub.restore")(function* (name, premium) {
+        restore: Effect.fn("LogicBoxes.restore")(function* (name, premium) {
           const known = yield* details(name);
           if (Option.isNone(endOf(known))) return;
           // It neither tells the price beforehand nor can be told of one.
           yield* premium === null
             ? act("domains/restore.json", { "order-id": known.orderid, "invoice-option": "NoInvoice" })
-            : Failure.unsupported("ResellerClub does not say what it costs to get a premium name back.");
+            : Failure.unsupported("The registrar does not say what it costs to get a premium name back.");
         }),
         inventory: Effect.map(
           Registrar.everyPage((page) =>
@@ -1341,7 +1356,15 @@ export const resellerclub = Registrar.make({
             ),
           );
         }),
-        suggestions: Effect.fn("ResellerClub.suggestions")(function* (words, extensions, most) {
+        balance: Effect.flatMap(
+          get("billing/reseller-balance.json", { "reseller-id": settings.resellerId }, Balance),
+          ({ sellingcurrencybalance, sellingcurrencysymbol: currency }) =>
+            Option.match(BigDecimal.fromString(`${sellingcurrencybalance}`), {
+              onNone: () => Failure.undocumented,
+              onSome: (amount) => Effect.succeed({ amount, currency }),
+            }),
+        ),
+        suggestions: Effect.fn("LogicBoxes.suggestions")(function* (words, extensions, most) {
           // Only these characters are allowed, so letters lose their accents.
           const keyword = pipe(
             // oxlint-disable-next-line eslint/no-restricted-properties -- What is looked for has 500 characters at most.

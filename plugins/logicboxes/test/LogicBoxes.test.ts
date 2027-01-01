@@ -1,9 +1,21 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, Registrar } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Registrars, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, DateTime, Effect, Formatter, Record, Redacted, type Schema, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Formatter,
+  Record,
+  Redacted,
+  Predicate,
+  type Schema,
+  String,
+  Struct,
+  Tuple,
+} from "effect";
 
-import { resellerclub } from "../src/ResellerClub.ts";
+import { logicboxes } from "../src/LogicBoxes.ts";
 
 const {
   ada,
@@ -29,7 +41,7 @@ type Fields = Readonly<Record<string, Schema.Json>>;
 const open = (answers: Readonly<Record<string, Reply>>, changed: Fields = {}) =>
   play(
     {
-      kind: resellerclub,
+      kind: logicboxes,
       settings: { resellerId: "4242", apiKey: key, customerId: "1001", sandbox: false, ...changed },
       // Records are asked for by kinds and pages, each of which has an answer of its own.
       commandOf: ({ url }) => {
@@ -53,6 +65,11 @@ const inTurn = (...replies: Array.NonEmptyReadonlyArray<Reply>): (() => Reply) =
   const coming = replies.values();
   return () => coming.next().value ?? Array.lastNonEmpty(replies);
 };
+
+const forward = (mailbox: string, target: string): Registrar.Forward => ({
+  mailbox,
+  target: Domain.Email.make(target),
+});
 
 const unknown = told({ status: "ERROR", message: "Website doesn't exist for example.co.uk" }, 500);
 
@@ -105,7 +122,7 @@ const searched = [
   {
     "customer-id": "1001",
     email: "ada@example.org",
-    type: "Contact",
+    type: "UkContact",
     status: "Active",
     "no-of-records": "50",
     "page-no": "1",
@@ -114,7 +131,7 @@ const searched = [
 
 const contact = {
   "customer-id": "1001",
-  type: "Contact",
+  type: "UkContact",
   name: "Ada Lovelace",
   company: "Analytical Engines Ltd",
   email: "ada@example.org",
@@ -250,7 +267,7 @@ const listed = (description: string, status: string, rest: Readonly<Record<strin
   ...rest,
 });
 
-layer(database())("ResellerClub", (it) => {
+layer(database())("LogicBoxes", (it) => {
   it.effect("asks with the key, over a verified connection", () =>
     Effect.gen(function* () {
       const { received, registrar } = yield* open({ "domains/details-by-name": details() });
@@ -421,17 +438,17 @@ layer(database())("ResellerClub", (it) => {
       const { calls, registrar } = yield* open({ ...nothing, "domains/register": done });
       yield* registrar.register({ ...registration, contacts: everyRole(ada), name: american, fields });
       const [, added, registering] = yield* calls;
-      assert.deepStrictEqual(added, ["contacts/add", { ...contact, ...attributes }]);
+      assert.deepStrictEqual(added, ["contacts/add", { ...contact, type: "Contact", ...attributes }]);
       assert.strictEqual(registering?.[1]["reg-contact-id"], "58471234");
       const running = yield* open({
         "domains/details-by-name": withPeople,
         "contacts/add": told(58471299),
         "domains/modify-contact": done,
       });
-      // The contact that is there may be known to the registry for something else, which ResellerClub does not tell.
+      // The contact that is there may be known to the registry for something else, which LogicBoxes does not tell.
       yield* extra(running.registrar.contacts).set(american, everyRole(ada), { ...noAnswers, fields }, false);
       const [, another, modified] = yield* running.calls;
-      assert.deepStrictEqual(another, ["contacts/add", { ...contact, ...attributes }]);
+      assert.deepStrictEqual(another, ["contacts/add", { ...contact, type: "Contact", ...attributes }]);
       assert.strictEqual(modified?.[1]["reg-contact-id"], "58471299");
     }),
   );
@@ -471,6 +488,233 @@ layer(database())("ResellerClub", (it) => {
       ]);
       yield* registrar.transfer({ ...transfer, contacts, name: australian, fields });
       assert.notProperty((yield* lastCall)[1], "attr-name1");
+    }),
+  );
+
+  it.effect("gives registries of some countries contacts of their own kind, told what each of them asks", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({ ...nothing, "domains/register": done });
+      const madrid = placed({
+        ...ada,
+        address: {
+          ...ada.address,
+          country: Domain.CountryCode.make("ES"),
+          area: "M",
+          locality: "Madrid",
+          postcode: "28013",
+        },
+      });
+      const addedFor = Effect.fnUntraced(function* (
+        domain: string,
+        answers: Partial<Pick<Registrar.Registration, "contacts" | "fields" | "parameters">> = {},
+      ) {
+        const before = (yield* calls).length;
+        yield* registrar.register({ ...registration, name: Registrar.HostName.make(domain), ...answers });
+        return Array.map(
+          Array.filter(Array.drop(yield* calls, before), ([command]) => command === "contacts/add"),
+          ([, { company, name: called, type, ...parameters }]) => ({
+            type,
+            called,
+            company,
+            told: Record.fromEntries(
+              Array.flatMap(Array.range(1, 4), (index) => {
+                const attribute = parameters[`attr-name${index}`];
+                return Predicate.isString(attribute) ? [[attribute, parameters[`attr-value${index}`]] as const] : [];
+              }),
+            ),
+          }),
+        );
+      });
+      const fields = valuesOf({
+        es_legal_form: "LimitedCompany",
+        es_id_type: "VATID",
+        es_id: "B12345678",
+        es_admin_id_type: "ALIENID",
+        es_admin_id: "X1234567L",
+      });
+      const individual = { es_form_juridica: "1", es_tipo_identificacion: "3", es_identificacion: "X1234567L" };
+      const registrant = { es_form_juridica: "612", es_tipo_identificacion: "1", es_identificacion: "B12345678" };
+      const called = "Ada Lovelace";
+      const company = "Analytical Engines Ltd";
+      const own = { type: "EsContact", called };
+      assert.deepStrictEqual(yield* addedFor("example.es", { contacts: everyRole(madrid), fields }), [
+        { ...own, company, told: registrant },
+        { ...own, company: undefined, told: individual },
+      ]);
+      const [, { state }] = yield* Effect.fromOption(
+        Array.findLast(yield* calls, ([command]) => command === "contacts/add"),
+      );
+      assert.strictEqual(state, "Madrid");
+
+      const canadian = { ca_legal_type: "CCO", ca_agreement: true };
+      const agreed = { CPR: "CCO", AgreementVersion: "2.0", AgreementValue: "y" };
+      // An organization has its name where that of a person would be, and whoever looks after the domain is a person.
+      assert.deepStrictEqual(yield* addedFor("example.ca", { fields: valuesOf(canadian) }), [
+        { type: "CaContact", called: company, company: "N/A", told: agreed },
+        { type: "CaContact", called, company: "N/A", told: {} },
+        { type: "CaContact", called: "Grace Hopper", company: "N/A", told: {} },
+      ]);
+      assert.deepStrictEqual(yield* addedFor("example.nl"), [
+        { type: "NlContact", called, company, told: { legalForm: "ANDERS" } },
+        { type: "NlContact", called: "Grace Hopper", company: "N/A", told: { legalForm: "PERSOON" } },
+      ]);
+      const brazilian = valuesOf({ br_id: "12.345.678/0001-95" });
+      assert.deepStrictEqual(yield* addedFor("example.com.br", { contacts: everyRole(ada), fields: brazilian }), [
+        { type: "BrOrgContact", called, company, told: { organisationId: "12.345.678/0001-95" } },
+        { type: "BrContact", called, company, told: {} },
+      ]);
+      // This one belongs to no country.
+      assert.deepStrictEqual(yield* addedFor("example.com.de", { contacts: everyRole(ada) }), [
+        { type: "Contact", called, company, told: {} },
+      ]);
+      const asked = { "contact.contract-type": "ORG", "intended-use": "culture" };
+      assert.deepStrictEqual(yield* addedFor("example.ru", { contacts: everyRole(ada), parameters: asked }), [
+        { type: "RuContact", called, company, told: { "contract-type": "ORG" } },
+      ]);
+      const [, { "attr-name1": attribute, "attr-value1": value }] = yield* Effect.fromOption(Array.last(yield* calls));
+      assert.deepStrictEqual([attribute, value], ["intended-use", "culture"]);
+    }),
+  );
+
+  it.effect("leaves the registrant of .es alone when somebody else looks after the domain", () =>
+    Effect.gen(function* () {
+      const spanish = Registrar.HostName.make("example.es");
+      const { calls, registrar } = yield* open({
+        "domains/details-by-name": details({
+          registrantcontactid: "1",
+          registrantcontact: adaThere,
+          admincontactid: "2",
+          admincontact: adaThere,
+          techcontactid: "2",
+          techcontact: adaThere,
+          billingcontactid: "2",
+          billingcontact: adaThere,
+        }),
+        "contacts/add": told(3),
+        "domains/modify-contact": done,
+      });
+      const fields = valuesOf({
+        es_legal_form: "LimitedCompany",
+        es_id_type: "VATID",
+        es_id: "B12345678",
+        es_admin_id_type: "NATIONALIDENTITY",
+        es_admin_id: "12345678Z",
+      });
+      const contacts = { ...everyRole(ada), admin: grace };
+      yield* extra(registrar.contacts).set(spanish, contacts, { fields, parameters: {} }, false);
+      const [, changed] = yield* Effect.fromOption(Array.last(yield* calls));
+      assert.deepInclude(changed, { "reg-contact-id": "1", "admin-contact-id": "3", "tech-contact-id": "3" });
+    }),
+  );
+
+  it.effect("accepts for the registrant what some registries want to have accepted", () =>
+    Effect.gen(function* () {
+      const { lastCall, registrar } = yield* open({ ...nothing, "domains/register": done });
+      const acceptedFor = Effect.fnUntraced(function* (domain: string, fields: Registrar.RegistryValues) {
+        yield* registrar.register({ ...registration, name: Registrar.HostName.make(domain), fields });
+        const [, { "attr-name1": attribute, "attr-value1": value }] = yield* lastCall;
+        return [attribute, value];
+      });
+      assert.deepStrictEqual(yield* acceptedFor("example.fr", valuesOf({ registry_disclosure: true })), ["tnc", "Y"]);
+      assert.deepStrictEqual(yield* acceptedFor("example.app", valuesOf({ registry_terms: true })), ["tnc", "y"]);
+    }),
+  );
+
+  it.effect("tells where mail is forwarded, and changes only what differs", () =>
+    Effect.gen(function* () {
+      const account = (mailbox: string, adminForwards: string, accountType = "FORWARD_ONLY") => ({
+        emailAddress: `${mailbox}@${name}`,
+        accountType,
+        adminForwards,
+        status: "ACTIVE",
+      });
+      const some = told({
+        status: "SUCCESS",
+        users: [
+          account("info", "ada@example.org,grace@example.net"),
+          account("old", "ada@example.org"),
+          account("sales", "ada@example.org"),
+          account("ada", "", "POP_WITHOUT_AUTORESPONDER"),
+        ],
+      });
+      const none = told({ status: "SUCCESS", message: "No Records found", users: [] });
+      const accounts = inTurn(some, none, some, none);
+      const success = told({ status: "SUCCESS" });
+      const { calls, registrar } = yield* open({
+        "domains/details-by-name": details(),
+        "NS 1": unknown,
+        "domains/customer-default-ns": told(["ns1.example.net", "ns2.example.net"]),
+        get "mail/users/search"() {
+          return accounts();
+        },
+        "mail/user/add-forward-only-account": success,
+        "mail/user/add-admin-forwards": success,
+        "mail/user/delete-admin-forwards": success,
+        "mail/user/delete": success,
+      });
+      const forwards = extra(registrar.forwards);
+      assert.deepStrictEqual(yield* forwards.get(name), {
+        isServed: true,
+        forwards: [
+          forward("info", "ada@example.org"),
+          forward("info", "grace@example.net"),
+          forward("old", "ada@example.org"),
+          forward("sales", "ada@example.org"),
+        ],
+      });
+      const before = (yield* calls).length;
+      yield* forwards.set(name, [
+        forward("info", "ada@example.org"),
+        forward("info", "sales@example.com"),
+        forward("sales", "ada@example.org"),
+        forward("new", "grace@example.net"),
+      ]);
+      const of = (mailbox: string) => ({ "order-id": "62000001", email: `${mailbox}@${name}` });
+      assert.deepStrictEqual(
+        Array.filter(Array.drop(yield* calls, before), ([command]) => String.startsWith("mail/user/")(command)),
+        [
+          ["mail/user/add-admin-forwards", { ...of("info"), forwards: "sales@example.com" }],
+          ["mail/user/delete-admin-forwards", { ...of("info"), forwards: "grace@example.net" }],
+          ["mail/user/add-forward-only-account", { ...of("new"), forwards: "grace@example.net" }],
+          ["mail/user/delete", of("old")],
+        ],
+      );
+      const { reason } = yield* failureOf(forwards.set(name, [forward("*", "ada@example.org")]));
+      assert.strictEqual(reason, "Unsupported");
+    }),
+  );
+
+  it.effect("switches the mail service on for a domain that has never used it", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        "domains/details-by-name": details(),
+        "NS 1": unknown,
+        "domains/customer-default-ns": told(["ns7.example.net"]),
+        "mail/users/search": unknown,
+        "mail/activate": told({ status: "SUCCESS" }),
+        "mail/user/add-forward-only-account": told({ status: "SUCCESS" }),
+      });
+      const forwards = extra(registrar.forwards);
+      assert.deepStrictEqual(yield* forwards.get(name), { isServed: false, forwards: [] });
+      yield* forwards.set(name, [forward("info", "ada@example.org")]);
+      assert.deepStrictEqual(Array.takeRight(Array.map(yield* calls, Tuple.get(0)), 2), [
+        "mail/activate",
+        "mail/user/add-forward-only-account",
+      ]);
+    }),
+  );
+
+  it.effect("tells what is left of what was paid in", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        "billing/reseller-balance": told({
+          sellingcurrencysymbol: "USD",
+          sellingcurrencybalance: "120.50",
+          sellingcurrencylockedbalance: "0.00",
+        }),
+      });
+      assert.deepStrictEqual(yield* extra(registrar.balance), dollars("120.50"));
+      assert.deepStrictEqual(yield* calls, [["billing/reseller-balance", { "reseller-id": "4242" }]]);
     }),
   );
 

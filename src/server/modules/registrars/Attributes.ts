@@ -25,6 +25,17 @@ export const text = (field: RegistryField, parameter: string): Attribute => ({
   told: (value) => (Predicate.isString(value) ? { [parameter]: value } : {}),
 });
 
+/** A choice, in the words that the registrar has for what there is to choose from. */
+export const coded = (field: RegistryField, parameter: string, codes: Readonly<Record<string, string>>): Attribute => ({
+  field,
+  told: (value) =>
+    pipe(
+      Option.liftPredicate(value, Predicate.isString),
+      Option.flatMap((chosen) => Record.get(codes, chosen)),
+      Option.match({ onNone: () => ({}), onSome: (code) => ({ [parameter]: code }) }),
+    ),
+});
+
 /** A tick, in the words that the registrar has for yes and no. */
 export const answer = (field: RegistryField, parameter: string, yes: string, no: string): Attribute => ({
   field,

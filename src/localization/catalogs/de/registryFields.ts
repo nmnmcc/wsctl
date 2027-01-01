@@ -42,6 +42,11 @@ export const registryFields: RegistryFieldWords = {
     name: "Sprache bei Streitigkeiten",
     description: "Die Sprache, in der ein Streit um die Domain verhandelt wird",
   },
+  eu_citizenship: {
+    name: "Land der Staatsangehörigkeit",
+    description:
+      "Bei Privatpersonen, die außerhalb der Europäischen Union, Islands, Liechtensteins und Norwegens leben",
+  },
   ca_legal_type: {
     name: "Rechtsform des Domaininhabers",
     description: "Als was CIRA, die Registrierungsstelle von .ca, den Domaininhaber einordnet",
@@ -251,6 +256,14 @@ export const registryFields: RegistryFieldWords = {
   },
   fr_birth_date: { name: "Geburtsdatum", description: "Bei Privatpersonen" },
   fr_birth_place: { name: "Geburtsort", description: "Bei Privatpersonen" },
+  fr_birth_country: {
+    name: "Geburtsland",
+    description: "Bei Privatpersonen",
+  },
+  fr_birth_postcode: {
+    name: "Postleitzahl des Geburtsorts",
+    description: "Bei Privatpersonen, die in Frankreich geboren sind",
+  },
   fr_legal_id: {
     name: "SIREN- oder SIRET-Nummer",
     description: "Bei französischen Unternehmen: 9 oder 14 Ziffern",
@@ -282,6 +295,48 @@ export const registryFields: RegistryFieldWords = {
   fr_jo_page: {
     name: "Seite im Journal officiel",
     description: "Bei Vereinen: die Seite der Bekanntmachung",
+  },
+  it_entity_type: {
+    name: "Art des Domaininhabers",
+    description: "Als was der Domaininhaber bei der Registrierungsstelle von .it gilt",
+    choices: {
+      "1": "Privatperson",
+      "2": "Unternehmen oder Einzelunternehmen in Italien",
+      "3": "Freiberufliche Tätigkeit in Italien",
+      "4": "Gemeinnützige Organisation in Italien",
+      "5": "Öffentliche Stelle in Italien",
+      "6": "Andere Organisation in Italien",
+      "7": "Organisation in einem anderen Land",
+    },
+  },
+  it_nationality: {
+    name: "Staatsangehörigkeit",
+    description: "Einer Privatperson; bei einer Organisation das Land ihres Sitzes",
+  },
+  it_tax_code: {
+    name: "Steuernummer",
+    description: "Codice fiscale oder Umsatzsteuer-ID; bei Privatpersonen ohne diese die Nummer eines Ausweises",
+  },
+  it_publication: {
+    name: "Stimmt der Veröffentlichung im WHOIS zu",
+    description: "Nur bei Privatpersonen freiwillig",
+  },
+  it_agreement: {
+    name: "Stimmt den Bedingungen der Registrierungsstelle von .it zu",
+    description:
+      "Verantwortung für den Namen, Verarbeitung personenbezogener Daten für Registrierung und Veröffentlichung sowie ausdrückliche Annahme dieser Klauseln",
+  },
+  br_id: {
+    name: "CPF oder CNPJ",
+    description: "Die Steuernummer einer Privatperson oder einer Organisation in Brasilien",
+  },
+  registry_disclosure: {
+    name: "Stimmt der Weitergabe der Kontaktdaten an die Registrierungsstelle zu",
+    description: "Die Registrierungsstelle der Domainendung darf sie im WHOIS veröffentlichen",
+  },
+  registry_terms: {
+    name: "Stimmt den Bedingungen der Registrierungsstelle zu",
+    description: "Für Namen unter dieser Domainendung",
   },
   nu_id: {
     name: "Schwedische Identifikationsnummer",

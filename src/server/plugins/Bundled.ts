@@ -29,6 +29,7 @@ import irpPlugin from "@nmnmcc/wsctl-irp";
 import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import listmonkPlugin from "@nmnmcc/wsctl-listmonk";
+import logicboxesPlugin from "@nmnmcc/wsctl-logicboxes";
 import mailchimpPlugin from "@nmnmcc/wsctl-mailchimp";
 import mauticPlugin from "@nmnmcc/wsctl-mautic";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
@@ -43,7 +44,6 @@ import postmarkPlugin from "@nmnmcc/wsctl-postmark";
 import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
 import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
 import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
-import resellerclubPlugin from "@nmnmcc/wsctl-resellerclub";
 import s3Plugin from "@nmnmcc/wsctl-s3";
 import sdiPlugin from "@nmnmcc/wsctl-sdi";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
@@ -121,7 +121,7 @@ const plugins = [
   ["@nmnmcc/wsctl-pterodactyl", pterodactylPlugin],
   ["@nmnmcc/wsctl-namecheap", namecheapPlugin],
   ["@nmnmcc/wsctl-namesilo", namesiloPlugin],
-  ["@nmnmcc/wsctl-resellerclub", resellerclubPlugin],
+  ["@nmnmcc/wsctl-logicboxes", logicboxesPlugin],
   ["@nmnmcc/wsctl-einvoicebe", einvoicebePlugin],
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],

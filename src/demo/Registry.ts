@@ -328,7 +328,7 @@ export const registrarsOf = (all: ReturnType<typeof play>) =>
   ({
     namecheap: Struct.omit(all, ["authCode", "consented", "release", "removal", "suggestions", "verification"]),
     namesilo: Struct.omit(all, ["consented", "release", "removal", "suggestions"]),
-    resellerclub: { ...Struct.omit(all, ["balance", "consented", "forwards"]), contacts: all.consented },
+    resellerclub: { ...Struct.omit(all, ["consented"]), contacts: all.consented },
   }) satisfies Record<string, Registrar.Registrar>;
 
 /** A domain as an RDAP server describes it (RFC 9083). */

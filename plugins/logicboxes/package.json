@@ -1,8 +1,8 @@
 {
-  "name": "@nmnmcc/wsctl-resellerclub",
+  "name": "@nmnmcc/wsctl-logicboxes",
   "version": "0.1.0",
   "private": true,
-  "description": "Domains at ResellerClub for wsctl.",
+  "description": "Domains at ResellerClub and others that sell through LogicBoxes, for wsctl.",
   "keywords": [
     "wsctl-plugin"
   ],

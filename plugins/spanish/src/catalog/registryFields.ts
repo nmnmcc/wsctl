@@ -41,6 +41,10 @@ export const registryFields: RegistryFieldWords = {
     name: "Idioma de los litigios",
     description: "El idioma en que se tramita un litigio sobre el dominio",
   },
+  eu_citizenship: {
+    name: "País de ciudadanía",
+    description: "De una persona física que vive fuera de la Unión Europea, Islandia, Liechtenstein y Noruega",
+  },
   ca_legal_type: {
     name: "Tipo jurídico del titular",
     description: "Cómo clasifica al titular CIRA, el registro de .ca",
@@ -250,6 +254,14 @@ export const registryFields: RegistryFieldWords = {
   },
   fr_birth_date: { name: "Fecha de nacimiento", description: "De una persona física" },
   fr_birth_place: { name: "Lugar de nacimiento", description: "De una persona física" },
+  fr_birth_country: {
+    name: "País de nacimiento",
+    description: "De una persona física",
+  },
+  fr_birth_postcode: {
+    name: "Código postal del lugar de nacimiento",
+    description: "De una persona física nacida en Francia",
+  },
   fr_legal_id: {
     name: "Número SIREN o SIRET",
     description: "De una empresa francesa: 9 o 14 dígitos",
@@ -281,6 +293,49 @@ export const registryFields: RegistryFieldWords = {
   fr_jo_page: {
     name: "Página en el Journal officiel",
     description: "Para una asociación: la página del anuncio",
+  },
+  it_entity_type: {
+    name: "Tipo de titular",
+    description: "Qué es el titular para el registro de .it",
+    choices: {
+      "1": "Persona física",
+      "2": "Empresa o empresa individual en Italia",
+      "3": "Profesional autónomo en Italia",
+      "4": "Organización sin ánimo de lucro en Italia",
+      "5": "Organismo público en Italia",
+      "6": "Otra organización en Italia",
+      "7": "Organización de otro país",
+    },
+  },
+  it_nationality: {
+    name: "Nacionalidad",
+    description: "De una persona física; de una organización, el país de su sede",
+  },
+  it_tax_code: {
+    name: "Código fiscal",
+    description:
+      "Codice fiscale o número de IVA; de una persona física sin ninguno, el número de un documento de identidad",
+  },
+  it_publication: {
+    name: "Acepta la publicación en el WHOIS",
+    description: "Opcional solo para personas físicas",
+  },
+  it_agreement: {
+    name: "Acepta las condiciones del registro de .it",
+    description:
+      "Responsabilidad por el nombre, tratamiento de datos personales para el registro y la publicación, y aceptación expresa de estas cláusulas",
+  },
+  br_id: {
+    name: "CPF o CNPJ",
+    description: "El número fiscal de una persona física o de una organización en Brasil",
+  },
+  registry_disclosure: {
+    name: "Acepta que el registro reciba los datos de contacto",
+    description: "El registro de la extensión puede publicarlos en el WHOIS",
+  },
+  registry_terms: {
+    name: "Acepta las condiciones del registro",
+    description: "Para los nombres de esta extensión",
   },
   nu_id: {
     name: "Número de identificación sueco",

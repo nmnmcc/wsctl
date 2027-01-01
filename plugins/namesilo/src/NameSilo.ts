@@ -180,6 +180,16 @@ const ContactIds = Schema.Struct({
 type ContactIds = typeof ContactIds.Type;
 
 const maybeMissing = Schema.optionalKey(Schema.String);
+/** What a registry was told of a contact beside the rest. */
+const Told = Schema.Struct({
+  usnc: maybeMissing,
+  usap: maybeMissing,
+  calf: maybeMissing,
+  caln: maybeMissing,
+  caag: maybeMissing,
+  cawd: maybeMissing,
+  eucs: maybeMissing,
+});
 const ListedProfile = Schema.Struct({
   contact_id: Schema.String,
   first_name: maybeMissing,
@@ -193,8 +203,7 @@ const ListedProfile = Schema.Struct({
   country: maybeMissing,
   email: maybeMissing,
   phone: maybeMissing,
-  usnc: maybeMissing,
-  usap: maybeMissing,
+  ...Told.fields,
 });
 
 /** NameSilo has many words for how a transfer stands. These are in those for one that came to nothing. */
@@ -235,7 +244,7 @@ type Fields = ReturnType<typeof fieldsOf>;
 /** NameSilo ignores a contact that lacks any field it demands, so none of them is empty (see `contactOf`). */
 const filled = (fields: Fields): Parameters => Record.filter(fields, String.isNonEmpty);
 
-/** What the registry of .us was told of a contact, or shall be. */
+/** The same by the names of the parameters, or what a registry shall be told. */
 type Told = Readonly<Record<string, string>>;
 
 /** A contact that the account keeps, and that any number of its domains may have. */
@@ -260,7 +269,7 @@ const profileOf = (listed: typeof ListedProfile.Type): Profile => ({
     em: listed.email ?? "",
     ph: listed.phone ?? "",
   },
-  told: { usnc: listed.usnc ?? "", usap: listed.usap ?? "" },
+  told: Struct.pick(listed, Struct.keys(Told.fields)),
 });
 
 const digitsOf = String.replaceAll(/\D/g, "");
@@ -401,14 +410,6 @@ const planOf = (kept: ReadonlyArray<Kept>, wanted: ReadonlyArray<Wanted>) => {
 const addressesOf = (texts: ReadonlyArray<string>): Registrar.Host["addresses"] =>
   Array.getSomes(Array.map(texts, (text) => Schema.decodeOption(Schema.Union([Registrar.Ipv4, Registrar.Ipv6]))(text)));
 
-const mailboxesOf = (forwards: ReadonlyArray<Registrar.Forward>) =>
-  Array.dedupe(Array.map(forwards, Struct.get("mailbox")));
-const targetsOf = (forwards: ReadonlyArray<Registrar.Forward>, mailbox: string) =>
-  Array.map(
-    Array.filter(forwards, (one) => one.mailbox === mailbox),
-    Struct.get("target"),
-  );
-
 const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => {
   const address = settings.sandbox ? "ote.namesilo.com" : "www.namesilo.com";
 
@@ -535,11 +536,11 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     const fields = Record.map(contacts, fieldsOf);
     const isOne = Array.every(Record.values(fields), (other) => Equal.equals(other, fields.registrant));
     const told = Registrar.Attributes.answersOf(attributes, name, answers);
-    const ids = isOne ? null : yield* identify(fields, told);
+    // What a registry asks belongs to a contact of the account, which an order does not make.
+    const ids = isOne && Record.isEmptyRecord(told) ? null : yield* identify(fields, told);
     yield* Registrar.orderOnce(
       find(name),
       run(operation, {
-        ...(ids === null ? told : {}),
         domain: name,
         private: oneOrZero(idProtection),
         // Renewals are ordered by wsctl.
@@ -819,20 +820,20 @@ export const namesilo = Registrar.make({
               forwards,
             })),
           set: Effect.fn("NameSilo.forwards.set")(function* (domain, forwards) {
-            const wanted = mailboxesOf(forwards);
+            const wanted = Registrar.forwardedBy(forwards);
             yield* Effect.forEach(wanted, (mailbox) =>
-              targetsOf(forwards, mailbox).length > mostTargets
+              Registrar.targetsOf(forwards, mailbox).length > mostTargets
                 ? Failure.refused(`NameSilo forwards the mail for ${mailbox} to ${mostTargets} addresses at most.`)
                 : Effect.void,
             );
             const present = yield* forwardsOf(domain);
             yield* Effect.forEach(wanted, (mailbox) => {
-              const targets = targetsOf(forwards, mailbox);
-              return Registrar.haveSame(targets, targetsOf(present, mailbox))
+              const targets = Registrar.targetsOf(forwards, mailbox);
+              return Registrar.haveSame(targets, Registrar.targetsOf(present, mailbox))
                 ? Effect.void
                 : run("configureEmailForward", { domain, email: mailbox, ...numbered("forward", targets) });
             });
-            yield* Effect.forEach(Array.difference(mailboxesOf(present), wanted), (mailbox) =>
+            yield* Effect.forEach(Array.difference(Registrar.forwardedBy(present), wanted), (mailbox) =>
               run("deleteEmailForward", { domain, email: mailbox }),
             );
           }),
