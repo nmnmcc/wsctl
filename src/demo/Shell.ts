@@ -29,11 +29,7 @@ import { Codes, Letters, Opened, PassDay, Save, Scan, Welcome } from "./Theatre.
 /** So many days pass at once at most. */
 const month = 30;
 
-type Side = "shop" | "office";
 const Place = Schema.Literals(Struct.keys(places));
-
-/** Where the window of a side was sent last. People go on from there on their own. */
-const Visit = Schema.Struct({ address: Schema.String, turn: Schema.Int });
 
 const Message = UiSchema.TaggedEnum({
   Chose: { place: Place },
@@ -62,28 +58,15 @@ const giveFiles = (page: Document | null) =>
     { capture: true },
   );
 
-/** Sends a window on when it has another visit to make, and shows its page anew each time that days have passed. */
-const Window = Mount.make(
-  "Window",
-  { args: { ...Visit.fields, passed: Schema.Int } },
-  (node: HTMLIFrameElement, first, changes) => {
-    node.addEventListener("load", () => giveFiles(node.contentDocument));
-    return changes.pipe(
-      Stream.mapAccum(
-        () => first,
-        (before, now) => [now, [{ before, now }]],
-      ),
-      Stream.runForEach(({ before, now }) =>
-        Effect.sync(() => {
-          const there = node.contentWindow?.location;
-          if (now.turn !== before.turn) there?.assign(now.address);
-          else if (now.passed !== before.passed) there?.reload();
-        }),
-      ),
-      Effect.as(Component.noop),
-    );
-  },
-);
+/** Shows the page of a window anew each time that days have passed. */
+const Window = Mount.make("Window", { args: { passed: Schema.Int } }, (node: HTMLIFrameElement, first, changes) => {
+  node.addEventListener("load", () => giveFiles(node.contentDocument));
+  return changes.pipe(
+    Stream.filter(({ passed }) => passed !== first.passed),
+    Stream.runForEach(() => Effect.sync(() => node.contentWindow?.location.reload())),
+    Effect.as(Component.noop),
+  );
+});
 
 /** Follows the links of a mail that lead to wsctl. All others open in a window of their own. */
 const Links = Mount.makeStream("Links", { args: { url: Schema.String } }, (node: HTMLIFrameElement, { url }) =>
@@ -166,8 +149,13 @@ const Shell = Html.component({
   model: Schema.Struct({
     /** Nobody has chosen one at first. */
     place: Schema.NullOr(Place),
-    shop: Visit,
-    office: Visit,
+    /**
+     * Where the window for customers was opened. People go on from there on their own. There is none while somebody else
+     * comes in: a page asks as whom it shows for as long as it is there, and would be told that their session is over.
+     */
+    shop: Schema.NullOr(Schema.String),
+    /** Where the window for staff was opened, and how often. They are signed in all the time. */
+    office: Schema.Struct({ address: Schema.String, turn: Schema.Int }),
     /** The day, if it is another than that on which the world was opened. */
     today: Schema.NullOr(CalendarDate),
     /** How many days were wanted, and how many of them are still to pass. */
@@ -187,7 +175,7 @@ const Shell = Html.component({
 }).make({
   init: ({ props: { url } }) => ({
     place: null,
-    shop: { address: url, turn: 0 },
+    shop: url,
     office: { address: `${url}admin`, turn: 0 },
     today: null,
     wanted: 0,
@@ -220,17 +208,18 @@ const Shell = Html.component({
     },
     Stopped: ($) => $.evolve({ left: 0, passed: $.model.passed + 1 }),
     ChoseLetter: ($, { id }) => $.evolve({ letter: id }),
-    // Only the one who got a mail can see what it is about.
-    Followed: ($, { address, reader }) =>
-      $.run(
-        Welcome.make({ email: reader }).pipe(
-          Command.match({ onSuccess: () => Message.Arrived({ address }), onFailure: () => Message.Stopped() }),
-        ),
-      ),
-    Arrived: ($, { address }) => {
-      const place: Side = String.startsWith(`${$.props.url}admin`)(address) ? "office" : "shop";
-      return $.evolve({ place, [place]: { address, turn: $.model[place].turn + 1 } });
+    Followed: ($, { address, reader }) => {
+      if (String.startsWith(`${$.props.url}admin`)(address))
+        return $.evolve({ place: "office", office: { address, turn: $.model.office.turn + 1 } });
+      // Whoever presses twice does not come in twice.
+      if ($.model.shop === null) return $.model;
+      const arrived = Message.Arrived({ address });
+      // Only the one who got a mail can see what it is about.
+      return $.evolve({ shop: null }).run(
+        Welcome.make({ email: reader }).pipe(Command.match({ onSuccess: () => arrived, onFailure: () => arrived })),
+      );
     },
+    Arrived: ($, { address }) => $.evolve({ place: "shop", shop: address }),
     Wanted: ($, wanted) => $.run(Save.make(wanted)),
     // The page of the customer sees by itself that it was paid, and the code leaves the telephone.
     Scanned: ($, scanned) =>
@@ -269,16 +258,10 @@ const Shell = Html.component({
         isBusy: isPassing,
         onPress: Message.LetPass({ days }),
       });
-    const window = (side: Side) =>
+    const window = (side: "shop" | "office", address: string) =>
       h.iframe
-        .key(side)
-        .attrs({
-          src: side === "shop" ? url : `${url}admin`,
-          title: words[side],
-          loading: "lazy",
-          hidden: place === side ? undefined : "",
-        })
-        .onMount(Window({ ...model[side], passed: model.passed }));
+        .attrs({ src: address, title: words[side], loading: "lazy", hidden: place === side ? undefined : "" })
+        .onMount(Window({ passed: model.passed }));
 
     return h.div.class("stage").children(
       h.header.class("stage-places").children(
@@ -350,8 +333,8 @@ const Shell = Html.component({
               value: `${model.wanted - model.left}`,
               max: `${model.wanted}`,
             }),
-          window("shop"),
-          window("office"),
+          model.shop !== null && window("shop", model.shop).key("shop"),
+          window("office", model.office.address).key(`office ${model.office.turn}`),
           h.section
             .key("mails")
             .class("mails")
