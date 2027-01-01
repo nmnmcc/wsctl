@@ -2139,9 +2139,22 @@ asks it only if a [tax rule follows them](billing.md#rates-of-the-european-union
 rates](billing.md#several-currencies) lack comes from the European Central Bank, which needs none either.
 
 For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk), add an application for production,
-subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
-each application before it opens production to it. The **Test environment** only knows
-invented numbers.
+subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. The **Test
+environment** only knows invented numbers.
+
+HMRC looks at each application before it opens production to it. Reckon with two weeks: for its API for VAT returns it names ten
+working days. The application is yours, so you accept the [terms of
+use](https://developer.service.hmrc.gov.uk/api-documentation/docs/terms-of-use), and HMRC asks you
+
+- who in your company is **responsible** for it,
+- for the address of a **privacy policy**, which has to say that you send VAT numbers of customers to HMRC,
+- whether data of customers is **encrypted** on its way and where it is stored. wsctl asks HMRC over HTTPS only and seals the client
+  secret. Everything else in the database is only encrypted if its disk is, which is for you to see to,
+- whether the program was **tested for vulnerabilities**, also with penetration tests,
+- and to report a **breach** of customer data within 72 hours.
+
+The terms have those in mind who write a program. What holds for whoever runs one that others wrote, they do not say, so tell
+HMRC that it is wsctl. wsctl is not "HMRC recognised", so never call it that, and do not use the logo of HMRC.
 
 Brønnøysundregistrene are the public registers of Norway, whose data is there for everybody under the
 [Norwegian licence for open data](https://data.norge.no/nlod/en/2.0). A company is valid there if it is registered for VAT, and one that
