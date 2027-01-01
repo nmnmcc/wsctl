@@ -35,12 +35,7 @@ const Said = Schema.Struct({
   error: Schema.NullOr(Schema.Struct({ message: Schema.String })),
 });
 
-/** An account and an address may only ask so often in an hour. The answer to one question too many says how long to wait. */
-const isTooMany = ({ status }: Http.Answer): boolean => status === 429;
-const waitOf = ({ headers }: Http.Answer): `${number} seconds` =>
-  `${Number(headers["retry-after"] ?? Number.NaN) || 60} seconds`;
-
-/** Asks for one thing. */
+/** Asks for one thing. An account and an address may only ask so often in an hour. */
 const asking = ({ address, key }: Access) =>
   Effect.fnUntraced(function* (action: string, given: Readonly<Record<string, number | string>> = {}) {
     const { verifying } = yield* Http.Http;
@@ -51,10 +46,7 @@ const asking = ({ address, key }: Access) =>
       HttpClientRequest.setHeader("referer", address.href),
       HttpClientRequest.bodyJsonUnsafe(given),
     );
-    const told = yield* Http.exchange(verifying, request).pipe(
-      Effect.tap((answer) => (isTooMany(answer) ? Effect.sleep(waitOf(answer)) : Effect.void)),
-      Effect.repeat({ while: isTooMany }),
-    );
+    const told = yield* Http.patiently(verifying, request);
     const { error, result } = yield* Effect.catch(Http.json(Said)(told), () =>
       Failure.unreachable(`No FOSSBilling answers at ${url.href} (status ${told.status}).`),
     );

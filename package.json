@@ -58,6 +58,7 @@
     "@nmnmcc/wsctl-bank-transfer": "workspace:*",
     "@nmnmcc/wsctl-blesta": "workspace:*",
     "@nmnmcc/wsctl-brevo": "workspace:*",
+    "@nmnmcc/wsctl-clientexec": "workspace:*",
     "@nmnmcc/wsctl-cpanel": "workspace:*",
     "@nmnmcc/wsctl-directadmin": "workspace:*",
     "@nmnmcc/wsctl-duo": "workspace:*",

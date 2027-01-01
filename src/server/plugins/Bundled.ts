@@ -11,6 +11,7 @@ import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import blestaPlugin from "@nmnmcc/wsctl-blesta";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
+import clientexecPlugin from "@nmnmcc/wsctl-clientexec";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
@@ -108,6 +109,7 @@ const plugins = [
   ["@nmnmcc/wsctl-hostbill", hostbillPlugin],
   ["@nmnmcc/wsctl-fossbilling", fossbillingPlugin],
   ["@nmnmcc/wsctl-blesta", blestaPlugin],
+  ["@nmnmcc/wsctl-clientexec", clientexecPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],

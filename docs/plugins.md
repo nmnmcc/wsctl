@@ -58,6 +58,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-hostbill`            | The records of a HostBill, for an import      |
 | `@nmnmcc/wsctl-fossbilling`         | The records of a FOSSBilling, for an import   |
 | `@nmnmcc/wsctl-blesta`              | The records of a Blesta, for an import        |
+| `@nmnmcc/wsctl-clientexec`          | The records of a Clientexec, for an import    |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -892,7 +893,8 @@ is stored.
 
 `Answers` has what most readers need for answers that promise little: `text`, `isYes`, `dayIn`, `idIn`, `sumOf` and others. If a list
 says how many there are, count what came, and fail with `Failure.unreachable` if something is missing: nobody would notice a customer who
-is not in the files. Ask with `Answers.politely`, as people work there meanwhile, and wait when the other system says that it was asked too often.
+is not in the files. Ask with `Answers.politely`, as people work there meanwhile, and with
+`Http.patiently`, which waits when the other system says that it was asked too often.
 
 ## A report
 

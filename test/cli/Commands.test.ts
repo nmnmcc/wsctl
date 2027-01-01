@@ -563,7 +563,10 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(strange.err, /^FOSSBilling does not ask for adress\. /);
       assert.strictEqual(strange.code, 64);
       const nobody = yield* readFrom("abacus", {}, {});
-      assert.match(nobody.err, /^No plugin reads abacus\. There are whmcs, hostbill, fossbilling, blesta\.\n$/);
+      assert.match(
+        nobody.err,
+        /^No plugin reads abacus\. There are whmcs, hostbill, fossbilling, blesta, clientexec\.\n$/,
+      );
       assert.strictEqual(nobody.code, 64);
       // What ends the command is said once, and not in its log as well.
       const away = yield* readFrom(
