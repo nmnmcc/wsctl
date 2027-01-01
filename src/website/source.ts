@@ -15,6 +15,8 @@ import { typesIn } from "./Types.ts";
 const sources = [
   "src/**/*.ts",
   "!src/main.ts",
+  // To write down its type, that of the whole server would have to be found out, which takes minutes.
+  "!src/cli/Serving.ts",
   "!src/{demo,website,components,customer,staff,entrance}/**",
   "!src/localization/catalogs/**",
   "!src/server/database/schema/**",
