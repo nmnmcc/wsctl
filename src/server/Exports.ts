@@ -313,6 +313,7 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
         ...customer,
         code: affiliates.code,
         product: sql`coalesce(${products.name}, ${services.custom} -> 'name')`,
+        domain: sql`coalesce(${services.domain}, ${domains.name})`,
         invoice: invoices.number,
         writtenOn: day(commissions.createdAt),
         maturesOn: commissions.maturesOn,
@@ -326,7 +327,8 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
         join ${invoices} on ${invoices.id} = ${commissions.invoiceId}
         left join ${referrals} on ${referrals.id} = ${commissions.referralId}
         left join ${services} on ${services.id} = ${referrals.serviceId}
-        left join ${products} on ${products.id} = ${services.productId}`,
+        left join ${products} on ${products.id} = ${services.productId}
+        left join ${domains} on ${domains.id} = ${referrals.domainId}`,
       order: sql`${commissions.createdAt}, ${commissions.id}`,
     },
     services: {

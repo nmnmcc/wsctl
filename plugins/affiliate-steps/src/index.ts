@@ -1,6 +1,6 @@
 /** Commissions that rise with what an affiliate has brought. */
 import { Decider, Domain, Money, Plugin, Setting, Tables } from "@nmnmcc/wsctl/plugin";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 
 import { stepOf, texts } from "./texts.ts";
@@ -11,8 +11,9 @@ export const steps = Decider.make({
   settings: Schema.Struct({ steps: Setting.Percentages, renewals: Setting.Flag }),
   open: (settings) => Effect.succeed(settings),
   decides: {
-    Commission: Effect.fnUntraced(function* ({ affiliate, isRenewal, paid, service }, settings) {
-      if (isRenewal && !settings.renewals) return null;
+    Commission: Effect.fnUntraced(function* ({ affiliate, brought, isAddon, isRenewal, paid }, settings) {
+      // Domains and what is added to a service earn what wsctl says of them.
+      if (brought._tag === "Domain" || isAddon || (isRenewal && !settings.renewals)) return null;
       const { read } = yield* Tables.Database;
       // The one that is paid for counts as well, and is still to be set up when it is paid for the first time.
       const others = yield* read
@@ -22,7 +23,8 @@ export const steps = Decider.make({
         .where(
           and(
             eq(referrals.affiliateId, affiliate),
-            ne(services.id, service),
+            ne(services.id, brought.id),
+            isNull(services.parentId),
             inArray(services.status, Domain.LiveServiceStatus.literals),
           ),
         );

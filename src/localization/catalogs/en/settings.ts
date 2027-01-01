@@ -252,6 +252,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "Self-billing invoices for affiliates with a business" },
     commissionToBank: { label: "Payout of commission to bank accounts" },
     commissionRenews: { label: "Commission applies to" },
+    commissionAddons: { label: "Commission on add-ons" },
+    domainCommission: { label: "Commission on domains" },
     affiliatesRememberedFor: { label: "Attribution period" },
     affiliatesJoin: { label: "Customers can join by themselves" },
     affiliatesTold: { label: "Monthly affiliate report" },

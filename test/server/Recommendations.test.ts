@@ -40,7 +40,7 @@ layer(World.layer, { buildPerTest: true })("What goes well with a product", (tes
       World.isWith(products[0], {
         reason: { text: "Damit gibt es Kopien", language: "de" },
         group: "hosting",
-        offers: [{ cycle: "monthly", price: 1000, setupFee: 0 }],
+        offers: [{ cycle: "monthly", price: 1000, setupFee: 0, before: null }],
       });
       World.isWith(products[1], { reason: null });
       assert.deepStrictEqual(yield* shown([first]), []);

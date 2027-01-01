@@ -241,6 +241,14 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     affiliatesGift: amount,
     affiliatesBilled: onOff,
     commissionToBank: onOff,
+    commissionAddons: onOff,
+    domainCommission: (value) => {
+      const { affiliate } = texts.billing;
+      if (value === null) return line(affiliate.asProducts);
+      return value._tag === "None"
+        ? line(affiliate.nothing)
+        : line(format.list([charge(value.commission), vocabulary.commissionFor[value.recurring ? "every" : "first"]]));
+    },
     commissionRenews: (isOn) => line(vocabulary.commissionFor[isOn ? "every" : "first"]),
     affiliatesRememberedFor: days,
     affiliatesJoin: onOff,

@@ -507,6 +507,7 @@ export const billing: StaffTexts["billing"] = {
     payments: "付款次數",
     link: "連結",
     terms: "條件",
+    asProducts: "與產品相同",
     usual: "與設定相同",
     nothing: "無佣金",
     canPay: (amount: string) => `可提取 ${amount}`,

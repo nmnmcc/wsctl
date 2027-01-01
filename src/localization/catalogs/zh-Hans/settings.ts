@@ -264,6 +264,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "为企业推广伙伴自开账单" },
     commissionToBank: { label: "佣金可提取至银行账户" },
     commissionRenews: { label: "佣金适用于" },
+    commissionAddons: { label: "附加服务的佣金" },
+    domainCommission: { label: "域名的佣金" },
     affiliatesRememberedFor: { label: "归属期" },
     affiliatesJoin: { label: "客户可自行加入" },
     affiliatesTold: { label: "推广月报" },

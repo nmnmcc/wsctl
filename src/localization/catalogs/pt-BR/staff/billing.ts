@@ -573,6 +573,7 @@ export const billing: StaffTexts["billing"] = {
     payments: "Pagamentos",
     link: "Link",
     terms: "Condições",
+    asProducts: "Como nos produtos",
     usual: "Como nas configurações",
     nothing: "Sem comissão",
     canPay: (amount: string) => `${amount} a pagar`,

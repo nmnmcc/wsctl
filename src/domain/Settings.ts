@@ -5,6 +5,7 @@
 import { Array, Effect, pipe, Predicate, Record, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
+import { ProductCommission } from "./Affiliates.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
@@ -540,6 +541,10 @@ const usual = {
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
   /** Whether renewals earn commission too, and not only the first payment of a service. */
   commissionRenews: setting(Schema.Boolean, false),
+  /** Whether what is added to a service earns as the service does. */
+  commissionAddons: setting(Schema.Boolean, false),
+  /** What a domain earns, or nothing if that is what anything else does. */
+  domainCommission: setting(Schema.NullOr(ProductCommission), { _tag: "None" }),
   commissionMaturesAfter: setting(Days, 30),
   minimumPayout: setting(Money, OwnAmount.make(2500)),
   /** What whoever joins the affiliate programme gets for it. It can be paid out with the first commission. */
@@ -926,6 +931,8 @@ export const sectionOf = {
   affiliates: "affiliates",
   commission: "affiliates",
   commissionRenews: "affiliates",
+  commissionAddons: "affiliates",
+  domainCommission: "affiliates",
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
   affiliatesGift: "affiliates",

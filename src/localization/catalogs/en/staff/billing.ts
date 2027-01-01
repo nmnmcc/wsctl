@@ -566,6 +566,7 @@ export const billing = {
     payments: "Payments",
     link: "Link",
     terms: "Terms",
+    asProducts: "As for products",
     usual: "As in the settings",
     nothing: "No commission",
     canPay: (amount: string) => `${amount} payable`,

@@ -1176,7 +1176,9 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       currency,
       visitors: sql`(select coalesce(sum(${affiliateVisits.visitors}), 0) from ${affiliateVisits}
         where ${affiliateVisits.affiliateId} = ${affiliates.id})`,
-      referrals: sql`(select count(*) from ${referrals} where ${referrals.affiliateId} = ${affiliates.id})`,
+      // What is added to a service was not brought by itself.
+      referrals: sql`(select count(*) from ${referrals} left join ${services} on ${services.id} = ${referrals.serviceId}
+        where ${referrals.affiliateId} = ${affiliates.id} and ${services.parentId} is null)`,
       earned: money(sql`earned.amount`),
       paidOut: money(
         sql`(select sum(${payouts.amount}) from ${payouts} where ${payouts.affiliateId} = ${affiliates.id})`,

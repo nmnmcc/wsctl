@@ -3376,7 +3376,7 @@ layer(services, {
       yield* thereAre(effects, 3);
       assert.deepStrictEqual(Array.map(yield* asked(() => effects.allInnerTexts()), String.replaceAll(/\s+/gu, " ")), [
         "New customer ines.moreau@example.com",
-        "Invoice €198.00",
+        "Invoice €158.40",
         "Order 2 × VPS S",
       ]);
       yield* looks(page, problems);

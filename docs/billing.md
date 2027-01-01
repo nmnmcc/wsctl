@@ -3561,6 +3561,13 @@ whatever holds for the others, and change the code of their link. For all others
 certificate than of a server: it stands on the **Prices** page of the product, and holds from the next payment on. What the
 settings say is for the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
 
+With **Commission on add-ons** what is added to a service earns as well, by the same rules, for whoever brought that service:
+also an add-on that is ordered later, which is a first payment of its own. **Commission on domains** is nothing at first, as
+little is left of the price of a domain. It can have a share or an amount of its own, also for renewals, or be the same as for
+products. What you agree with an affiliate holds for domains too, unless domains earn nothing. Both settings count from the next
+payment on, for everything that was ordered through an affiliate. What comes with a domain, such as the protection of its
+contacts, earns nothing.
+
 A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
 [have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of
 a month each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none
@@ -3572,7 +3579,7 @@ the store, or to the product that the affiliate chooses on the page, which has a
 recommend, such as a plan by the year with certain options, they choose that in the store and press **Copy affiliate link** below
 the order. On the page **Affiliate program**, below the link, are the visits
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
-something, and not who bought it.
+something, and of a domain only how it ends, and not who bought it.
 
 A **Joining bonus** is there as soon as somebody joins, so that nobody begins at nothing. It is **Pending** until the first commission
 can be paid out, and is paid out with that: it counts for the **Minimum payout**, but nobody gets it for joining alone. An

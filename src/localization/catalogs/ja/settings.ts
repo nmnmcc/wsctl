@@ -270,6 +270,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "事業者への仕入明細書の発行" },
     commissionToBank: { label: "報酬の銀行口座への出金" },
     commissionRenews: { label: "報酬の対象" },
+    commissionAddons: { label: "追加オプションの報酬" },
+    domainCommission: { label: "ドメインの報酬" },
     affiliatesRememberedFor: { label: "紹介の有効期間" },
     affiliatesJoin: { label: "顧客自身による参加" },
     affiliatesTold: { label: "アフィリエイト月次報告" },

@@ -76,10 +76,14 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
   { bring: eachOrder(OrderReview.weigh), takeBack: stays },
   each("serviceId", { bring: Services.paid, takeBack: Services.retract }),
   each("serviceId", {
-    bring: (id, _, invoice) => Affiliates.earn(invoice, id),
-    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, id),
+    bring: (id, _, invoice) => Affiliates.earn(invoice, { _tag: "Service", id }),
+    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, { _tag: "Service", id }),
   }),
   each("domainId", { bring: Domains.paid, takeBack: Domains.retract }),
+  each("domainId", {
+    bring: (id, _, invoice) => Affiliates.earn(invoice, { _tag: "Domain", id }),
+    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, { _tag: "Domain", id }),
+  }),
   // How long an extra is paid for depends on its domain.
   each("domainExtraId", { bring: DomainExtras.paid, takeBack: DomainExtras.retract }),
   each("upgradeId", { bring: Upgrades.paid, takeBack: stays }),

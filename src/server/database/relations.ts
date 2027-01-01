@@ -655,6 +655,7 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     notices: r.many.domainNotices(),
     extras: r.many.domainExtras(),
+    referral: r.one.referrals({ from: r.domains.id, to: r.referrals.domainId }),
     planned: r.one.repricedItems({
       from: r.domains.id,
       to: r.repricedItems.domainId,
@@ -758,6 +759,7 @@ export const relations = defineRelations(schema, (r) => ({
   referrals: {
     affiliate: r.one.affiliates({ from: r.referrals.affiliateId, to: r.affiliates.id, optional: false }),
     service: r.one.services({ from: r.referrals.serviceId, to: r.services.id }),
+    domain: r.one.domains({ from: r.referrals.domainId, to: r.domains.id }),
     commissions: r.many.commissions(),
   },
   commissions: {

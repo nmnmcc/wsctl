@@ -515,6 +515,7 @@ export const billing: StaffTexts["billing"] = {
     payments: "支払い回数",
     link: "リンク",
     terms: "条件",
+    asProducts: "商品と同じ",
     usual: "設定に従う",
     nothing: "報酬なし",
     canPay: (amount: string) => `${amount} 出金可能`,

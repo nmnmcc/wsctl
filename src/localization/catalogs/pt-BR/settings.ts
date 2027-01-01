@@ -276,6 +276,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "Autofaturas para afiliados com empresa" },
     commissionToBank: { label: "Saque de comissões para contas bancárias" },
     commissionRenews: { label: "Comissão vale para" },
+    commissionAddons: { label: "Comissão sobre adicionais" },
+    domainCommission: { label: "Comissão sobre domínios" },
     affiliatesRememberedFor: { label: "Período de atribuição" },
     affiliatesJoin: { label: "Clientes podem participar por conta própria" },
     affiliatesTold: { label: "Resumo mensal de afiliados" },

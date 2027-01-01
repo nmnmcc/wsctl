@@ -5,16 +5,17 @@ import { type Amount, Positive } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Charge } from "./Charge.ts";
 import { Cycle } from "./Cycle.ts";
-import { AffiliateId, CommissionId, CustomerId, PayoutId, ReferralId } from "./Ids.ts";
+import { AffiliateId, CommissionId, CustomerId, DomainId, PayoutId, ReferralId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { AccountEnding, OwnPayouts } from "./Payouts.ts";
 import { expects } from "./Problem.ts";
+import { Purchase } from "./Purchases.ts";
 import * as Rate from "./Rate.ts";
-import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { compute, Policy } from "./Tax.ts";
-import { Line, OptionalLine, Slug } from "./Text.ts";
+import { Extension, Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
 /** What the link of an affiliate ends with, as they choose it themselves. */
@@ -67,6 +68,10 @@ export const OwnTerms = Schema.Struct({
   commission: Schema.TaggedUnion({ Share: Charge.cases.Share.fields, Fixed: { amount: Money } }),
 });
 export type OwnTerms = typeof OwnTerms.Type;
+
+/** What an affiliate has brought: a service, which can be an add-on of another, or a domain. */
+export const Brought = Schema.TaggedUnion({ Service: { id: ServiceId }, Domain: { id: DomainId } });
+export type Brought = typeof Brought.Type;
 
 /** What affiliates earn with a product, whatever they earn with the others. */
 export const ProductCommission = Schema.TaggedUnion({
@@ -147,11 +152,18 @@ export type AffiliateView = typeof AffiliateView.Type;
 export const PayoutToCredit = Schema.Struct({ amount: Positive });
 export type PayoutToCredit = typeof PayoutToCredit.Type;
 
+/** What somebody bought whom the reader does not know. The name of a domain could say who that is. */
+export const SoldByOthers = Schema.TaggedUnion({
+  Product: { name: TranslatedLine },
+  Domain: { extension: Extension },
+});
+export type SoldByOthers = typeof SoldByOthers.Type;
+
 /** A commission as the affiliate sees it. Who paid is not their business. */
 export const CommissionEntry = Schema.Struct({
   id: CommissionId,
   /** What was bought, unless it was erased with the account of whoever bought it. */
-  product: Schema.NullOr(TranslatedLine),
+  sold: Schema.NullOr(SoldByOthers),
   /** Whether it was not the first payment for that. */
   isRenewal: Schema.Boolean,
   /** What the customer has paid for it and not got back, in the currency in which they paid. */
@@ -190,7 +202,8 @@ export type CommissionColumn = typeof CommissionColumn.Type;
 
 export const StaffCommissionEntry = Schema.Struct({
   ...CommissionEntry.fields,
-  service: Schema.NullOr(ServiceName),
+  /** What was paid for, as it was then. */
+  purchase: Schema.NullOr(Purchase),
   invoice: InvoiceName,
   /** Who paid. */
   customer: CustomerName,
@@ -327,7 +340,7 @@ export type AffiliateFigures = typeof AffiliateFigures.Type;
 export const BroughtEntry = Schema.Struct({
   id: ReferralId,
   /** Who bought it, and what, unless it was erased with their account. */
-  bought: Schema.NullOr(Schema.Struct({ customer: CustomerName, service: ServiceName })),
+  bought: Schema.NullOr(Schema.Struct({ customer: CustomerName, purchase: Purchase })),
   /** How many payments of it have earned something. */
   payments: Schema.Int,
   commission: Money,

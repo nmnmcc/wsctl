@@ -4,6 +4,7 @@
  */
 import { Array, type Effect, Schema } from "effect";
 
+import type { Brought } from "#domain/Affiliates";
 import type { Amount } from "#domain/Amount";
 import { Amount as AnyAmount, Price } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -103,11 +104,14 @@ export interface Matters {
   readonly Commission: {
     readonly affiliate: AffiliateId;
     /** What was paid for. When it is paid for the first time, it is still to be set up. */
-    readonly service: ServiceId;
+    readonly brought: Brought;
+    /** Whether that is a service which was added to another. */
+    readonly isAddon: boolean;
+    /** Nothing for a domain, and for what is none of the products. */
     readonly product: ProductId | null;
-    /** Whether the affiliate has earned with the service before. */
+    /** Whether the affiliate has earned with it before. */
     readonly isRenewal: boolean;
-    /** What was paid for the service, without taxes. */
+    /** What was paid for it, without taxes. */
     readonly paid: Amount;
     /** What the affiliate earns by the rules of the operator, which may be nothing. */
     readonly earned: Amount;

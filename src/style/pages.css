@@ -1293,10 +1293,8 @@ fieldset:has([value="sharp"]) > .radios {
     vertical-align: middle;
   }
 }
-/* What there is above and below the names is not the same for all of them, so the names stand at one height from below. */
+/* Some have a picture above their name or a label below it. The names stand at one height all the same. */
 .compared thead th {
-  vertical-align: bottom;
-
   & > .picture-beside {
     max-block-size: 4rem;
     margin-block-end: 0.5rem;
@@ -1344,7 +1342,7 @@ fieldset:has([value="sharp"]) > .radios {
       padding-inline-start: 1rem;
     }
     & thead th {
-      align-self: end;
+      align-self: baseline;
       font: 700 var(--size-16) var(--face);
     }
     & :is(thead, tbody) td:first-child {

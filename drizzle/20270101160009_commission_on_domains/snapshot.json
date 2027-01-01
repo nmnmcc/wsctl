@@ -1,0 +1,154 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ce414440-610f-43c5-b8ac-e79a0f4d3700",
+  "prevIds": [
+    "7fb1c539-76a0-402c-ab1a-1d5bc2b2721a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "referrals",
+        "domain_id"
+      ],
+      "writes": [
+        "s|col|public.referrals.domain_id",
+        "n|col|public.referrals.domain_id",
+        "e|col|public.referrals.domain_id"
+      ],
+      "reads": [
+        "n|tbl|public.referrals",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "referrals"
+      ],
+      "writes": [
+        "s|uq|public.referrals.referrals_domain_id_unique",
+        "n|uq|public.referrals.referrals_domain_id_unique",
+        "e|uq|public.referrals.referrals_domain_id_unique",
+        "n|con|public.referrals.referrals_domain_id_unique",
+        "n|rel|public.referrals_domain_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.referrals",
+        "n|sch|public",
+        "n|col|public.referrals.domain_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "referrals"
+      ],
+      "writes": [
+        "s|fk|public.referrals.referrals_domain_id_domains_id_fkey",
+        "n|fk|public.referrals.referrals_domain_id_domains_id_fkey",
+        "e|fk|public.referrals.referrals_domain_id_domains_id_fkey",
+        "n|con|public.referrals.referrals_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.referrals",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.referrals.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "referrals"
+      ],
+      "writes": [
+        "s|ck|public.referrals.referrals_one",
+        "n|ck|public.referrals.referrals_one",
+        "e|ck|public.referrals.referrals_one",
+        "n|con|public.referrals.referrals_one"
+      ],
+      "reads": [
+        "n|tbl|public.referrals",
+        "n|sch|public",
+        "n|col|public.referrals.service_id",
+        "n|col|public.referrals.domain_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "referrals",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "referrals",
+        "name": "referrals_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "referrals",
+        "name": "referrals_domain_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "referrals",
+        "name": "referrals_one",
+        "value": "num_nonnulls(\"service_id\", \"domain_id\") <= 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

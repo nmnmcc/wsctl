@@ -276,6 +276,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "Gutschriften für gewerbliche Partner" },
     commissionToBank: { label: "Auszahlung von Provisionen auf Bankkonten" },
     commissionRenews: { label: "Provision gilt für" },
+    commissionAddons: { label: "Provision auf Zusatzleistungen" },
+    domainCommission: { label: "Provision auf Domains" },
     affiliatesRememberedFor: { label: "Zuordnungszeitraum" },
     affiliatesJoin: { label: "Beitritt durch die Kundschaft selbst" },
     affiliatesTold: { label: "Monatszahlen des Partnerprogramms" },

@@ -2645,11 +2645,19 @@ export const referrals = snakeCase.table(
     serviceId: uuid()
       .$type<ServiceId>()
       .references(() => services.id, { onDelete: "set null" }),
+    domainId: uuid()
+      .$type<DomainId>()
+      .references(() => domains.id, { onDelete: "set null" }),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique().on(t.serviceId), index().on(t.affiliateId)],
+  (t) => [
+    unique().on(t.serviceId),
+    unique().on(t.domainId),
+    index().on(t.affiliateId),
+    check("referrals_one", sql`num_nonnulls(${t.serviceId}, ${t.domainId}) <= 1`),
+  ],
 );
 
 /**
@@ -2675,7 +2683,7 @@ export const commissions = snakeCase.table(
       .references(() => invoices.id),
     /** What it was at first. */
     earned: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    /** What was billed for the service then, in the currency of its customer. One that is fixed depends on none. */
+    /** What was billed for what was brought then, in the currency of its customer. One that is fixed depends on none. */
     price: bigint({ mode: "number" }).$type<Amount.Amount>(),
     /** The share of that price that it is. */
     rate: integer().$type<Rate>(),

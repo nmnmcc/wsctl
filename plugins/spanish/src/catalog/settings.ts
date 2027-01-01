@@ -289,6 +289,8 @@ export const settings: Messages["settings"] = {
     minimumPayout: { label: "Pago mínimo de comisiones" },
     commissionToBank: { label: "Pago de comisiones a cuentas bancarias" },
     commissionRenews: { label: "La comisión se aplica a" },
+    commissionAddons: { label: "Comisión sobre complementos" },
+    domainCommission: { label: "Comisión sobre dominios" },
     affiliatesRememberedFor: { label: "Periodo de atribución" },
     affiliatesJoin: { label: "Los clientes pueden unirse por sí mismos" },
     affiliatesTold: { label: "Informe mensual de afiliados" },

@@ -293,9 +293,10 @@ export const Affiliate = Html.component({
                   { name: document.day, cell: ({ createdAt }) => Recent(h, words, createdAt) },
                   {
                     name: own.product,
-                    cell: ({ isRenewal, product }) => {
-                      if (product === null) return h.span.class("faint").children(messages.common.erased);
-                      return isRenewal ? own.renewal(words.translate(product)) : words.translate(product);
+                    cell: ({ isRenewal, sold }) => {
+                      if (sold === null) return h.span.class("faint").children(messages.common.erased);
+                      const name = sold._tag === "Product" ? words.translate(sold.name) : sold.extension;
+                      return isRenewal ? own.renewal(name) : name;
                     },
                   },
                   { name: own.paid, isNumber: true, cell: ({ paid }) => format.money(paid) },
