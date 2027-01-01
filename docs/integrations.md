@@ -4,9 +4,11 @@ description: What each panel, registrar, payment provider, tax authority, tax se
 order: 6
 ---
 
-wsctl speaks to thirteen panels, three registrars, one access point of Peppol, and the payment providers, tax
-authorities and tax services below, bank transfers among them. Each is a plugin that comes with wsctl, and [Writing a
-plugin](plugins.md) says how another one is added.
+wsctl speaks to the panels, registrars, payment providers, tax authorities, tax services, access points and other systems
+below. Each is a plugin that comes with wsctl, and [Writing a plugin](plugins.md) says how another one is added.
+
+**Each of these services has terms of its own.** You agree to them with the account that you have there, and they hold for what
+you do with wsctl as well. wsctl is neither made nor approved by any of them, and their names and marks are theirs.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
