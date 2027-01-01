@@ -83,6 +83,7 @@ export const letters: LetterWords = {
     DeletionAhead: `${service}, Löschung am {{until}} ohne Zahlung`,
     ServiceMoved: `${service}, neuer Server`,
     ServiceChanged: `Dienst geändert: ${service}`,
+    ChangeDropped: `Änderung nicht ausgeführt: ${service}`,
     PricesChanged: "Neue Preise ab {{day}}",
     DiscountChanged: "Neue Preise ab Ihrer nächsten Rechnung",
     CyclesChanged: "Neuer Abrechnungszeitraum: {{cycle}}",
@@ -287,6 +288,7 @@ export const letters: LetterWords = {
     refundedBy: "Erstattung bis",
     refundedVia: "Erstattung über",
     sentAt: "Abgesendet",
+    wanted: "Nicht ausgeführt",
     withdrawnFrom: alike("Widerrufen"),
     paidOn: "Bezahlt am",
     paidOut: "Ausgezahlte Provision",
@@ -352,6 +354,8 @@ export const letters: LetterWords = {
       "Niemand kann sich mehr im Konto anmelden, und es wird nichts mehr abgebucht. {{company}} kann es wieder öffnen.",
     closes:
       "Bis dahin können Sie sich anmelden und Ihre Rechnungen und Dateien herunterladen. Danach ist keine Anmeldung in diesem Konto mehr möglich.",
+    change_again:
+      "Die Änderung wurde nicht bezahlt, bevor der nächste Zeitraum berechnet wurde. Der Dienst bleibt deshalb, wie er ist. Sie können die Änderung jederzeit neu bestellen, zum Preis an diesem Tag.",
     code_by_mail: "Das Konto bleibt, wie es ist. Ein Code für die Anmeldung kommt per E-Mail an diese Adresse.",
     credit_back: "Der Betrag steht im Konto wieder zur Verfügung.",
     domain_ended: "Sobald die Registry die Domain freigibt, kann sie von allen registriert werden.",

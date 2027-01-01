@@ -81,6 +81,7 @@ export const letters: Language.LetterWords = {
     DeletionAhead: `Eliminación el {{until}} si no se paga: ${service}`,
     ServiceMoved: `Servicio en un servidor nuevo: ${service}`,
     ServiceChanged: `Servicio modificado: ${service}`,
+    ChangeDropped: `Cambio no realizado: ${service}`,
     PricesChanged: "Precios nuevos a partir del {{day}}",
     DiscountChanged: "Precios nuevos a partir de su próxima factura",
     CyclesChanged: "Nuevo periodo de facturación: {{cycle}}",
@@ -286,6 +287,7 @@ export const letters: Language.LetterWords = {
     refundedBy: "Fecha límite del reembolso",
     refundedVia: "Reembolso mediante",
     sentAt: "Fecha de envío",
+    wanted: "No realizado",
     withdrawnFrom: Language.alike("Desistimiento de"),
     paidOn: "Fecha de pago",
     paidOut: "Comisión pagada",
@@ -350,6 +352,8 @@ export const letters: Language.LetterWords = {
     closed: "Nadie puede iniciar sesión en la cuenta y no se cobra nada. {{company}} puede volver a abrirla.",
     closes:
       "Hasta entonces puede iniciar sesión y descargar sus facturas y archivos. Después, nadie podrá iniciar sesión en la cuenta.",
+    change_again:
+      "El cambio no se pagó antes de facturar el periodo siguiente, así que el servicio sigue como está. Puede volver a pedirse en cualquier momento, al precio de ese día.",
     code_by_mail:
       "La cuenta sigue como está. Los códigos para iniciar sesión se envían a esta dirección de correo electrónico.",
     credit_back: "El importe vuelve a estar disponible en la cuenta.",

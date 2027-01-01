@@ -759,8 +759,18 @@ export const withdraw = Effect.fn("Upgrades.withdraw")(function* (
     yield* Services.openLines(id),
     (line) => line.kind === "upgrade" && !Services.isMade(line),
   );
+  const { customer } = yield* Account;
   const { messages } = yield* accountWording;
   yield* Invoices.unbill(lines, messages.invoice[reason]);
+  // Whoever has withdrawn it knows that it does not come.
+  if (reason === "neverPaid") {
+    const dropped = Array.dedupe(Array.flatMap(lines, ({ upgradeId }) => Array.fromNullishOr(upgradeId)));
+    yield* Effect.forEach(
+      dropped,
+      (upgradeId) => mailCustomer(customer.id, { _tag: "ChangeDropped", serviceId: id, upgradeId }),
+      { discard: true },
+    );
+  }
   return Array.isReadonlyArrayNonEmpty(lines);
 });
 

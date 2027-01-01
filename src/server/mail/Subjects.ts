@@ -90,6 +90,7 @@ import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localiza
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
 import { usedText } from "#localization/Measures";
+import { changeName } from "#localization/Ordered";
 import { priceWithTerm } from "#localization/Priced";
 import { purchaseName } from "#localization/Purchases";
 import { haltText, troubleText } from "#localization/Refusals";
@@ -1965,6 +1966,22 @@ const abouts = {
         cycle: wording.messages.vocabulary.cycle[service.cycle],
       }),
     };
+  }),
+  ChangeDropped: Effect.fnUntraced(function* ({ serviceId, upgradeId }) {
+    const { read } = yield* Database;
+    const { factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const name = { columns: { name: true } } as const;
+    const { previousCycle, previousProduct, previousQuantity, ...wanted } = yield* asked(
+      read.query.upgrades.findFirst({
+        where: { id: upgradeId, serviceId },
+        with: { product: name, previousProduct: name },
+      }),
+    );
+    const change = {
+      from: { product: previousProduct.name, cycle: previousCycle, quantity: previousQuantity },
+      to: { ...Struct.pick(wanted, ["cycle", "quantity"]), product: wanted.product.name },
+    };
+    return { facts: (wording) => ({ ...factsOf(wording), event: changeName(wording, change) }) };
   }),
   PricesChanged: Effect.fnUntraced(function* ({ changeId, customerId }) {
     const { settings } = yield* Office;

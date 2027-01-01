@@ -2535,7 +2535,7 @@ With the code of a [promotion](#promotions) for changes of services, the custome
 A change is an order, and stands among [the orders of the customer](#the-orders-of-a-customer) and those that staff see. It is
 made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. Until then the service and its page
 **Plan** say that the change waits, with the ways to pay for it and to cancel it, and no other one can be ordered there. If a renewal is
-invoiced before that, the order is cancelled, as its price no longer fits.
+invoiced before that, the order is cancelled, as its price no longer fits, and a mail tells the customer that the service stays as it is.
 
 If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit with
 its taxes, but never more than was really paid for the time that is left. A credit note over the invoice that was paid says so,

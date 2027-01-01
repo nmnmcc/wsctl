@@ -83,6 +83,7 @@ export const letters: LetterWords = {
     DeletionAhead: `未払いによる削除予定日 {{until}}：${service}`,
     ServiceMoved: `新しいサーバー：${service}`,
     ServiceChanged: `サービスの変更：${service}`,
+    ChangeDropped: `変更は行われませんでした：${service}`,
     PricesChanged: "{{day}} からの新しい料金",
     DiscountChanged: "次回の請求書からの新しい料金",
     CyclesChanged: "新しいお支払いサイクル：{{cycle}}",
@@ -288,6 +289,7 @@ export const letters: LetterWords = {
     refundedBy: "返金期限",
     refundedVia: "返金方法",
     sentAt: "送信日時",
+    wanted: "行われなかった変更",
     withdrawnFrom: alike("撤回の対象"),
     paidOn: "入金日",
     paidOut: "支払われた報酬",
@@ -351,6 +353,8 @@ export const letters: LetterWords = {
     closed: "このアカウントにはログインできなくなり、料金も発生しません。{{company}} が再開できます。",
     closes:
       "それまではログインして、請求書やファイルをダウンロードできます。閉鎖後は、このアカウントにはログインできません。",
+    change_again:
+      "次の期間が請求されるまでに変更のお支払いがなかったため、サービスは現在のままです。変更は、その日の料金でいつでも改めてご注文いただけます。",
     code_by_mail: "アカウントはそのままです。ログイン用のコードは、このアドレスにメールで届きます。",
     credit_back: "この金額は、アカウントで再びご利用になれます。",
     domain_ended: "レジストリがドメインを開放すると、どなたでも登録できるようになります。",

@@ -69,6 +69,7 @@ import {
   TicketReplyId,
   TodoId,
   TransactionId,
+  UpgradeId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { matters } from "./Matter.ts";
@@ -323,6 +324,8 @@ export const Message = Schema.TaggedUnion({
   ServiceDeletedSoon: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
   ServiceChanged: { serviceId: ServiceId },
+  /** A change that was ordered is not made, as nobody had paid for it when the next period was billed. */
+  ChangeDropped: { serviceId: ServiceId, upgradeId: UpgradeId },
   /** Some of what a customer has costs something else from a day on. */
   PricesChanged: { customerId: CustomerId, changeId: PriceChangeId },
   /** All that a customer has costs something else, as their group has another discount. */
@@ -713,6 +716,7 @@ const mails = {
   DeletionAhead: ["product", "services"],
   ServiceMoved: ["product", "services"],
   ServiceChanged: ["product", "services"],
+  ChangeDropped: ["product", "services"],
   PricesChanged: ["product", "services"],
   DiscountChanged: ["product", "services"],
   CyclesChanged: ["product", "services"],

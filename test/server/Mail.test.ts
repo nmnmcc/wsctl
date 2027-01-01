@@ -36,6 +36,7 @@ import * as Services from "#server/Services";
 import * as Staff from "#server/Staff";
 import * as Templates from "#server/Templates";
 import * as Transactions from "#server/Transactions";
+import * as Upgrades from "#server/Upgrades";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -1235,6 +1236,31 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const { text } = yield* Post.onlyLetter;
       assert.include(text, "Plan 1 – example.com: US$8.00 / month instead of US$9.00");
       assert.include(text, "from your next invoice");
+    }),
+  );
+
+  test.effect("say what a service does not become, as nobody has paid for it in time", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const next = yield* World.addProduct({ prices: { monthly: 4000, annually: 40_000 } });
+      yield* World.makeExchangeable(plan, next);
+      const { id: serviceId } = yield* World.running(id, plan);
+      yield* World.onAccount(
+        id,
+        Upgrades.order(serviceId, { productId: next, cycle: "annually", quantity: 1, choices: [] }),
+      );
+      yield* Post.send;
+      yield* Post.clear;
+      yield* World.onAccount(id, Upgrades.withdraw(serviceId, "neverPaid"));
+      yield* Post.send;
+      const told = Array.filter(yield* Post.letters, ({ subject }) =>
+        String.startsWith("Change not made: Plan 1")(subject),
+      );
+      assert.lengthOf(told, 1);
+      const text = told[0]?.text ?? "";
+      assert.include(text, "Not made: Change from Plan 1 · Monthly to Plan 2 · Yearly\n");
+      assert.include(text, `View service: https://my.example/services/${serviceId}`);
     }),
   );
 

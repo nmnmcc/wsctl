@@ -121,6 +121,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       World.isWith(yield* World.invoiceNow(order.id), { status: "cancelled" });
       yield* World.pay(again, "upgrade");
       yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("ChangeDropped"), 0);
       World.isWith(yield* World.serviceNow(service.id), {
         productId: big,
         recurringAmount: 4000,
@@ -278,6 +279,8 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.setDay("2025-02-10");
       yield* World.onAccount(id, Renewals.invoice);
       World.isWith(yield* World.invoiceNow(order.id), { status: "cancelled" });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("ChangeDropped"), 1);
 
       yield* World.pay(order, "late", order.total);
       World.isWith(yield* World.serviceNow(service.id), { productId: small });

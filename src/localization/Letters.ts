@@ -58,6 +58,7 @@ const others = {
   takenBackUntil: "until",
   transaction: "reference",
   triedAs: "email",
+  wanted: "event",
   withdrawnFrom: "holdings",
   work: "description",
 } as const satisfies Record<string, Variable>;
@@ -184,6 +185,7 @@ export type Said =
   | "blocked"
   | "closed"
   | "closes"
+  | "change_again"
   | "code_by_mail"
   | "credit_back"
   | "domain_ended"
@@ -483,6 +485,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceUnsuspended: [rows("service"), link],
   ServiceMoved: [rows("service", maybe("server"), maybe("ip"), maybe("nameservers")), say("new_server"), link],
   ServiceChanged: [rows("service", maybe("price")), link],
+  ChangeDropped: [rows("service", "wanted"), say("change_again"), link],
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), event, link],
   DiscountChanged: [plain("{{items}}"), say("new_prices"), link],
   CyclesChanged: [plain("{{items}}"), link],
