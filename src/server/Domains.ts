@@ -741,7 +741,10 @@ const details = Effect.fnUntraced(function* (
     waitsUntil: WithdrawalRights.waitsUntil(domain, settings),
     nameservers: (isExpected(domain) ? domain.arrival.nameservers : null) ?? domain.nameservers,
     hostNameservers: yield* OwnNameservers.ofDomain({ ...domain, customerId: customer.id }),
-    registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
+    registryFields: filledWith(
+      yield* RegistryFields.askedAt(yield* RegistryFields.placeOf(domain)),
+      domain.registryValues,
+    ),
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
       extra,
       status,
@@ -807,6 +810,7 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           currency: domain.premium.renew.currency,
         },
     left: yield* DomainWork.leftOf(id),
+    ordered: yield* DomainWork.orderedFor(id),
   } satisfies Omit<
     StaffDomainView,
     | "codeLink"

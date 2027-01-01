@@ -60,6 +60,7 @@ export const letters: LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, prélèvement automatique le {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, aucun moyen de paiement",
     PayMethodEnding: "{{payMethod}} valable jusqu’en {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, plus aucun prélèvement",
     PaymentReminder: "Rappel de paiement : {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, en un seul paiement",
     PaymentShared: "{{invoice}} de {{customer}}, {{balance}}",
@@ -92,6 +93,7 @@ export const letters: LetterWords = {
     ServiceEnding: `Fin du service le {{endsOn}} : ${service}`,
     ServiceKept: `Service maintenu : ${service}`,
     LastDayAhead: `Dernier jour le {{endsOn}} : ${service}`,
+    CertificateEnding: `Le certificat expire le {{validUntil}} : ${service}`,
     ServiceEnded: `Fin du service : ${service}`,
     ServiceDeletedSoon: `Suppression des données le {{until}} : ${service}`,
     HoldingsGiven: "Transféré à un autre client : {{holdings}}",
@@ -107,6 +109,7 @@ export const letters: LetterWords = {
     DomainOffered: "{{customer}} vous propose de reprendre le domaine {{domain}}",
     DomainOfferDeclined: "{{invited}} ne reprend pas {{domain}}",
     TransferCodeSent: "Code de transfert de {{domain}}",
+    DomainOrdered: "Commande : {{todo}}",
     DomainExpiring: "{{domain}}, expire le {{expiresOn}}",
     DomainExpired: "{{domain}}, expiré le {{expiresOn}}",
     DomainEnded: "{{domain}}, renouvellement devenu impossible",
@@ -368,6 +371,8 @@ export const letters: LetterWords = {
     former_methods:
       "Les moyens de paiement de l’ancien titulaire sont supprimés. Rien n’est prélevé automatiquement tant qu’il n’y en a pas de nouveau.",
     goes_on: "Le service continue, et ce qu’il consomme est facturé.",
+    certificate_due:
+      "La plupart des certificats se renouvellent plus tôt d’eux-mêmes. Une fois celui-ci expiré, les navigateurs mettent en garde les visiteurs du site.",
     held: "{{customer}} ne participe pas à cette demande. Seule l’équipe voit le message tant que personne ne l’a accepté.",
     invitation_expired: "L’invitation avait expiré. La liste des membres permet d’en envoyer une autre.",
     invited:
@@ -401,6 +406,8 @@ export const letters: LetterWords = {
     returned: "Les autres e-mails retournés par cette adresse pendant un mois ne sont pas signalés.",
     shared: "{{customer}} vous demande d’effectuer ce paiement. Aucun compte n’est nécessaire.",
     unseen: "Aucune connexion n’est nécessaire. Seul le prestataire de paiement voit ce que vous y saisissez.",
+    replaced:
+      "Nous avons changé de prestataire de paiement. Ce qui est enregistré chez le précédent n’est plus débité. Veuillez ajouter de nouveau un moyen de paiement.",
     withdrawal_received: "Nous avons reçu votre rétractation du contrat.",
     sign_out:
       "Si ce n’était pas vous, déconnectez immédiatement tous les autres appareils et vérifiez vos moyens de connexion.",

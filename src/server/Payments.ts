@@ -589,7 +589,7 @@ const keepUnbooked = Effect.fnUntraced(function* (
   }
 });
 
-const hasMoved = (event: Event): event is MoneyMoved =>
+export const hasMoved = (event: Event): event is MoneyMoved =>
   event._tag === "Paid" || event._tag === "Refunded" || event._tag === "Disputed";
 
 /** Books what a processor tells, or writes down that this is not possible. Answers with the credit notes if it is. */

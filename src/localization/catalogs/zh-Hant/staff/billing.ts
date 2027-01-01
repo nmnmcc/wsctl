@@ -270,6 +270,20 @@ export const billing: StaffTexts["billing"] = {
     sums: "合計",
     net: "淨額",
   },
+  lookup: {
+    reference: "平台上的參考號",
+    standings: {
+      paid: "已支付",
+      pending: "處理中",
+      failed: "失敗",
+      unfinished: "未完成",
+      foreign: "非 wsctl 發起",
+    },
+    foreign: "並非在此發起，只能手動登記",
+    missing: "未登記",
+    record: "立即登記",
+    none: "沒有可供查詢付款的付款平台",
+  },
   debits: {
     none: "沒有直接扣款",
     states: { waiting: "等待檔案", filed: "已入檔案", taken: "已扣款", returned: "已退回", dropped: "已排除" },
@@ -602,9 +616,9 @@ export const billing: StaffTexts["billing"] = {
     stays: "付款保留在帳簿中",
     outcome: {
       won: "付款保留",
-      takenBack: "付款已從帳簿中移除；其帳單恢復未付",
+      takenBack: "爭議金額已從帳簿中移除；其帳單恢復未付",
       refunded: "付款平台的退款已入帳",
-      left: "付款仍在帳簿中，因僅部分有爭議、先前已部分退款，或已作為餘額用掉",
+      left: "付款仍在帳簿中，因退款後剩餘不足，或已作為餘額用掉",
     },
     files: "檔案",
     addFile: "新增檔案",

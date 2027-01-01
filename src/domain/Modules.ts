@@ -147,6 +147,8 @@ export const Ability = Schema.Literals([
   "suggestions",
   /** Registers names with letters other than those of ASCII. */
   "idn",
+  /** Is told what only the operator asks for an extension, by what its API calls it. */
+  "parameters",
 ]);
 export type Ability = typeof Ability.Type;
 

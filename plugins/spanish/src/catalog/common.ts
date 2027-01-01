@@ -64,6 +64,7 @@ const shape: Readonly<Record<Shape, string>> = {
   former_record: "Hace falta {id} una vez, o {name} si el registro tiene número o nombre",
   language: "Idioma como en o pt-BR",
   registry_tag: "Letras, dígitos y guiones: EXAMPLE-TAG",
+  registrar_parameter: "Letras, dígitos y . _ : - [ ], con una letra o un dígito al principio: X-IT-PIN",
   mail_read: "Falta el servidor de correo entrante",
   mail_sent: "Falta el servidor de correo saliente",
   maximum_after_minimum: "Máximo inferior al mínimo",

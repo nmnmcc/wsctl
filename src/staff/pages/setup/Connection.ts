@@ -23,6 +23,7 @@ import {
   BookkeeperName,
   type Field,
   FormerFor,
+  GatewayName,
   ModuleName,
   type ModuleSettings,
   notificationsPath,
@@ -45,6 +46,7 @@ import { ConnectionTest } from "./ConnectionTest.ts";
 import { Credentials } from "./Credentials.ts";
 import { EarlierDocumentsForm } from "./EarlierDocuments.ts";
 import { FundsParts, fundsFigures } from "./FundsParts.ts";
+import { GatewayReplacementForm, GatewayUsePart } from "./GatewayUse.ts";
 import { SubmittedPart, submittedFigures } from "./SubmittedParts.ts";
 import { CompareButton, CompareList, RefusalsPart, subscriberFigures } from "./SubscribersPart.ts";
 
@@ -306,6 +308,7 @@ export const Connection = Html.component({
                           standing.state !== "off" &&
                           CompareButton(h, { props: { subject: name, label: own.subscribers.compare } }),
                         Opening(h, {
+                          key: "edit",
                           props: {
                             label: messages.common.edit,
                             href: StaffRoute.Connection.href({ params, search: { edit: "yes" } }),
@@ -321,6 +324,7 @@ export const Connection = Html.component({
                       .children(!account.isMute && LastTest(h, words, texts, standing.test), configuration(account)),
                     credentials(account, standing),
                     standing.funds !== null && FundsParts(h, words, texts, standing.funds, name),
+                    standing.use !== null && GatewayUsePart(h, words, texts, standing.use, GatewayName.make(name)),
                     standing.documents !== null && CarriedPart(h, words, texts, visit, standing.documents),
                     standing.submitted !== null &&
                       SubmittedPart(h, words, texts, visit, standing.submitted, { kind, name }),
@@ -330,6 +334,18 @@ export const Connection = Html.component({
                       props: { title: search.edit === undefined ? null : label, name: "edit" },
                       slots: { form: search.edit === undefined ? null : form(account) },
                     }),
+                    standing.use !== null &&
+                      Front(h, {
+                        props: {
+                          title: search.replace === undefined ? null : texts.connections.use.replace,
+                          name: "replace",
+                        },
+                        slots: {
+                          form: GatewayReplacementForm(h, {
+                            props: { gateway: GatewayName.make(name), alone: standing.use.alone },
+                          }),
+                        },
+                      }),
                     kind === "bookkeeper" &&
                       Front(h, {
                         props: { title: search.earlier === undefined ? null : own.submitted.earlier, name: "earlier" },

@@ -246,6 +246,9 @@ there first, with a space between both. They are charged in the order in which t
 | `mollie`         | `cst_…` and `mdt_…`                                           | The newest mandate that is good   |
 | `paypal`         | The ID of a payment token of the vault. No billing agreements | Not possible                      |
 | `authorizenet`   | The ID of the customer profile and of the payment profile     | The only one there is             |
+| `adyen`          | The shopper reference and the ID of the stored payment method | The only one there is             |
+| `square`         | The ID of the customer and `ccof:…`                           | The newest card                   |
+| `razorpay`       | `cust_…` and `token_…`                                        | The newest mandate that is good   |
 
 wsctl asks the provider about each of them once the import is done, notes there whose it is now if the provider can keep that, and
 only then shows it on the page of the customer. That takes some minutes for some thousand. What the provider does not know, or

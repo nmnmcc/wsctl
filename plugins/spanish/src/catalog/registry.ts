@@ -57,12 +57,6 @@ export const registry: SharedMessages["registry"] = {
     hosts: (domain) => `Servidores de nombres bajo ${domain}`,
   },
   contacts: {
-    role: {
-      registrant: "Titular",
-      admin: "Contacto administrativo",
-      tech: "Contacto técnico",
-      billing: "Contacto de facturación",
-    },
     roles: { role: "Rol", source: "Origen" },
     sources: { own: "Datos propios", registrant: "Titular", settings: "Configuración" },
     others: "Otros contactos",

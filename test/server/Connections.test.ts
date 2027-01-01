@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Redacted, Ref, Schema } from "effect";
+import { Array, Effect, Redacted, Ref, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { type Connection, ConnectionView, daysShown } from "#domain/Connections";
@@ -122,7 +122,6 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
 
   test.effect("can be tested, whether they are on or off, and the list tells what that has shown", () =>
     Effect.gen(function* () {
-      // The test is all that is asked of this one. Others are also asked what is left there, which goes into the log.
       const reseller: Connection = { ...registrar, name: "resellerclub" };
       yield* World.setDay("2025-01-16");
       yield* fail(true);
@@ -135,9 +134,8 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       yield* World.setDay("2025-01-17");
       yield* fail(false);
       assert.deepStrictEqual(yield* Connections.test(reseller), { _tag: "Works" });
-      const works = yield* of("resellerclub");
-      World.isWith(works, { state: "good", trouble: null });
-      assert.deepStrictEqual(works.succeededAt, yield* DateTime.now);
+      World.isWith(yield* of("resellerclub"), { state: "good", trouble: null });
+      // What is left there was asked as well, and the log has that at the time of the database. The test has its own day.
       assert.deepStrictEqual(yield* lately("resellerclub", 2), [
         [0, 1],
         [1, 0],

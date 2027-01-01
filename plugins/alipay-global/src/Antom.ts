@@ -98,7 +98,19 @@ const Inquired = Schema.Struct({
   /** Why, in words. */
   paymentResultMessage: Schema.optionalKey(Schema.String),
   paymentId: Schema.optionalKey(Schema.String),
+  paymentRequestId: Schema.optionalKey(Schema.String),
   paymentAmount: Schema.optionalKey(Amount),
+  /** What was done with the payment since, such as paying it back. */
+  transactions: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        transactionType: Schema.String,
+        transactionStatus: Schema.optionalKey(Schema.String),
+        transactionRequestId: Schema.optionalKey(Schema.String),
+        transactionAmount: Schema.optionalKey(Amount),
+      }),
+    ),
+  ),
 });
 
 /** Statuses of a payment that are final without the money. */
@@ -585,6 +597,38 @@ export const alipayGlobal = Gateway.make({
           }),
         );
         return Gateway.amongAttempts(Array.flatten(found));
+      }),
+
+      lookUp: Effect.fn("Antom.lookUp")(function* (reference: string) {
+        // wsctl names its requests with hexadecimal digits, and Antom its payments with longer names of digits alone.
+        const named = /^[\da-f]{32}$/.test(reference) ? { paymentRequestId: reference } : { paymentId: reference };
+        const found = yield* succeeded(Inquired)(yield* call("/v1/payments/inquiryPayment", named));
+        const { paymentAmount, paymentId = reference, paymentRequestId = "", paymentStatus, transactions = [] } = found;
+        if (paymentAmount === undefined) return yield* Failure.unreachable("Antom tells no amount of the payment.");
+        const known = { name: paymentId, amount: yield* moneyOf(paymentAmount) };
+        if (Option.isNone(yield* tradeOf(paymentRequestId))) return { ...known, isOurs: false, events: [] };
+        if (paymentStatus !== "SUCCESS") return { ...known, isOurs: true, events: [] };
+        const refunded = yield* Effect.forEach(
+          transactions,
+          Effect.fnUntraced(function* (one) {
+            const { transactionAmount, transactionRequestId, transactionStatus, transactionType } = one;
+            if (transactionType !== "REFUND" || transactionStatus !== "SUCCESS") return [];
+            if (transactionAmount === undefined || transactionRequestId === undefined)
+              return yield* Failure.unreachable("Antom tells of a refund without its amount or its number.");
+            const event: Gateway.Event = {
+              _tag: "Refunded",
+              payment: paymentId,
+              reference: transactionRequestId,
+              amount: yield* moneyOf(transactionAmount),
+            };
+            return [event];
+          }),
+        );
+        return {
+          ...known,
+          isOurs: true,
+          events: [...(yield* paymentOf(paymentRequestId, paymentId, paymentAmount)), ...Array.flatten(refunded)],
+        };
       }),
 
       refund: Effect.fn("Antom.refund")(function* (payment: string, amount: Money.Money, key: string) {

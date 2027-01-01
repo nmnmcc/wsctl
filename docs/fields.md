@@ -124,8 +124,9 @@ ones. When a ticket moves to another department, what was filled in for the form
 
 Some registries give out a domain only if they learn more than its [contacts](integrations.md#contacts): why somebody may have a
 name of `.us`, the legal form behind one of `.ca`, `.uk` or `.es`, the number that entitles to one of `.com.au`. These fields work
-like yours, but you do not define them. They come with the registrar of the extension, with their texts in every language, and
-[the registrars](integrations.md#what-registries-ask) say for which extensions there are some.
+like yours. Most come with the registrar of the extension, with their texts in every language, and
+[the registrars](integrations.md#what-registries-ask) say for which extensions there are some. [Questions of your
+own](integrations.md#questions-of-your-own) stand beside them, for any extension.
 
 - Customers are asked at the checkout, once for each domain, and staff when they [order for a
   customer](billing.md#orders-that-staff-place). Here staff cannot leave out what is required either, as the registry would

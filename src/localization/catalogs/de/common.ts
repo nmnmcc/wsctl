@@ -70,6 +70,7 @@ const shape: Readonly<Record<Shape, string>> = {
   former_record: "Einmal {id} nötig oder {name}, wenn der Datensatz eine Nummer oder einen Namen hat",
   language: "Sprache wie en oder pt-BR",
   registry_tag: "Buchstaben, Ziffern und Bindestriche: EXAMPLE-TAG",
+  registrar_parameter: "Buchstaben, Ziffern und . _ : - [ ], am Anfang ein Buchstabe oder eine Ziffer: X-IT-PIN",
   mail_read: "Kein Server zum Lesen",
   mail_sent: "Kein Server zum Senden",
   maximum_after_minimum: "Höchstwert kleiner als der Mindestwert",

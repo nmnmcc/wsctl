@@ -1,0 +1,318 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6aded64a-7051-4327-a71a-1fe0b3371fd7",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "adyen"
+      ],
+      "writes": [
+        "s|sch|adyen",
+        "n|sch|adyen",
+        "e|sch|adyen"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "adyen",
+        "disputes"
+      ],
+      "writes": [
+        "s|tbl|adyen.disputes",
+        "n|tbl|adyen.disputes",
+        "e|tbl|adyen.disputes",
+        "n|rel|adyen.disputes",
+        "n|type|adyen.disputes",
+        "n|rel|adyen.disputes_pkey"
+      ],
+      "reads": [
+        "n|sch|adyen"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "adyen",
+        "payments"
+      ],
+      "writes": [
+        "s|tbl|adyen.payments",
+        "n|tbl|adyen.payments",
+        "e|tbl|adyen.payments",
+        "n|rel|adyen.payments",
+        "n|type|adyen.payments",
+        "n|rel|adyen.payments_pkey"
+      ],
+      "reads": [
+        "n|sch|adyen"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "adyen",
+        "requests"
+      ],
+      "writes": [
+        "s|tbl|adyen.requests",
+        "n|tbl|adyen.requests",
+        "e|tbl|adyen.requests",
+        "n|rel|adyen.requests",
+        "n|type|adyen.requests",
+        "n|rel|adyen.requests_pkey"
+      ],
+      "reads": [
+        "n|sch|adyen"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "adyen",
+        "requests",
+        "requests_task_index"
+      ],
+      "writes": [
+        "s|idx|adyen.requests_task_index",
+        "n|idx|adyen.requests_task_index",
+        "e|idx|adyen.requests_task_index",
+        "n|rel|adyen.requests_task_index"
+      ],
+      "reads": [
+        "n|tbl|adyen.requests",
+        "n|sch|adyen",
+        "n|col|adyen.requests.task"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "adyen",
+        "requests",
+        "requests_reference_index"
+      ],
+      "writes": [
+        "s|idx|adyen.requests_reference_index",
+        "n|idx|adyen.requests_reference_index",
+        "e|idx|adyen.requests_reference_index",
+        "n|rel|adyen.requests_reference_index"
+      ],
+      "reads": [
+        "n|tbl|adyen.requests",
+        "n|sch|adyen",
+        "n|col|adyen.requests.reference"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "name": "adyen",
+      "entityType": "schemas"
+    },
+    {
+      "schema": "adyen",
+      "name": "disputes",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "adyen",
+      "name": "payments",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "adyen",
+      "name": "requests",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "adyen",
+      "table": "disputes",
+      "name": "reference",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "disputes",
+      "name": "payment",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "disputes",
+      "name": "told_at",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "payments",
+      "name": "reference",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "requests",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "requests",
+      "name": "task",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "requests",
+      "name": "reference",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "requests",
+      "name": "has_failed",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "adyen",
+      "table": "requests",
+      "name": "requests_task_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "task",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "not \"has_failed\"",
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "adyen",
+      "table": "requests",
+      "name": "requests_reference_index",
+      "nameExplicit": false,
+      "columns": [
+        {
+          "value": "reference",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "adyen",
+      "table": "disputes",
+      "name": "disputes_pkey",
+      "columns": [
+        "reference"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "adyen",
+      "table": "payments",
+      "name": "payments_pkey",
+      "columns": [
+        "reference"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "adyen",
+      "table": "requests",
+      "name": "requests_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ]
+}

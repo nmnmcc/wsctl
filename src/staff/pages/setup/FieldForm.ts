@@ -138,12 +138,34 @@ export const whoseOf = ({ _tag }: NewValues["owner"]): Whose =>
 
 type Own = StaffTexts["setup"]["customFields"];
 
+type Choosing = Extract<ShapeValues, { readonly _tag: "Choice" }>;
+type Choices = ReadonlyArray<Choosing["choices"][number]>;
+
+/** What there is to choose from, if that is what a field asks. */
+export const choicesIn = <Whole>({
+  path,
+  set,
+  value,
+}: {
+  readonly path: string;
+  readonly value: Choosing | { readonly _tag: Exclude<Kind, "Choice"> };
+  readonly set: (shape: Choosing) => Whole;
+}): Form.Cell<Choices, Whole> | null =>
+  value._tag === "Choice"
+    ? {
+        path: `${path}.choices`,
+        value: value.choices,
+        // The last one stays, as there is at least one choice.
+        set: (next) => (Array.isReadonlyArrayNonEmpty(next) ? set({ ...value, choices: next }) : set(value)),
+      }
+    : null;
+
 const isRight = Schema.decodeUnknownResult(Questions);
 
 const TestMessage = UiSchema.TaggedEnum({ Typed: { text: Schema.String } });
 
 /** Tries the rules of a field that is being made. What is typed here is checked at once, as the answers to it will be. */
-const TestValue = Html.component({
+export const TestValue = Html.component({
   name: "TestValue",
   props: Schema.Struct({ id: Schema.String, label: Schema.String, shape: Shape }),
   model: Schema.String,
@@ -179,7 +201,7 @@ const TestValue = Html.component({
 });
 
 /** Something that a field keeps once it is there, where the others have what can be changed. */
-const Kept = <M>(
+export const Kept = <M>(
   h: Html.H<M>,
   words: Wording,
   { value, ...about }: Omit<Parameters<typeof Field>[2], "isRequired"> & { readonly value: string },
@@ -259,35 +281,30 @@ const askedInputs = <M, Whole extends object>(
 };
 
 /** What can be chosen, in one language, with how many have chosen it. Nothing for a field of another kind. */
-const choicesTable = <M, Whole extends object>(
+export const choicesTable = <M, Whole extends object>(
   h: Html.H<M>,
-  { own, words }: Around,
+  words: Wording,
   texts: StaffTexts,
   form: Fields.Parts<Whole>,
-  shape: Form.Cell<ShapeValues, Whole>,
+  choices: Form.Cell<Choices, Whole> | null,
   {
-    chosen,
-    counted,
+    counts = null,
     language,
     open,
   }: {
-    readonly chosen: FieldView["chosen"];
-    /** What the numbers count: customers, services or tickets. */
-    readonly counted: string;
+    readonly counts?: {
+      readonly chosen: FieldView["chosen"];
+      /** What the numbers count: customers, services or tickets. */
+      readonly counted: string;
+    } | null;
     readonly language: Language;
     /** Where the page shows the texts in another language. */
     readonly open: (language: Language) => string;
   },
 ) => {
-  const { value } = shape;
-  if (value._tag !== "Choice") return null;
+  if (choices === null) return null;
+  const own = texts.setup.customFields;
   const fields = Fields.of(h, words, form);
-  const choices: Form.Cell<ReadonlyArray<(typeof value.choices)[number]>, Whole> = {
-    path: `${shape.path}.choices`,
-    value: value.choices,
-    // The last one stays, as there is at least one choice.
-    set: (next) => (Array.isReadonlyArrayNonEmpty(next) ? shape.set({ ...value, choices: next }) : shape.set(value)),
-  };
   const rows = Array.map(Form.entriesOf(choices), (cell, index) => ({ cell, index }));
   return h.div.class("stack").children(
     h.h2(own.choices),
@@ -324,12 +341,18 @@ const choicesTable = <M, Whole extends object>(
                 .class("cell-field cell-name")
                 .children(fields.text(Form.at(cell, "value"), { label: own.choiceValue })),
           },
-          {
-            name: counted,
-            isNumber: true,
-            cell: ({ cell }) =>
-              words.format.number(Option.getOrElse(Record.get<string, number>(chosen, cell.value.value), () => 0)),
-          },
+          ...(counts === null
+            ? []
+            : [
+                {
+                  name: counts.counted,
+                  isNumber: true,
+                  cell: ({ cell }: (typeof rows)[number]) =>
+                    words.format.number(
+                      Option.getOrElse(Record.get<string, number>(counts.chosen, cell.value.value), () => 0),
+                    ),
+                },
+              ]),
           { name: null, cell: ({ index }) => fields.placing(choices, index, rows.length > 1) },
         ],
       }),
@@ -441,9 +464,8 @@ export const newFieldInputs =
           ...askedInputs(h, around, form, field, 0),
         ),
       ),
-      choicesTable(h, around, texts, form, Form.at(field, "shape"), {
-        chosen: {},
-        counted: own.filled,
+      choicesTable(h, words, texts, form, choicesIn(Form.at(field, "shape")), {
+        counts: { chosen: {}, counted: own.filled },
         language,
         open,
       }),
@@ -512,9 +534,8 @@ export const fieldParts = <M>(
             ...askedInputs(h, around, form, cell, field.filled),
           ),
       ),
-    choices: choicesTable(h, around, texts, form, Form.at(cell, "shape"), {
-      chosen: field.chosen,
-      counted: countedBy(texts, field),
+    choices: choicesTable(h, words, texts, form, choicesIn(Form.at(cell, "shape")), {
+      counts: { chosen: field.chosen, counted: countedBy(texts, field) },
       language,
       open,
     }),

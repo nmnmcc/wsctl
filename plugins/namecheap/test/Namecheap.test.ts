@@ -5,7 +5,7 @@ import { Array, Effect, Record, type Schema, String, Struct } from "effect";
 
 import { namecheap } from "../src/Namecheap.ts";
 
-const { ada, dollars, expiresOn, extra, grace, name, parametersOf, play, registration, transfer, valuesOf } =
+const { ada, dollars, expiresOn, extra, grace, name, noAnswers, parametersOf, play, registration, transfer, valuesOf } =
   Registrars;
 
 const key = "s3cr3t-key";
@@ -618,14 +618,14 @@ layer(database())("Namecheap", (it) => {
         getContacts: contacts,
         setContacts: ok('<DomainSetContactResult Domain="example.co.uk" IsSuccess="true" />'),
       });
-      yield* extra(registrar.contacts).set(name, registration.contacts, {}, false);
+      yield* extra(registrar.contacts).set(name, registration.contacts, noAnswers, false);
       assert.deepStrictEqual(yield* lastCall, [
         "setContacts",
         { DomainName: name, RegistrantNexus: "C11", ...inTheirRoles },
       ]);
       const american = Registrar.HostName.make("example.us");
       const fields = valuesOf({ us_nexus: "C12", us_purpose: "P3" });
-      yield* extra(registrar.contacts).set(american, registration.contacts, fields, false);
+      yield* extra(registrar.contacts).set(american, registration.contacts, { ...noAnswers, fields }, false);
       assert.deepStrictEqual(yield* lastCall, [
         "setContacts",
         { DomainName: american, RegistrantNexus: "C12", RegistrantPurpose: "P3", ...inTheirRoles },

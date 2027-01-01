@@ -105,6 +105,12 @@ type Pay = typeof Pay.Type;
 
 const ByRequest = Schema.Struct({ paymentRequestId: Schema.String });
 
+/** It is asked about a payment by one of its names. */
+const Inquiry = Schema.Struct({
+  paymentRequestId: Schema.optionalKey(Schema.String),
+  paymentId: Schema.optionalKey(Schema.String),
+});
+
 const Refund = Schema.Struct({ refundRequestId: Schema.String, paymentId: Schema.String, refundAmount: Amount });
 
 const Consult = Schema.Struct({ authRedirectUrl: Schema.String, authState: Schema.String });
@@ -279,10 +285,22 @@ export const make = Effect.gen(function* () {
   );
 
   const inquiry = taking(
-    ByRequest,
-    Effect.fnUntraced(function* ({ paymentRequestId }) {
-      const payment = yield* findPayment((known) => known.request === paymentRequestId);
-      return Option.isNone(payment) ? notExisting : { result: success, ...told(payment.value) };
+    Inquiry,
+    Effect.fnUntraced(function* ({ paymentId, paymentRequestId }) {
+      const payment = yield* findPayment((known) => known.request === paymentRequestId || known.id === paymentId);
+      if (Option.isNone(payment)) return notExisting;
+      const { amount, refunds } = payment.value;
+      return {
+        result: success,
+        ...told(payment.value),
+        transactions: Array.map(refunds, ({ id, request, value }) => ({
+          transactionId: id,
+          transactionRequestId: request,
+          transactionType: "REFUND",
+          transactionStatus: "SUCCESS",
+          transactionAmount: { currency: amount.currency, value },
+        })),
+      };
     }),
   );
 

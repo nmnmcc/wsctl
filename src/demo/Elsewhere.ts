@@ -60,6 +60,7 @@ import type * as Panel from "#server/modules/Panel";
 import { Probe } from "#server/modules/Probe";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
+import * as Wires from "#server/modules/Wires";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
 import { Reach } from "#server/security/Reach";
@@ -415,7 +416,17 @@ const held = (amount: number, code: string): Money => ({
 const feeOf = ({ amount, currency }: Money): Money => ({ currency, amount: Amount.make(Math.round(amount * 0.015)) });
 
 /** The providers whose plugins have no fake of their channel yet are played here, below their driver. */
-const processors = ["stripe", "paypal", "gocardless", "mollie", "authorizenet"] as const;
+const processors = [
+  "stripe",
+  "paypal",
+  "gocardless",
+  "mollie",
+  "authorizenet",
+  "adyen",
+  "square",
+  "razorpay",
+  "btcpay",
+] as const;
 
 const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills, questioned }, { url }]) => {
   /** What the bank says of a dispute by now. */
@@ -806,7 +817,7 @@ export const layer = Layer.mergeAll(
  * hear of what it does. They share what is remembered and the channels with
  * the systems above, and know where the world is by themselves.
  */
-export const plugins = Layer.provide(bundledPlayed, Layer.merge(http, Mailbox.none)).pipe(
+export const plugins = Layer.provide(bundledPlayed, Layer.mergeAll(http, Mailbox.none, Wires.none)).pipe(
   Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)),
   Layer.provide(Site.layer),
 );

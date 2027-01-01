@@ -482,6 +482,34 @@ export const saveIf = Effect.fn("Modules.save")(function* <Kind extends AccountK
 /** Saves the settings of an account that has to do nothing more than work. */
 export const save = (kind: AccountKind, input: ModuleInput) => saveIf(kind, input, nothingMore);
 
+/** Switches an account off, and does in the same step what that brings with it. */
+export const switchOff = Effect.fn("Modules.switchOff")(function* <E, R>(
+  kind: AccountKind,
+  name: ModuleName,
+  along: Effect.Effect<void, E, R>,
+) {
+  yield* saveModule(
+    kind,
+    name,
+    {
+      next: (_, before) =>
+        Effect.map(
+          Effect.fromOption(before, () => new NotFound()),
+          ({ settings }): Account => ({ enabled: false, settings }),
+        ),
+      isSame: true,
+      fits: nothingMore,
+      formerFor: null,
+      endsOn: null,
+    },
+    Effect.fnUntraced(function* ({ label }) {
+      const { language } = yield* officeWording;
+      yield* audit({ _tag: "RecordSaved", record: kind, name: labelOf(label, name, language) });
+      yield* along;
+    }),
+  );
+});
+
 /**
  * Replaces one secret of an account and leaves everything else as it is. The
  * new one is tried first if the account is in use. What was signed with the

@@ -1551,6 +1551,28 @@ layer(database())("Disputes at Stripe", (it) => {
     }),
   );
 
+  it.effect("are told with all else of a payment that somebody looks up by its name or that of its charge", () =>
+    Effect.gen(function* () {
+      const answers = {
+        "GET /v1/charges/ch_1": ok('{"id":"ch_1","payment_intent":"pi_1"}'),
+        "GET /v1/payment_intents/pi_1": ok(intent()),
+        "GET /v1/refunds": listOf(refund("re_1", "succeeded"), refund("re_2", "pending")),
+        "GET /v1/disputes": listOf(dispute()),
+      };
+      const { gateway } = yield* play(stripe, settings, answers);
+      const whole = { name: "pi_1", amount: money(123_45, "USD", 2), isOurs: true, events: [paid, refunded, disputed] };
+      assert.deepStrictEqual(yield* gateway.lookUp("pi_1"), whole);
+      assert.deepStrictEqual(yield* gateway.lookUp("ch_1"), whole);
+
+      const others = yield* play(stripe, settings, { "GET /v1/payment_intents/pi_1": ok(intent(foreign)) });
+      assert.deepStrictEqual(yield* others.gateway.lookUp("pi_1"), { ...whole, isOurs: false, events: [] });
+      const missing = refusal(404, "No such payment_intent: 'pi_1'");
+      const unknown = yield* play(stripe, settings, { "GET /v1/payment_intents/pi_1": missing });
+      assert.strictEqual((yield* failureOf(unknown.gateway.lookUp("pi_1"))).detail, "No such payment_intent: 'pi_1'");
+      assert.strictEqual((yield* failureOf(unknown.gateway.lookUp("pi_1/../customers"))).reason, "Refused");
+    }),
+  );
+
   it.effect("are where Stripe says, and tell the fee that it keeps", () =>
     Effect.gen(function* () {
       const noAnswer = '{"due_by":0,"has_evidence":false,"past_due":false,"submission_count":0}';

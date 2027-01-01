@@ -35,6 +35,23 @@ export const connections: StaffTexts["connections"] = {
     cost: "Coût",
     yearly: "Coût annuel",
   },
+  use: {
+    title: "Paiements passant par ce prestataire",
+    invoices: "Factures impayées",
+    customers: "Préféré par des clients",
+    keeping: "Clients avec un moyen de paiement enregistré",
+    replace: "Remplacer le prestataire",
+    by: "Remplaçant",
+    any: "Au choix de chaque client",
+    asks: (count) =>
+      plural(count, {
+        one: `Demander un nouveau moyen de paiement à ${count.text} client qui n’en a pas d’autre enregistré`,
+        many: `Demander un nouveau moyen de paiement à ${count.text} de clients qui n’en ont pas d’autre enregistré`,
+        other: `Demander un nouveau moyen de paiement à ${count.text} clients qui n’en ont pas d’autre enregistré`,
+      }),
+    effect:
+      "Le prestataire est désactivé ; les paiements en cours arrivent encore, et les anciens restent remboursables",
+  },
   carried: {
     delivered: "Remis ce mois-ci",
     failed: "En échec ce mois-ci",

@@ -1039,7 +1039,7 @@ spreadsheet of what the list has just then.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
 the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, with
-which payout Stripe or GoCardless sent it to your bank, and the day on which it arrived there, if you [read in what your bank
+which payout Stripe, GoCardless, Square or Razorpay sent it to your bank, and the day on which it arrived there, if you [read in what your bank
 tells of](#transfers-that-your-bank-tells-of). A payout has the money of many payments, so its amount is that of all of them.
 **For** has the invoices that got something of it, with what is on them, and what became credit. **Receipt** is a PDF for
 the customer, in their language, which says the same without the fee. The note beside it is for your staff alone, and is
@@ -1253,9 +1253,9 @@ in another way while it waits. An account cannot be erased while a payout waits.
 
 ### Kept payment methods
 
-Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
-PayPal, and never at wsctl. Only the mandates for [debits through your own
-bank](integrations.md#sepa-debits-through-your-own-bank) are kept here. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
+Cards and bank accounts are kept at Stripe, Authorize.net, Adyen and Square, mandates at GoCardless, Mollie and Razorpay, and PayPal
+accounts at PayPal, and never at wsctl. Only the mandates for [debits through your own
+bank](integrations.md#sepa-debits-through-your-own-bank) are kept here. All but GoCardless keep them only if **Keep payment methods for
 renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add** on their page of
 payment methods, where they also choose its name, its place among the others and its address. While nothing keeps payment
 methods, customers do not have this page in their navigation, and it says that each invoice is paid by itself.
@@ -1353,6 +1353,22 @@ pay through the one of the invoice.
 A provider that is switched off is as if none had been chosen: customers pay the invoices of its services through any other,
 and what is kept with it is charged no more, but another kept payment method is.
 
+#### Leaving a payment provider
+
+The page of a provider under **Connections** counts what depends on it: services, domains, drafts and unpaid invoices that are paid
+through it, customers who prefer it, and customers with a kept payment method there. **Replace provider** ends that in one step:
+
+- The provider is switched off. Payments under way still arrive, and [refunds](#refunds) of what was paid through it still work, as long as you have the
+  account there.
+- All of these are paid through the provider that you choose in its place, or, if you choose none, as each customer likes. Where the
+  new one does not take the currency of a customer, it is as if none had been chosen.
+- Customers who have a payment method kept there and at no other provider can be asked for a new one in an email. That is offered if another provider in use keeps
+  payment methods for renewals.
+
+What is kept at the former provider stays there, in case you switch it on again, until you or the customer remove it. wsctl does not
+move cards from one provider to another: no provider gives their numbers to anybody but another provider. Each customer concerned
+has an entry in the log.
+
 ### How customers see the ways to pay
 
 **Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Drag them into
@@ -1406,7 +1422,7 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 ### Payments that take some days
 
-A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, it knows of [its
+A bank debit or a transfer is under way for days. Payment providers tell wsctl when one begins, it knows of [its
 own debits](#debits-through-your-own-bank) anyway, and
 the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
 Billing flow** says. For a payment that only you know of, staff [put the invoice on hold](#invoices-on-hold). A customer who pays by bank transfer
@@ -1494,7 +1510,7 @@ account is from this customer, whatever the name of the account is. Several paym
 Money that is from no customer, such as a refund from the tax office, is out of the way with **Ignore**, and comes back with
 **Reopen**. A matched payment leads to its page. If it is taken out of the books there, the money waits here again.
 
-Stripe and GoCardless send you the money of many payments at once, and wsctl asks them every day what they have sent. With
+Stripe, GoCardless, Square and Razorpay send you the money of many payments at once, and wsctl asks them every day what they have sent. With
 automatic matching, such a payout is recognized when it arrives: the amount is the same, the day is near the one that the
 provider told, and the text has what the provider lets the bank write. It is then no payment of a customer, stands under **Matched**
 with its number, and is on the page of each of its payments. If two could be meant, it waits for you as any other. If it was
@@ -1994,7 +2010,7 @@ If you have sent it back at the provider, enter the number that the refund has t
 tells of it.
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
-together. A refund that you make at Stripe, PayPal, Mollie, Authorize.net or GoCardless itself is booked as well, when they tell wsctl. If the payment was
+together. A refund that you make at the provider itself is booked as well, once it tells wsctl. If the payment was
 for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
 credit meanwhile, the difference is noted as written off.
 
@@ -2051,7 +2067,8 @@ the disputes were opened, searched for a reference, a customer or the number of 
   than 50 pages. They stay at wsctl until you send the evidence, and go to the bank together with it.
 - **Give up** ends the dispute at Stripe at once: the customer keeps the money. Before you confirm, the form shows what that
   does to the invoices, and the fee that Stripe keeps.
-- A dispute at PayPal is answered at PayPal. Its page leads there.
+- Disputes at Square and Razorpay are answered and given up in the same way.
+- A dispute at PayPal is answered at PayPal, and one at Adyen at Adyen. Its page leads there.
 
 As long as a dispute is open, the payment, its invoices and its order are marked as **Disputed** and say until when you can answer.
 So does everything that shows the customer beside it, such as a ticket. The forms that give money back warn of it: if the
@@ -2059,16 +2076,20 @@ dispute is lost, the customer would have the money twice.
 
 When a dispute at Stripe is lost, the money has gone back, and wsctl takes the payment out of the books as described above,
 with the fee that Stripe kept for the dispute. The invoices are owed again from that day, the time that they were for is unpaid,
-and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. If part of the
-payment went back before, the customer took back only a part, or has spent the credit that came of the payment, wsctl leaves
-the payment as it is and says so on the dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
-which wsctl books as any other.
+and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. When PayPal decides
+for the customer, it pays them back with a refund, which wsctl books as any other.
+
+If the customer disputed only a part of the payment, only that leaves the books, and the rest stays. It is taken first from what
+no invoice got, and then from the newest invoice, which is owed again by that much. Several disputes about one payment each take
+their own part. If less is left of the payment than the customer got back, as you refunded some of it before, or if the customer
+has spent the credit that came of it, wsctl leaves the payment as it is and says so on the dispute; staff decide on the page of the
+payment.
 
 A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
 arrives as a dispute that is lost at once. Banks give no way to answer those. Neither does Mollie for any chargeback: each
 is lost at once, and won if Mollie reverses it.
 
-If a dispute is won after it was lost, the payment is back in the books from that day, and with it what it paid for. An invoice
+If a dispute is won after it was lost, the money is back in the books from that day, and with it what it paid for. An invoice
 that was paid otherwise meanwhile leaves the money as credit. The page of the payment shows both, when it was taken out and
 when it came back.
 

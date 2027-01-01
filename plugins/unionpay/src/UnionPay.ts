@@ -5,7 +5,7 @@
  * computers that 云闪付 and the apps of banks scan.
  */
 import { Certificates, Domain, Failure, Gateway, Http, Money, Plugin, Setting, Tables } from "@nmnmcc/wsctl/plugin";
-import { asc, eq, type SQL } from "drizzle-orm";
+import { asc, eq, sql, type SQL } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Record, Redacted, Schema, String } from "effect";
 import { type Digest, KeyFormat, SecureRandom, type Signature } from "effect/crypto";
 import { Hex } from "effect/encoding";
@@ -337,6 +337,21 @@ export const make = (authorities: Authorities) =>
               reason: origRespMsg === undefined ? origRespCode : `${origRespCode}: ${origRespMsg}`,
             },
           ];
+        }),
+
+        // UnionPay finds a payment only by what it was asked with, which wsctl has of its own payments alone.
+        lookUp: Effect.fn("UnionPay.lookUp")(function* (reference: string) {
+          const [trade] = yield* tradesWhere(sql`${reference} in (${trades.orderId}, ${trades.queryId})`);
+          const found = trade === undefined ? Option.none<Found>() : yield* query(trade);
+          if (trade === undefined || Option.isNone(found))
+            return yield* Failure.refused("UnionPay was asked for no such payment.");
+          const { origRespCode, queryId, txnAmt } = found.value;
+          return {
+            name: queryId,
+            amount: inYuan(txnAmt),
+            isOurs: true,
+            events: Array.contains(succeeded, origRespCode) ? [yield* paid(trade, queryId, txnAmt)] : [],
+          };
         }),
 
         refund: Effect.fn("UnionPay.refund")(function* (payment: string, money: Money.Money, key: string) {

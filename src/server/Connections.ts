@@ -27,6 +27,7 @@ import type { Language } from "#domain/Language";
 import { isByConsent } from "#domain/MailAccounts";
 import {
   type AccountKind,
+  GatewayName,
   type ModuleInput,
   type ModuleName,
   type ModuleSettings,
@@ -45,6 +46,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Funds from "./Funds.ts";
+import * as GatewayReplacement from "./GatewayReplacement.ts";
 import * as Hooks from "./hooks/Hooks.ts";
 import * as Identities from "./Identities.ts";
 import { unread } from "./Incoming.ts";
@@ -597,6 +599,7 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
       secrets: yield* secretsOf(connection, view.secrets),
       formerUntil: yield* Modules.formerUntil(kind, name),
       funds: kind === "registrar" ? yield* Funds.view(name) : null,
+      use: kind === "gateway" ? yield* GatewayReplacement.use(GatewayName.make(name)) : null,
       documents: kind === "accessPoint" ? yield* Peppol.carriedBy(name) : null,
       submitted:
         kind === "bookkeeper"

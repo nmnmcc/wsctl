@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "89fd0bdc-37d3-4db4-88cd-aac11d3fe59b",
+  "prevIds": [
+    "7bc345b9-b4ea-49f6-8b4f-a5d5d867f9da",
+    "378aca3b-d380-4cb7-bdf7-4cf446d8eff6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "questions"
+      ],
+      "writes": [
+        "s|col|public.tlds.questions",
+        "n|col|public.tlds.questions",
+        "e|col|public.tlds.questions"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "questions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

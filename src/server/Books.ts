@@ -43,6 +43,10 @@ const { allocations, corrections, creditedItems, creditEntries, currencies, invo
 /** Whose books are read: those of one customer, or of everyone. */
 export type Whose = CustomerId | null;
 
+/** Whether an entry counts as money that came in. What was struck out counts against what it was. */
+export const cameIn = ({ amount, strikeOf }: Readonly<Record<"amount" | "strikeOf", AnyColumn>>) =>
+  sql`(${amount} > 0) = (${strikeOf} is null)`;
+
 const whoseAre = (column: AnyColumn, whose: Whose) => (whose === null ? sql`true` : sql`${column} = ${whose}`);
 
 /**

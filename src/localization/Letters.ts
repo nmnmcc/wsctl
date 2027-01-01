@@ -182,6 +182,7 @@ export type Said =
   | "books_stay"
   | "new_server"
   | "blocked"
+  | "certificate_due"
   | "closed"
   | "closes"
   | "code_by_mail"
@@ -232,6 +233,7 @@ export type Said =
   | "transfer_stopped"
   | "transfer_code"
   | "code_shown"
+  | "replaced"
   | "transfer_consent"
   | "unknown"
   | "unread"
@@ -447,6 +449,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ChargeAhead: [rows("balance", "chargedOn", "payMethod"), link],
   ChargeImpossible: [rows("balance", "dueOn"), link],
   PayMethodEnding: [rows("payMethod", "validUntil"), link],
+  PayMethodWanted: [say("replaced"), rows("payMethod"), link],
   PaymentReminder: [rows("invoice", "balance", "dueOn", maybe("daysLate"), maybe("awaitedUntil")), transfer, link],
   PaymentRequested: [rows("invoice", "balance", "firstDue"), transfer, link],
   PaymentShared: [say("shared"), message, rows("invoice", "balance", "dueOn", "linkUntil"), link],
@@ -492,6 +495,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceEnding: [rows("service", "endsOn", maybe("deletedOn"), maybe("reason")), link],
   ServiceKept: [rows("service", maybe("renewsOn")), link],
   LastDayAhead: [rows("service", "endsOn", maybe("deletedOn"), maybe("plans")), link],
+  CertificateEnding: [rows("service", "validUntil"), say("certificate_due"), link],
   ServiceEnded: [rows("service", maybe("deletedOn"))],
   DeletionAhead: [rows("service", "deletedOn", "invoice", "balance"), link],
   ServiceDeletedSoon: [rows("service", "deletedOn"), link],
@@ -508,6 +512,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],
   DomainOfferDeclined: [rows("invited", "domain")],
   TransferCodeSent: [rows("domain", "linkUntil"), say("code_shown"), link],
+  DomainOrdered: [plain("{{items}}"), link],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
     link,

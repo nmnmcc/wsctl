@@ -34,15 +34,18 @@ export {
   certificateRule,
   flagOf,
   Forward,
+  forwardedBy,
   type Forwarding,
   type Host,
   Ipv4,
   Ipv6,
   type RecordKind,
+  targetsOf,
   type Zone,
   ZoneRecord,
 } from "#domain/Zone";
 export type {
+  Answers,
   Asked,
   Availability,
   Contacts,

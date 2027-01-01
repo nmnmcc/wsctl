@@ -48,6 +48,7 @@ import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectTerms } from "#domain/Projects";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { QuoteWish } from "#domain/Quotes";
+import type { Role } from "#domain/Registrant";
 import type { Age, Awaited, ColumnName, Expiring, Movement, ReportName, Source } from "#domain/Reports";
 import type { Audience } from "#domain/SecondSteps";
 import type { Device } from "#domain/Sessions";
@@ -529,6 +530,10 @@ export interface Vocabulary {
   readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
   readonly inclusionTerm: Names<InclusionTerm>;
+  /** Whom a registry knows with a domain. */
+  readonly contactRole: Names<Role>;
+  /** What is ordered for a domain from somebody outside, beside what has a name already. */
+  readonly domainOrder: Names<"ascii" | "domain" | "everyRole" | "expiresThen" | "years">;
   readonly domainExtra: Names<DomainExtra>;
   /** What is known of a domain here and at its registrar. */
   readonly domainFact: Names<DomainFact>;

@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
 
 import { accountName } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
@@ -89,6 +89,7 @@ import { permissionsIn } from "#localization/Allowed";
 import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
+import { orderFacts, orderTitle } from "#localization/DomainOrders";
 import { usedText } from "#localization/Measures";
 import { priceWithTerm } from "#localization/Priced";
 import { purchaseName } from "#localization/Purchases";
@@ -112,12 +113,14 @@ import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Debits from "../Debits.ts";
 import * as Dispatches from "../Dispatches.ts";
+import * as DomainOrders from "../DomainOrders.ts";
 import * as Domains from "../Domains.ts";
 import * as Endings from "../Endings.ts";
 import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { tellingOf } from "../hooks/Telling.ts";
+import * as Hosted from "../Hosted.ts";
 import { termPrice, withIncluded } from "../IncludedDomains.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
@@ -1737,6 +1740,20 @@ const abouts = {
       }),
     };
   }),
+  PayMethodWanted: Effect.fnUntraced(function* ({ payMethods: ids }) {
+    const { read } = yield* Database;
+    const methods = yield* read.query.payMethods.findMany({
+      columns: { customerId: true, label: true },
+      where: { id: { in: [...ids] } },
+      orderBy: { position: "asc", id: "asc" },
+    });
+    // Whoever has removed them since is not asked for another one.
+    if (!Array.isReadonlyArrayNonEmpty(methods)) return yield* new NotFound();
+    const { href: link } = yield* Site.payMethodsPage("customer", methods[0].customerId);
+    return {
+      facts: ({ format }) => ({ payMethod: format.list(Array.map(methods, Struct.get("label"))), link }),
+    };
+  }),
   PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId, templateId }) {
     const { read } = yield* Database;
     const { today } = yield* Office;
@@ -2135,6 +2152,17 @@ const abouts = {
       }),
     };
   }),
+  CertificateEnding: Effect.fnUntraced(function* ({ serviceId, validUntil }) {
+    const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const seen = yield* Hosted.staffOfService(serviceId);
+    // It may have been renewed, or another name have come, before the mail is written.
+    const isStill =
+      seen?.domain === service.domain &&
+      seen.certificate._tag === "Shown" &&
+      DateTime.Equivalence(seen.certificate.validUntil, validUntil);
+    if (!isStill) return yield* new NotFound();
+    return { facts: (wording) => ({ ...factsOf(wording), validUntil: wording.format.instantWithZone(validUntil) }) };
+  }),
   DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
     const { facts, service } = yield* aboutDebt(serviceId);
     const until = yield* Ahead.deletionOf(service);
@@ -2208,6 +2236,29 @@ const abouts = {
     );
     return {
       facts: ({ format }) => ({ domain: format.host(domain.name), validUntil: format.day(until), link }),
+    };
+  }),
+  DomainOrdered: Effect.fnUntraced(function* ({ domainId: id, link }) {
+    const { read } = yield* Database;
+    // It may be done or taken back before the mail is written.
+    const { domain, work } = yield* asked(
+      read.query.domainOrders.findFirst({
+        where: { domainId: id },
+        with: { domain: { columns: { customerId: true } } },
+      }),
+    );
+    const order = yield* ofAccount(domain.customerId)(
+      Effect.flatMap(Domains.domainFrom(id), (ordered) => DomainOrders.contentOf(ordered, work)),
+    );
+    return {
+      facts: (wording) => ({
+        todo: orderTitle(wording, order),
+        items: valuesOf(
+          Array.map(orderFacts(wording, order), ([label, value]) => ({ label, value })),
+          wording.messages,
+        ),
+        link,
+      }),
     };
   }),
   DomainFree: ({ name }) =>

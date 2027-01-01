@@ -29,6 +29,7 @@ import * as Migrations from "#server/Migrations";
 import * as Modules from "#server/Modules";
 import * as Antivirus from "#server/modules/Antivirus";
 import * as Undici from "#server/modules/Undici";
+import * as Wiring from "#server/modules/Wiring";
 import { Herald, incurious, Inquirer, inquiry, unheard } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
 import * as Requirements from "#server/Requirements";
@@ -52,7 +53,9 @@ const looking = Layer.mergeAll(
   Layer.succeed(Inquirer, incurious),
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
-  Layer.provideMerge(Layer.mergeAll(Undici.layer, Layer.provide(Correspondence.layer, NodeDns.layer), Postgres.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(Undici.layer, Wiring.layer, Layer.provide(Correspondence.layer, NodeDns.layer), Postgres.layer),
+  ),
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
   // The answer is all that stands in the output, so that programs can read it.
   Layer.provideMerge(Layer.succeed(Logger.LogToStderr, true)),

@@ -213,6 +213,7 @@ export const extensions = Effect.fn("Names.extensions")(function* (catalog: Cata
             input: {
               extension: record.name,
               registrar: found.registrar,
+              ordersTo: null,
               authCodeRequired: record.authCode ?? true,
               acceptanceRequired: false,
               label: record.label ?? null,

@@ -90,6 +90,7 @@ import { KeepingKinds, MethodLinkInput, MethodLinkView } from "../MethodLinks.ts
 import { BookkeeperName, GatewayName } from "../Modules.ts";
 import { inParts, Page } from "../Page.ts";
 import { PaymentLink, StaffPaymentLinkInput } from "../PaymentLinks.ts";
+import { FoundPayment, PaymentSought } from "../PaymentLookup.ts";
 import {
   MoneyIn,
   MoneyOut,
@@ -631,6 +632,27 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
+    /** The payment providers at which payments can be looked up, also those through which nobody can pay any more. */
+    HttpApiEndpoint.get("lookupProviders", "/payment-lookups", { success: Schema.Array(GatewayName), error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** Asks a payment provider about a payment, and says what of it is in the books. It changes nothing. */
+    HttpApiEndpoint.get("lookUpPayment", "/payment-lookups/:gateway", {
+      params: { gateway: GatewayName },
+      query: PaymentSought,
+      success: FoundPayment,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Books what the provider says has moved of such a payment, as if it had just told it by itself: the payment, what was
+     * paid back of it, and its disputes. What is booked already stays as it is.
+     */
+    HttpApiEndpoint.post("bookPayment", "/payment-lookups/:gateway", {
+      params: { gateway: GatewayName },
+      payload: PaymentSought,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Takes money out of the books that never moved. The invoices that it paid are owed again. */
     HttpApiEndpoint.post("strikePayment", "/transactions/:id/strikes", {
       params: { id: TransactionId },

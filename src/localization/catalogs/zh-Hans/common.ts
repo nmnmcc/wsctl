@@ -68,6 +68,7 @@ const shape: Readonly<Record<Shape, string>> = {
   former_record: "须包含一个 {id}；若记录有编号或名称，也可用 {name}",
   language: "语言，如 en 或 pt-BR",
   registry_tag: "字母、数字和连字符，如 EXAMPLE-TAG",
+  registrar_parameter: "以字母或数字开头，仅含字母、数字和 . _ : - [ ]，如 X-IT-PIN",
   mail_read: "未设置收信服务器",
   mail_sent: "未设置发信服务器",
   maximum_after_minimum: "最大值小于最小值",

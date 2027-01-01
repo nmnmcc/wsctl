@@ -429,6 +429,8 @@ export const CustomerRoute = Route.union({
   }),
   /** Where somebody reads the transfer code of a domain, which staff have sent them as a link. */
   CodeLink: Route.make("/transfer-code/:token", { params: { token: Schema.String } }),
+  /** Where somebody outside carries out the order of a domain, which they have got by mail. */
+  DomainOrder: Route.make("/domain-order/:token", { params: { token: Schema.String } }),
   SharedTransfer: Route.make("/pay/:token/transfer/:gateway", {
     params: { token: Schema.String, gateway: GatewayName },
   }),
@@ -535,6 +537,7 @@ const open: ReadonlyArray<Name> = [
   "Mandate",
   "MethodLink",
   "CodeLink",
+  "DomainOrder",
   "NewTicket",
   "LostTicket",
   "Ticket",

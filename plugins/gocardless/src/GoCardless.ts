@@ -96,15 +96,14 @@ const BankAccount = Schema.Struct({
   }),
 });
 
-const Refund = Schema.Struct({
-  refunds: Schema.Struct({
-    id: Name,
-    status: Schema.String,
-    amount: Money.Amount.Amount,
-    currency: Domain.CurrencyCode,
-    links: Schema.Struct({ payment: Name }),
-  }),
+const RefundFields = Schema.Struct({
+  id: Name,
+  status: Schema.String,
+  amount: Money.Amount.Amount,
+  currency: Domain.CurrencyCode,
+  links: Schema.Struct({ payment: Name }),
 });
+const Refund = Schema.Struct({ refunds: RefundFields });
 
 const Events = Schema.Struct({
   events: Schema.Array(
@@ -140,6 +139,9 @@ const Payouts = Schema.Struct({
   ),
   meta: Meta,
 });
+
+/** What was paid back of a payment. */
+const Refunds = Schema.Struct({ refunds: Schema.Array(RefundFields), meta: Meta });
 
 /** What is in a payout: the payments that went out with it, and what was taken from it. */
 const PayoutItems = Schema.Struct({
@@ -218,6 +220,18 @@ const outcomeOf = (payment: Payment, reason: string, isReinstated = false): Read
     return [{ _tag: "Failed", ...debit, reason, cause: causes[reason] }, takenBack("lost")];
   if (payment.status === "charged_back") return [takenBack("lost")];
   return [{ _tag: "Failed", ...debit, reason, cause: causes[reason] }];
+};
+
+/** What has become of a refund of a payment of ours. Until it is paid there is nothing to tell. */
+const refundedBy = ({
+  amount,
+  currency,
+  id: reference,
+  links: { payment },
+  status,
+}: typeof RefundFields.Type): ReadonlyArray<Gateway.Event> => {
+  if (status === "paid") return [{ _tag: "Refunded", payment, reference, amount: fromGoCardless(amount, currency) }];
+  return Array.contains(bounced, status) ? [{ _tag: "RefundFailed", payment, reference, reason: status }] : [];
 };
 
 /** Whoever pays gives a mandate for it, which is the customer's own. wsctl offers this way to nobody else. */
@@ -406,19 +420,10 @@ export const gocardless = Gateway.make({
       }
       if (type === "refunds" && links.refund !== undefined) {
         const { refunds: refund } = yield* get(Refund, `/refunds/${links.refund}`);
-        const isPaid = refund.status === "paid";
-        if (!isPaid && !Array.contains(bounced, refund.status)) return [];
+        const told = refundedBy(refund);
+        if (Array.isReadonlyArrayEmpty(told)) return [];
         const payment = yield* paymentOf(refund.links.payment);
-        if (Option.isNone(Gateway.payableIn(payment.metadata["wsctl"]))) return [];
-        const told: Gateway.Event = isPaid
-          ? {
-              _tag: "Refunded",
-              payment: payment.id,
-              reference: refund.id,
-              amount: fromGoCardless(refund.amount, refund.currency),
-            }
-          : { _tag: "RefundFailed", payment: payment.id, reference: refund.id, reason: refund.status };
-        return [told];
+        return Option.isNone(Gateway.payableIn(payment.metadata["wsctl"])) ? [] : told;
       }
       return [];
     });
@@ -468,6 +473,18 @@ export const gocardless = Gateway.make({
         // A debit that failed is not tried again by itself, so the next one is a new debit with a key of its day.
         const today = DateTime.formatIsoDate(yield* DateTime.now);
         return yield* collect(payable, mandate, `charge/${payable.payableId}/${payable.turn}/${units}/${today}`);
+      }),
+
+      lookUp: Effect.fn("GoCardless.lookUp")(function* (reference) {
+        const payment = yield* paymentOf(yield* Gateway.named(Name, reference));
+        const known = { name: payment.id, amount: fromGoCardless(payment.amount, payment.currency) };
+        if (Option.isNone(Gateway.payableIn(payment.metadata["wsctl"]))) return { ...known, isOurs: false, events: [] };
+        const refunds = yield* allOf(Refunds, "/refunds", { payment: payment.id }, (page) => page.refunds);
+        return {
+          ...known,
+          isOurs: true,
+          events: [...outcomeOf(payment, payment.status), ...Array.flatMap(refunds, refundedBy)],
+        };
       }),
 
       refund: Effect.fn("GoCardless.refund")(function* (reference, amount, key) {

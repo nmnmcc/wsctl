@@ -149,6 +149,8 @@ export const sharedReturnPage = (token: Redacted.Redacted, gateway: GatewayName)
 /** Where somebody leaves a payment method for a customer without signing in, and where they come back to. */
 export const methodLinkPage = (token: Redacted.Redacted) =>
   link(() => CustomerRoute.MethodLink.href({ params: { token: Redacted.value(token) } }));
+export const domainOrderPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.DomainOrder.href({ params: { token: Redacted.value(token) } }));
 export const codeLinkPage = (token: Redacted.Redacted) =>
   link(() => CustomerRoute.CodeLink.href({ params: { token: Redacted.value(token) } }));
 export const methodReturnPage = (token: Redacted.Redacted, gateway: GatewayName) =>

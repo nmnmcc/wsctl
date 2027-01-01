@@ -990,64 +990,177 @@ services as a file. Only public addresses are asked, on
 port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
 in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
+If the website of a service here shows a certificate that expires within two weeks, its customer gets a mail, **Certificate of a
+website expiring**, once for each certificate. Most certificates are renewed about a month before they expire, so something keeps this one
+from that, such as a record that leads astray. Websites that are elsewhere are left out, and so are certificates that browsers do not
+trust anyway. Like any other mail, it is switched off or worded anew in **Settings → Email templates**.
+
 ## Registrars
 
 A registrar is entered with **Settings → All connections → New connection**, and chosen for each extension in **Products →
 Domain extensions**.
 
-| What wsctl does there                                                          | Namecheap                                              | NameSilo                            | ResellerClub                                      |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------- | ------------------------------------------------- |
-| Look up, register, transfer, renew                                             | yes                                                    | yes                                 | yes                                               |
-| Name servers, transfer lock                                                    | yes                                                    | yes                                 | yes                                               |
-| Contacts                                                                       | yes                                                    | yes                                 | yes                                               |
-| Confirmation of the registrant’s address                                       | no                                                     | yes                                 | yes                                               |
-| [Another registrant](#another-registrant) of a generic domain                  | at once                                                | at once                             | once both sides agree                             |
-| Hiding the registrant ([an extra](billing.md#extras-of-domains))               | yes                                                    | yes                                 | yes                                               |
-| Getting a domain back from redemption                                          | yes                                                    | yes, but not names that are premium | yes, but not names that are premium               |
-| DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | A, AAAA, CNAME, MX, TXT, CAA        | A, AAAA, CNAME, MX, TXT, SRV, NS                  |
-| Email forwarding ([an extra](billing.md#extras-of-domains))                    | yes                                                    | up to 5 targets per address         | no                                                |
-| Name servers of its own below a domain                                         | one IPv4 address each                                  | yes                                 | yes                                               |
-| [DNSSEC](#dnssec)                                                              | only on its own website                                | yes                                 | only on its own website                           |
-| Handing over domains of the UK                                                 | no                                                     | no                                  | yes                                               |
-| Stopping a transfer under way                                                  | no                                                     | no                                  | yes                                               |
-| Deleting a domain                                                              | no                                                     | no                                  | yes                                               |
-| Names that the registry wants more for                                         | yes, for US dollars                                    | no                                  | yes                                               |
-| [Names in other scripts](billing.md#names-in-other-scripts)                    | yes                                                    | no                                  | yes                                               |
-| [What registries ask](#what-registries-ask) beside the contacts                | `.us`, `.ca`, `.eu`, `.uk`, `.au` and others           | `.us`                               | `.us`, `.com.au` and `.net.au`                    |
-| Listing [your domains there](first-steps.md#customers-you-already-have)        | yes, without their locks                               | yes, without their locks            | yes                                               |
-| Proposing other names                                                          | no, wsctl has ideas of its own                         | no, wsctl has ideas of its own      | yes                                               |
-| What it charges you, to [make prices from](billing.md#prices-from-a-registrar) | yes                                                    | yes, as US dollars                  | yes, for the extensions that its price list names |
-| [What is left there](#what-is-left-at-a-registrar)                             | yes                                                    | yes, as US dollars                  | no                                                |
-| Transfer code                                                                  | only on its own website                                | mailed to the registrant            | shown in wsctl                                    |
-| Test environment                                                               | an account of its own                                  | a key of its own                    | a demo account                                    |
+| Registrar                                                                              | Settings of its account                                                         | Environment for tests |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------- |
+| Namecheap                                                                              | user and key of the API, and the public IPv4 address of your server             | an account of its own |
+| NameSilo                                                                               | key of the API                                                                  | a key of its own      |
+| OpenSRS                                                                                | username and key of the API                                                     | an account of its own |
+| Enom                                                                                   | login ID, and a token of the API                                                | an account of its own |
+| CentralNic Reseller                                                                    | login and password                                                              | an account of its own |
+| Openprovider                                                                           | username and password                                                           | an account of its own |
+| ResellerClub, NetEarthOne, Resell.biz, ResellerCamp, Stargate and others on LogicBoxes | reseller ID, key of the API, and the customer under whom domains are registered | a demo account        |
+| EPP, for [a registry at which you are a registrar](#registries-over-epp)               | what the registry has given you                                                 | that of the registry  |
 
-Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do.
+**They let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's whitelist under
+API Access, at the key in NameSilo's API Manager, in OpenSRS's Account Settings under IP
+Access Rules, in Enom's settings for resellers (for its test environment on the page of the test
+account), and in the settings for the API of a company on LogicBoxes. Openprovider and CentralNic Reseller can be told to let in no
+others, and registries mostly do so.
+
+At all of them but a registry itself wsctl looks up, registers, transfers and renews domains, changes their name servers, their contacts and the transfer
+lock, [hides the registrant](billing.md#extras-of-domains), keeps DNS records, makes name servers below a domain, [lists your
+domains](first-steps.md#customers-you-already-have), and, at all but CentralNic Reseller, reads [what is left
+there](#what-is-left-at-a-registrar). It gets domains back from redemption at all but Enom, and reads [what they charge
+you](billing.md#prices-from-a-registrar) at all but OpenSRS and Enom. Where else they differ:
+
+| Registrar           | Transfer code            | [Another registrant](#another-registrant) | Confirmation of the registrant’s address | [Names that cost more](billing.md#names-that-cost-more) | [Names in other scripts](billing.md#names-in-other-scripts) | Also                                                                                                  |
+| ------------------- | ------------------------ | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Namecheap           | only on its own website  | at once                                   | only on its own website                  | yes, for US dollars                                     | yes                                                         |                                                                                                       |
+| NameSilo            | mailed to the registrant | at once                                   | yes                                      | no                                                      | no                                                          |                                                                                                       |
+| LogicBoxes          | shown in wsctl           | once both sides agree                     | yes                                      | yes                                                     | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
+| OpenSRS             | shown in wsctl           | once both sides agree                     | yes                                      | only on its own website                                 | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
+| Enom                | mailed to the registrant | at once                                   | only on its own website                  | yes, for US dollars and one year                        | no                                                          | stops a transfer under way                                                                            |
+| CentralNic Reseller | shown in wsctl           | once both sides agree                     | yes                                      | yes, for one year                                       | yes                                                         | stops a transfer under way, deletes domains, hands over domains of the United Kingdom                 |
+| Openprovider        | shown in wsctl           | at once                                   | yes                                      | yes                                                     | yes                                                         | proposes names, deletes domains, hands over domains of the United Kingdom                             |
+
+| Registrar           | [DNS records](#dns-records-and-email-forwarding)            | Forwarding of mail             | Name servers below a domain        | [DNSSEC](#dnssec)       |
+| ------------------- | ----------------------------------------------------------- | ------------------------------ | ---------------------------------- | ----------------------- |
+| Namecheap           | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames      | yes                            | one IPv4 address each              | only on its own website |
+| NameSilo            | A, AAAA, CNAME, MX, TXT, CAA                                | up to 5 targets per address    | yes                                | yes                     |
+| LogicBoxes          | A, AAAA, CNAME, MX, TXT, SRV, NS                            | yes, but not of a whole domain | yes                                | only on its own website |
+| OpenSRS             | A, AAAA, CNAME, MX, TXT, SRV                                | no                             | one IPv4 and one IPv6 address each | only on its own website |
+| Enom                | A, AAAA, CNAME, MX, TXT, redirects and frames               | yes, but not of a whole domain | one IPv4 address each              | yes                     |
+| CentralNic Reseller | A, AAAA, CNAME, MX, TXT, SRV, CAA, NS, redirects and frames | yes, but not of a whole domain | yes                                | yes                     |
+| Openprovider        | A, AAAA, CNAME, MX, TXT, SRV, CAA                           | no                             | one IPv4 and one IPv6 address each | only on its own website |
+
+Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do. Namecheap, NameSilo, OpenSRS, Enom and CentralNic Reseller do not tell which domains of a list are locked. NameSilo, OpenSRS and Enom tell what is left there in US dollars. Names that cost more are not brought back from
+redemption at NameSilo and LogicBoxes.
 
 Customers tick several domains in their list to lock or unlock them, to switch their automatic renewal on or off, to give them
 other name servers or another registrant, or to renew them together. Each is changed as if it were alone, one
 registrar question after the other, and the page says which were not changed and why. Up to a hundred are ticked at once, and
 staff do the same over the API.
 
-**All three let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's
-whitelist under API Access, at the key in NameSilo's API Manager, and in ResellerClub's settings for the API. For Namecheap,
-enter it in wsctl as well. At ResellerClub, all domains are registered under the customer that **Customer ID** names, and
-the **Reseller ID** stands in your profile there.
-
 - A domain that your account at the registrar has already is not ordered: it may be one of your own, or that of a
   customer who left. The order of it is in **Operations → Status → Health**. If the domain does belong to this
   customer, set its **Status** to **Active** on its page.
-- You pay the registrar from your balance there. wsctl does not look at it. Switch off automatic renewal there for
+- You pay the registrar from your balance there, which wsctl [compares with what is coming](#what-is-left-at-a-registrar) and never
+  tops up. Switch off automatic renewal there for
   domains that wsctl renews, as wsctl orders each renewal itself when it is paid. At NameSilo, wsctl registers domains
   without it.
 - Registrars ask for things that not everybody has. What is missing is filled with what comes nearest: `00000` for a missing
   postcode, the city for a missing province, the only name for a missing family name.
-- Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
-  ResellerClub. NameSilo has no way to order them.
+
+### ResellerClub and others on LogicBoxes
+
+Several companies sell domains through the system of LogicBoxes, and each is a registrar of its own in wsctl: ResellerClub,
+NetEarthOne, Resell.biz, ResellerCamp and Stargate. Choose **LogicBoxes** for any other. Your accounts at several of them stand side by
+side, and one extension can go to each.
+
+- The **Reseller ID** stands in your profile there. **Customer ID** names the customer of that account under whom all domains are
+  registered, as customers of wsctl have no account there.
+- Forwarding of mail uses the free service of LogicBoxes. wsctl switches it on with the first forward. A forward of all addresses of a domain is not
+  possible there, and mail only arrives with the name servers of the registrar or with its records for mail.
+- A demo account is another system with domains of its own. Nothing that is registered there exists.
+
+wsctl follows the documentation that LogicBoxes publishes for all of them, and was never tried with a real account of any.
+
+### OpenSRS
+
+- OpenSRS does not want its prices of names that cost more kept anywhere, so wsctl only says that such a name is one, and orders none.
+- If too little is paid in or a name is taken, OpenSRS keeps the order and would carry it out later. wsctl cancels it there, and the
+  failure in **Operations → Status → Health** says why. Once you have paid in, try again from there.
+- Each name that is looked up is one request there, and OpenSRS may charge for more than is usual. Proposals are made below `.com`, `.net`,
+  `.org`, `.info`, `.biz`, `.us` and `.mobi` only, and its environment for tests makes none and brings no domain back from redemption.
+- OpenSRS does not tell for how long a record is valid. wsctl shows an hour for each.
+- At some registries, such as those of `.fr`, `.au` and `.se`, another registrant is a trade, for which OpenSRS may charge.
+
+wsctl follows the documentation of OpenSRS, and was never tried with a real account.
+
+### Enom
+
+- Enom registers a name that costs more for one year only, and cannot be told the price at which one that has expired is renewed.
+  Do that on its website.
+- Hiding the registrant is a purchase of its own there, for as many years as the domain has left, which wsctl renews with the domain.
+  If Enom refuses it at the registration, the domain is registered all the same, and its page offers to switch it on. Below some
+  extensions a registration takes its time: then it has to be switched on once the domain is there.
+- A domain has up to 50 records, and all of them are valid for an hour. Enom has one way to send visitors on and does not say whether it
+  is for good, so wsctl shows every redirect there as a temporary one.
+- It forwards mail only for domains that have no MX records.
+- If a registration fails at a registry that takes its time, Enom can go on telling of its order. wsctl then orders nothing again, and the
+  failure in **Operations → Status → Health** says what Enom says. Have a look at the order on its website.
+
+wsctl follows Enom's documentation, and for the form of some answers programs that others have published, and was never tried with a real account.
+
+### CentralNic Reseller
+
+This is what was RRPproxy. Its environment for tests, OT&E, has a password of its own.
+
+- **Set the renewal mode of your account there to AutoExpire.** wsctl registers domains so that they end with what is paid, and orders each
+  renewal itself. A domain that comes from another registrar takes the mode of the account until wsctl renews it for the first time,
+  and would be renewed at your cost if nobody pays.
+- Registries of some countries, such as `.de`, `.nl`, `.at`, `.ch` and `.it`, know no renewal ahead of time. A domain there is told to go on
+  for one more year when its year ends. Renewals have to be there before the last day: at `.de`, `.nl` and `.eu` one day, at `.es` seven.
+- Names that cost more have to be switched on in your account.
+- It wants one command a second at most, so a registration takes about ten seconds, and a list of many names longer.
+- Domains of `.uk` and `.com.br` cannot be deleted from here, and a domain of `.com.br` gets no other registrant. For `.es` its registry has to agree.
+- It tells what you have used and what you may use, but not what is left of it, so wsctl does not compare that with what is coming.
+
+wsctl follows the documentation of CentralNic Reseller, and for how a command is sent the program that it publishes, and was never tried with a real
+account.
+
+### Openprovider
+
+- The user needs **API access**, which is switched on at Openprovider for each user. Registries want a contract that you sign there first.
+- wsctl registers domains without automatic renewal, and switches it off at a domain that has it. Openprovider may switch it on for a
+  domain of `.uk` or `.nl` that comes shortly before its end.
+- A domain that expires later at the registry is shown with the day on which Openprovider wants to be paid. Many registries of countries let it be
+  renewed in its last four weeks only.
+- Below some extensions another registrant is a trade that costs something. That is done on its website.
+- A domain of `.de` needs name servers that know it already.
+- Of a record wsctl can set six times of validity, and takes the next longer one.
+- What it charges you is between you and Openprovider: do not publish it.
+
+wsctl follows the documentation of Openprovider, and was never tried with a real account.
+
+### Registries over EPP
+
+If you are a registrar at a registry yourself, such as that of your country, wsctl orders domains there directly, in EPP, the protocol
+that most registries speak. Choose **EPP** as the kind of the new connection, one for each registry, and choose it for the extensions of that registry. What
+belongs into the settings is in the papers of the registry: the server and its port, the username and the password, and mostly a certificate
+with its key. If the registry wants a registrar ID that is not the username, it has a field of its own.
+
+wsctl looks up, registers, transfers, renews and deletes domains, brings them back from redemption, changes their contacts, their name servers, the transfer
+lock and the [keys for DNSSEC](#dnssec), makes name servers below a domain, and sells [names that cost more](billing.md#names-that-cost-more) where
+the registry tells the price in the usual way. What a registry asks beside that is one of [your own
+questions](#questions-of-your-own): its parameter is the extension with the names of its elements, such as `idn-1.0[create][table]`, and with `contact.` in front
+it goes with the contact of the registrant.
+
+- A registry keeps no DNS records and forwards no mail, so a domain needs name servers of yours. It does not hide registrants, tells neither
+  its prices nor what you have left there, and lists no domains.
+- Most registries renew by themselves when a domain ends. Delete a domain that nobody pays for in time.
+- Registries send messages, such as about a transfer that somebody else has asked for. wsctl does not fetch them. Look at them in the
+  way that the registry has for that.
+- A contact that changes is made anew there, which some registries take for another registrant.
+- **Letters in contacts** is how the registry takes names and addresses: in the letters a to z only, or in any.
+- Try it in the environment for tests of the registry first. Most registries want to see that before they let you in.
+
+wsctl follows the standards (RFC 5730 to 5734, 3915, 5910 and 8748), was never tried at a real registry, and registries differ.
 
 ### What is left at a registrar
 
 Registrations and renewals are paid from what you have paid in there. Its page below **Settings → All connections** says how
-much of that is left, as Namecheap and NameSilo tell it whenever the connection is tested, which happens every day. Beside it
+much of that is left, as the registrar tells it whenever the connection is tested, which happens every day. Beside it
 stands what the renewals of the next 30 days cost: those of active domains that are renewed by themselves, for as many years
 as each is renewed for. If that is more than what is left, **Operations → Status → Health** says so.
 
@@ -1157,11 +1270,14 @@ another one, even if it is only spelled differently. The rules of ICANN then ask
 agree, and let a registrar keep the domain for 60 days afterwards. The form of the contacts says so before anything is
 saved: which addresses get a mail, and for how many days the domain may stay.
 
-- **ResellerClub** asks both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
-  says whose answer is missing and until when, and can have the mails sent once more. If somebody says no or does not answer in
-  time, wsctl takes the former registrant back into its record. Whoever has the domain can opt out of the lock in the form.
+- **LogicBoxes**, **OpenSRS** and **CentralNic Reseller** ask both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
+  says whose answer is missing, at LogicBoxes and CentralNic Reseller also until when, and can have the mails sent once more. If somebody says no or does not answer in
+  time, wsctl takes the former registrant back into its record. At LogicBoxes, whoever has the domain can opt out of the lock
+  in the form.
 - **Namecheap** and **NameSilo** agree for both sides, as their terms say, and opt out of the lock. The new registrant is
   there at once.
+- **Enom** agrees for both sides as well. Whoever has the domain can opt out of the lock in the form.
+- **Openprovider** tells both sides, agrees for them, and opts out of the lock where the registry lets it.
 
 wsctl knows from which day on another registrar can get a domain: 60 days after it was registered, after it came to you,
 and after another registrant came with a lock. Until then, that day stands beside the transfer lock and where
@@ -1175,18 +1291,52 @@ The registries of countries have their own rules. wsctl shows no lock for their 
 Some registries want to know more than the contacts, such as the legal form of whoever has a name of `.ca` or `.uk`. wsctl [asks it
 like your own fields](fields.md#what-registries-ask), as far as the registrar of the extension describes it:
 
-| Registrar    | Extensions                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Namecheap    | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
-| NameSilo     | `.us`                                                                                                                                            |
-| ResellerClub | `.us`, `.com.au`, `.net.au`                                                                                                                      |
+| Registrar           | Extensions                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Namecheap           | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
+| NameSilo            | `.us`, `.ca`, `.eu`                                                                                                                              |
+| LogicBoxes          | `.us`, `.ca`, `.com.au`, `.net.au`, `.es`, `.fr`, `.com.br`, and the terms of `.app`, `.dev`, `.page` and others                                 |
+| OpenSRS             | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.fr`, `.it`                                                                   |
+| Enom                | `.us`, `.ca`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`                                                                                               |
+| CentralNic Reseller | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.fr`, `.it`, `.com.br`                                                        |
+| Openprovider        | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.com.br`                                                                      |
 
 - **Namecheap** takes no answers with a transfer. wsctl asks for them all the same, and tells them with the next change of the
   contacts or of the answers.
-- **NameSilo** also asks for more with `.ca` and `.eu`, and **ResellerClub** with `.ca`, `.es`, `.fr`, `.asia`, `.br`, `.cn`,
-  `.jobs`, `.nl`, `.ru`, `.tel` and others. wsctl does not know these questions: register such domains by hand, or at a
-  registrar for which they are in the table.
+- **LogicBoxes** wants a contact of a kind of its own for `.ca`, `.com.br`, `.es`, `.eu`, `.fr`, `.nl` and `.uk`, which wsctl makes. Whether a
+  registrant of `.nl` is a person or a company follows from the contact. Of the contacts of `.es`, whoever looks after the domain
+  has to be a person with a number of their own.
+- At **OpenSRS** and **CentralNic Reseller**, whoever looks after the administration of a domain of `.es` also looks after its technology and its bills.
+- **CentralNic Reseller** and **Openprovider** register domains of `.com.au`, `.net.au` and `.org.au` only with [questions of your
+  own](#questions-of-your-own), and Openprovider those of `.it` as well.
+- Whoever takes a name of `.ca` agrees to version 2.0 of the agreement of its registry at NameSilo and at LogicBoxes, and to version 2.3 at
+  Enom.
 - The language of [a name in another script](billing.md#names-in-other-scripts) is asked for every extension, not only for these.
+
+#### Questions of your own
+
+Registries change what they ask, and a registrar knows more extensions than wsctl does. **Registry questions** on the page of an
+extension lists what its registrar asks, and **New question** adds one of yours. Customers and staff then answer it wherever they
+answer the others.
+
+- **Type** is a line of text, a choice, a checkbox or a country. A line can have a longest length and a
+  [pattern](fields.md#patterns).
+- **Required** is yes, no, or depends on another answer, such as the number of a company once the legal form is one. Name the other
+  question and the answers after which yours has to be answered.
+- **Parameter at the registrar** is what the registrar calls it in its API. Its documentation has the names, and the values that
+  it takes: those are the values of a choice, and what stands for a checkbox that is ticked or not. Without a parameter,
+  the answer stays in wsctl, where staff read it at the domain.
+- At LogicBoxes, a parameter that begins with `contact.` goes with the contact of the registrant, such as `contact.form` for `form`,
+  and every other one with the registration. At Openprovider those that begin with `customer.` go with the contact of the registrant, and
+  with `admin.` with that of whoever looks after the domain.
+- **Can be changed after registration** has the registrar told of a later change, together with the contacts. Without it, the change is
+  only noted in wsctl.
+- A question with the key of one that the registrar asks takes its place, such as `us_purpose` with fewer choices. It needs no
+  parameter, as the registrar is told of the answer as before.
+- wsctl cannot know whether the registrar takes a parameter. Register a name in its environment for tests first. What it refuses is in
+  **Operations → Status → Health** with its reason.
+
+If a question is deleted, nobody is asked any more, and the answers that were given stay with their domains.
 
 ### Leaving
 
@@ -1290,8 +1440,8 @@ comes from another registrar, or is one of the account. Whoever visits it, or `w
 mail goes on to the same names there: to each mailbox and each forward that the website has on that day. Names that it gets
 later are not among them.
 
-- Both need their extra, which the order then has with its price. Visitors are only sent on at Namecheap, as wsctl
-  knows no redirects of the others.
+- Both need their extra, which the order then has with its price. Visitors are only sent on at Namecheap, at Enom and at CentralNic Reseller, as
+  wsctl knows no redirects of the others.
 - wsctl sets it up once the domain is there. A domain that comes from elsewhere then uses the name servers of the registrar, so
   what the old ones said of it has no effect any more. The page says so, and proposes neither for such a domain.
 - Of a domain of the account, the page first says which records and forwards go for that.
@@ -1302,7 +1452,8 @@ single records or forwards in the place of others and leaves the rest alone. If 
 more as it was, wsctl refuses the call and changes nothing.
 
 - **Namecheap** forwards mail only for domains that have no MX records.
-- **ResellerClub** makes every record valid for at least two hours, and Namecheap for less than 17.
+- **Enom** does so too, and only for single mailboxes.
+- **LogicBoxes** makes every record valid for at least two hours, Namecheap for less than 17, and Enom for one.
 
 ### Domains without a registrar
 
@@ -1323,6 +1474,19 @@ domain, and enter the day on which it expires, as the registrar states it. The d
 mail, and the to-do is done. For a transfer the button is **Transferred**, and for a renewal **Renewed**. Such a to-do can neither be
 ticked nor deleted before, since the customer has paid for it. If the domain cannot be had, cancel it, and the to-do ends too.
 
+If somebody outside does this for you, such as a registry or a partner whose system no program can ask, enter their address as **Orders
+by email to** on the page of the extension. They get a mail for each domain that is to be registered, transferred or renewed, in
+the language of your company, with everything that is needed: the name, the years, the contacts with their addresses, the name
+servers, and the [answers to your questions](#questions-of-your-own). The code of a transfer is not in the mail, but on the page behind its
+link, where whoever has the mail asks for it. There they also say what came of the order. **Completed**, with the day on which the
+domain expires, does the same as your own press of **Registered**. **Not possible**, with the reason, puts the order among the
+[failed jobs](operating.md#work-in-the-background), and the staff are told.
+
+Until then the page of the domain says who has the order and since when, and the to-do is in the list without a mail about it. It is due after three days, so that an order that nobody has answered
+stands out there. You can still do the work yourself, and then the link in the mail is over. **Send order again** makes a new link, and the former one is
+over. Changes of the registrant and the name servers stay with
+the staff.
+
 What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
 Customers can change the registrant and the name servers of such a domain as well. wsctl notes what they want, and the
@@ -1340,7 +1504,17 @@ still arrives, and can be paid back.
 | Keep a payment method | cards and bank accounts, also without paying                  | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
 | Pay back from wsctl   | yes                                                           | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
 | Tell its balance      | yes                                                           | if the app may       | no                                                  | no                                           | no                                        | no               |
+| Look up a payment     | yes                                                           | yes                  | yes                                                 | yes                                          | yes                                       | no               |
 | Test environment      | keys of the test mode                                         | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
+
+| What it can do        | Adyen                                         | Square                | Razorpay                                    | BTCPay Server                |
+| --------------------- | --------------------------------------------- | --------------------- | ------------------------------------------- | ---------------------------- |
+| Pay an invoice        | on a page of Adyen                            | on a page of Square   | on a page of Razorpay                       | on a page of your own server |
+| Keep a payment method | cards and bank accounts, cards without paying | cards, with a payment | a mandate for a card or UPI, with a payment | no                           |
+| Pay back from wsctl   | yes                                           | yes, for one year     | yes, for six months                         | no, only note it             |
+| Tell its balance      | no                                            | no                    | no                                          | no                           |
+| Look up a payment     | no                                            | yes                   | yes                                         | yes                          |
+| Test environment      | without **Prefix of the live addresses**      | **Test environment**  | a key that begins with `rzp_test_`          | a server in a test network   |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
@@ -1578,6 +1752,109 @@ wsctl takes a debit only in euros, and only with mandates that were given on its
 report of your bank about a file that it refused (pain.002): the bank shows you what was wrong with it. Paying back is a
 transfer that you make and [note](billing.md#refunds) in wsctl.
 
+### Adyen
+
+Customers pay on a page of Adyen, in any way that is switched on for your merchant account. wsctl has never been tried with the
+real service, so try it with a test account first.
+
+1. Enter the **Merchant account** by its code, and not that of the company, and an **API key**, which you make in the Customer Area
+   under Developers › API credentials. Without the **Prefix of the live addresses** payments are only tried. You find it in the live
+   Customer Area under Developers › API URLs, and the two environments have keys of their own.
+2. Give the key the role for Checkout web services. To keep payment methods it also needs _Merchant Recurring_ and _API tokenise
+   payment details_, to give up a dispute _API dispute management_, to look whether payments are captured _Management API—Account
+   read_, and to make the webhook _Management API—Webhooks read and write_.
+3. Leave the **HMAC key of the webhook** empty, and wsctl makes the webhook as you save. It deletes others that lead to the same address.
+4. Make a theme at Adyen under **Payment link themes**, and set it as the default. Adyen shows its page only with one.
+
+Payments have to be captured by themselves, at once or after some days: wsctl counts a payment as paid once it is authorized, and
+does not take a merchant account that captures by hand. A capture that fails is a dispute that is lost at once.
+
+To make the webhook yourself, add a _Standard webhook_ for the address `https://my.example.com/api/gateways/adyen/notifications` with
+the method JSON, `AUTHORISATION`, `CANCELLATION`, `CANCEL_OR_REFUND`, `CAPTURE`, `CAPTURE_FAILED`, `REFUND`, `REFUND_FAILED`,
+`REFUNDED_REVERSED` and all events of disputes, and enter its HMAC key. Have it include the original reference for reversed
+chargebacks. Adyen tells of a new number or date of expiry of a kept card by a second webhook, _Recurring tokens life cycle events_,
+which you can only add yourself, for the same address. Enter its key behind the first one with a space between them, unless it is the same.
+
+Adyen tells its fees, its balance and its payouts only in reports, so payments are booked without their fees. Nor does it answer
+what became of a payment: what no notification told, you look up in the Customer Area. Disputes are answered there as well, and wsctl
+follows what comes of them.
+
+### Square
+
+Customers pay on a page of Square, by card or with Apple Pay, Google Pay, Cash App Pay or Afterpay if you switch those on there, in
+Australian, Canadian or US dollars, euros, pounds or yen. wsctl has never been tried with the real service, so try it with the test
+environment first. It is not made or endorsed by Square.
+
+1. In the Developer Console of Square, create an application for wsctl, and enter its **Access token**. The sandbox for **Test
+   environment** has one of its own.
+2. Choose the **Currency** of your location, as Square takes only that of the country where your account is. Enter a **Location ID**
+   only if you have several.
+3. Leave the **Webhook signature key** empty, and wsctl has Square send its notifications. Otherwise create a webhook subscription for
+   the address `https://my.example.com/api/gateways/square/notifications` with all events of payments, refunds, disputes and cards that
+   the form names.
+
+With **Keep payment methods for renewals**, customers who pay by card can agree that Square keeps it, and renewals are charged from it.
+Square keeps a card only with a payment, and none of a wallet. It keeps its fee when a payment is paid back, which it does for one year and
+in at most 20 parts. Bank transfers (ACH) are left out, as Square does not tell programs of one that the bank takes back.
+
+Disputes are answered or given up in wsctl. Once it has sent evidence for one, you cannot act on that dispute in the Square Dashboard any
+more.
+
+### Razorpay
+
+For an account of Razorpay in India. Customers pay on a page of Razorpay by card, UPI, net banking or whatever else is switched on there.
+wsctl has never been tried with the real service, so try it with the keys of the test mode first. It is not certified by Razorpay.
+
+1. Enter the **Key ID** and the **Key secret** from Account & Settings › API Keys in the Razorpay Dashboard, and the **Name on the
+   payment page**.
+2. Add a webhook under Account & Settings › Webhooks, for the address `https://my.example.com/api/gateways/razorpay/notifications` with
+   the events that the form names, and a long random text as its secret. Enter the same as **Webhook secret**. The test mode and the
+   live mode have webhooks of their own.
+3. Say whether **International payments are activated** for your account. Without them, everything is paid in Indian rupees, and what is
+   owed in another currency only if the way to pay converts it.
+
+With **Keep payment methods for renewals**, customers give a mandate for a card or for UPI along with a payment. The rules of the Reserve
+Bank of India are kept:
+
+- A mandate is for debits of up to ₹15,000. Above that, the bank has the customer confirm each debit, so wsctl charges nothing by itself and
+  the customer pays the invoice on the page.
+- The bank tells the customer of each debit at least a day before. So a renewal is paid one to three days after it was charged, and waits
+  until then. Have renewals charged some days before services end.
+- A debit that failed is tried again 36 hours later at the earliest.
+- Customers can pause or end a mandate at their bank. wsctl learns of it with the next debit.
+
+Razorpay keeps its fee when a payment is paid back. It pays back out of the balance that you have there, for payments of the last six
+months, and not while a dispute is open. Disputes are answered or given up in wsctl, with a text of up to 1,000 characters and one file
+at least.
+
+> Razorpay's terms forbid that somebody else passes payments on for you without its consent. wsctl runs on your own server and speaks with
+> Razorpay under your own account, as any program of your own would. If you run wsctl for others, ask Razorpay first.
+
+### BTCPay Server
+
+Customers pay in Bitcoin, over Lightning, or in what else your own [BTCPay Server](https://btcpayserver.org) takes, and the money goes to
+your own wallet. It needs BTCPay Server 2.4 or later. wsctl has never been tried with a server that runs, so try it with one in a test
+network first.
+
+1. Enter the **Address** where customers open it, and the **Store ID** from Settings › General of the store.
+2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices and to view them. With
+   the one to modify webhooks, wsctl makes the webhook as you save, and you can take it away after that. None that moves money is needed.
+3. Without that permission, add a webhook in the store for the address `https://my.example.com/api/gateways/btcpay/notifications`, with
+   automatic redelivery and the events about payments that were received and settled, and invoices that are settled, expired or
+   invalid. Enter its secret as **Webhook signing secret**.
+
+If BTCPay Server reaches wsctl at an address of a private network, allow that with its option `ssrfexceptions`.
+
+The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth then at the rate of BTCPay
+Server, so what comes late, in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
+
+- You pay back at BTCPay Server, where the customer claims the money with a link, and note the refund in wsctl.
+- An invoice that you mark as settled there brings no money into wsctl. Record such a payment yourself.
+- A network fee that it adds to what a customer pays is not booked.
+- It rounds some currencies, such as Argentine and Colombian pesos, to whole numbers. An invoice with cents in one of them cannot be paid
+  this way.
+- While it is off, it can miss what comes for an invoice that expired more than a day ago. The store says how long it watches.
+
 ### Providers in China
 
 The plugins for China take payments where customers pay by scanning a code with their phone, or in the app of their
@@ -1709,6 +1986,20 @@ its own with the reason. One that is about nothing in wsctl is written at most o
 A notification that wsctl turns away, mostly because a secret is wrong, is written into **Operations → Logs → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
 deliveries, and whether your web server lets the address through without a sign-in of its own.
+
+### A payment that the books lack
+
+A customer shows that they have paid, but the invoice is still open: the notification was lost, or could not be booked. **Billing →
+Payments → Look up a payment** asks the provider. Choose it, and enter what it calls the payment: the transaction ID at PayPal and
+Authorize.net, `pi_…` or `ch_…` at Stripe, `tr_…` at Mollie, `PM…` at GoCardless, `pay_…` or `order_…` at Razorpay, the payment ID at Square, the ID of the
+invoice or of the transaction at BTCPay Server, the number of the trade or of the order at the
+Chinese ones. The page shows how the payment stands there, what it is for, and each movement of its money: the payment, what was paid
+back, and its disputes. Beside each stands whether it is in the books. **Record now** books what is missing as the notification would have,
+so the invoice is paid and the service runs again.
+
+Of a payment that was not begun in wsctl, such as one of a shop at the same account, only the amount is shown. If a customer
+paid you with it, [record it](billing.md#paying) yourself. Alipay, WeChat Pay and Authorize.net do not say with a payment what was
+paid back of it. At Authorize.net you find a refund by its own number. UnionPay can be asked only about payments of wsctl.
 
 ## Tax authorities
 

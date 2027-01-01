@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, Registrar } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Registrars, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Option, String } from "effect";
+import { Array, Effect, Option, String, Struct } from "effect";
 
 import { namesilo } from "../src/NameSilo.ts";
 
@@ -19,6 +19,7 @@ const {
   registration,
   transfer,
   valuesOf,
+  noAnswers,
 } = Registrars;
 
 const key = "s3cr3t-key";
@@ -305,7 +306,7 @@ layer(database())("NameSilo", (it) => {
     Effect.gen(function* () {
       const american = Registrar.HostName.make("example.us");
       const fields = valuesOf({ us_nexus: "C21", us_purpose: "P1" });
-      const { calls, lastCall, registrar } = yield* open({
+      const { calls, registrar } = yield* open({
         ...nothing,
         registerDomain: ok(),
         transferDomain: ok(),
@@ -318,11 +319,6 @@ layer(database())("NameSilo", (it) => {
         ),
         contactAdd: ok("<contact_id>3</contact_id>"),
       });
-      yield* registrar.register({ ...alone, name: american, fields });
-      const expected = { ...ordered, domain: american, usnc: "C21", usap: "P1" };
-      assert.deepStrictEqual(yield* lastCall, ["registerDomain", { ...expected, years: "2" }]);
-      yield* registrar.transfer({ ...arriving, name: american, fields, authCode: null });
-      assert.deepStrictEqual(yield* lastCall, ["transferDomain", expected]);
       yield* registrar.register({ ...registration, name: american, fields });
       const parametersIn = Effect.fnUntraced(function* (wanted: string) {
         const [, parameters] = yield* Effect.fromOption(
@@ -333,6 +329,37 @@ layer(database())("NameSilo", (it) => {
       const added = yield* parametersIn("contactAdd");
       assert.deepStrictEqual([added["fn"], added["usnc"], added["usap"]], ["Ada", "C21", "P1"]);
       assert.strictEqual((yield* parametersIn("registerDomain"))["contact_id"], "3");
+      yield* registrar.transfer({ ...arriving, name: american, fields, authCode: null });
+      assert.strictEqual((yield* parametersIn("transferDomain"))["contact_id"], "3");
+    }),
+  );
+
+  it.effect("tells the registries of .ca and .eu what they ask, with a contact that an order names", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        ...nothing,
+        registerDomain: ok(),
+        contactList: ok(adaListed("1")),
+        contactAdd: ok("<contact_id>3</contact_id>"),
+      });
+      const toldWith = Effect.fnUntraced(function* (domain: string, fields: Registrar.RegistryValues) {
+        yield* registrar.register({ ...alone, name: Registrar.HostName.make(domain), fields });
+        const all = yield* calls;
+        const [, added] = yield* Effect.fromOption(Array.findLast(all, ([command]) => command === "contactAdd"));
+        const [, registered] = yield* Effect.fromOption(
+          Array.findLast(all, ([command]) => command === "registerDomain"),
+        );
+        assert.strictEqual(registered["contact_id"], "3");
+        return Struct.omit(added, Struct.keys(contact));
+      });
+      const canadian = { ca_legal_type: "CCO", ca_whois_display: "Full", ca_agreement: true, ca_language: "fr" };
+      assert.deepStrictEqual(yield* toldWith("example.ca", valuesOf(canadian)), {
+        calf: "CCO",
+        cawd: "1",
+        caag: "2.0",
+        caln: "fr",
+      });
+      assert.deepStrictEqual(yield* toldWith("example.eu", valuesOf({ eu_citizenship: "DE" })), { eucs: "DE" });
     }),
   );
 
@@ -633,14 +660,14 @@ layer(database())("NameSilo", (it) => {
         contactDomainAssociate: ok(),
       });
       const { set } = extra(registrar.contacts);
-      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada }, {}, false);
+      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada }, noAnswers, false);
       assert.deepStrictEqual(yield* calls, [
         ["contactList", { offset: "0" }],
         ["contactAdd", graceAsked],
         ["getDomainInfo", { domain: name }],
         ["contactDomainAssociate", { domain: name, administrative: "2", technical: "2" }],
       ]);
-      yield* set(name, everyRole(ada), {}, false);
+      yield* set(name, everyRole(ada), noAnswers, false);
       assert.deepStrictEqual(Array.drop(yield* calls, 4), [
         ["contactList", { offset: "0" }],
         ["getDomainInfo", { domain: name }],
@@ -658,7 +685,7 @@ layer(database())("NameSilo", (it) => {
         contactDomainAssociate: ok(),
       });
       const fields = valuesOf({ us_nexus: "C12", us_purpose: "P3" });
-      yield* extra(registrar.contacts).set(american, everyRole(ada), fields, false);
+      yield* extra(registrar.contacts).set(american, everyRole(ada), { ...noAnswers, fields }, false);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["contactList", "contactAdd", "getDomainInfo", "contactDomainAssociate"],
@@ -688,7 +715,7 @@ layer(database())("NameSilo", (it) => {
           getDomainInfo: info(),
         },
       );
-      yield* extra(registrar.contacts).set(name, everyRole(ada), {}, false);
+      yield* extra(registrar.contacts).set(name, everyRole(ada), noAnswers, false);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["contactList0", "contactList1000", "getDomainInfo"],

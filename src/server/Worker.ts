@@ -32,6 +32,7 @@ import { Database } from "./database/Database.ts";
 import * as Departures from "./Departures.ts";
 import * as Digests from "./Digests.ts";
 import * as Dispatches from "./Dispatches.ts";
+import * as DomainOrders from "./DomainOrders.ts";
 import * as DomainWork from "./DomainWork.ts";
 import * as Downloads from "./Downloads.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
@@ -129,7 +130,7 @@ const perform = Job.match({
     }),
   Registrar: ({ domainId, work }) =>
     Effect.flatMap(findDomain(domainId), (domain) =>
-      domain.registrar === null && isHandWork(work) ? Registration.leave(domain, work) : Registration.run(domain, work),
+      domain.registrar === null && isHandWork(work) ? DomainOrders.leave(domain, work) : Registration.run(domain, work),
     ),
   Charge: ({ declined, invoiceId }) =>
     Effect.flatMap(findInvoice(invoiceId), (invoice) => Payments.charge(invoice, declined)),

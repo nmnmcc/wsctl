@@ -22,6 +22,7 @@ export const topics = {
   Invoices: "bills, overdue, unpaid",
   SupplierInvoices: "purchases, incoming e-invoices, vendors",
   Transactions: "payments, refunds",
+  PaymentLookup: "Stripe, PayPal, missing payment",
   BankEntries: "bank statement, transfers, CSV",
   Credits: "balance, prepaid",
   Balances: "payouts, fees",

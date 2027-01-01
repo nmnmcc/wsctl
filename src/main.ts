@@ -58,6 +58,7 @@ import * as Antivirus from "#server/modules/Antivirus";
 import * as Drivers from "#server/modules/Drivers";
 import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
+import * as Wiring from "#server/modules/Wiring";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
 import * as Outages from "#server/Outages";
@@ -84,7 +85,7 @@ import * as Versions from "#server/Versions";
 import packageJson from "../package.json" with { type: "json" };
 
 /** The ways to other systems, each of which looks at where it leads. */
-const outward = Layer.merge(Undici.layer, Layer.provide(Correspondence.layer, NodeDns.layer)).pipe(
+const outward = Layer.mergeAll(Undici.layer, Wiring.layer, Layer.provide(Correspondence.layer, NodeDns.layer)).pipe(
   Layer.provideMerge(Layer.provide(Reach.layer, NodeDns.layer)),
 );
 

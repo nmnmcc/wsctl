@@ -65,6 +65,7 @@ const shapes = {
   site_path: "a path such as /catalogue, of the letters a to z, digits and . _ ~ -",
   language: "a language such as en or pt-BR",
   registry_tag: "a tag such as EXAMPLE-TAG",
+  registrar_parameter: "the name of a parameter such as X-IT-PIN, of letters, digits and . _ : - [ ]",
   secure_address: "a web address that begins with https://",
   measurement_id: "an ID such as G-ABC123DEF4",
   month: "a month such as 2027-04",

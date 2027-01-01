@@ -276,6 +276,8 @@ export const Message = Schema.TaggedUnion({
   ChargeImpossible: { payableId: PayableId },
   /** A kept card ends this month. */
   PayMethodEnding: { payMethodId: PayMethodId },
+  /** The operator has left the payment provider that keeps these, and nothing else of the customer can be charged. */
+  PayMethodWanted: { payMethods: Schema.NonEmptyArray(PayMethodId) },
   /** Staff remind of what a customer has not paid, in one mail. Without something to pay it with there is no link. */
   PaymentReminder: {
     invoices: Schema.NonEmptyArray(InvoiceId),
@@ -352,6 +354,8 @@ export const Message = Schema.TaggedUnion({
   ServiceKept: { serviceId: ServiceId },
   /** A service ends by itself soon, such as a trial. */
   LastDayAhead: { serviceId: ServiceId },
+  /** The website of a service shows a certificate that ends soon, and that nobody has renewed. */
+  CertificateEnding: { serviceId: ServiceId, validUntil: Schema.DateTimeUtcFromString },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
   HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
@@ -374,6 +378,8 @@ export const Message = Schema.TaggedUnion({
   DomainOfferDeclined: { domainId: DomainId, invited: Schema.String },
   /** Staff send the code with which the domain goes to another provider. Only the page behind the link has it. */
   TransferCodeSent: { domainId: DomainId, link: Link },
+  /** Somebody outside is to register, transfer or renew a domain for the operator, and to say by the link what came of it. */
+  DomainOrdered: { domainId: DomainId, link: Link },
   /** Before a domain expires, after it has, and when nobody can renew it any more. */
   DomainExpiring: { domainId: DomainId },
   DomainExpired: { domainId: DomainId },
@@ -690,6 +696,7 @@ const mails = {
   ChargeAhead: ["invoice", "billing"],
   ChargeImpossible: ["invoice", "billing"],
   PayMethodEnding: ["invoice", "billing"],
+  PayMethodWanted: ["invoice", "billing"],
   PaymentReminder: ["invoice", "billing"],
   PaymentRequested: ["invoice", "billing"],
   PaymentShared: ["invoice", "billing"],
@@ -722,6 +729,7 @@ const mails = {
   ServiceEnding: ["product", "services"],
   ServiceKept: ["product", "services"],
   LastDayAhead: ["product", "services"],
+  CertificateEnding: ["product", "services"],
   ServiceEnded: ["product", "services"],
   ServiceDeletedSoon: ["product", "services"],
   HoldingsGiven: ["product", "services"],
@@ -737,6 +745,7 @@ const mails = {
   DomainOffered: ["domain", "services"],
   DomainOfferDeclined: ["domain", "services"],
   TransferCodeSent: ["domain", "services"],
+  DomainOrdered: ["domain", "services"],
   DomainExpiring: ["domain", "services"],
   DomainExpired: ["domain", "services"],
   DomainEnded: ["domain", "services"],

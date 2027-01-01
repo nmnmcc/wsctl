@@ -2,6 +2,7 @@
  * The plugins that come with wsctl, in the order in which they load. They are
  * part of its source, and the server and the demo have the same.
  */
+import adyenPlugin from "@nmnmcc/wsctl-adyen";
 import affiliateStepsPlugin from "@nmnmcc/wsctl-affiliate-steps";
 import alipayPlugin from "@nmnmcc/wsctl-alipay";
 import alipayGlobalPlugin from "@nmnmcc/wsctl-alipay-global";
@@ -12,6 +13,8 @@ import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import blestaPlugin from "@nmnmcc/wsctl-blesta";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
 import brregPlugin from "@nmnmcc/wsctl-brreg";
+import btcpayPlugin from "@nmnmcc/wsctl-btcpay";
+import centralnicPlugin from "@nmnmcc/wsctl-centralnic";
 import clientexecPlugin from "@nmnmcc/wsctl-clientexec";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
@@ -19,6 +22,8 @@ import duoPlugin from "@nmnmcc/wsctl-duo";
 import efacturaPlugin from "@nmnmcc/wsctl-efactura";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
+import enomPlugin from "@nmnmcc/wsctl-enom";
+import eppPlugin from "@nmnmcc/wsctl-epp";
 import facturePlugin from "@nmnmcc/wsctl-facture";
 import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
@@ -32,6 +37,7 @@ import irpPlugin from "@nmnmcc/wsctl-irp";
 import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import listmonkPlugin from "@nmnmcc/wsctl-listmonk";
+import logicboxesPlugin from "@nmnmcc/wsctl-logicboxes";
 import mailchimpPlugin from "@nmnmcc/wsctl-mailchimp";
 import mauticPlugin from "@nmnmcc/wsctl-mautic";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
@@ -40,6 +46,8 @@ import moneybirdPlugin from "@nmnmcc/wsctl-moneybird";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
+import openproviderPlugin from "@nmnmcc/wsctl-openprovider";
+import opensrsPlugin from "@nmnmcc/wsctl-opensrs";
 import patiencePlugin from "@nmnmcc/wsctl-patience";
 import paypalPlugin from "@nmnmcc/wsctl-paypal";
 import pleskPlugin from "@nmnmcc/wsctl-plesk";
@@ -47,8 +55,8 @@ import postmarkPlugin from "@nmnmcc/wsctl-postmark";
 import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
 import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
 import quickbooksPlugin from "@nmnmcc/wsctl-quickbooks";
+import razorpayPlugin from "@nmnmcc/wsctl-razorpay";
 import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
-import resellerclubPlugin from "@nmnmcc/wsctl-resellerclub";
 import s3Plugin from "@nmnmcc/wsctl-s3";
 import sdiPlugin from "@nmnmcc/wsctl-sdi";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
@@ -56,6 +64,7 @@ import sevdeskPlugin from "@nmnmcc/wsctl-sevdesk";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import spanishPlugin from "@nmnmcc/wsctl-spanish";
+import squarePlugin from "@nmnmcc/wsctl-square";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
 import themesPlugin from "@nmnmcc/wsctl-themes";
@@ -84,6 +93,10 @@ const plugins = [
   ["@nmnmcc/wsctl-gocardless", gocardlessPlugin],
   ["@nmnmcc/wsctl-mollie", molliePlugin],
   ["@nmnmcc/wsctl-authorize-net", authorizeNetPlugin],
+  ["@nmnmcc/wsctl-adyen", adyenPlugin],
+  ["@nmnmcc/wsctl-square", squarePlugin],
+  ["@nmnmcc/wsctl-razorpay", razorpayPlugin],
+  ["@nmnmcc/wsctl-btcpay", btcpayPlugin],
   ["@nmnmcc/wsctl-alipay", alipayPlugin],
   ["@nmnmcc/wsctl-alipay-global", alipayGlobalPlugin],
   ["@nmnmcc/wsctl-wechat-pay", wechatPayPlugin],
@@ -139,7 +152,12 @@ const plugins = [
   ["@nmnmcc/wsctl-pterodactyl", pterodactylPlugin],
   ["@nmnmcc/wsctl-namecheap", namecheapPlugin],
   ["@nmnmcc/wsctl-namesilo", namesiloPlugin],
-  ["@nmnmcc/wsctl-resellerclub", resellerclubPlugin],
+  ["@nmnmcc/wsctl-logicboxes", logicboxesPlugin],
+  ["@nmnmcc/wsctl-opensrs", opensrsPlugin],
+  ["@nmnmcc/wsctl-enom", enomPlugin],
+  ["@nmnmcc/wsctl-centralnic", centralnicPlugin],
+  ["@nmnmcc/wsctl-openprovider", openproviderPlugin],
+  ["@nmnmcc/wsctl-epp", eppPlugin],
   ["@nmnmcc/wsctl-einvoicebe", einvoicebePlugin],
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],

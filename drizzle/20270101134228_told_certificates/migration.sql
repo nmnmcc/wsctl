@@ -1,0 +1,1 @@
+ALTER TABLE "hosted_looks" ADD COLUMN "told_of" timestamptz;

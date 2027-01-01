@@ -41,6 +41,7 @@ import * as OwnInvoices from "../OwnInvoices.ts";
 import * as OwnPayments from "../OwnPayments.ts";
 import * as Payables from "../Payables.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
+import * as PaymentLookup from "../PaymentLookup.ts";
 import * as Payments from "../Payments.ts";
 import * as PayoutRequests from "../PayoutRequests.ts";
 import * as Peppol from "../Peppol.ts";
@@ -319,6 +320,9 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.pay(params.id, payload))),
     declineRequest: ({ params, payload }) =>
       operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.decline(params.id, payload))),
+    lookupProviders: () => PaymentLookup.providers,
+    lookUpPayment: ({ params, query }) => explained(PaymentLookup.find(params.gateway, query.reference)),
+    bookPayment: ({ params, payload }) => explained(PaymentLookup.book(params.gateway, payload.reference)),
     balances: () => Balances.list,
     refreshBalances: () => Balances.refresh,
     creditHoldings: ({ query }) => inquiry(Credits.list(query)),

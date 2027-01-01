@@ -407,7 +407,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     }),
   );
   const domains = yield* wherePriced(cart.domains, (domain) =>
-    Effect.map(RegistryFields.askedAt({ registrar: domain.tld.registrar, extension: domain.tld.tld }), (fields) => ({
+    Effect.map(RegistryFields.askedAt(domain.tld), (fields) => ({
       domain,
       fields,
       entries: domainEntries(domain, buyer),

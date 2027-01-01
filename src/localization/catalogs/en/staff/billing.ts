@@ -1,6 +1,7 @@
 import type { BankEntryState, StatementColumn } from "#domain/BankEntries";
 import type { BillableShelf, Step } from "#domain/Billables";
 import type { DebitFileState, DebitReturn, DebitState } from "#domain/Debits";
+import type { PaymentStanding } from "#domain/PaymentLookup";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
 
@@ -292,6 +293,22 @@ export const billing = {
     for: "For",
     sums: "Total",
     net: "Net",
+  },
+  lookup: {
+    reference: "Reference at the provider",
+    standings: {
+      paid: "Paid",
+      pending: "Pending",
+      failed: "Failed",
+      unfinished: "Not finished",
+      foreign: "Not from wsctl",
+    } satisfies Readonly<Record<PaymentStanding, string>>,
+    /** Of a payment that was not started in wsctl. */
+    foreign: "Not started here, so it can only be recorded manually",
+    /** Something that the provider has, and the books have not. */
+    missing: "Not recorded",
+    record: "Record now",
+    none: "No payment provider can look up payments",
   },
   debits: {
     none: "No direct debits",
@@ -668,9 +685,9 @@ export const billing = {
     stays: "Payment stays in the books",
     outcome: {
       won: "Payment kept",
-      takenBack: "Payment reversed; its invoices are unpaid again",
+      takenBack: "Disputed amount reversed; its invoices are unpaid again",
       refunded: "Refund by the payment provider recorded",
-      left: "Payment not reversed, as only a part was disputed, refunded before or is spent as credit",
+      left: "Payment not reversed, as too little is left of it after refunds, or it is spent as credit",
     },
     files: "Files",
     addFile: "Add file",

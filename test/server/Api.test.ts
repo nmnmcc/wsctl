@@ -287,6 +287,9 @@ describe("The contract", () => {
       "passwordLinks.follow",
       "codeLinks.view",
       "codeLinks.read",
+      "domainOrders.view",
+      "domainOrders.code",
+      "domainOrders.settle",
       "elsewhere.setOut",
       "elsewhere.setOutToJoin",
       "elsewhere.setOutToConfirm",
@@ -523,6 +526,7 @@ describe("The contract", () => {
       "guestTickets.open",
       "passwordLinks.follow",
       "codeLinks.read",
+      "domainOrders.code",
       // Whoever comes back with a new second step was asked before they set out.
       "secondSteps.arrive",
     ]);

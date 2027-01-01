@@ -243,7 +243,8 @@ layer(services, { buildPerTest: true })("Spanish", (test) => {
     Effect.gen(function* () {
       const asked = yield* RegistryFields.askedAt({
         registrar: RegistrarName.make("namecheap"),
-        extension: Extension.make(".us"),
+        tld: Extension.make(".us"),
+        questions: [],
       });
       const nexus = yield* Effect.orDie(Effect.fromOption(Array.findFirst(asked, ({ key }) => key === "us_nexus")));
       assert.include(nexus.name[spanish] ?? "", "Estados Unidos");

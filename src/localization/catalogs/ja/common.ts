@@ -68,6 +68,7 @@ const shape: Readonly<Record<Shape, string>> = {
   former_record: "{id} が 1 つ必要です。番号や名前のある対象では {name} も使えます",
   language: "言語（例：en、pt-BR）",
   registry_tag: "英字、数字、ハイフン（例：EXAMPLE-TAG）",
+  registrar_parameter: "英数字で始まり、英数字と . _ : - [ ] のみ（例：X-IT-PIN）",
   mail_read: "受信サーバーが未設定",
   mail_sent: "送信サーバーが未設定",
   maximum_after_minimum: "最大値が最小値を下回っています",

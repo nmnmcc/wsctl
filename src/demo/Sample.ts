@@ -1146,6 +1146,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       given(ExtensionInput, {
         extension,
         registrar: null,
+        ordersTo: null,
         // Until a registrar says what it asks.
         cost: 600 + index * 200,
         authCodeRequired: true,

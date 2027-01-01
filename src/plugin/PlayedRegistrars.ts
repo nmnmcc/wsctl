@@ -14,7 +14,7 @@ import { Phone } from "#domain/Phone";
 import { inRoles, onlyRegistrant, type Registrant } from "#domain/Registrant";
 import type { RegistryValues } from "#domain/RegistryFields";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
-import type { Contacts, Registration, Transfer } from "#server/modules/Registrar";
+import type { Answers, Contacts, Registration, Transfer } from "#server/modules/Registrar";
 import { type PlacedRegistrant, verifyPlace } from "#server/Places";
 
 import type { RegistrarKind } from "./Kinds.ts";
@@ -81,6 +81,13 @@ export const name: HostName = HostName.make("example.co.uk");
 export const expiresOn: CalendarDate = CalendarDate.make("2027-03-01");
 
 /**
+ * What is told beside the contacts where nothing is asked.
+ *
+ * @since 0.1.0
+ */
+export const noAnswers: Answers = { fields: {}, parameters: {} };
+
+/**
  * What wsctl asks to have the domain registered.
  *
  * @since 0.1.0
@@ -93,7 +100,7 @@ export const registration: Registration = {
   idProtection: true,
   premium: null,
   language: null,
-  fields: {},
+  ...noAnswers,
 };
 
 /**

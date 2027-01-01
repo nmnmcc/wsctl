@@ -70,6 +70,7 @@ const shape: Readonly<Record<Shape, string>> = {
   former_record: "{id} requis une fois, ou {name} si l’élément a un numéro ou un nom",
   language: "Langue telle que en ou pt-BR",
   registry_tag: "Lettres, chiffres et tirets : EXAMPLE-TAG",
+  registrar_parameter: "Lettres, chiffres et . _ : - [ ], avec une lettre ou un chiffre au début : X-IT-PIN",
   mail_read: "Aucun serveur de réception",
   mail_sent: "Aucun serveur d’envoi",
   maximum_after_minimum: "Maximum inférieur au minimum",

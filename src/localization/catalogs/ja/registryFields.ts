@@ -41,6 +41,10 @@ export const registryFields: RegistryFieldWords = {
     name: "紛争処理の言語",
     description: "ドメインに関する紛争を扱う際の言語です",
   },
+  eu_citizenship: {
+    name: "国籍",
+    description: "欧州連合、アイスランド、リヒテンシュタイン、ノルウェー以外に住む個人の場合に入力します",
+  },
   ca_legal_type: {
     name: "登録者の法的区分",
     description: ".ca のレジストリである CIRA が、登録者をどの区分として扱うかです",
@@ -250,6 +254,14 @@ export const registryFields: RegistryFieldWords = {
   },
   fr_birth_date: { name: "生年月日", description: "個人の場合に入力します" },
   fr_birth_place: { name: "出生地", description: "個人の場合に入力します" },
+  fr_birth_country: {
+    name: "出生国",
+    description: "個人の場合に入力します",
+  },
+  fr_birth_postcode: {
+    name: "出生地の郵便番号",
+    description: "フランスで生まれた個人の場合に入力します",
+  },
   fr_legal_id: {
     name: "SIREN 番号または SIRET 番号",
     description: "フランスの会社の場合に入力します。9 桁または 14 桁です",
@@ -281,6 +293,47 @@ export const registryFields: RegistryFieldWords = {
   fr_jo_page: {
     name: "Journal officiel の掲載ページ",
     description: "団体の場合に、公告が載ったページを入力します",
+  },
+  it_entity_type: {
+    name: "登録者の種類",
+    description: "イタリアのレジストリ（.it）での登録者の区分",
+    choices: {
+      "1": "個人",
+      "2": "イタリアの会社または個人事業",
+      "3": "イタリアの自由業者",
+      "4": "イタリアの非営利団体",
+      "5": "イタリアの公的機関",
+      "6": "イタリアのその他の組織",
+      "7": "イタリア以外の国の組織",
+    },
+  },
+  it_nationality: {
+    name: "国籍",
+    description: "個人の国籍。組織の場合は所在国",
+  },
+  it_tax_code: {
+    name: "納税者番号",
+    description: "Codice fiscale または VAT 番号。どちらもない個人は身分証明書の番号",
+  },
+  it_publication: {
+    name: "WHOIS での公開に同意する",
+    description: "任意なのは個人の場合だけです",
+  },
+  it_agreement: {
+    name: ".it のレジストリの規約に同意する",
+    description: "名前に対する責任、登録と公開のための個人データの処理、およびこれらの条項への明示的な同意",
+  },
+  br_id: {
+    name: "CPF または CNPJ",
+    description: "ブラジルの個人または組織の納税者番号",
+  },
+  registry_disclosure: {
+    name: "連絡先情報がレジストリに渡されることに同意する",
+    description: "このドメイン拡張子のレジストリは WHOIS で公開することがあります",
+  },
+  registry_terms: {
+    name: "レジストリの規約に同意する",
+    description: "このドメイン拡張子の名前に適用されます",
   },
   nu_id: {
     name: "スウェーデンの識別番号",

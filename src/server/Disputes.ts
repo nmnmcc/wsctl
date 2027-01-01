@@ -1,10 +1,10 @@
 /**
  * Payments that their payer questions at the bank or at the payment
  * provider. The provider tells where a dispute stands; staff answer it with
- * evidence, or give it up. When it is lost, the money has gone back, and the
- * payment leaves the books as it does when staff strike it: the invoices that
- * it paid are owed again, and what they were for is due again. If it is won
- * after that, the payment is back.
+ * evidence, or give it up. When it is lost, the money has gone back, and what
+ * was disputed of the payment leaves the books as it does when staff strike
+ * one: the invoices that it paid are owed again, and what they were for is due
+ * again. If it is won after that, the money is back.
  */
 import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { Array, ByteSize, DateTime, Effect, Number, Option, Stream, Struct } from "effect";
@@ -65,33 +65,38 @@ type Disputed = Extract<Event, { readonly _tag: "Disputed" }>;
 type Dispute = typeof tables.disputes.$inferSelect;
 
 /**
- * Takes a lost dispute's payment out of the books. If some of it went back
- * already, or the payer took back only a part, staff decide what becomes of
- * the rest.
+ * Takes what the payer got back with a lost dispute out of the books. If so
+ * much is not left of the payment, as some of it went back before, staff
+ * decide what becomes of the rest.
  */
 export const takeBack = Effect.fnUntraced(function* (dispute: Dispute) {
   const writer = yield* Writer;
   const payment = yield* Ledger.movementOf(dispute.transactionId);
-  if (Ledger.leftOf(payment).total !== dispute.amount) return;
-  const struck = yield* Ledger.strike(payment, dispute.fee ?? undefined);
+  if (Ledger.leftOf(payment).total < dispute.amount) return;
+  const struck = yield* Ledger.strike(payment, dispute.amount, dispute.fee ?? undefined);
   yield* writer.update(tables.disputes).set({ strikeId: struck.id }).where(eq(tables.disputes.id, dispute.id));
 });
 
-const withStrike = { strike: { columns: { isStruck: true } } } as const;
+const withStrike = { strike: { columns: { id: true, isStruck: true } } } as const;
+interface Decided {
+  readonly strike: Pick<Ledger.Transaction, "id" | "isStruck"> | null;
+}
 
-/** What a dispute that is over means for its payment, which has nothing left once it is struck or paid back. */
-const outcomeOf = (state: DisputeState, payment: Parameters<typeof Ledger.leftOf>[0]): DisputeOutcome | null => {
+/** What took the disputed amount out of the books as the dispute was lost, unless it is back since. */
+const strikeIn = ({ strike }: Decided) => (strike === null || strike.isStruck ? null : strike.id);
+
+/** What a dispute that is over means for its payment, of which nothing is left once it is struck or paid back. */
+const outcomeOf = (
+  { state, ...dispute }: Decided & { readonly state: DisputeState },
+  payment: Ledger.Booked,
+): DisputeOutcome | null => {
   if (state === "won") return "won";
   if (state !== "lost") return null;
-  if (payment.isStruck) return "takenBack";
+  if (payment.isStruck || strikeIn(dispute) !== null) return "takenBack";
   return Ledger.leftOf(payment).total === 0 ? "refunded" : "left";
 };
 
-/** Whether the payment has left the books because the dispute was lost, and is not back since. */
-const isTakenBack = ({ strike }: { readonly strike: { readonly isStruck: boolean } | null }) =>
-  strike !== null && !strike.isStruck;
-
-/** Notes what a provider told of a dispute, in the account of the payment, which leaves the books if `canTakeBack`. */
+/** Notes what a provider told of a dispute, in the account of the payment. What is lost leaves the books if `canTakeBack`. */
 const note = Effect.fnUntraced(function* (
   gateway: GatewayName,
   event: Disputed,
@@ -108,7 +113,7 @@ const note = Effect.fnUntraced(function* (
   });
   // What was told before the latest that is noted says nothing of how the dispute stands.
   if (before !== undefined && DateTime.isLessThan(toldAt, before.toldAt)) return;
-  const wasTakenBack = before !== undefined && isTakenBack(before);
+  const strikeId = before === undefined ? null : strikeIn(before);
   const payment = yield* Ledger.movementOf(transactionId);
   const inBooks = (money: Money) => Ledger.inCurrencyOf(payment, money);
   const { reference } = event;
@@ -144,13 +149,12 @@ const note = Effect.fnUntraced(function* (
   } else if (before.state !== event.state) {
     yield* auditAccount({ _tag: "DisputeChanged", ...named, state: event.state });
   }
-  if (event.state === "lost" && event.takesBack && canTakeBack && !wasTakenBack) {
-    yield* takeBack(dispute);
-  }
-  if (event.state === "won" && wasTakenBack) yield* Ledger.restore(payment);
+  if (event.state === "lost" && event.takesBack && canTakeBack && strikeId === null) yield* takeBack(dispute);
+  if (event.state === "won" && strikeId !== null) yield* Ledger.restore(payment, strikeId);
 
   if (before?.state === event.state) return;
-  const outcome = outcomeOf(event.state, yield* Ledger.movementOf(transactionId));
+  const decided = yield* known(writer.query.disputes.findFirst({ where: { id: dispute.id }, with: withStrike }));
+  const outcome = outcomeOf(decided, yield* Ledger.movementOf(transactionId));
   if (outcome !== null) {
     // What the provider pays back, it tells by itself, before or after this.
     const isPaidBack = outcome === "left" && !event.takesBack;
@@ -358,6 +362,7 @@ const find = (id: DisputeId) =>
         with: {
           customer: { ...ofCustomer, columns: { ...ofCustomer.columns, email: true, address: true } },
           files: { columns: { kind: true, name: true, size: true }, orderBy: { kind: "asc" } },
+          ...withStrike,
           payment: {
             with: {
               ...Ledger.withShares,
@@ -427,16 +432,19 @@ const movementsOf = Effect.fnUntraced(function* (id: TransactionId, invoiceIds: 
         { id },
         { refundOf: id },
         { strikeOf: id },
-        { restoreOf: id },
+        { restored: { strikeOf: id } },
         { id: { gt: id }, allocations: { invoiceId: { in: [...invoiceIds] } } },
       ],
     },
-    with: { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } },
+    with: {
+      allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } },
+      restored: { columns: { strikeOf: true } },
+    },
     orderBy: { id: "asc" },
   });
-  return Array.map(found, ({ allocations, ...transaction }) => {
+  return Array.map(found, ({ allocations, restored, ...transaction }) => {
     const isOfIt = Array.contains(
-      [transaction.id, transaction.refundOf, transaction.strikeOf, transaction.restoreOf],
+      [transaction.id, transaction.refundOf, transaction.strikeOf, restored?.strikeOf ?? null],
       id,
     );
     const theirs = Array.filter(allocations, ({ invoiceId }) => isOfIt || Array.contains(invoiceIds, invoiceId));
@@ -498,7 +506,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
     ),
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),
     link: Option.getOrNull(Option.flatMapNullishOr(opened, (gateway) => gateway.disputesPage?.href)),
-    outcome: outcomeOf(found.state, payment),
+    outcome: outcomeOf(found, payment),
     movements: yield* movementsOf(payment.id, Array.map(invoices, Struct.get("id"))),
   } satisfies DisputeView;
 });
@@ -636,7 +644,7 @@ export const answer = Effect.fn("Disputes.answer")(function* (id: DisputeId, evi
   return yield* books(gateway, events);
 }, alone);
 
-/** Gives a dispute up: the payer keeps the money, and the payment leaves the books. */
+/** Gives a dispute up: the payer keeps the money, and what they disputed leaves the books. */
 export const accept = Effect.fn("Disputes.accept")(function* (id: DisputeId) {
   const dispute = yield* answerable(id);
   const { customerId, gateway, reference, transactionId } = dispute;
