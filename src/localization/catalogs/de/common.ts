@@ -63,6 +63,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "Teil vor dem @: info",
   browser_key: "Schlüssel eines Browsers",
   site_path: "Pfad: /katalog",
+  former_address: "Pfad: /viewinvoice.php?id={id}",
+  former_record: "Einmal {id} nötig oder {name}, wenn der Datensatz eine Nummer oder einen Namen hat",
   language: "Sprache wie en oder pt-BR",
   registry_tag: "Buchstaben, Ziffern und Bindestriche: EXAMPLE-TAG",
   mail_read: "Kein Server zum Lesen",

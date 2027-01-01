@@ -61,6 +61,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "@ 之前的部分，如 info",
   browser_key: "瀏覽器的金鑰",
   site_path: "路徑：/catalogue",
+  former_address: "路徑：/viewinvoice.php?id={id}",
+  former_record: "須包含一個 {id}；若資料有編號或名稱，也可用 {name}",
   language: "語言，如 en 或 pt-BR",
   registry_tag: "字母、數字和連字號，如 EXAMPLE-TAG",
   mail_read: "未設定收信伺服器",

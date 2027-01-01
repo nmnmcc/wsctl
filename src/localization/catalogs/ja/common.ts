@@ -61,6 +61,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "@ より前の部分（例：info）",
   browser_key: "ブラウザーのキー",
   site_path: "パス：/catalogue",
+  former_address: "パス：/viewinvoice.php?id={id}",
+  former_record: "{id} が 1 つ必要です。番号や名前のある対象では {name} も使えます",
   language: "言語（例：en、pt-BR）",
   registry_tag: "英字、数字、ハイフン（例：EXAMPLE-TAG）",
   mail_read: "受信サーバーが未設定",

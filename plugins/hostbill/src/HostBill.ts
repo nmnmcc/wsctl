@@ -1,4 +1,4 @@
-import { Answers, Failure, Http, type Importer, Setting } from "@nmnmcc/wsctl/plugin";
+import { Answers, Failure, Http, Importer, Setting } from "@nmnmcc/wsctl/plugin";
 /**
  * Reads what a HostBill knows through its Admin API and writes it down as the files of an import, which can be read,
  * corrected and taken over like any others. Nothing is changed there.
@@ -394,6 +394,16 @@ const taxesIn = (country: string, answer: Answers.Entry) =>
 const plan: Importer.Plan = {
   source: "hostbill",
   values: { tickets: { status: { "Client-Reply": "open", "In-Progress": "open", Resolved: "closed" } } },
+  // Its products do not come, and its documentation names no addresses of anything else.
+  addresses: Importer.addresses(
+    {},
+    {
+      "/cart/*": "/store",
+      "/index.php?cmd=cart": "/store",
+      "/clientarea/*": "/",
+      "/index.php?cmd=clientarea": "/",
+    },
+  ),
 };
 
 /** Reads everything. It takes as long as the other side needs for a question for each record that is not a payment. */

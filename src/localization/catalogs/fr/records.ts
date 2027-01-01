@@ -205,6 +205,7 @@ export const records: Messages["records"] = {
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
   trackingLink: "lien de suivi",
+  formerAddress: "ancien lien",
   bundle: "offre groupée",
   user: "personne",
 };

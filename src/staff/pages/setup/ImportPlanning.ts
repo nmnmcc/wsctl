@@ -4,6 +4,7 @@
  */
 import { Array, Option, pipe, Predicate, Record, Result, Schema, SchemaTransformation, String } from "effect";
 
+import { FormerAddress } from "#domain/FormerAddresses";
 import { DayOrder, DecimalMark, ImportFile, ImportPlan, type ImportReport } from "#domain/Imports";
 
 /** A column of a file, and what it is called here. Nothing is read from it as long as it is called nothing. */
@@ -24,6 +25,8 @@ const Held = Schema.Struct({
   values: Schema.Array(Value),
   /** The customers who are the same as those here, by their IDs there. */
   same: Schema.Array(Schema.String),
+  /** What a reader has said of the addresses there, which goes along as it is. */
+  addresses: Schema.Array(FormerAddress),
 });
 type Held = typeof Held.Type;
 
@@ -108,6 +111,7 @@ const ofFiles = <A, B>(
   );
 
 const heldOf = ({
+  addresses = [],
   columns,
   days = "ymd",
   decimal = ".",
@@ -122,6 +126,7 @@ const heldOf = ({
   decimal,
   timeZone: timeZone ?? null,
   same,
+  addresses,
   columns: [
     ...ofFiles(columns, (file, here, there) =>
       Array.map(Predicate.isString(there) ? [there] : there, (each) => ({ file, there: each, here })),

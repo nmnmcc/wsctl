@@ -165,6 +165,9 @@ export type HookId = typeof HookId.Type;
 
 export const ImportId = id().pipe(Schema.brand("ImportId"));
 export type ImportId = typeof ImportId.Type;
+/** Identifies an address of another system that leads on here. */
+export const FormerAddressId = id().pipe(Schema.brand("FormerAddressId"));
+export type FormerAddressId = typeof FormerAddressId.Type;
 
 export const IncomingMailId = id().pipe(Schema.brand("IncomingMailId"));
 export type IncomingMailId = typeof IncomingMailId.Type;

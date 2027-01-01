@@ -5,7 +5,10 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { besideFiles } from "../Files.ts";
+import { FormerAddressId } from "../Ids.ts";
 import {
+  FormerAddressInput,
+  FormerAddressView,
   ImportFile,
   ImportMode,
   ImportNames,
@@ -114,6 +117,29 @@ export class ImportsApi extends HttpApiGroup.make("imports")
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }).annotate(TakesAway, "nobody"),
+    /** The addresses that pages had in other systems and that lead on to what came from there, by the system. */
+    HttpApiEndpoint.get("formerAddresses", "/imports/addresses", { success: Schema.Array(FormerAddressView), error }),
+    /**
+     * Lets an address of another system lead on. Whoever follows it comes to the record that came from there, or to a
+     * page that is always the same. Records of customers are only found by whoever gets into their account, after they
+     * have signed in.
+     */
+    HttpApiEndpoint.post("addFormerAddress", "/imports/addresses", {
+      payload: FormerAddressInput,
+      success: FormerAddressId,
+      error,
+    }).annotate(NeedsOfStaff, "all"),
+    /** Changes an address of another system, or where it leads. */
+    HttpApiEndpoint.put("editFormerAddress", "/imports/addresses/:id", {
+      params: { id: FormerAddressId },
+      payload: FormerAddressInput,
+      error,
+    }).annotate(NeedsOfStaff, "all"),
+    /** Takes an address of another system away. Whoever follows it finds nothing then. */
+    HttpApiEndpoint.delete("removeFormerAddress", "/imports/addresses/:id", {
+      params: { id: FormerAddressId },
+      error,
+    }).annotate(NeedsOfStaff, "all"),
     /** Which record of another system the records here were, the newest record here first. */
     HttpApiEndpoint.get("origins", "/imports/origins", {
       query: OriginSearch,

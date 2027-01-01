@@ -25,6 +25,7 @@ import { oneMore, pageOf } from "#domain/Page";
 import { actingAdmin } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as FormerAddresses from "./FormerAddresses.ts";
 import * as Affiliates from "./imports/Affiliates.ts";
 import { bring, type Brought } from "./imports/Catalogue.ts";
 import { type Enclosures, type FileOf, unwritten, type Wanted, written } from "./imports/Enclosures.ts";
@@ -199,6 +200,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   const report = { ...seen, sums, numbers };
   if (added === 0) return { report, wanted };
   const id = yield* remember(judged, brought.origins, { source, adminId: yield* actingAdmin, counts, sums });
+  yield* FormerAddresses.bring(source, plan.addresses);
   yield* audit({ _tag: "ImportDone", source, added });
   if (!mode.isTrial) return { report: { ...report, isDone: true, id }, wanted };
   yield* Database.use(({ hold }) => hold);

@@ -205,6 +205,7 @@ export const records: Messages["records"] = {
   ticketStatus: "status de chamados",
   tld: "extensão de domínio",
   trackingLink: "link de rastreamento",
+  formerAddress: "link antigo",
   bundle: "combo",
   user: "pessoa",
 };

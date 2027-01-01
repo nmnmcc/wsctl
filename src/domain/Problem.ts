@@ -57,6 +57,8 @@ const shapes = {
   mailbox: "what stands before the @ of an email address, or *",
   mailbox_name: "what stands before the @ of an email address",
   browser_key: "a key of a browser, in Base64",
+  former_address: "a path such as /viewinvoice.php?id={id}, with {id} or {name} where the record is named",
+  former_record: "the {id} of the record once, or its {name} where it is found by that",
   site_path: "a path such as /catalogue, of the letters a to z, digits and . _ ~ -",
   language: "a language such as en or pt-BR",
   registry_tag: "a tag such as EXAMPLE-TAG",

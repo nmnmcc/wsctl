@@ -4,9 +4,10 @@ import { HttpApiBuilder } from "effect/http-api";
 import { Api } from "#domain/api/Api";
 import { ImportFile } from "#domain/Imports";
 
+import * as FormerAddresses from "../FormerAddresses.ts";
 import * as Imports from "../Imports.ts";
 import * as Sample from "../imports/Sample.ts";
-import { inquiry } from "../Operation.ts";
+import { inquiry, operation } from "../Operation.ts";
 import { send } from "./Sheets.ts";
 
 export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
@@ -31,6 +32,10 @@ export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
       Effect.map(Sample.files, (files) =>
         send({ content: Stream.succeed(files[file]), name: `${file}.csv`, type: "text/csv; charset=utf-8" }),
       ),
+    formerAddresses: () => inquiry(FormerAddresses.list),
+    addFormerAddress: ({ payload }) => operation(FormerAddresses.add(payload)),
+    editFormerAddress: ({ params, payload }) => operation(FormerAddresses.edit(params.id, payload)),
+    removeFormerAddress: ({ params }) => operation(FormerAddresses.remove(params.id)),
     origins: ({ query }) => inquiry(Imports.origins(query)),
   }),
 );

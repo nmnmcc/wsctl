@@ -43,6 +43,7 @@ your import, and the other system within reach, or [wait for 1.0.0](installation
 6. Look at your products, set up what panels do for them, and [put them on sale](#what-you-sell).
 7. When you leave the other system for good, stop its daily work, export once more and run the import again. What came
    before is known, and what is new since comes too, also a payment for an invoice that was still unpaid.
+8. Let the address of the other system lead here, so that [old links](#old-links) go on working.
 
 Do not let both systems work on the same customers. Both would write invoices and suspend services.
 
@@ -367,7 +368,7 @@ of a file is limited by your settings.
 - `categories.csv`: **`id`** and **`name`** of a [category of the help](content.md#categories), `within` with the `id` of the one around it, and `readers`: `everyone`,
   `customers` or `nobody`. It is for everyone without a word.
 - `articles.csv`: **`id`**, **`category`**, **`title`** and **`body`** in Markdown of an article, with `readers`, `publishedAt`, `views`, and `useful` and `useless`, how
-  many readers said so. What has no time is a draft.
+  many readers said so. What has no time is a draft. `slug` is the end of its address, which is otherwise made from the title.
 - `downloads.csv`: **`id`**, **`category`** and **`title`** of a [file to download](content.md#files-to-download), with `description`, `version` and `publishedOn`, and either `file`, what it is
   called [beside the tables](#files-beside-the-tables), or `url`, where it is. Nobody can download it before you let them, unless `readers` says who. With
   `products`, only customers who have one of these can.
@@ -415,6 +416,7 @@ says it, and the page reads that as well:
 - `unread` has the columns of a file that are not read, although wsctl would recognize their names: `{"invoices": ["Tax"]}`.
 - `values` says what stands here for what stands in a column: that “Basic 5 GB” there is the product “Starter” here.
 - `same` has the IDs of customers who are the same as [those here](#a-customer-who-is-here-already) with their address.
+- `addresses` says where the pages of the other system are [found here](#old-links).
 
 ## What it says
 
@@ -483,6 +485,39 @@ filter asks for what is **From an earlier system**.
 - What customers still owe on unpaid invoices, and the credit that they have, are the opening balances of your books.
 - An unpaid invoice is reminded, charged and suspended for like any other from then on. The reminders whose day has passed are not
   sent again. When it is paid here, the payment and its tax are among those of wsctl.
+
+## Old links
+
+Links to the other system stand in old mails, in bookmarks, on websites and in search engines. They lead on to the same thing
+here if two things are so:
+
+1. **They reach wsctl.** If wsctl has the same host name as the other system had, nothing is left to do, and the folder in which
+   that was does not matter: `/billing/viewinvoice.php` is read like `/viewinvoice.php`. Otherwise let the old web server send
+   on every address as it is, with all behind it. For nginx that is `return 301 https://my.example.com$request_uri;`.
+2. **wsctl knows what they mean.** The plan of an import says it, if a [reader](#from-another-system-by-its-api) made it, and
+   **Settings → Imports → Old links** shows and changes it:
+
+```json
+{
+  "addresses": [
+    { "from": "/viewinvoice.php?id={id}", "to": { "_tag": "Record", "kind": "invoices" } },
+    { "from": "/help/{id}/*", "to": { "_tag": "Record", "kind": "articles" } },
+    { "from": "/cart.php", "to": { "_tag": "Page", "page": "/store" } }
+  ]
+}
+```
+
+- `{id}` is the ID that the record had there. What came by its ID with an import of the same `source` is found by it:
+  products, help categories, help articles, news, downloads, affiliates, services, domains, invoices, quotes and tickets.
+- `{name}` is a number or a name that is the same here: the number of an invoice, a quote or a ticket, the name of a domain, the
+  code of an affiliate, or the end of the address of a product or an article.
+- `*` is any text between two slashes, and at the end everything that follows.
+- What stands behind `?` has to be there in any order. Whatever else an address has is not looked at.
+- Of several that fit, the longest counts. One can be there for several kinds of records, which are tried in turn.
+
+What everybody can see leads on for good, so that search engines take the new address. Whoever follows a link to an invoice, a
+service or anything else of a customer signs in first, and finds it if it is in one of their accounts. To everybody else it is
+not there. A link to a ticket by its number leads to the page that sends guests a new link.
 
 ## From another system by its API
 
@@ -577,12 +612,12 @@ take them over, or here afterwards.
 | The end of a promotion that a service has for some renewals only. wsctl counts these services                      | They keep the price that they have. Raise it when the last of these renewals is over                                                                                                                      |
 | Orders, and quotes that were accepted. wsctl counts the quotes                                                     | Nothing. Their invoices and services come                                                                                                                                                                 |
 | Whom an affiliate has brought, and the code in their address                                                       | Write the `id` of the affiliate as `affiliate` into `services.csv`. Each gets a new code                                                                                                                  |
-| Bundles, upgrade paths, tax rules, texts of mails, translations of announcements, the knowledge base and downloads | Set them up here                                                                                                                                                                                          |
+| Bundles, upgrade paths, tax rules, texts of mails, translations of announcements, the knowledge base and downloads | Set them up here. [Old links](#old-links) to articles and downloads lead to the help as a whole                                                                                                           |
 | Logs                                                                                                               | Keep the other system for as long as you need them                                                                                                                                                        |
 
 > **This was never tried with a real WHMCS.** It is written from the public reference of its API alone, and tested against a
 > system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
-> little or nothing: how nested lists are written, by which numbers the kinds of options go and how the value of one is written, what
+> little or nothing: which addresses its pages have, how nested lists are written, by which numbers the kinds of options go and how the value of one is written, what
 > the settings for several pieces of a product mean, how grace periods of domains are told, in which time zone times are, whether the total of an invoice is before
 > or after credit, for what a line of an invoice is unless it is for hosting, what the price of a service is when there are several of it,
 > whether the next due date moves when an invoice is written or when it is paid, what else than products a promotion names,
@@ -618,6 +653,8 @@ only a request for payment.
 wsctl counts what does not come: drafts of invoices, files attached to tickets, the options of accounts, and the protection of
 the owners of domains. It also counts accounts that HostBill does not renew by itself, as they go on here. One whose customer has cancelled it ends once
 what is paid is over.
+[Old links](#old-links) to the store and to the client area lead on. The documentation names no addresses of invoices, tickets
+or articles: if you know them, enter them.
 Products, prices, the commission plans of affiliates and kept payment methods do not come, and neither do VAT numbers, of which the
 reference says nothing. Nor does it say which of several messages a file was sent with. Nor does it say what a contact may do in the account, so [invite](security.md#how-far-a-member-gets) those who signed in
 there.
@@ -662,6 +699,9 @@ the other comes as refunded.
   Give those the cycle `free`, or cancel them.
 - Orders for one week, four years or five years are rejected, as wsctl has no such cycle. Say in the plan which one they get.
 
+[Old links](#old-links) to orders, tickets and articles lead to the same thing here. Those to an invoice or to news say nothing that the
+API would tell as well, and lead to the list of all.
+
 Drafts of invoices, files attached to tickets, custom fields and the protection of the owners of domains do not come either,
 and are counted. Products, prices, promotions, subscriptions at a payment provider and the logs do not come.
 
@@ -688,7 +728,8 @@ curl "$WSCTL/api/staff/imports" --header "Authorization: Bearer $KEY" \
 ```
 
 `GET /api/staff/imports` lists the imports that were done, `GET /api/staff/imports/names` what the files can name here, and
-`GET /api/staff/imports/origins` says which record of the other system each one here was. The [key](api.md#a-key) needs all
+`GET /api/staff/imports/origins` says which record of the other system each one here was. `/api/staff/imports/addresses` has the
+[old links](#old-links). The [key](api.md#a-key) needs all
 permissions, as an import can bring anything.
 
 ## What it does not do
@@ -697,5 +738,4 @@ permissions, as an import can bring anything.
   your other provider whether they move cards and mandates to your new account, or ask your customers to enter them again.
 - Credit and debit notes come as what they left of their invoice, not as documents of their own.
 - When somebody agreed to get news, and how, does not come along: only whether they did.
-- Addresses of the other system, such as those in bookmarks and old mails, lead nowhere here.
 - An import cannot be taken back at once after it was done. That is what the trial and the backup are for.

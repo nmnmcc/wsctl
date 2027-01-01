@@ -200,6 +200,7 @@ export const RecordKind = Schema.Literals([
   "ticketStatus",
   "tld",
   "trackingLink",
+  "formerAddress",
   "bundle",
   "user",
 ]);

@@ -197,6 +197,7 @@ export const records: Messages["records"] = {
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
   trackingLink: "計測リンク",
+  formerAddress: "旧リンク",
   bundle: "セット",
   user: "ユーザー",
 };

@@ -196,6 +196,7 @@ export const records: Messages["records"] = {
   ticketStatus: "工单状态",
   tld: "域名后缀",
   trackingLink: "跟踪链接",
+  formerAddress: "旧链接",
   bundle: "组合包",
   user: "用户",
 };

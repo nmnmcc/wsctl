@@ -172,6 +172,7 @@ export const titles: StaffTexts["titles"] = {
   Backups: "备份",
   Imports: "导入",
   NewImport: "新建导入",
+  FormerAddresses: "旧链接",
   TaxRules: "税费",
   Blocks: "屏蔽名单",
   Captcha: "防机器人保护",

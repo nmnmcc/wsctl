@@ -65,6 +65,7 @@ export const rule: Messages["rule"] = {
   affiliates_one_per_customer: "Cuenta ya incluida en el programa de afiliados",
   affiliates_code_taken: "Código ya en uso",
   tracking_links_slug_taken: "Dirección ya usada por otro enlace",
+  former_addresses_taken: "Enlace antiguo ya registrado para este origen",
   bundles_slug_taken: "Dirección ya usada por otro paquete",
   invoice_items_funds: "Venta de saldo sin precio o con impuestos",
   invoices_final: "Factura emitida; solo se corrige con una factura rectificativa o una nota de débito",

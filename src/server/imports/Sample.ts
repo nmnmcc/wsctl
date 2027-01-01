@@ -104,6 +104,7 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       id: "1",
       category: "2",
       title: "How to add a mailbox",
+      slug: "add-a-mailbox",
       body: "Open the **settings** of your telephone and choose *Mail*.",
       readers: "everyone",
       publishedAt: "2024-03-01 10:00",

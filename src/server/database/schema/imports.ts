@@ -1,9 +1,10 @@
 /** What came here from other systems, and which record there each record here was. */
 import { sql } from "drizzle-orm";
-import { index, pgEnum, primaryKey, snakeCase, text, uuid } from "drizzle-orm/pg-core";
+import { index, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, CustomerId, ImportId } from "#domain/Ids";
+import { FormerTarget } from "#domain/FormerAddresses";
+import type { AdminId, CustomerId, FormerAddressId, ImportId } from "#domain/Ids";
 import { ImportCount, ImportSum, OriginKind } from "#domain/Imports";
 
 import { id, instant, json } from "../columns.ts";
@@ -62,4 +63,18 @@ export const origins = snakeCase.table(
     index().on(t.customerId),
     index().on(t.importId, t.kind, t.foreignId),
   ],
+);
+
+/** The addresses that pages have in other systems, and where they lead here. */
+export const formerAddresses = snakeCase.table(
+  "former_addresses",
+  {
+    id: id<FormerAddressId>(),
+    /** The system whose records the address is about, as its imports call it. */
+    source: text().notNull(),
+    from: text().notNull(),
+    to: json(FormerTarget).notNull(),
+  },
+  // One can be of two kinds of records, as an order there can have become a service or a domain here.
+  (t) => [unique("former_addresses_taken").on(t.source, t.from, t.to)],
 );

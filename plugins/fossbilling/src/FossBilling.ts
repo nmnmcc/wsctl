@@ -1,4 +1,4 @@
-import { Answers, Failure, Http, type Importer, Setting } from "@nmnmcc/wsctl/plugin";
+import { Answers, Failure, Http, Importer, Setting } from "@nmnmcc/wsctl/plugin";
 /**
  * Reads what a FOSSBilling knows through its API and writes it down as the files of an import, which can be read,
  * corrected and taken over like any others. Nothing is changed there.
@@ -394,6 +394,27 @@ const plan: Importer.Plan = {
   source: "fossbilling",
   timeZone: "UTC",
   values: { tickets: { status: { on_hold: "answered" } } },
+  // Invoices and news have addresses there that say nothing of which one it is.
+  addresses: Importer.addresses(
+    {
+      articles: ["/support/kb/*/{name}"],
+      services: ["/order/service/manage/{id}"],
+      domains: ["/order/service/manage/{id}"],
+      tickets: ["/support/ticket/{id}"],
+    },
+    {
+      "/client": "/",
+      "/client/profile": "/account",
+      "/invoice/*": "/invoices",
+      "/news/*": "/news",
+      "/order/*": "/store",
+      "/order/service": "/products",
+      "/support": "/tickets",
+      "/support/contact-us": "/tickets/new",
+      "/support/kb/*": "/help",
+      "/cart": "/checkout",
+    },
+  ),
 };
 
 const taxOf = (tax: Answers.Entry) => ({
@@ -411,6 +432,7 @@ const articleOf = (article: Answers.Entry) => {
     id: text(article, "id"),
     category: text(article, "kb_article_category_id"),
     title: text(article, "title"),
+    slug: text(article, "slug"),
     body: text(article, "content") || "-",
     readers: isOut ? "everyone" : "nobody",
     publishedAt: isOut ? text(article, "created_at") : "",

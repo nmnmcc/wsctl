@@ -62,6 +62,7 @@ export const rule: Messages["rule"] = {
   affiliates_one_per_customer: "账户已在推广计划中",
   affiliates_code_taken: "代码已被使用",
   tracking_links_slug_taken: "该地址已被其他链接使用",
+  former_addresses_taken: "此来源已有该旧链接",
   bundles_slug_taken: "该地址已被其他组合包使用",
   invoice_items_funds: "充值金额为零或计税",
   invoices_final: "账单已开具；只能用贷项或借项通知单更正",

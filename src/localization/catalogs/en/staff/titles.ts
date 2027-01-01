@@ -171,6 +171,7 @@ export const titles = {
   Backups: "Backups",
   Imports: "Imports",
   NewImport: "New import",
+  FormerAddresses: "Old links",
   TaxRules: "Taxes",
   Blocks: "Block list",
   Captcha: "Bot protection",

@@ -9,8 +9,10 @@ import type { Readers } from "#domain/Vocabulary";
 
 import * as Articles from "../Articles.ts";
 import { cleanName, type StoredFile } from "../Attachments.ts";
+import { freeSlug } from "../Catalog.ts";
 import * as Categories from "../Categories.ts";
 import { Database } from "../database/Database.ts";
+import * as tables from "../database/schema/index.ts";
 import * as Downloads from "../Downloads.ts";
 import { Office } from "../Operation.ts";
 import type { FileOf, Wanted } from "./Enclosures.ts";
@@ -109,7 +111,7 @@ const articles = Effect.fnUntraced(function* (files: Tables, before: Before, { f
       "articles",
       given,
       (
-        { body, category, publishedAt = null, readers = "everyone", title, useful = 0, useless = 0, views = 0 },
+        { body, category, publishedAt = null, readers = "everyone", slug, title, useful = 0, useless = 0, views = 0 },
         { row },
       ) =>
         Result.map(judging("articles", row.line).must("category", find(category)), (categoryId) => ({
@@ -124,15 +126,16 @@ const articles = Effect.fnUntraced(function* (files: Tables, before: Before, { f
               tags: [],
             },
             counts: { views, useful, useless },
+            address: slug ?? title,
           },
           remarks: [],
         })),
     ),
     (coming) =>
       Effect.map(
-        Effect.forEach(coming, ({ id, value: { counts, input } }) =>
+        Effect.forEach(coming, ({ id, value: { address, counts, input } }) =>
           Effect.gen(function* () {
-            const article = yield* Articles.add(input);
+            const article = yield* Articles.add({ ...input, slug: yield* freeSlug(tables.articles, address) });
             if (counts.views + counts.useful + counts.useless > 0) yield* Articles.setCounts(article, counts);
             return [id, article] as const;
           }),

@@ -172,6 +172,7 @@ export const titles: StaffTexts["titles"] = {
   Backups: "バックアップ",
   Imports: "データの引き継ぎ",
   NewImport: "新しいデータの引き継ぎ",
+  FormerAddresses: "旧リンク",
   TaxRules: "税金",
   Blocks: "ブロックリスト",
   Captcha: "ボット対策",

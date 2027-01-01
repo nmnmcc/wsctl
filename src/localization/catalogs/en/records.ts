@@ -963,6 +963,7 @@ export const records: Messages["records"] = {
   ticketStatus: "ticket status",
   tld: "domain extension",
   trackingLink: "tracking link",
+  formerAddress: "old link",
   bundle: "bundle",
   user: "person",
 };

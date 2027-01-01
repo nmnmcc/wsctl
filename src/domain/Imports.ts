@@ -26,7 +26,8 @@ import { CalendarDate, ofInstant } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { AccountHolder, DebitableAccount, MandateReference } from "./Debits.ts";
 import { Rule } from "./Errors.ts";
-import { AdminId, CustomerId, ImportId } from "./Ids.ts";
+import { FormerAddress, isComplete } from "./FormerAddresses.ts";
+import { AdminId, CustomerId, FormerAddressId, ImportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { NextNumber } from "./Numbering.ts";
@@ -516,6 +517,8 @@ export const columnsFor = (writing: Writing) => {
       id: SourceId,
       category: SourceId,
       title: Line,
+      /** What its address ended with. It does here as well, unless another article has that. */
+      slug: maybe(Line),
       body: Body,
       readers: maybe(Readers),
       /** Without a time it is a draft. */
@@ -1097,6 +1100,12 @@ export const ImportPlan = Schema.Struct({
    * they have there is added to the account here, which stays as it is otherwise.
    */
   same: Schema.Array(Schema.String).pipe(usually([])),
+  /**
+   * The addresses that pages have in the other system, and where they lead here:
+   * `{"from": "/viewinvoice.php?id={id}", "to": {"_tag": "Record", "kind": "invoices"}}`. They are kept with the import,
+   * and staff can change them later.
+   */
+  addresses: Schema.Array(FormerAddress).pipe(usually([])),
 });
 export type ImportPlan = typeof ImportPlan.Type;
 
@@ -1314,6 +1323,17 @@ export const OriginView = Schema.Struct({
   importId: ImportId,
 });
 export type OriginView = typeof OriginView.Type;
+
+/** An address of another system that leads on here. */
+export const FormerAddressInput = Schema.Struct({
+  /** The system whose records it is about, as its imports call it. */
+  source: ImportSource,
+  ...FormerAddress.fields,
+}).check(isComplete);
+export type FormerAddressInput = typeof FormerAddressInput.Type;
+
+export const FormerAddressView = Schema.Struct({ ...FormerAddressInput.fields, id: FormerAddressId });
+export type FormerAddressView = typeof FormerAddressView.Type;
 
 /** Which origins are asked for: those of one import, of one kind, or that of a record here. */
 export const OriginSearch = Schema.Struct({

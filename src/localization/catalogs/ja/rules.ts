@@ -63,6 +63,7 @@ export const rule: Messages["rule"] = {
   affiliates_one_per_customer: "アカウントはすでにアフィリエイトプログラムに参加しています",
   affiliates_code_taken: "このコードはすでに使われています",
   tracking_links_slug_taken: "このアドレスは別のリンクで使われています",
+  former_addresses_taken: "この移行元には同じ旧リンクが登録されています",
   bundles_slug_taken: "このアドレスはほかのセットで使用中です",
   invoice_items_funds: "残高のチャージの金額が 0 か、課税対象になっています",
   invoices_final: "発行済みの請求書です。訂正は返還請求書または追加請求書のみ可能です",

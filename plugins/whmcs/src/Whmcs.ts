@@ -5,7 +5,7 @@
  * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
-import { Answers, Failure, Http, type Importer } from "@nmnmcc/wsctl/plugin";
+import { Answers, Failure, Http, Importer } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Effect, Number, Option, Record, Result, Schema, String } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -385,7 +385,45 @@ const meanings: Readonly<Record<string, string>> = { Answered: "resting", "On Ho
 
 /** What stands there for a status that is called otherwise here. */
 const ownWords = { "Customer-Reply": "open" };
-const plan: Importer.Plan = { source: "whmcs", values: { tickets: { status: ownWords } } };
+/** Its articles and downloads do not come, so their addresses lead to the help as a whole. */
+const addresses = Importer.addresses(
+  {
+    invoices: ["/viewinvoice.php?id={id}", "/dl.php?type=i&id={id}"],
+    quotes: ["/viewquote.php?id={id}", "/dl.php?type=q&id={id}"],
+    tickets: ["/viewticket.php?tid={name}"],
+    services: ["/clientarea.php?action=productdetails&id={id}", "/upgrade.php?id={id}"],
+    domains: ["/clientarea.php?action=domaindetails&id={id}"],
+    products: ["/cart.php?a=add&pid={id}"],
+    affiliates: ["/aff.php?aff={id}"],
+    announcements: ["/announcements/{id}/*", "/announcements.php?id={id}", "/index.php?rp=/announcements/{id}/*"],
+  },
+  {
+    "/clientarea.php": "/",
+    "/clientarea.php?action=details": "/account",
+    "/clientarea.php?action=domains": "/domains",
+    "/clientarea.php?action=invoices": "/invoices",
+    "/clientarea.php?action=quotes": "/quotes",
+    "/clientarea.php?action=services": "/services",
+    "/affiliates.php": "/account/affiliate",
+    "/announcements.php": "/news",
+    "/announcements": "/news",
+    "/index.php?rp=/announcements": "/news",
+    "/cart.php": "/store",
+    "/cart.php?a=view": "/checkout",
+    "/downloads.php": "/help",
+    "/downloads/*": "/help",
+    "/index.php?rp=/download/*": "/help",
+    "/knowledgebase.php": "/help",
+    "/knowledgebase/*": "/help",
+    "/index.php?rp=/knowledgebase/*": "/help",
+    "/register.php": "/register",
+    "/serverstatus.php": "/status",
+    "/submitticket.php": "/tickets/new",
+    "/supporttickets.php": "/tickets",
+  },
+);
+
+const plan: Importer.Plan = { source: "whmcs", values: { tickets: { status: ownWords } }, addresses };
 
 /** Reads everything. It takes as long as the other side needs for a question for each account, invoice and ticket. */
 export const read = Effect.fn("Whmcs.read")(function* (access: Access) {

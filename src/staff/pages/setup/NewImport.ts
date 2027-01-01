@@ -137,7 +137,16 @@ const Model = Schema.Struct({
 /** What comes as a file beside the line that says what it is. */
 const enclosing: ReadonlyArray<ImportFile> = ["downloads", "attachments"];
 
-const blank: PlanValues = { source: "", days: "ymd", decimal: ".", timeZone: null, columns: [], values: [], same: [] };
+const blank: PlanValues = {
+  source: "",
+  days: "ymd",
+  decimal: ".",
+  timeZone: null,
+  columns: [],
+  values: [],
+  same: [],
+  addresses: [],
+};
 
 const filled = Form.filled(PlanInput);
 const read = Schema.decodeResult(PlanInput);
