@@ -35,6 +35,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Format: 2026-12-31",
   email: "Not an email address",
   end_after_start: "End before the start",
+  within_a_year: "More than a year after the start",
   once_at_a_server: "Only for a one-time event on a server",
   one_day: "One day at most",
   extension: "Format: .com, .jp",

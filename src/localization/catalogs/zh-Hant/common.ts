@@ -31,6 +31,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "格式：2026-12-31",
   email: "不是電子郵件地址",
   end_after_start: "結束早於開始",
+  within_a_year: "距開始超過一年",
   once_at_a_server: "僅適用於選定伺服器且不重複的行程",
   one_day: "最長一天",
   extension: "格式：.com、.jp",

@@ -6,6 +6,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import { besideFiles } from "../Files.ts";
 import { FormerAddressId } from "../Ids.ts";
+import { ComparisonOrder, ImportComparison } from "../ImportComparison.ts";
 import {
   FormerAddressInput,
   FormerAddressView,
@@ -34,9 +35,8 @@ export const importEnclosures = 1000;
 /** What is done with the files, and how they are read. */
 export const ImportOrder = Schema.Struct({ plan: ImportPlan, ...ImportMode.fields });
 
-const file = Schema.optionalKey(
-  Schema.NonEmptyArray(Multipart.PersistedFileSchema).check(Schema.isMaxLength(1, expects("one_file"))),
-);
+const one = Schema.NonEmptyArray(Multipart.PersistedFileSchema).check(Schema.isMaxLength(1, expects("one_file")));
+const file = Schema.optionalKey(one);
 
 const tables = {
   currencies: file,
@@ -77,6 +77,20 @@ const tables = {
   answers: file,
 } satisfies Record<ImportFile, typeof file>;
 
+/** A form with `input` as JSON, the files of an import, and the invoices that the other system has written since. */
+const withLater = Schema.Struct({
+  input: besideFiles(ComparisonOrder),
+  ...tables,
+  laterInvoices: one,
+  laterLines: file,
+}).pipe(
+  HttpApiSchema.asMultipart({
+    maxParts: 1 + ImportFile.literals.length + 2,
+    maxFieldSize: "4 MiB",
+    maxTotalSize: `${importMegabytes} MiB`,
+  }),
+);
+
 /** A form with `input` as JSON, a CSV file for each kind of record that comes, and the files that these name. */
 const withTables = Schema.Struct({
   input: besideFiles(ImportOrder),
@@ -107,6 +121,15 @@ export class ImportsApi extends HttpApiGroup.make("imports")
      * not know is a failed job.
      */
     HttpApiEndpoint.post("import", "/imports", { payload: withTables, success: ImportReport, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
+    /**
+     * Lets wsctl invoice some days for the customers of another system, and compares that with what the other system has
+     * invoiced in them. The form has the field `input`, the files of an import as they were on the day `from`, and
+     * `laterInvoices` and `laterLines`, which are `invoices` and `lines` as they were on the day `until`. Nothing stays of
+     * it, and nobody gets a mail. An invoice with the same total and the same taxes is counted, and every other one is told.
+     */
+    HttpApiEndpoint.post("compare", "/imports/comparisons", { payload: withLater, success: ImportComparison, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
     /** What is here that the files of an import can name, such as products and servers. Their plan can say that a name there means one of these. */

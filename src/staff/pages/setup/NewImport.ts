@@ -38,6 +38,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { dayChoices, decimalChoices } from "../../Writing.ts";
+import { ImportComparing } from "./ImportComparing.ts";
 import { addedIn, ImportCounts, ImportFindings, ImportStateMark, isRefusing, telling } from "./ImportFindings.ts";
 import { freeFor, kindNamed, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
 
@@ -146,6 +147,7 @@ const blank: PlanValues = {
   values: [],
   same: [],
   addresses: [],
+  readOn: null,
 };
 
 const filled = Form.filled(PlanInput);
@@ -604,6 +606,8 @@ export const NewImport = Html.component({
                   Array.isReadonlyArrayEmpty(tried.report.faults) && ImportCounts(h, words, texts, tried.report),
                 ),
                 ...ImportFindings(h, words, texts, tried.report, nameOf),
+                Array.isReadonlyArrayEmpty(tried.report.faults) &&
+                  ImportComparing(h, { props: { files, kinds: known, plan: tried.plan } }),
               ),
           ),
       });

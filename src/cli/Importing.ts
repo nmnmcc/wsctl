@@ -7,6 +7,7 @@ import {
   Array,
   Config,
   Console,
+  DateTime,
   Effect,
   FileSystem,
   Number,
@@ -22,6 +23,7 @@ import {
 } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
+import * as CalendarDate from "#domain/CalendarDate";
 import {
   choiceIn,
   type DayOrder,
@@ -60,7 +62,7 @@ import * as Variables from "#server/Variables";
 import { answer, format, json, table } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
 
-const planName = "import.json";
+export const planName = "import.json";
 const nameOf = (file: ImportFile) => `${file}.csv`;
 
 /** The last day of a year, as each order writes it. */
@@ -75,7 +77,7 @@ const remarkText = (remark: ImportRemark, words: Format): string => importRemark
  * What is wrong, each once with the first line that has it. Of a word that nobody knows everyone wants to know which, but
  * of many amounts or days that are written otherwise the first one tells enough.
  */
-const gathered = (problems: ReadonlyArray<ImportProblem>, words: Format): ReadonlyArray<string> =>
+export const gathered = (problems: ReadonlyArray<ImportProblem>, words: Format): ReadonlyArray<string> =>
   pipe(
     problems,
     Array.groupBy(({ column, fault, file }) => {
@@ -257,7 +259,7 @@ export const writeInto = Effect.fnUntraced(function* (folder: string, plan: type
   yield* writeFolder(folder, { ...tables, [planName]: new TextEncoder().encode(`${text}\n`) });
 });
 
-const readPlan = Effect.fnUntraced(function* (folder: string) {
+export const readPlan = Effect.fnUntraced(function* (folder: string) {
   const { exists, readFileString } = yield* FileSystem.FileSystem;
   const at = (yield* Path.Path).join(folder, planName);
   if (!(yield* exists(at))) {
@@ -271,7 +273,7 @@ const readPlan = Effect.fnUntraced(function* (folder: string) {
   );
 });
 
-const readFiles = Effect.fnUntraced(function* (folder: string) {
+export const readFiles = Effect.fnUntraced(function* (folder: string) {
   const { exists, readFile } = yield* FileSystem.FileSystem;
   const { join } = yield* Path.Path;
   const found = yield* Effect.filter(ImportFile.literals, (file) => exists(join(folder, nameOf(file))));
@@ -529,6 +531,12 @@ const toldText: Readonly<Record<Told | "marked", string>> = {
   marked: "texts that were written as HTML, now plain ones",
 };
 
+/** The day that it is where the other system is. */
+const dayIn = ({ timeZone = "UTC" }: typeof ImportPlan.Encoded, now: DateTime.Utc) =>
+  CalendarDate.ofInstant(
+    Option.getOrElse(DateTime.setZoneNamed(now, timeZone), () => DateTime.setZone(now, DateTime.zoneMakeOffset(0))),
+  );
+
 /** Reads another system into a new folder, and says what somebody has to know of besides. */
 export const from = Command.make(
   "from",
@@ -555,11 +563,12 @@ export const from = Command.make(
     }
     const { about, label, read } = reader.value;
     const settings = yield* settingsFor(reader.value, given);
+    const begun = yield* DateTime.now;
     yield* Console.log(`Reading all of ${label.en} takes a while. ${about.en}.`);
     const { missing, told } = yield* read(settings).pipe(
       Effect.flatMap(filesOf),
       Effect.flatMap(({ enclosures, files, plan, told: counts }) =>
-        writeInto(into, plan, files).pipe(
+        writeInto(into, { ...plan, readOn: dayIn(plan, begun) }, files).pipe(
           Effect.andThen(writeEnclosures(into, enclosures)),
           Effect.map((lost) => ({ missing: lost, told: counts })),
         ),

@@ -329,6 +329,31 @@ export const imports = {
   undone: "Cannot be undone",
   rest: "Rejected records are left out, with everything that belongs to them; cannot be undone",
   outcome: { added: "New", known: "Unchanged", changed: "Changed in the source", refused: "Rejected" },
+  /** What wsctl would invoice beside what the other system has invoiced. */
+  comparison: {
+    title: "Days with both systems",
+    about: "Invoices of the same days in both systems, with each difference; nothing of it is saved",
+    /** The day on which the files of the trial were written. */
+    from: "Files from",
+    until: "Later files from",
+    invoices: "Later invoices",
+    lines: "Later invoice lines",
+    run: "Compare",
+    same: "Same amount",
+    /** Of those with the same amount that have another date here, such as “+2 days”. */
+    shifted: (days: string): string => `Issue date ${days} here`,
+    /** How many invoices there are of a kind. */
+    count: "Number",
+    others: "Ordered since, not compared",
+    refused: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} record is rejected and not invoiced here`,
+        other: `${count.text} records are rejected and not invoiced here`,
+      }),
+    missing: "No invoice",
+    tax: (amount: string): string => `Tax included: ${amount}`,
+    agrees: "Both systems invoice the same",
+  },
   sum: { invoiced: "Invoiced", paid: "Paid", open: "Open", credit: "Credit", recurring: "Recurring per year" },
   amount: "Amount",
   thereSum: "In the file",

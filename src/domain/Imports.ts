@@ -1081,6 +1081,8 @@ export const ImportPlan = Schema.Struct({
   decimal: DecimalMark.pipe(usually(".")),
   /** The time zone that the times are of. Without one, it is that of the company. */
   timeZone: Schema.optionalKey(Schema.TimeZoneNamedFromString),
+  /** The day on which the other system was read. A comparison of both systems begins with that day, or ends with it. */
+  readOn: Schema.optionalKey(CalendarDate),
   /**
    * What the columns are called in the files, by their names here: `{"customers": {"email": "E-Mail"}}`. Several that make
    * one are named in their order, and get a space between them: `{"customers": {"name": ["First name", "Last name"]}}`.

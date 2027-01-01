@@ -41,7 +41,7 @@ your import, and the other system within reach, or [wait for 1.0.0](installation
 5. Look at what the next daily work would do with it, before it does. `wsctl work --dry-run` [lists all of
    it](operating.md#the-daily-work-by-hand) and does nothing.
 6. Look at your products, set up what panels do for them, and [put them on sale](#what-you-sell).
-7. When you leave the other system for good, stop its daily work, export once more and run the import again. What came
+7. Run both side by side for a while if you like, and [compare what they invoice](#days-with-both-systems). When you leave the other system for good, stop its daily work, export once more and run the import again. What came
    before is known, and what is new since comes too, also a payment for an invoice that was still unpaid.
 8. Let the address of the other system lead here, so that [old links](#old-links) go on working.
 
@@ -417,6 +417,7 @@ says it, and the page reads that as well:
 - `values` says what stands here for what stands in a column: that “Basic 5 GB” there is the product “Starter” here.
 - `same` has the IDs of customers who are the same as [those here](#a-customer-who-is-here-already) with their address.
 - `addresses` says where the pages of the other system are [found here](#old-links).
+- `readOn` is the day on which the files were written, such as `2026-12-31`. Only a [comparison](#days-with-both-systems) asks for it.
 
 ## What it says
 
@@ -458,6 +459,45 @@ about them there becomes a note. The account itself stays as it is, with its nam
 
 That can only be said of an account whose owner has [shown that the address is theirs](security.md#whose-an-address-is), since
 anybody could have signed up with the address of a customer of yours. Until then the page says **Email address not confirmed**.
+
+## Days with both systems
+
+Before you move, wsctl can show whether it invoices as the other system does. The other system goes on working as before, and
+wsctl only reads along:
+
+1. Write the files as [for an import](#the-way), on a day of your choice. Try them until nothing is rejected, but do not take them
+   over.
+2. Some days or weeks later, once the other system has written invoices, write its `invoices.csv` and `lines.csv` again into
+   another folder, with an `import.json` beside them.
+3. Compare them:
+
+   ```bash
+   wsctl import compare moving later
+   ```
+
+wsctl then takes the first folder over as of its day, lets its daily work invoice each day after that up to the day of the later
+folder, and compares that with the invoices that are only in the later one. Then it takes all of it back: nothing of it stays, nobody gets
+an email, no payment provider is asked, and no server is touched.
+
+The day of each folder is `readOn` in its plan, which `wsctl import from` writes there. For files that you have written yourself,
+`--from 2026-11-30` and `--until 2026-12-31` say it. There can be a year between them.
+
+The answer has
+
+- how many invoices are the **same**, which means the same total and the same taxes for the same customer. Of those that have another
+  date here, it says how many days earlier or later they are,
+- each that **differs**, with its total, its taxes, its day and its lines on both sides, and each that only one side has,
+- how many are for what was **ordered since**, and for customers who are not in the first folder or are in wsctl already. Nobody can compare these,
+- what both sides come to, by currency.
+
+It ends with the [code](operating.md#how-commands-end) 1 if something differs, and `--json` has all of it for a program. On the page,
+**Days with both systems** below a trial does the same with the two later files.
+
+What differs has one of few reasons: a cycle or a price that the files have otherwise, a tax that one of the two charges, services that one of them puts on one invoice
+and the other one on several (`separateInvoices`), or an invoice that somebody has changed or cancelled there. If all of them have another day here, **Invoice renewals**
+in **Settings → Billing flow** says how many days before its date wsctl invoices something. Correct it, and compare the same two folders again.
+
+Take over in earnest only on the day on which you leave the other system. Customers who are here already are no longer compared.
 
 ## Passwords
 
@@ -726,6 +766,9 @@ curl "$WSCTL/api/staff/imports" --header "Authorization: Bearer $KEY" \
   --form 'input={"plan": {"source": "old-system"}, "isTrial": true, "isPartial": false}' \
   --form 'customers=@moving/customers.csv' --form 'services=@moving/services.csv'
 ```
+
+`POST /api/staff/imports/comparisons` [compares both systems](#days-with-both-systems). It takes the same files, `laterInvoices` and
+`laterLines`, and in `input` beside the plan the `days`, such as `{"from": "2026-11-30", "until": "2026-12-31"}`.
 
 `GET /api/staff/imports` lists the imports that were done, `GET /api/staff/imports/names` what the files can name here, and
 `GET /api/staff/imports/origins` says which record of the other system each one here was. `/api/staff/imports/addresses` has the

@@ -27,6 +27,8 @@ const Held = Schema.Struct({
   same: Schema.Array(Schema.String),
   /** What a reader has said of the addresses there, which goes along as it is. */
   addresses: Schema.Array(FormerAddress),
+  /** The day on which the files were written, if a reader has said it. */
+  readOn: Schema.NullOr(Schema.String),
 });
 type Held = typeof Held.Type;
 
@@ -67,8 +69,9 @@ const under = <A, B>(
 const meant = <Entry extends Column>(entries: ReadonlyArray<Entry>) =>
   Array.flatMap(entries, ({ here, ...entry }) => (here === null ? [] : [{ ...entry, here }]));
 
-const planOf = ({ columns, timeZone, values, ...plan }: Held): Written => ({
+const planOf = ({ columns, readOn, timeZone, values, ...plan }: Held): Written => ({
   ...plan,
+  ...(readOn === null ? {} : { readOn }),
   ...(timeZone === null ? {} : { timeZone }),
   columns: under(
     meant(columns),
@@ -115,6 +118,7 @@ const heldOf = ({
   columns,
   days = "ymd",
   decimal = ".",
+  readOn,
   same = [],
   source,
   timeZone,
@@ -125,6 +129,7 @@ const heldOf = ({
   days,
   decimal,
   timeZone: timeZone ?? null,
+  readOn: readOn ?? null,
   same,
   addresses,
   columns: [

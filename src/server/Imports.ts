@@ -9,6 +9,7 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import { Array, Data, Effect, Option, Record, String, Struct } from "effect";
 
+import type { ComparisonOrder, ImportComparison } from "#domain/ImportComparison";
 import {
   choiceIn,
   type ImportCount,
@@ -28,6 +29,7 @@ import * as tables from "./database/schema/index.ts";
 import * as FormerAddresses from "./FormerAddresses.ts";
 import * as Affiliates from "./imports/Affiliates.ts";
 import { bring, type Brought } from "./imports/Catalogue.ts";
+import * as Comparing from "./imports/Comparing.ts";
 import { type Enclosures, type FileOf, unwritten, type Wanted, written } from "./imports/Enclosures.ts";
 import { type Ground, originsOf, survey } from "./imports/Ground.ts";
 import * as Holdings from "./imports/Holdings.ts";
@@ -56,6 +58,9 @@ interface Outcome {
 
 /** Ends the transaction of an import that was only tried, or cannot be done, so that nothing of it stays. */
 class Tried extends Data.TaggedError("Tried")<Outcome> {}
+
+/** The same for a comparison. */
+class Compared extends Data.TaggedError("Compared")<{ readonly comparison: ImportComparison }> {}
 
 /** Judges every record, in the order in which they need each other. */
 const judge = Effect.fnUntraced(function* (
@@ -144,6 +149,16 @@ const unassignedIn = (files: Tables, entries: ReadonlyArray<ImportEntry>): Impor
   return Array.fromIterable(each.values());
 };
 
+/** What of the files can come, and what of them cannot. */
+const weigh = Effect.fnUntraced(function* (files: Tables, plan: ImportPlan, fileOf: FileOf) {
+  const before = yield* originsOf(plan.source, files);
+  const brought = yield* bring(files, before, fileOf);
+  const ground = yield* survey(plan, files, before);
+  const judged = yield* judge(ground, files, plan.source, brought, fileOf);
+  const entries = [...brought.entries, ...entriesOf(judged)];
+  return { brought, ground, judged, entries, counts: countsOf(entries) };
+});
+
 const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mode: ImportMode, fileOf: FileOf) {
   const { settings } = yield* Office;
   const { source, timeZone = settings.timeZone } = plan;
@@ -170,16 +185,11 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   };
   if (Array.isReadonlyArrayNonEmpty(faults)) return { report: nothing, wanted: [] } satisfies Outcome;
 
-  const before = yield* originsOf(source, rows);
-  const brought = yield* bring(rows, before, fileOf);
-  const ground = yield* survey(plan, rows, before);
-  const judged = yield* judge(ground, rows, source, brought, fileOf);
+  const { brought, counts, entries, ground, judged } = yield* weigh(rows, plan, fileOf);
   const wanted = [
     ...brought.wanted,
     ...Array.map(judged.conversations.attachments.coming, ({ value }) => value.wanted),
   ];
-  const entries = [...brought.entries, ...entriesOf(judged)];
-  const counts = countsOf(entries);
   const met = Array.map(Array.fromIterable(ground.met), ([id, { account, ...meeting }]) => ({
     id,
     ...meeting,
@@ -232,6 +242,60 @@ export const perform = Effect.fn("Imports.perform")(function* (
   if (!isPossible(tried, mode)) return { ...tried, isTrial: false };
   const { report } = yield* written(wanted, enclosures, (fileOf) => once(mode, fileOf));
   return report;
+}, throughout("import"));
+
+/** What an invoice has nothing to do with. */
+const beside = [
+  "replies",
+  "announcements",
+  "categories",
+  "articles",
+  "downloads",
+  "methods",
+  "mandates",
+  "quotes",
+  "items",
+  "tickets",
+  "messages",
+  "attachments",
+  "answers",
+] as const;
+
+const laid = Effect.fnUntraced(function* (files: Files, later: Files, { days, plan }: ComparisonOrder) {
+  const { settings } = yield* Office;
+  const languages = yield* languagesWritten(settings);
+  const readAll = (some: Files) => read(some, plan, plan.timeZone ?? settings.timeZone, languages);
+  const { faults, tables: first } = yield* readAll(Struct.omit(files, beside));
+  const { faults: laterFaults, tables: second } = yield* readAll(Struct.pick(later, ["invoices", "lines"]));
+  const nothing: ImportComparison = {
+    source: plan.source,
+    ...days,
+    faults,
+    laterFaults,
+    refused: 0,
+    equal: 0,
+    shifts: [],
+    others: 0,
+    sums: [],
+    differences: [],
+  };
+  if (faults.length + laterFaults.length > 0) return nothing;
+  const { counts, judged } = yield* weigh(first, plan, unwritten(new Map()));
+  yield* write(judged);
+  const found = yield* Comparing.compared(first, second, judged, days);
+  const refused = Array.reduce(counts, 0, (sum, count) => sum + count.refused);
+  return yield* new Compared({ comparison: { ...nothing, refused, ...found } });
+});
+
+/**
+ * Lets wsctl invoice some days for the customers of another system, and lays that beside what the other system has invoiced
+ * in them. The first files have everything as it was before these days, and the later ones the invoices since. All of it is
+ * undone.
+ */
+export const compare = Effect.fn("Imports.compare")(function* (files: Files, later: Files, order: ComparisonOrder) {
+  return yield* operation(Comparing.onDay(order.days.from)(laid(files, later, order))).pipe(
+    Effect.catchTag("Compared", ({ comparison }) => Effect.succeed(comparison)),
+  );
 }, throughout("import"));
 
 /** The imports that were done, the newest first. */

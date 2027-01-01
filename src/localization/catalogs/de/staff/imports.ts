@@ -318,6 +318,27 @@ export const imports: StaffTexts["imports"] = {
   undone: "Nicht umkehrbar",
   rest: "Abgelehntes bleibt mit allem, was dazugehört, außen vor; nicht umkehrbar",
   outcome: { added: "Neu", known: "Unverändert", changed: "Dort geändert", refused: "Abgelehnt" },
+  comparison: {
+    title: "Tage mit beiden Systemen",
+    about: "Rechnungen derselben Tage in beiden Systemen, mit jedem Unterschied; nichts davon wird gespeichert",
+    from: "Dateien vom",
+    until: "Spätere Dateien vom",
+    invoices: "Spätere Rechnungen",
+    lines: "Spätere Rechnungsposten",
+    run: "Vergleichen",
+    same: "Gleicher Betrag",
+    shifted: (days) => `Rechnungsdatum hier ${days}`,
+    count: "Anzahl",
+    others: "Seither bestellt, nicht verglichen",
+    refused: (count) =>
+      plural(count, {
+        one: `${count.text} Datensatz wird abgelehnt und hier nicht abgerechnet`,
+        other: `${count.text} Datensätze werden abgelehnt und hier nicht abgerechnet`,
+      }),
+    missing: "Keine Rechnung",
+    tax: (amount) => `Steuer darin: ${amount}`,
+    agrees: "Beide Systeme rechnen gleich ab",
+  },
   sum: {
     invoiced: "Berechnet",
     paid: "Bezahlt",

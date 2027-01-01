@@ -1,4 +1,5 @@
 import { Array, Effect, FileSystem, Record, Stream } from "effect";
+import type { Multipart } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
@@ -10,22 +11,35 @@ import * as Sample from "../imports/Sample.ts";
 import { inquiry, operation } from "../Operation.ts";
 import { send } from "./Sheets.ts";
 
+type Sent = Readonly<Partial<Record<ImportFile, ReadonlyArray<Multipart.PersistedFile>>>>;
+
+/** The tables of an import, as they were sent. */
+const tablesOf = Effect.fnUntraced(function* (sent: Sent) {
+  const { readFile } = yield* FileSystem.FileSystem;
+  const files = Array.flatMap(ImportFile.literals, (kind) =>
+    Array.map(sent[kind] ?? [], ({ path }) =>
+      Effect.map(Effect.orDie(readFile(path)), (bytes) => [kind, bytes] as const),
+    ),
+  );
+  return Record.fromEntries(yield* Effect.all(files)) satisfies Imports.Files;
+});
+
 export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
   handlers.handleAll({
     imports: () => inquiry(Imports.list),
     import: ({ payload: { files: beside = [], input, ...sent } }) =>
       Effect.gen(function* () {
-        const { readFile, stream } = yield* FileSystem.FileSystem;
+        const { stream } = yield* FileSystem.FileSystem;
         const { plan, ...mode } = input;
-        const files = Array.flatMap(ImportFile.literals, (kind) =>
-          Array.map(sent[kind] ?? [], ({ path }) =>
-            Effect.map(Effect.orDie(readFile(path)), (bytes) => [kind, bytes] as const),
-          ),
-        );
         const enclosures: Imports.Enclosures = new Map(
           Array.map(beside, ({ name, path }) => [name, Stream.orDie(stream(path))] as const),
         );
-        return yield* Imports.perform(Record.fromEntries(yield* Effect.all(files)), plan, mode, enclosures);
+        return yield* Imports.perform(yield* tablesOf(sent), plan, mode, enclosures);
+      }),
+    compare: ({ payload: { input, laterInvoices, laterLines = [], ...sent } }) =>
+      Effect.gen(function* () {
+        const later = yield* tablesOf({ invoices: laterInvoices, lines: laterLines });
+        return yield* Imports.compare(yield* tablesOf(sent), later, input);
       }),
     names: () => inquiry(Imports.names),
     sample: ({ params: { file } }) =>
