@@ -154,6 +154,7 @@ export const records: Messages["records"] = {
   taxService: "serviço de impostos",
   invoiceSystem: "sistema nacional de faturamento",
   mailingList: "serviço de newsletters",
+  certificateSupplier: "fornecedor de certificados",
   authority: "autoridade fiscal",
   staffNote: "nota",
   calendarEvent: "evento",
@@ -414,6 +415,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} alterada`,
   MailboxRemoved: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} excluída`,
   SiteForwardsChanged: ({ service }) => `Encaminhamentos de e-mail do serviço ${service} alterados`,
+  CertificateOrdered: ({ names, service }) => `Certificado para ${format.list(names)} solicitado: ${service}`,
+  CertificateIssued: ({ names, service }) => `Certificado para ${format.list(names)} emitido: ${service}`,
+  CertificateInstalled: ({ names, service }) => `Certificado para ${format.list(names)} instalado: ${service}`,
+  CertificateRefused: ({ names, service }) => `Certificado para ${format.list(names)} não emitido: ${service}`,
+  CertificateGivenUp: ({ names, service }) => `Pedido de certificado para ${format.list(names)} cancelado: ${service}`,
+  CertificateKeyShown: ({ names, service }) =>
+    `Chave do certificado para ${format.list(names)} visualizada: ${service}`,
   SiteBackupOrdered: ({ service }) => `Backup do serviço ${service} solicitado`,
   SiteBackupFailed: ({ service }) => `Falha no backup do serviço ${service}`,
   SiteRestoreOrdered: ({ madeAt, service }) =>

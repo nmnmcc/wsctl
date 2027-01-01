@@ -20,7 +20,18 @@ const allowedTo =
 
 export const rightsOf = (
   { session, site }: Pick<CustomerVisit, "session" | "site">,
-  { abilities, cancellation, domain, hasPassword, id, isWebsite, look, productId, status }: OwnServiceView,
+  {
+    abilities,
+    cancellation,
+    domain,
+    hasPassword,
+    id,
+    isCertificate,
+    isWebsite,
+    look,
+    productId,
+    status,
+  }: OwnServiceView,
   may = allowedTo(session),
 ) => {
   const isOpen = isRunningService(status) && cancellation === null;
@@ -43,6 +54,7 @@ export const rightsOf = (
     passes: opens && abilities.passes,
     /** Staff who are there for the customer let nobody in. */
     givesPasses: opens && abilities.passes && !isStaff,
+    certificate: opens && isCertificate && status !== "pending",
     mail: opens && abilities.mail,
     backups: opens && abilities.backups,
     keys: opens && abilities.keys,
@@ -83,11 +95,12 @@ export const websiteAt = ({
 
 /** The pages beside the first one that have something to show. */
 export const partsOf = (
-  { backups, changesPlan, console, ends, mail }: ServiceRights,
+  { backups, certificate, changesPlan, console, ends, mail }: ServiceRights,
   { abilities, cancellation, isMetered, server, space, status }: OwnServiceView,
 ): ReadonlyArray<ServicePart> => {
   const isLive = isLiveService(status);
   const there: Readonly<Record<ServicePart, boolean>> = {
+    certificate,
     mail,
     backups,
     usage: abilities.usage || space !== null || isMetered,
@@ -101,6 +114,7 @@ export const partsOf = (
 
 /** What each of these pages needs beside the right to see the services. */
 const needs: Readonly<Record<ServicePart, ContactPermission>> = {
+  certificate: "services.access",
   mail: "services.access",
   backups: "services.access",
   usage: "services",

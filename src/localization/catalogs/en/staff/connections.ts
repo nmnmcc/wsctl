@@ -24,6 +24,7 @@ export const connections = {
     taxService: "Tax services",
     invoiceSystem: "National invoice systems",
     mailingList: "Newsletters",
+    certificateSupplier: "Certificates",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */
   funds: {

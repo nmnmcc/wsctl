@@ -40,6 +40,7 @@ import {
   Usage,
   UsageDay,
 } from "../Services.ts";
+import { StaffCertificates } from "../SiteCertificates.ts";
 import {
   TransitionCounts,
   TransitionCountsFilter,
@@ -195,6 +196,15 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     HttpApiEndpoint.get("account", "/services/:id/account", { params, success: KnownAccount, error }),
     /** How much of the service is used. */
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
+    /**
+     * The certificate that the service is for, and what its supplier calls it. Nothing if the service is for something
+     * else.
+     */
+    HttpApiEndpoint.get("certificate", "/services/:id/certificate", {
+      params,
+      success: Schema.NullOr(StaffCertificates),
+      error,
+    }),
     /** What it used on each of the last 30 days on which its panel was asked. */
     HttpApiEndpoint.get("usageDays", "/services/:id/usage-days", { params, success: Schema.Array(UsageDay), error }),
     /**

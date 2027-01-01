@@ -309,6 +309,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
   MailboxRemoved: ({ service, address }) => `Deleted the mailbox ${address} of service ${service}`,
   SiteForwardsChanged: ({ service }) => `Changed the forwarded addresses of service ${service}`,
+  CertificateOrdered: ({ names, service }) => `Requested a certificate for ${format.list(names)}: ${service}`,
+  CertificateIssued: ({ names, service }) => `Certificate for ${format.list(names)} issued: ${service}`,
+  CertificateInstalled: ({ names, service }) => `Installed the certificate for ${format.list(names)}: ${service}`,
+  CertificateRefused: ({ names, service }) => `Certificate for ${format.list(names)} not issued: ${service}`,
+  CertificateGivenUp: ({ names, service }) => `Gave up the certificate for ${format.list(names)}: ${service}`,
+  CertificateKeyShown: ({ names, service }) =>
+    `Looked at the key of the certificate for ${format.list(names)}: ${service}`,
   SiteBackupOrdered: ({ service }) => `Requested a backup of service ${service}`,
   SiteBackupFailed: ({ service }) => `Backup of service ${service} failed`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
@@ -922,6 +929,7 @@ export const records: Messages["records"] = {
   taxService: "tax service",
   invoiceSystem: "national invoice system",
   mailingList: "newsletter program",
+  certificateSupplier: "certificate supplier",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",

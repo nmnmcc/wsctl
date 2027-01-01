@@ -26,6 +26,7 @@ export * as InvoiceSystem from "./InvoiceSystem.ts";
 export * as Kinds from "./Kinds.ts";
 export * as Language from "./Language.ts";
 export * as Mailbox from "./Mailbox.ts";
+export * as CertificateSupplier from "./CertificateSupplier.ts";
 export * as MailingList from "./MailingList.ts";
 export * as Money from "./Money.ts";
 export * as Panel from "./Panel.ts";

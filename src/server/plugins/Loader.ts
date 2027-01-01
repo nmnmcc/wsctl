@@ -71,6 +71,7 @@ import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
 import type { CaptchaModule } from "../modules/Captcha.ts";
+import type { CertificateSupplier } from "../modules/CertificateSupplier.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
@@ -208,6 +209,7 @@ const Needed = Schema.Struct({
   themes: wordsOf(PlainWords),
   languages: wordsOf(PlainWords),
   mailingLists: wordsOf(ModuleWords),
+  certificateSuppliers: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -318,6 +320,10 @@ const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
 const mailingLists = alike<MailingList>({ shelf: "mailingLists", called: "program with a mailing list" });
+const certificateSuppliers = alike<CertificateSupplier>({
+  shelf: "certificateSuppliers",
+  called: "supplier of certificates",
+});
 
 /** What a policy of a page lets in: one host, or all below one, and nothing that ends the list that it stands in. */
 const letIn = /^https:\/\/(?:\*\.)?[a-z\d-]+(?:\.[a-z\d-]+)+$/;
@@ -669,6 +675,7 @@ const families = {
   taxService: taxServices,
   invoiceSystem: invoiceSystems,
   mailingList: mailingLists,
+  certificateSupplier: certificateSuppliers,
   panel: panels,
   fileStore: fileStores,
   theme: themes,
@@ -897,6 +904,12 @@ const check = (
       taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
       invoiceSystem: describe(invoiceSystems, exported, provides.invoiceSystems, words.invoiceSystems),
       mailingList: describe(mailingLists, exported, provides.mailingLists, words.mailingLists),
+      certificateSupplier: describe(
+        certificateSuppliers,
+        exported,
+        provides.certificateSuppliers,
+        words.certificateSuppliers,
+      ),
     };
     const readers = describe(importers, exported, provides.importers, words.importers);
     const reports = describeReports(exported, words.reports);
@@ -1094,6 +1107,7 @@ export const playing = <E, R, E2, R2>(
           taxService: playedAs("taxService"),
           invoiceSystem: playedAs("invoiceSystem"),
           mailingList: playedAs("mailingList"),
+          certificateSupplier: playedAs("certificateSupplier"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
           theme: modules.theme,
@@ -1226,6 +1240,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         taxService: loadedAs("taxService"),
         invoiceSystem: loadedAs("invoiceSystem"),
         mailingList: loadedAs("mailingList"),
+        certificateSupplier: loadedAs("certificateSupplier"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

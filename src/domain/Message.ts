@@ -79,6 +79,7 @@ import { DeliveryState } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
 import { Share } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
+import { CertificateName } from "./SiteCertificates.ts";
 import { Span } from "./Spans.ts";
 import { Held } from "./StoredFile.ts";
 import { Body, Email, HostName, Line } from "./Text.ts";
@@ -356,6 +357,17 @@ export const Message = Schema.TaggedUnion({
   LastDayAhead: { serviceId: ServiceId },
   /** The website of a service shows a certificate that ends soon, and that nobody has renewed. */
   CertificateEnding: { serviceId: ServiceId, validUntil: Schema.DateTimeUtcFromString },
+  /** A certificate was bought, and it is not known yet for which names. */
+  CertificateWanted: { serviceId: ServiceId },
+  /** An authority wants to see that names are the customer's, and that is for them to show. */
+  CertificateProof: { serviceId: ServiceId, names: Schema.Array(CertificateName) },
+  /** It was issued. wsctl installs it at the website, or the customer where it is needed if there is none. */
+  CertificateIssued: {
+    serviceId: ServiceId,
+    names: Schema.Array(CertificateName),
+    website: Schema.NullOr(HostName),
+  },
+  CertificateRefused: { serviceId: ServiceId, names: Schema.Array(CertificateName) },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
   HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
@@ -730,6 +742,10 @@ const mails = {
   ServiceKept: ["product", "services"],
   LastDayAhead: ["product", "services"],
   CertificateEnding: ["product", "services"],
+  CertificateWanted: ["product", "services"],
+  CertificateProof: ["product", "services"],
+  CertificateIssued: ["product", "services"],
+  CertificateRefused: ["product", "services"],
   ServiceEnded: ["product", "services"],
   ServiceDeletedSoon: ["product", "services"],
   HoldingsGiven: ["product", "services"],

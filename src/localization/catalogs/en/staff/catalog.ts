@@ -248,6 +248,14 @@ export const catalog = {
     panel: "Panel",
     noPanel: "None, set up by staff",
     nothing: "None, nothing to set up",
+    supplier: "Certificate supplier",
+    certificate: "Certificate",
+    certificateFrom: (name: string) => `Certificate, ordered from ${name}`,
+    /** How many names a certificate has. The quantity of a service can add some, if `most` is given. */
+    certificateNames: ({ included, most }: { readonly included: string; readonly most: string | null }) =>
+      most === null
+        ? `Names included: ${included}`
+        : `Names included: ${included}. More of them by quantity, up to ${most}`,
     /** The head of the column that says on which servers it is set up, and as which package there. */
     whereabouts: "Server and package",
     /** What the search looks through. */

@@ -27,6 +27,7 @@ import {
   RenewalForOtherId,
   ServerId,
   ServiceId,
+  SiteCertificateId,
   SettingsPlanId,
   SubmissionId,
   TaxRecordId,
@@ -264,6 +265,8 @@ export const Job = Schema.TaggedUnion({
   LookIntoInbox: { source: ModuleName },
   /** Takes in one document that a supplier has sent. */
   TakeIn: { arrivalId: ArrivalId },
+  /** Does the next thing about a certificate that was bought for a service. */
+  Certify: { certificateId: SiteCertificateId, serviceId: ServiceId },
   /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
   RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
   /** Has a browser show what is new about the network. */
@@ -318,6 +321,7 @@ export const Task = Schema.Literals([
   "clear",
   "lookIntoInbox",
   "takeIn",
+  "certify",
   "renewForOther",
   "push",
   "daily",
@@ -368,6 +372,7 @@ export const taskOf = Job.match({
   Clear: (): Task => "clear",
   LookIntoInbox: (): Task => "lookIntoInbox",
   TakeIn: (): Task => "takeIn",
+  Certify: (): Task => "certify",
   RenewForOther: (): Task => "renewForOther",
   Push: (): Task => "push",
   Daily: (): Task => "daily",
@@ -417,6 +422,7 @@ export const matterOf = Job.match({
   Earn: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Submit: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   RecordTax: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Certify: ({ serviceId: id }): Matter => ({ _tag: "Service", id }),
   Clear: () => null,
   LookIntoInbox: () => null,
   TakeIn: () => null,

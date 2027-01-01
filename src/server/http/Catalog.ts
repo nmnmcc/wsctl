@@ -20,6 +20,7 @@ import * as ProductVersions from "../ProductVersions.ts";
 import * as Promotions from "../Promotions.ts";
 import * as PromotionSales from "../PromotionSales.ts";
 import * as PromotionTrials from "../PromotionTrials.ts";
+import * as SiteCertificates from "../SiteCertificates.ts";
 import * as UsagePrices from "../UsagePrices.ts";
 import { permitted } from "./Access.ts";
 import { Catalogs } from "./Catalogs.ts";
@@ -29,6 +30,7 @@ import { send } from "./Sheets.ts";
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
   handlers.handleAll({
     choices: () => inquiry(Catalog.choices),
+    certificateOffers: () => SiteCertificates.offers,
 
     groups: () => inquiry(ProductGroups.list),
     addGroup: ({ payload }) => operation(ProductGroups.add(payload)),

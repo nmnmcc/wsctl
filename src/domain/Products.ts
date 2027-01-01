@@ -8,12 +8,13 @@ import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { OptionGroupId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
 import { IncludedDomain } from "./IncludedDomains.ts";
-import { PanelName, PanelPlan } from "./Modules.ts";
+import { ModuleName, PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
 import { expects } from "./Problem.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
+import { CertificateOffer } from "./SiteCertificates.ts";
 import { Taxable } from "./Tax.ts";
 import { HostName, Line, OptionalLine, Slug } from "./Text.ts";
 import { languagesOf, MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -72,6 +73,8 @@ const ways = {
   Staff: {},
   /** There is nothing to set up, as with a support plan. A service runs as soon as its time has come. */
   Nothing: {},
+  /** A certificate for names that its customer says, which is bought of a supplier, as that sells it. */
+  Certificate: { supplier: ModuleName, offer: CertificateOffer },
   /** An account of its own at a panel, on a server of the group, or on any if the group is empty. */
   Account: { plan: PanelPlan, serverGroup: OptionalLine },
   /** A change of the account that the service has that it is for. Only an add-on is set up like this. */
@@ -365,6 +368,8 @@ export const ProductEntry = Schema.Struct({
   feature: Schema.NullOr(Schema.String),
   /** Whether there is nothing to set up. Without this, staff set up what has neither a panel nor a feature. */
   needsNothing: Schema.Boolean,
+  /** The certificate that a service is for, as its supplier calls it. */
+  certificate: Schema.NullOr(Schema.String),
   /** The products that it can be added to. */
   parents: Schema.Array(ProductId),
   payType: PayType,

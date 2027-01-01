@@ -154,6 +154,7 @@ export const records: Messages["records"] = {
   taxService: "service de calcul des taxes",
   invoiceSystem: "système national de facturation",
   mailingList: "logiciel de newsletters",
+  certificateSupplier: "fournisseur de certificats",
   authority: "administration fiscale",
   staffNote: "note",
   calendarEvent: "événement",
@@ -417,6 +418,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `Modification de la boîte e-mail ${address} du service ${service}`,
   MailboxRemoved: ({ service, address }) => `Suppression de la boîte e-mail ${address} du service ${service}`,
   SiteForwardsChanged: ({ service }) => `Modification des redirections d’e-mails du service ${service}`,
+  CertificateOrdered: ({ names, service }) => `Demande d’un certificat pour ${format.list(names)} : ${service}`,
+  CertificateIssued: ({ names, service }) => `Certificat émis pour ${format.list(names)} : ${service}`,
+  CertificateInstalled: ({ names, service }) => `Installation du certificat pour ${format.list(names)} : ${service}`,
+  CertificateRefused: ({ names, service }) => `Certificat non émis pour ${format.list(names)} : ${service}`,
+  CertificateGivenUp: ({ names, service }) => `Abandon du certificat pour ${format.list(names)} : ${service}`,
+  CertificateKeyShown: ({ names, service }) =>
+    `Consultation de la clé du certificat pour ${format.list(names)} : ${service}`,
   SiteBackupOrdered: ({ service }) => `Demande de sauvegarde du service ${service}`,
   SiteBackupFailed: ({ service }) => `Échec de la sauvegarde du service ${service}`,
   SiteRestoreOrdered: ({ madeAt, service }) =>

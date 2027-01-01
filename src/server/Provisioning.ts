@@ -566,7 +566,10 @@ const begins = Effect.fnUntraced(function* (
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
   yield* provision(service.id, "paidUntil");
   if (!isWelcomed) return;
-  yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
+  // Of a certificate there is nothing to tell but that its names are wanted, unless the operator tells it in other words.
+  const isWanting = Predicate.isNotNullish(product?.certificate) && product.welcomeTemplateId === null;
+  const _tag = isWanting ? "CertificateWanted" : "ServiceWelcome";
+  yield* mailCustomer(service.customerId, { _tag, serviceId: service.id });
   yield* PasswordLinks.sendFirst(service);
 });
 

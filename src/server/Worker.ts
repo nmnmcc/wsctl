@@ -67,6 +67,7 @@ import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
 import * as SettingsPlans from "./SettingsPlans.ts";
 import * as SiteBackups from "./SiteBackups.ts";
+import * as SiteCertificates from "./SiteCertificates.ts";
 import * as SiteMail from "./SiteMail.ts";
 import * as Staff from "./Staff.ts";
 import * as StockWaits from "./StockWaits.ts";
@@ -166,6 +167,7 @@ const perform = Job.match({
   Clear: ({ system: name }) => Clearing.work(name),
   LookIntoInbox: ({ source }) => Receiving.look(source),
   TakeIn: ({ arrivalId }) => Receiving.takeIn(arrivalId),
+  Certify: SiteCertificates.goOn,
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -274,6 +276,7 @@ const subjectOf = Job.match({
   Clear: ({ system: name }) => Modules.nameOf(name),
   LookIntoInbox: ({ source }) => Modules.nameOf(source),
   TakeIn: ({ arrivalId }) => inquiry(Receiving.nameOf(arrivalId)),
+  Certify: ({ certificateId }) => inquiry(SiteCertificates.nameOf(certificateId)),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
@@ -434,6 +437,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Automation.run, "The planned work was not done");
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMoment(Support.askOpinions, "Nobody was asked for an opinion");
+    yield* everyMinute(SiteCertificates.orderDue, "No certificate was looked after");
     yield* everyMoment(SiteBackups.run, "Nothing went on at the backups of services");
     yield* everyMoment(Relocations.run, "No service went on to another server");
     yield* everyMoment(StockWaits.run, "Nobody was told of what has arrived for them");

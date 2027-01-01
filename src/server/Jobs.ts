@@ -100,6 +100,7 @@ const laneOf = Job.match({
   Clear: (): Lane => "books",
   LookIntoInbox: (): Lane => "intake",
   TakeIn: (): Lane => "intake",
+  Certify: (): Lane => "work",
   RenewForOther: (): Lane => "work",
   Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",

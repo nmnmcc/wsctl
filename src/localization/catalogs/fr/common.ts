@@ -53,6 +53,8 @@ const shape: Readonly<Record<Shape, string>> = {
   idn_language: "Langue uniquement pour les nouveaux noms avec d’autres lettres que a à z",
   host: "Format : example.com",
   host_below: "Seulement des noms sous le domaine, ni @ ni *",
+  certificate_request: "Format : -----BEGIN CERTIFICATE REQUEST-----",
+  approver: "Format : admin@, administrator@, hostmaster@, postmaster@ ou webmaster@ avec le domaine de tous les noms",
   certificate_authority: "Format : letsencrypt.org, ou ; pour aucune",
   report_address: "Format : mailto:security@example.com ou https://example.com",
   ip_address: "Format : 203.0.113.10",

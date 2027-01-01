@@ -51,6 +51,8 @@ const shape: Readonly<Record<Shape, string>> = {
   idn_language: "僅含 a 至 z 以外字元的新網域需要語言",
   host: "格式：example.com",
   host_below: "只能是網域之下的名稱，不能是 @ 或 *",
+  certificate_request: "格式：-----BEGIN CERTIFICATE REQUEST-----",
+  approver: "格式：admin@、administrator@、hostmaster@、postmaster@ 或 webmaster@ 加上所有名稱所屬的網域",
   certificate_authority: "格式：letsencrypt.org，或以 ; 表示不允許任何機構",
   report_address: "格式：mailto:security@example.com 或 https://example.com",
   ip_address: "格式：203.0.113.10",

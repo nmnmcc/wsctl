@@ -775,6 +775,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "Informar um documento ao serviço de impostos",
     clear: "Informar documentos a um sistema nacional de faturamento",
     lookIntoInbox: "Buscar faturas de fornecedores",
+    certify: "Obter um certificado",
     takeIn: "Registrar a fatura de um fornecedor",
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de e-mail",

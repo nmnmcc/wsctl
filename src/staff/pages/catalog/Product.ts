@@ -237,6 +237,7 @@ export const Product = Html.component({
                     Match.valueTags(delivery, {
                       Staff: () => own.noPanel,
                       Nothing: () => own.nothing,
+                      Certificate: ({ offer }) => offer.name,
                       Feature: () => own.feature,
                       Account: ({ plan }) => moduleName(plan.name, naming),
                     }),

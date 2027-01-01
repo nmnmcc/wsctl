@@ -289,6 +289,24 @@ export const sales: StaffTexts["sales"] = {
   },
   service: {
     awaitsUser: "Im Panel gehört das Konto noch zum Benutzer des vorigen Kundenkontos",
+    certificate: {
+      title: "Zertifikat",
+      supplier: "Anbieter",
+      reference: "Bestellung beim Anbieter",
+      names: "Namen",
+      state: "Status",
+      steps: {
+        ordering: "Wird bestellt",
+        proving: "Wartet auf Nachweis",
+        done: "Ausgestellt",
+        refused: "Nicht ausgestellt",
+      },
+      issuer: "Aussteller",
+      validUntil: "Gültig bis",
+      orderUntil: "Kostenlos neu bis",
+      place: "Installation",
+      trouble: "Letztes Problem",
+    },
     /** Its account goes to another server of its panel. */
     mailboxes: (n) => plural(n, { one: `${n.text} Postfach`, other: `${n.text} Postfächer` }),
     relocation: {

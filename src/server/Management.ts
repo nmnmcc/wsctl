@@ -301,6 +301,9 @@ export const records = (subject: Subject) =>
     }),
   );
 
+/** What a record says, for however long others may remember it. */
+const said = (record: ZoneRecord) => Struct.omit(record, ["ttl"]);
+
 /** Has the registrar keep other records for a domain, by those that it has now. */
 const writeRecords = (
   subject: Subject,
@@ -327,6 +330,15 @@ const writeRecords = (
 /** Has the registrar keep these records for a domain, and no others of their kinds. */
 export const setRecords = (subject: Subject, { records: wanted }: ZoneInput) =>
   writeRecords(subject, () => Effect.succeed(wanted));
+
+/** Puts records beside those that are there, unless one of them cannot stand there. */
+export const addRecords = (subject: Subject, added: ReadonlyArray<ZoneRecord>) =>
+  writeRecords(subject, (now) => {
+    const isThere = (record: ZoneRecord) => Array.some(now, (other) => Equal.equals(said(other), said(record)));
+    const missing = Array.filter(added, (record) => !isThere(record));
+    const isHindered = Array.some(missing, (record) => Array.isReadonlyArrayNonEmpty(hindering(now, record)));
+    return isHindered ? refuse("zone_changed") : Effect.succeed([...now, ...missing]);
+  });
 
 /** Puts records in the place of others. Whoever wants that may have looked at them a while ago, so it is refused if they are not there any more. */
 export const changeRecords = (subject: Subject, change: ZoneChange) =>
@@ -563,14 +575,14 @@ const changeOne = (subject: Subject, change: DomainsChange) =>
 export const changeMany = Effect.fn("Management.changeMany")(function* (
   domains: ReadonlyArray<Subject & { readonly name: HostName }>,
   change: DomainsChange,
-  said: <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) => Effect.Effect<A, E | Refused, R>,
+  told: <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) => Effect.Effect<A, E | Refused, R>,
 ) {
   // An address that is wrong is so for all of them, so none is changed before it is right.
   if (change._tag === "Contacts") yield* placed(change.contacts);
   return yield* Effect.forEach(
     domains,
     ({ name, ...subject }) =>
-      said(changeOne(subject, change)).pipe(
+      told(changeOne(subject, change)).pipe(
         Effect.as(null),
         Effect.catchTag("Refused", (refusal) => Effect.succeed(reasonOf(refusal))),
         Effect.map((refusal): DomainOutcome => ({ id: subject.id, name, refused: refusal })),

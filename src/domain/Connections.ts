@@ -49,6 +49,7 @@ export const ConnectionKind = Schema.Literals([
   "taxService",
   "invoiceSystem",
   "mailingList",
+  "certificateSupplier",
   "rateSource",
   "assessor",
   "captcha",

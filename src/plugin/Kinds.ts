@@ -21,6 +21,7 @@ import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
 import type { CaptchaService, Nature as CaptchaNature } from "#server/modules/Captcha";
+import type { CertificateSupplier } from "#server/modules/CertificateSupplier";
 import type { Connector } from "#server/modules/Connector";
 import type { Decider, Nature as DeciderNature } from "#server/modules/Decider";
 import { settingsIn } from "#server/modules/Discretion";
@@ -206,6 +207,13 @@ export interface InvoiceSystemKind<S extends Settings = Settings> extends Kind<S
 export interface MailingListKind<S extends Settings = Settings> extends Kind<S, MailingList> {}
 
 /**
+ * A company that sells certificates for websites.
+ *
+ * @since 0.1.0
+ */
+export interface CertificateSupplierKind<S extends Settings = Settings> extends Kind<S, CertificateSupplier> {}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -328,6 +336,7 @@ export interface Provides {
   readonly themes?: Readonly<Record<string, ThemeKind>>;
   readonly languages?: Readonly<Record<string, LanguageKind>>;
   readonly mailingLists?: Readonly<Record<string, MailingListKind>>;
+  readonly certificateSuppliers?: Readonly<Record<string, CertificateSupplierKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

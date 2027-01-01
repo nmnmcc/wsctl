@@ -312,6 +312,19 @@ export const sales: StaffTexts["sales"] = {
   },
   service: {
     awaitsUser: "No painel, a conta ainda pertence ao usuário do cliente anterior",
+    certificate: {
+      title: "Certificado",
+      supplier: "Fornecedor",
+      reference: "Pedido no fornecedor",
+      names: "Nomes",
+      state: "Status",
+      steps: { ordering: "Em pedido", proving: "Aguardando comprovação", done: "Emitido", refused: "Não emitido" },
+      issuer: "Emissor",
+      validUntil: "Válido até",
+      orderUntil: "Reemissão gratuita até",
+      place: "Instalação",
+      trouble: "Último problema",
+    },
     /** Its account goes to another server of its panel. */
     mailboxes: (n) =>
       plural(n, {

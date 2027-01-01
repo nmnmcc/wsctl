@@ -24,6 +24,7 @@ export const connections: StaffTexts["connections"] = {
     taxService: "税計算",
     invoiceSystem: "国の請求書システム",
     mailingList: "ニュースレター",
+    certificateSupplier: "証明書",
   },
   funds: {
     balance: "残高",

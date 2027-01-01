@@ -16,6 +16,7 @@ import type { AssessorModule } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
 import type { CaptchaModule } from "../modules/Captcha.ts";
+import type { CertificateSupplierModule } from "../modules/CertificateSupplier.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
@@ -53,6 +54,7 @@ export interface ModuleOf {
   readonly taxService: TaxServiceModule;
   readonly invoiceSystem: InvoiceSystemModule;
   readonly mailingList: MailingListModule;
+  readonly certificateSupplier: CertificateSupplierModule;
 }
 
 /** What the account of the operator at a module of a kind is once it is opened. */

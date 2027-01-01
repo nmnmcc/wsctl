@@ -76,7 +76,7 @@ export const OrderPayment = Schema.Literals([...Unpaid.literals, "begun", "begun
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
 const servicePart = {
-  form: Schema.optionalKey(Schema.Literals(["mailbox", "forward", "limit", "key"])),
+  form: Schema.optionalKey(Schema.Literals(["mailbox", "forward", "limit", "key", "certificate", "place"])),
   /** The mailbox or the forwarded name that the form is about. Without one it is for a new one. */
   address: Schema.optionalKey(Schema.String),
   /** Which addresses are listed, if not all. */

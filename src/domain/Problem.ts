@@ -45,6 +45,8 @@ const shapes = {
   needs_consent: "news or an offer, which only those get who want it",
   idn_language: "a language only for a new name in other letters than a to z",
   host_key: "a fingerprint such as SHA256: followed by 43 characters of Base64",
+  certificate_request: "a request for a certificate in PEM, which begins with -----BEGIN CERTIFICATE REQUEST-----",
+  approver: "one of the mailboxes admin, administrator, hostmaster, postmaster and webmaster at a domain of every name",
   certificate_authority: "an authority for certificates such as letsencrypt.org, or ; for none",
   report_address: "mailto: with an email address, or a web address",
   certificate_fingerprint: "a SHA-256 fingerprint of 32 pairs of hexadecimal digits with colons between them",
