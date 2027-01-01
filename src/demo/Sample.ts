@@ -37,6 +37,7 @@ import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
+import { IpRangeInput } from "#domain/IpRanges";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
 import { usualSender } from "#domain/Message";
@@ -533,6 +534,33 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       module: "proxmox",
     }),
   });
+  const servers = yield* setup.servers();
+  const osaka = Array.map(
+    Array.filter(servers, ({ module }) => module === "proxmox"),
+    ({ id }) => id,
+  );
+  yield* setup.addIpRange({
+    payload: yield* given(IpRangeInput, {
+      name: "Osaka 1, IPv4",
+      network: "198.51.100.0/24",
+      gateway: "198.51.100.1",
+      first: null,
+      last: null,
+      kept: ["198.51.100.2", "198.51.100.3"],
+      servers: osaka,
+    }),
+  });
+  yield* setup.addIpRange({
+    payload: yield* given(IpRangeInput, {
+      name: "Osaka 1, IPv6",
+      network: "2001:db8:64::/64",
+      gateway: "fe80::1",
+      first: "2001:db8:64::10",
+      last: null,
+      kept: [],
+      servers: osaka,
+    }),
+  });
   // It waits until somebody signs in at Google, which nobody does here.
   yield* setup.addMailAccount({
     payload: yield* given(MailAccountInput, {
@@ -923,6 +951,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
             snapshots: 2,
             discs: "",
             bridge: "",
+            ipv4: 1,
+            ipv6: 1,
             cloudInit: true,
             start: true,
           },

@@ -1,0 +1,815 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "641f428c-cb9e-4891-b5aa-b81327dcdf2b",
+  "prevIds": [
+    "dae14a6b-9adf-43a9-b8c0-da70fcb5ca22",
+    "5a527458-0271-4a07-b315-3b648e38aa6c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ip_assignments"
+      ],
+      "writes": [
+        "s|tbl|public.ip_assignments",
+        "n|tbl|public.ip_assignments",
+        "e|tbl|public.ip_assignments",
+        "n|rel|public.ip_assignments",
+        "n|type|public.ip_assignments",
+        "n|rel|public.ip_assignments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ip_range_servers"
+      ],
+      "writes": [
+        "s|tbl|public.ip_range_servers",
+        "n|tbl|public.ip_range_servers",
+        "e|tbl|public.ip_range_servers",
+        "n|rel|public.ip_range_servers",
+        "n|type|public.ip_range_servers",
+        "n|rel|public.ip_range_servers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ip_ranges"
+      ],
+      "writes": [
+        "s|tbl|public.ip_ranges",
+        "n|tbl|public.ip_ranges",
+        "e|tbl|public.ip_ranges",
+        "n|rel|public.ip_ranges",
+        "n|type|public.ip_ranges",
+        "n|rel|public.ip_ranges_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ip_assignments",
+        "ip_assignments_ip_taken"
+      ],
+      "writes": [
+        "s|idx|public.ip_assignments_ip_taken",
+        "n|idx|public.ip_assignments_ip_taken",
+        "e|idx|public.ip_assignments_ip_taken",
+        "n|rel|public.ip_assignments_ip_taken"
+      ],
+      "reads": [
+        "n|tbl|public.ip_assignments",
+        "n|sch|public",
+        "n|col|public.ip_assignments.ip"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ip_assignments",
+        "ip_assignments_ip_index"
+      ],
+      "writes": [
+        "s|idx|public.ip_assignments_ip_index",
+        "n|idx|public.ip_assignments_ip_index",
+        "e|idx|public.ip_assignments_ip_index",
+        "n|rel|public.ip_assignments_ip_index"
+      ],
+      "reads": [
+        "n|tbl|public.ip_assignments",
+        "n|sch|public",
+        "n|col|public.ip_assignments.ip"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ip_assignments",
+        "ip_assignments_range_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ip_assignments_range_id_index",
+        "n|idx|public.ip_assignments_range_id_index",
+        "e|idx|public.ip_assignments_range_id_index",
+        "n|rel|public.ip_assignments_range_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ip_assignments",
+        "n|sch|public",
+        "n|col|public.ip_assignments.range_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ip_assignments",
+        "ip_assignments_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ip_assignments_service_id_index",
+        "n|idx|public.ip_assignments_service_id_index",
+        "e|idx|public.ip_assignments_service_id_index",
+        "n|rel|public.ip_assignments_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ip_assignments",
+        "n|sch|public",
+        "n|col|public.ip_assignments.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ip_range_servers",
+        "ip_range_servers_server_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ip_range_servers_server_id_index",
+        "n|idx|public.ip_range_servers_server_id_index",
+        "e|idx|public.ip_range_servers_server_id_index",
+        "n|rel|public.ip_range_servers_server_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ip_range_servers",
+        "n|sch|public",
+        "n|col|public.ip_range_servers.server_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.ip_assignments.ip_assignments_range_id_ip_ranges_id_fkey",
+        "n|fk|public.ip_assignments.ip_assignments_range_id_ip_ranges_id_fkey",
+        "e|fk|public.ip_assignments.ip_assignments_range_id_ip_ranges_id_fkey",
+        "n|con|public.ip_assignments.ip_assignments_range_id_ip_ranges_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ip_assignments",
+        "n|sch|public",
+        "n|tbl|public.ip_ranges",
+        "n|sch|public",
+        "n|col|public.ip_assignments.range_id",
+        "n|col|public.ip_ranges.id",
+        "e|uniqueness|public.ip_ranges.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ip_assignments"
+      ],
+      "writes": [
+        "s|fk|public.ip_assignments.ip_assignments_service_id_services_id_fkey",
+        "n|fk|public.ip_assignments.ip_assignments_service_id_services_id_fkey",
+        "e|fk|public.ip_assignments.ip_assignments_service_id_services_id_fkey",
+        "n|con|public.ip_assignments.ip_assignments_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ip_assignments",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.ip_assignments.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ip_range_servers"
+      ],
+      "writes": [
+        "s|fk|public.ip_range_servers.ip_range_servers_range_id_ip_ranges_id_fkey",
+        "n|fk|public.ip_range_servers.ip_range_servers_range_id_ip_ranges_id_fkey",
+        "e|fk|public.ip_range_servers.ip_range_servers_range_id_ip_ranges_id_fkey",
+        "n|con|public.ip_range_servers.ip_range_servers_range_id_ip_ranges_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ip_range_servers",
+        "n|sch|public",
+        "n|tbl|public.ip_ranges",
+        "n|sch|public",
+        "n|col|public.ip_range_servers.range_id",
+        "n|col|public.ip_ranges.id",
+        "e|uniqueness|public.ip_ranges.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ip_range_servers"
+      ],
+      "writes": [
+        "s|fk|public.ip_range_servers.ip_range_servers_server_id_servers_id_fkey",
+        "n|fk|public.ip_range_servers.ip_range_servers_server_id_servers_id_fkey",
+        "e|fk|public.ip_range_servers.ip_range_servers_server_id_servers_id_fkey",
+        "n|con|public.ip_range_servers.ip_range_servers_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ip_range_servers",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.ip_range_servers.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ip_assignments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ip_range_servers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ip_ranges",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "range_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip",
+        "type": "inet",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "given_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "returned_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_range_servers",
+        "name": "range_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_range_servers",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "network",
+        "type": "cidr",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "gateway",
+        "type": "inet",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "first",
+        "type": "inet",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "last",
+        "type": "inet",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "kept",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_ip_taken",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ip",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"returned_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_ip_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ip",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_range_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "range_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_range_servers",
+        "name": "ip_range_servers_server_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "server_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_range_id_ip_ranges_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "range_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ip_ranges",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_range_servers",
+        "name": "ip_range_servers_range_id_ip_ranges_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "range_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ip_ranges",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_range_servers",
+        "name": "ip_range_servers_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_range_servers",
+        "name": "ip_range_servers_pkey",
+        "columns": [
+          "range_id",
+          "server_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "ip_ranges_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_range",
+        "value": "\"returned_at\" is not null or \"range_id\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_assignments",
+        "name": "ip_assignments_returned",
+        "value": "\"returned_at\" >= \"given_at\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "ip_ranges_gateway",
+        "value": "family(\"gateway\") = family(\"network\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "ip_ranges_first",
+        "value": "\"first\" <<= \"network\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "ip_ranges_last",
+        "value": "\"last\" <<= \"network\" and \"first\" <= \"last\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

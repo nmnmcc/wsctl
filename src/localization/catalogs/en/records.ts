@@ -325,6 +325,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `Deleted the previous account of service ${service} on ${server}`,
   UnmatchedMailChanged: ({ service }) => `Changed the handling of email to unknown addresses of service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Changed the web forwards of service ${service}`,
+  IpAddressGiven: ({ ip, service }) => `Gave service ${service} the IP address ${ip}`,
+  IpAddressReturned: ({ ip, service }) => `Released the IP address ${ip} of service ${service}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "Allowed" : "Blocked"} for service ${service}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
@@ -899,6 +901,7 @@ export const records: Messages["records"] = {
   article: "article",
   block: "blocking rule",
   trustedNetwork: "network on the allow list",
+  ipRange: "IP range",
   identity_provider: "sign-in service",
   botProtection: "bot protection",
   application: "application",

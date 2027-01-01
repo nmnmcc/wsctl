@@ -45,6 +45,9 @@ export const limits = {
   spamFilter: "switch",
   dnsControl: "switch",
   systemInfo: "switch",
+  /** Addresses of the operator beyond those that the product gives a machine. */
+  moreIpv4: "count",
+  moreIpv6: "count",
 } as const;
 export type Limit = keyof typeof limits;
 

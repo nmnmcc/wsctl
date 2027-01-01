@@ -190,6 +190,8 @@ export const hooks: StaffTexts["hooks"] = {
     SiteRestoreFailed: "从备份恢复服务失败",
     RelocationOrdered: "已安排将服务迁至其他服务器",
     ServiceRelocated: "服务已迁至其他服务器",
+    IpAddressGiven: "已为服务分配 IP 地址",
+    IpAddressReturned: "已从服务收回 IP 地址",
     RelocationFailed: "服务未能迁至其他服务器",
     RelocationCancelled: "已取消将服务迁至其他服务器",
     FormerAccountDeleted: "已删除已迁移服务的旧账户",

@@ -197,6 +197,8 @@ export const hooks = {
     SiteRestoreFailed: "Service not restored from a backup",
     RelocationOrdered: "Move of a service to another server ordered",
     ServiceRelocated: "Service moved to another server",
+    IpAddressGiven: "IP address given to a service",
+    IpAddressReturned: "IP address of a service released",
     RelocationFailed: "Service not moved to another server",
     RelocationCancelled: "Move of a service to another server cancelled",
     FormerAccountDeleted: "Previous account of a moved service deleted",

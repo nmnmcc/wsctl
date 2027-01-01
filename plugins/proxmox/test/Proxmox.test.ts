@@ -210,6 +210,8 @@ layer(database())("A container", (it) => {
       snapshots: null,
       discs: "",
       bridge: "",
+      ipv4: null,
+      ipv6: null,
       cloudInit: false,
       start: true,
     };
@@ -1322,6 +1324,163 @@ layer(database())("What can be done to a guest", (it) => {
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([listing(""), isFree()]);
       assert.strictEqual((yield* failureOf(acting(hypervisor, "reboot"))).reason, "Refused");
+      yield* assertHeard;
+    }),
+  );
+});
+
+const ipv4 = (ip: string): Panel.GivenAddress => ({ ip, family: "IPv4", prefixLength: 24, gateway: "203.0.113.1" });
+const ipv6 = (ip: string): Panel.GivenAddress => ({ ip, family: "IPv6", prefixLength: 64, gateway: "fe80::1" });
+
+/** The lists of addresses from which a guest may send. */
+const listsOf = (guest: string, ...names: ReadonlyArray<string>) =>
+  turn(
+    `GET ${guest}/firewall/ipset`,
+    yes(
+      `[${Array.join(
+        Array.map(names, (name) => `{"name":"${name}"}`),
+        ",",
+      )}]`,
+    ),
+  );
+const listMade = (guest: string, name: string) => turn(`POST ${guest}/firewall/ipset`, yes(), { name });
+const listed = (guest: string, name: string, ...ips: ReadonlyArray<string>) =>
+  turn(
+    `GET ${guest}/firewall/ipset/${name}`,
+    yes(
+      `[${Array.join(
+        Array.map(ips, (cidr) => `{"cidr":"${cidr}"}`),
+        ",",
+      )}]`,
+    ),
+  );
+const letIn = (guest: string, name: string, cidr: string) =>
+  turn(`POST ${guest}/firewall/ipset/${name}`, yes(), { cidr });
+const letOut = (guest: string, name: string, cidr: string) =>
+  turn(`DELETE ${guest}/firewall/ipset/${name}/${cidr}`, yes());
+
+/** How many addresses a guest has to have. */
+const countOf = (settings: Schema.Json, options: Readonly<Record<string, string>> = {}) =>
+  Effect.flatMap(converse([], settings), ({ hypervisor: { addressCount } }) =>
+    addressCount === undefined ? Effect.die("Proxmox counts addresses.") : addressCount({ ...account, options }),
+  );
+
+layer(database())("The addresses that the operator gives a guest", (it) => {
+  const inContainer = "/nodes/pve1/lxc/101";
+  const inMachine = "/nodes/pve1/qemu/101";
+  const firstCard = "name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,rate=10,type=veth";
+
+  it.effect("are as many as the product says, and as many more as were bought", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* countOf(container), { ipv4: null, ipv6: null });
+      assert.deepStrictEqual(yield* countOf({ ...container, ipv4: 1 }), { ipv4: 1, ipv6: null });
+      assert.deepStrictEqual(yield* countOf({ ...container, ipv4: 1 }, { moreIpv4: "2", moreIpv6: "1" }), {
+        ipv4: 3,
+        ipv6: 1,
+      });
+      assert.deepStrictEqual(yield* countOf({ ...container, ipv4: 1 }, { ipv4: "4" }), { ipv4: 4, ipv6: null });
+    }),
+  );
+
+  it.effect("are those of a new container, which can send from no other", () =>
+    Effect.gen(function* () {
+      const net0 = "name=eth0,bridge=vmbr1,ip=203.0.113.3/24,gw=203.0.113.1,ip6=2001:db8::3/64,gw6=fe80::1";
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          ...lookup("lxc"),
+          nextId(),
+          createContainer(yes(`"${task("vzcreate")}"`), { net0 }),
+          ending("vzcreate"),
+          turn(`GET ${inContainer}/config`, yes(`{"net0":"${net0},hwaddr=BC:24:11:0A:0B:0C"}`)),
+          listsOf(inContainer),
+          listMade(inContainer, "ipfilter-net0"),
+          letIn(inContainer, "ipfilter-net0", "203.0.113.3"),
+          letIn(inContainer, "ipfilter-net0", "2001:db8::3"),
+          isOn(inContainer, false),
+          switchedOn(inContainer),
+          turn(`PUT ${inContainer}/config`, yes(), {
+            net0: "name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,ip=203.0.113.3/24,gw=203.0.113.1,ip6=2001:db8::3/64,gw6=fe80::1,firewall=1",
+          }),
+          ...startOf(inContainer, "vzstart"),
+        ],
+        { ...container, ipv4: 1, ipv6: 1 },
+      );
+      yield* hypervisor.create({ ...fresh, addresses: [ipv4("203.0.113.3"), ipv6("2001:db8::3")] });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("get a card each beyond the first, which goes when its address does", () =>
+    Effect.gen(function* () {
+      const resources = turn(`PUT ${inContainer}/config`, yes(), { cores: "2", memory: "2048" });
+      const size = turn(`GET ${inContainer}/config`, yes('{"rootfs":"local-zfs:subvol-101-disk-0,size=20G"}'));
+      const first = `${firstCard},firewall=1,ip=203.0.113.3/24,gw=203.0.113.1`;
+      const further = "name=eth16,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0D,firewall=1,ip=203.0.113.4/24";
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "lxc")),
+          resources,
+          turn(`GET ${inContainer}/config`, yes(`{"net0":"${first}","net1":"name=eth1,bridge=vmbr9"}`)),
+          listsOf(inContainer, "ipfilter-net0"),
+          listed(inContainer, "ipfilter-net0", "203.0.113.3"),
+          listMade(inContainer, "ipfilter-net16"),
+          letIn(inContainer, "ipfilter-net16", "203.0.113.4"),
+          isOn(inContainer, true),
+          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`PUT ${inContainer}/config`, yes(), {
+            net0: first,
+            net16: "name=eth16,bridge=vmbr1,rate=10,type=veth,firewall=1,ip=203.0.113.4/24",
+          }),
+          size,
+          listing(guestIn("pve1", "lxc")),
+          resources,
+          turn(
+            `GET ${inContainer}/config`,
+            yes(`{"net0":"${first}","net1":"name=eth1,bridge=vmbr9","net16":"${further}"}`),
+          ),
+          listsOf(inContainer, "ipfilter-net0", "ipfilter-net16"),
+          listed(inContainer, "ipfilter-net0", "203.0.113.3"),
+          letIn(inContainer, "ipfilter-net0", "203.0.113.9"),
+          letOut(inContainer, "ipfilter-net0", "203.0.113.3"),
+          isOn(inContainer, true),
+          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`PUT ${inContainer}/config`, yes(), {
+            net0: `${firstCard},firewall=1,ip=203.0.113.9/24,gw=203.0.113.1`,
+            delete: "net16",
+          }),
+          size,
+        ],
+        { ...container, ipv4: 1 },
+      );
+      yield* hypervisor.change({ ...account, addresses: [ipv4("203.0.113.3"), ipv4("203.0.113.4")] });
+      yield* hypervisor.change({ ...account, addresses: [ipv4("203.0.113.9")] });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("are told to a virtual machine by cloud-init", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          turn(`PUT ${inMachine}/config`, yes(), { cores: "4", memory: "2048" }),
+          turn(
+            `GET ${inMachine}/config`,
+            yes(
+              '{"net0":"virtio=BC:24:11:0A:0B:0C,bridge=vmbr1,tag=20","net17":"virtio=BC:24:11:0A:0B:0F,bridge=vmbr1","ipconfig17":"ip=203.0.113.8/24"}',
+            ),
+          ),
+          turn(`PUT ${inMachine}/config`, yes(), {
+            net0: "virtio=BC:24:11:0A:0B:0C,bridge=vmbr1,tag=20",
+            net16: "virtio,bridge=vmbr1,tag=20",
+            ipconfig0: "ip=dhcp,ip6=2001:db8::3/64,gw6=fe80::1",
+            ipconfig16: "ip6=2001:db8::4/64",
+            delete: "net17,ipconfig17",
+          }),
+        ],
+        { ...machine, ipv6: 2 },
+      );
+      yield* hypervisor.change({ ...account, addresses: [ipv6("2001:db8::3"), ipv6("2001:db8::4")] });
       yield* assertHeard;
     }),
   );

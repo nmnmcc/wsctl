@@ -195,6 +195,8 @@ export const hooks: StaffTexts["hooks"] = {
     SiteRestoreFailed: "Wiederherstellung eines Dienstes fehlgeschlagen",
     RelocationOrdered: "Umzug eines Dienstes auf einen anderen Server angeordnet",
     ServiceRelocated: "Dienst auf einen anderen Server umgezogen",
+    IpAddressGiven: "IP-Adresse an einen Dienst vergeben",
+    IpAddressReturned: "IP-Adresse eines Dienstes zurückgenommen",
     RelocationFailed: "Dienst nicht auf einen anderen Server umgezogen",
     RelocationCancelled: "Umzug eines Dienstes auf einen anderen Server abgebrochen",
     FormerAccountDeleted: "Früheres Konto eines umgezogenen Dienstes gelöscht",

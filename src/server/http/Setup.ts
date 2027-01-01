@@ -11,6 +11,7 @@ import * as Currencies from "../Currencies.ts";
 import * as EinvoiceFormats from "../EinvoiceFormats.ts";
 import * as Failures from "../Failures.ts";
 import * as Inbound from "../Inbound.ts";
+import * as IpRanges from "../IpRanges.ts";
 import { keeperOf } from "../mail/Keeper.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as MailDomains from "../MailDomains.ts";
@@ -90,6 +91,11 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     enterServer: ({ params }) => explained(Provisioning.enter(params.id)),
     serverGroups: () => inquiry(Servers.groups),
     saveServerGroup: ({ payload }) => operation(Servers.saveGroup(payload)),
+    ipRanges: () => inquiry(IpRanges.list),
+    ipRange: ({ params }) => inquiry(IpRanges.view(params.id)),
+    addIpRange: ({ payload }) => operation(IpRanges.add(payload)),
+    editIpRange: ({ params, payload }) => operation(IpRanges.edit(params.id, payload)),
+    removeIpRange: ({ params }) => operation(IpRanges.remove(params.id)),
     serverConnection: ({ params }) => Provisioning.connection(params.id),
     trustCertificate: ({ params, payload }) => operation(Servers.trust(params.id, payload.certificate)),
 

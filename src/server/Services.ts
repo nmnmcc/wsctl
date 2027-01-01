@@ -49,6 +49,7 @@ import * as Described from "./Described.ts";
 import * as Failures from "./Failures.ts";
 import * as IncludedDomains from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
+import * as IpRanges from "./IpRanges.ts";
 import { provision } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
@@ -883,6 +884,8 @@ export const ended = Effect.fn("Services.ended")(function* (
     keptUntil,
   });
   yield* release(service);
+  // As long as its machine is kept, nobody else can have its addresses.
+  if (keptUntil === null) yield* IpRanges.release(service.id);
   // Whoever has withdrawn and had not asked for it to begin owes nothing for what they used.
   const isFree = Array.some(closed, ({ cause }) => cause === "contract_withdrawn");
   if (isFree && (yield* WithdrawalRights.isWaived(service.orderId))) yield* Metering.waive(service.id);
@@ -1045,6 +1048,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   const paying = { due: customerId === undefined ? due : whole };
   const [ending] = cancelRequests;
   const [change] = upgrades;
+  const addresses = Array.map(yield* IpRanges.of(id), Struct.get("ip"));
   const own: ServiceView = {
     ...entryOf(rest, paying, settings),
     order: rest.order === null ? null : Struct.pick(rest.order, ["id", "number"]),
@@ -1063,6 +1067,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "billingPausedOn",
       "choices",
     ]),
+    furtherIps: Array.filter(addresses, (ip) => ip !== rest.ip),
     // What it is called is for staff.
     server:
       rest.server === null

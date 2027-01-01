@@ -136,6 +136,7 @@ export const records: Messages["records"] = {
   article: "Artikel",
   block: "Sperrregel",
   trustedNetwork: "freigegebenes Netz",
+  ipRange: "IP-Bereich",
   identity_provider: "Anmeldedienst",
   botProtection: "Bot-Schutz",
   application: "Anwendung",
@@ -426,6 +427,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `Früheres Konto des Dienstes ${service} auf ${server} gelöscht`,
   UnmatchedMailChanged: ({ service }) => `Umgang mit E-Mails an unbekannte Adressen von Dienst ${service} geändert`,
   SiteRedirectsChanged: ({ service }) => `Webweiterleitungen von Dienst ${service} geändert`,
+  IpAddressGiven: ({ ip, service }) => `IP-Adresse ${ip} an Dienst ${service} vergeben`,
+  IpAddressReturned: ({ ip, service }) => `IP-Adresse ${ip} von Dienst ${service} zurückgenommen`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `Für Service ${service} ${isOpen ? "zugelassen" : "gesperrt"}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>

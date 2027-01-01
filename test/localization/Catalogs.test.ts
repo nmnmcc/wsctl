@@ -142,6 +142,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: [["INV-2041", "INV-2042"]],
+  ip: ["203.0.113.7"],
   keepDays: [14],
   kind: Array.dedupe([
     ...BillKind.literals,

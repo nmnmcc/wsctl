@@ -160,6 +160,8 @@ export const titles: StaffTexts["titles"] = {
   MailAccount: "邮件账户",
   NewServer: "新建服务器",
   Server: "服务器",
+  IpRanges: "IP 地址段",
+  IpRange: "IP 地址段",
   ServerAccounts: "服务器上的账户",
   Connections: "全部连接",
   NewConnection: "新建连接",

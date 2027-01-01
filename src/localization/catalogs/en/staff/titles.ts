@@ -159,6 +159,8 @@ export const titles = {
   MailAccount: "Email account",
   NewServer: "New server",
   Server: "Server",
+  IpRanges: "IP ranges",
+  IpRange: "IP range",
   ServerAccounts: "Accounts on the server",
   Connections: "All connections",
   NewConnection: "New connection",

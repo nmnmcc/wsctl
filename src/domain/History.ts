@@ -82,6 +82,8 @@ export const needsOfHistory = {
   SiteRestoreFailed: "services",
   UnmatchedMailChanged: "services",
   SiteRedirectsChanged: "services",
+  IpAddressGiven: "services",
+  IpAddressReturned: "services",
   AddressNamed: "services",
   ConnectionsSwitched: "services",
   CancellationRequested: "services",

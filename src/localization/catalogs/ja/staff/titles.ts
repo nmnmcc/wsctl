@@ -160,6 +160,8 @@ export const titles: StaffTexts["titles"] = {
   MailAccount: "メールアカウント",
   NewServer: "サーバーの登録",
   Server: "サーバー",
+  IpRanges: "IP アドレス範囲",
+  IpRange: "IP アドレス範囲",
   ServerAccounts: "サーバー上のアカウント",
   Connections: "すべての接続",
   NewConnection: "新しい接続",

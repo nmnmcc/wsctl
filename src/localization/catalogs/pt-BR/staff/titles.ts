@@ -160,6 +160,8 @@ export const titles: StaffTexts["titles"] = {
   MailAccount: "Conta de e-mail",
   NewServer: "Novo servidor",
   Server: "Servidor",
+  IpRanges: "Faixas de IP",
+  IpRange: "Faixa de IP",
   ServerAccounts: "Contas no servidor",
   Connections: "Todas as conexões",
   NewConnection: "Nova conexão",

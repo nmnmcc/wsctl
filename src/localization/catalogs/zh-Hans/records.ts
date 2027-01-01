@@ -130,6 +130,7 @@ export const records: Messages["records"] = {
   article: "文章",
   block: "屏蔽规则",
   trustedNetwork: "允许的网络",
+  ipRange: "IP 地址段",
   identity_provider: "登录服务",
   botProtection: "防机器人保护",
   application: "应用",
@@ -380,6 +381,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `已删除服务 ${service} 在 ${server} 上的旧账户`,
   UnmatchedMailChanged: ({ service }) => `更改服务 ${service} 未匹配地址邮件的处理方式`,
   SiteRedirectsChanged: ({ service }) => `更改服务 ${service} 的网址转发`,
+  IpAddressGiven: ({ ip, service }) => `为服务 ${service} 分配 IP 地址 ${ip}`,
+  IpAddressReturned: ({ ip, service }) => `从服务 ${service} 收回 IP 地址 ${ip}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "已允许" : "已阻止"}服务 ${service} 的连接：${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>

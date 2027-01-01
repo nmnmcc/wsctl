@@ -157,6 +157,7 @@ const accountOf = Effect.fnUntraced(function* (trial: Trial) {
       country: companyCountry(settings),
     },
     password: Predicate.isNull(password) ? Redacted.make("") : yield* vault.open("service", password),
+    addresses: [],
     sshKey: null,
     quantity: 1,
     options,

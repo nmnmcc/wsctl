@@ -48,6 +48,7 @@ export const account: Account & Mailed = {
   },
   domain: HostName.make("example.com"),
   username: "joshop",
+  addresses: [],
   password: Redacted.make("s3cret&=x"),
   sshKey: null,
   quantity: 1,

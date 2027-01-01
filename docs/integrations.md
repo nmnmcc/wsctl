@@ -117,22 +117,22 @@ them badly. A suspension that staff give no reason for says that it is a decisio
 
 Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
 
-| Panel         | Usual port | Signs in with                  | Shows what is used      | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
-| ------------- | ---------- | ------------------------------ | ----------------------- | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
-| cPanel & WHM  | 2087       | user and API token             | everything              | yes                   | 11                           | no                                   | yes                |
-| DirectAdmin   | 2222       | user and login key or password | everything              | yes                   | 20                           | no                                   | yes                |
-| Enhance       | 443        | organisation and access token  | everything              | yes                   | no                           | no                                   | yes                |
-| HestiaCP      | 8083       | access key and secret key      | everything              | no                    | no                           | no                                   | yes                |
-| InterWorx     | 2443       | email and password, or a key   | disk and traffic        | no                    | 14                           | no                                   | yes                |
-| Plesk         | 8443       | user and password, or a key    | everything but websites | yes                   | add-on plans                 | no                                   | yes                |
-| Virtualmin    | 10000      | master administrator, password | disk and traffic        | yes                   | 7                            | no                                   | yes                |
-| Proxmox VE    | 8006       | API token                      | disk of containers      | no                    | cores, memory, disk          | yes                                  | no                 |
-| Virtualizor   | 4085       | API key and API password       | disk and traffic        | yes                   | cores, memory, disk, traffic | yes                                  | no                 |
-| SolusVM 1     | 5656       | API ID and API key             | no                      | yes                   | plan                         | yes                                  | no                 |
-| SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                         | yes                                  | no                 |
-| Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                  | yes                                  | no                 |
-| Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings          | yes                                  | no                 |
-| Your own      | 443        | path and signing secret        | as you choose           | as you choose         | any                          | no                                   | no                 |
+| Panel         | Usual port | Signs in with                  | Shows what is used      | Signs the customer in | Limits from options            | Start, shut down, restart, reinstall | Lists its accounts |
+| ------------- | ---------- | ------------------------------ | ----------------------- | --------------------- | ------------------------------ | ------------------------------------ | ------------------ |
+| cPanel & WHM  | 2087       | user and API token             | everything              | yes                   | 11                             | no                                   | yes                |
+| DirectAdmin   | 2222       | user and login key or password | everything              | yes                   | 20                             | no                                   | yes                |
+| Enhance       | 443        | organisation and access token  | everything              | yes                   | no                             | no                                   | yes                |
+| HestiaCP      | 8083       | access key and secret key      | everything              | no                    | no                             | no                                   | yes                |
+| InterWorx     | 2443       | email and password, or a key   | disk and traffic        | no                    | 14                             | no                                   | yes                |
+| Plesk         | 8443       | user and password, or a key    | everything but websites | yes                   | add-on plans                   | no                                   | yes                |
+| Virtualmin    | 10000      | master administrator, password | disk and traffic        | yes                   | 7                              | no                                   | yes                |
+| Proxmox VE    | 8006       | API token                      | disk of containers      | no                    | cores, memory, disk, addresses | yes                                  | no                 |
+| Virtualizor   | 4085       | API key and API password       | disk and traffic        | yes                   | cores, memory, disk, traffic   | yes                                  | no                 |
+| SolusVM 1     | 5656       | API ID and API key             | no                      | yes                   | plan                           | yes                                  | no                 |
+| SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                           | yes                                  | no                 |
+| Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                    | yes                                  | no                 |
+| Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings            | yes                                  | no                 |
+| Your own      | 443        | path and signing secret        | as you choose           | as you choose         | any                            | no                                   | no                 |
 
 What can be shown is disk space, traffic, websites, mailboxes and databases.
 
@@ -470,8 +470,8 @@ does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtua
 For [snapshots](#snapshots-that-customers-make) it needs `VM.Snapshot` and `VM.Snapshot.Rollback`, and for discs `VM.Config.CDROM`,
 `VM.Config.Options` and `Datastore.Audit` on their storage. For the [console](#the-console-of-a-machine) it needs `VM.Console`.
 
-- A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`, who also gets
-  the SSH key of the customer.
+- A **Container (LXC)** is made from a **Container template**, with an address from DHCP or [one of
+  yours](#addresses-from-your-ranges). Its user is `root`, who also gets the SSH key of the customer.
 - A **Virtual machine (QEMU)** is a full clone of a template. It keeps the disk and the network of that. With **Use
   cloud-init** it gets a user, a password and, if the customer has given one, an SSH key.
 - wsctl marks each guest with the tag `wsctl-` and the ID of the service. Leave the tag there. wsctl does nothing to a
@@ -868,6 +868,43 @@ panel does not do it, the service stays what it was. Staff reinstall a machine w
 
 Such an option sets the **Container template** or the **Virtual machine to clone** at Proxmox VE, the **Image** at
 Hetzner Cloud, and the template or the operating system at Virtualizor and SolusVM.
+
+### Addresses from your ranges
+
+Hetzner, Virtualizor, SolusVM and Pterodactyl give each machine an address themselves. Proxmox VE has none to give, so a guest asks for
+one in its network by DHCP, or wsctl gives it those that you have. Enter them in **Operations → IP ranges**:
+
+- the **Network**, such as `203.0.113.0/24` or `2001:db8:64::/64`, and its **Gateway**. The gateway can lie outside the network
+- the **First address** and the **Last address**, if services are not to get all of it
+- the **Reserved addresses**, which no service gets by itself. The gateway is never given out, and neither are the first and the last address of an
+  IPv4 network
+- the servers whose machines are in this network.
+
+A product for Proxmox VE then says under **IPv4 addresses** and **IPv6 addresses** how many each machine gets. An
+[option](#options-that-change-a-setting) or an add-on sells more with **Additional IPv4 addresses** and **Additional IPv6 addresses**.
+wsctl takes the lowest address that no service has had yet, and after those the one that came back first. So whoever gets an address
+has as little as possible to do with what somebody else did with it. Without a free one in a range for the server, nothing is made or changed,
+and the work is in **Operations → Status → Health**. Each address belongs to one service at most, which the database itself sees to.
+
+An address comes back when the machine is deleted, or once its service has fewer after a change. The page of a range lists who has which
+address, and also who had it until when: with **Find IP address** you answer whose it was on the day that a complaint is about. On the page of a service, **Assign IP
+address** gives it one by hand, also a reserved one or the one that a machine had before, and **Release** takes it away. The machine hears of both with **Apply plan again** in the menu of the service. A range can be deleted once no service has an address of it.
+
+What to know at Proxmox VE:
+
+- The first address of each version is on the card `net0` of the guest, and each further one on a card of its own from `net16` on, which is otherwise like the
+  first. A guest has up to 17 of each version.
+- A container has its addresses at once. A virtual machine hears of them from cloud-init when it starts the next time, so it needs
+  **Use cloud-init**.
+- With a number under **IPv4 addresses**, a guest can send only from its own addresses. wsctl makes the lists `ipfilter-net0` and so on in the
+  firewall of the guest for that and switches that firewall on, which stops nothing else. This holds only while the firewall of the data
+  center is on. Without a number under **IPv4 addresses**, nothing of that is set up, as an address from DHCP would be stopped too. A guest that had one from
+  DHCP gets no further with it once the product has a number, so restart it after the change.
+- Each service gets single addresses, and no network of its own, also of IPv6.
+- To what name an address of yours leads back is up to your DNS server. wsctl does not change that.
+- The token needs `VM.Config.Network`, and `SDN.Use` for the bridge.
+
+This was never tried with a real server of Proxmox VE.
 
 ### The names of addresses
 

@@ -139,6 +139,7 @@ export const records: Messages["records"] = {
   article: "artículo",
   block: "regla de bloqueo",
   trustedNetwork: "red permitida",
+  ipRange: "rango de IP",
   identity_provider: "servicio de inicio de sesión",
   botProtection: "protección contra bots",
   application: "aplicación",
@@ -433,6 +434,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnmatchedMailChanged: ({ service }) =>
     `Tratamiento del correo a direcciones desconocidas del servicio ${service} modificado`,
   SiteRedirectsChanged: ({ service }) => `Redirecciones web del servicio ${service} modificadas`,
+  IpAddressGiven: ({ ip, service }) => `Dirección IP ${ip} asignada al servicio ${service}`,
+  IpAddressReturned: ({ ip, service }) => `Dirección IP ${ip} retirada del servicio ${service}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "Permitidas" : "Bloqueadas"} para el servicio ${service}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>

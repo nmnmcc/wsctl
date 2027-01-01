@@ -75,6 +75,8 @@ const PanelAccount = Schema.Struct({
   /** Machines can be off. */
   isOff: Schema.optionalKey(Schema.Boolean),
   connections: Schema.optionalKey(MachineConnections),
+  /** Those that the operator gave a machine. */
+  ips: Schema.optionalKey(Schema.Array(Schema.String)),
   domain: Schema.NullOr(HostName),
   email: Schema.optionalKey(Email),
   since: Schema.optionalKey(CalendarDate.CalendarDate),
@@ -198,6 +200,12 @@ const spaceIn = ({ username }: Panel.Held): SpaceUse => {
   };
 };
 
+const ipsOf = (addresses: ReadonlyArray<Panel.GivenAddress>) => Array.map(addresses, Struct.get("ip"));
+/** How many addresses a product has the operator give to each of its machines, if its panel lets it say so. */
+const countIn = Schema.decodeUnknownOption(
+  Schema.Struct({ ipv4: Schema.NullOr(Schema.Finite), ipv6: Schema.NullOr(Schema.Finite) }),
+);
+
 /** What the plans of the sample hold, as the store says it. */
 const allowances = {
   starter: { disk: 10_240, websites: 1, mailboxes: 25 },
@@ -213,15 +221,16 @@ const panel = Effect.map(
       );
     const exists = ({ username }: Panel.Account) => Effect.asVoid(known(accounts.get(username)));
     const panelOf = (plan: string): Panel.Panel => ({
-      create: ({ domain, options, username }) =>
+      create: ({ addresses, domain, options, username }) =>
         accounts
-          .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain })
+          .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain, ips: ipsOf(addresses) })
           .pipe(Effect.orDie, Effect.as({ username, data: {} })),
       earlier: ({ username }) => Effect.map(Effect.orDie(accounts.get(username)), Option.as({ username, data: {} })),
       suspend: ({ username }) => change(username, { isSuspended: true }),
       unsuspend: ({ username }) => change(username, { isSuspended: false }),
       terminate: ({ username }) => Effect.orDie(accounts.remove(username)),
-      change: ({ options, username }) => change(username, { plan: options["package"] ?? plan }),
+      change: ({ addresses, options, username }) =>
+        change(username, { plan: options["package"] ?? plan, ips: ipsOf(addresses) }),
       setPassword: ({ username }) => Effect.asVoid(known(accounts.get(username))),
       usage: ({ username }) =>
         Effect.map(known(accounts.get(username)), ({ plan: held }) => {
@@ -244,9 +253,11 @@ const panel = Effect.map(
     /** A machine does a little of everything, which differs between machines and changes with the hour. */
     const machine = ({ username }: Panel.Held) =>
       Effect.gen(function* () {
-        const { connections = { outgoing: true, ssh: true, incoming: true }, isOff = false } = yield* known(
-          accounts.get(username),
-        );
+        const {
+          connections = { outgoing: true, ssh: true, incoming: true },
+          ips = [],
+          isOff = false,
+        } = yield* known(accounts.get(username));
         const { hour } = DateTime.toPartsUtc(yield* DateTime.now);
         const some = (most: number, what: string) => Math.abs(Hash.string(`${what} ${username}`)) % most;
         const last = 20 + some(200, "address");
@@ -258,10 +269,10 @@ const panel = Effect.map(
           memoryLimit: 4096,
           diskMegabytes: 2100 + some(9000, "disk"),
           diskLimit: 40_960,
-          addresses: [
-            { address: `203.0.113.${last}`, reverse: null },
-            { address: `2001:db8::${last}`, reverse: null },
-          ],
+          addresses: Array.map(
+            Array.isReadonlyArrayNonEmpty(ips) ? ips : [`203.0.113.${last}`, `2001:db8::${last}`],
+            (address) => ({ address, reverse: null }),
+          ),
           connections,
         };
       });
@@ -357,6 +368,7 @@ const panel = Effect.map(
         // A panel without plans has what it is told first instead, such as the kind of a machine.
         const plan = nature.plan ?? fields[0]?.name ?? "";
         const played = panelOf(Predicate.hasProperty(settings, plan) ? globalThis.String(settings[plan]) : "");
+        const count = countIn(settings);
         return Effect.succeed({
           ...(Array.contains(choosing, name) ? newPasswords(played) : played),
           ...(name === "cpanel" && {
@@ -369,6 +381,7 @@ const panel = Effect.map(
             ...(Array.contains(watching, name) && { letThrough, machine }),
             ...(Array.contains(measuring, name) && { course }),
             act: Struct.pick(acts, nature.actions),
+            ...(Option.isSome(count) && { addressCount: () => Effect.succeed(count.value) }),
           }),
         });
       },

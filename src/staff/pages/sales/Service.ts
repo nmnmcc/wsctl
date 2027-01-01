@@ -50,6 +50,7 @@ import { Metering } from "./Metering.ts";
 import { Recurring } from "./Recurring.ts";
 import { GetRelocation, RelocationNotice } from "./Relocating.ts";
 import { ServiceAccount } from "./ServiceAccount.ts";
+import { ServiceAddresses } from "./ServiceAddresses.ts";
 import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
@@ -416,6 +417,14 @@ export const Service = Html.component({
                   Machine(h, { props: { service, abilities, title } }),
                 ServiceContents(h, h.reads, service, course),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
+                ServiceAddresses(h, {
+                  props: {
+                    id,
+                    serverId: service.serverId,
+                    isOpen: isOpenService(status),
+                    isGiving: form === "address",
+                  },
+                }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
                 Array.isReadonlyArrayNonEmpty(service.fields) &&
                   Part(
@@ -450,7 +459,7 @@ export const Service = Html.component({
                   service,
                   course,
                   abilities,
-                  form: isAboutUse || (form === "keep" && cancellation === null) ? null : form,
+                  form: isAboutUse || form === "address" || (form === "keep" && cancellation === null) ? null : form,
                 },
                 onEmit: { Finished: () => Message.Finished() },
               }),

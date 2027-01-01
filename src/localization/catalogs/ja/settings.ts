@@ -386,6 +386,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "スパムフィルター（1 または 0）",
     dnsControl: "DNS レコード（1 または 0）",
     systemInfo: "システム情報（1 または 0）",
+    moreIpv4: "追加の IPv4 アドレス数",
+    moreIpv6: "追加の IPv6 アドレス数",
   },
   addons: "アドオンプラン",
 };

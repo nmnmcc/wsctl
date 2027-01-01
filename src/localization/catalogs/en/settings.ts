@@ -368,6 +368,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "Spam filter (1 or 0)",
     dnsControl: "DNS records (1 or 0)",
     systemInfo: "System information (1 or 0)",
+    moreIpv4: "Additional IPv4 addresses",
+    moreIpv6: "Additional IPv6 addresses",
   },
   addons: "Add-on plan",
 };

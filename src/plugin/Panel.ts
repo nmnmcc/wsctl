@@ -53,8 +53,10 @@ export { flagOf, ZoneRecord } from "#domain/Zone";
 export { textParts } from "#domain/ZoneFile";
 export type {
   Account,
+  AddressCount,
   Created,
   Fetched,
+  GivenAddress,
   Held,
   Link,
   LinkKind,

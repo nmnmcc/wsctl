@@ -84,9 +84,26 @@ export interface Mailed extends Held {
   readonly domain: HostName;
 }
 
+/** An IP address that the operator gave a service, as its machine has to be told it. */
+export interface GivenAddress {
+  readonly ip: string;
+  readonly family: "IPv4" | "IPv6";
+  /** The length of the network in which the machine is with it, such as 24. */
+  readonly prefixLength: number;
+  readonly gateway: string;
+}
+
+/** How many addresses of the operator a machine is to have. Of a version without a number, it keeps what it was given. */
+export interface AddressCount {
+  readonly ipv4: number | null;
+  readonly ipv6: number | null;
+}
+
 /** An account as it is to be, for a panel that makes it so. */
 export interface Account extends Held {
   readonly owner: Owner;
+  /** The addresses that the operator gave the service, in the order in which it got them. */
+  readonly addresses: ReadonlyArray<GivenAddress>;
   readonly password: Redacted.Redacted;
   /**
    * The public SSH key that gets into a machine from the day on which it is made, beside the password. Nothing if none was
@@ -409,6 +426,12 @@ export interface Panel {
    * order. wsctl makes averages of them.
    */
   readonly course?: (account: Held, span: CourseSpan) => Effect.Effect<ReadonlyArray<MachineMoment>, ModuleError>;
+  /**
+   * How many addresses the account is to have of those that the operator gives out, by its product and its options. wsctl
+   * has them ready when it is made or changed, and takes back what is too much once the change is done. A panel without it
+   * has addresses of its own.
+   */
+  readonly addressCount?: (account: Account) => Effect.Effect<AddressCount, ModuleError>;
   /** Has an address of a machine lead back to a name, or without one to that which it had at first. */
   readonly nameAddress?: (account: Held, address: string, name: HostName | null) => Effect.Effect<void, ModuleError>;
   /**

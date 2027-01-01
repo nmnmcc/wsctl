@@ -190,6 +190,8 @@ export const hooks: StaffTexts["hooks"] = {
     SiteRestoreFailed: "サービスの復元の失敗",
     RelocationOrdered: "サービスの別サーバーへの移行の予約",
     ServiceRelocated: "サービスの別サーバーへの移行",
+    IpAddressGiven: "サービスへの IP アドレスの割り当て",
+    IpAddressReturned: "サービスからの IP アドレスの回収",
     RelocationFailed: "サービスの別サーバーへの移行の失敗",
     RelocationCancelled: "サービスの別サーバーへの移行の中止",
     FormerAccountDeleted: "移行したサービスの以前のアカウントの削除",

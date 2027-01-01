@@ -515,6 +515,8 @@ export const ServiceView = Schema.Struct({
   /** The key that gets into a server since it was made. Nothing if none was named. */
   sshKey: Schema.NullOr(NamedKey),
   ip: Schema.String,
+  /** The other IP addresses that the operator gave it. */
+  furtherIps: Schema.Array(Schema.String),
   /** Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. */
   server: Schema.NullOr(
     Schema.Struct({

@@ -131,6 +131,7 @@ export const records: Messages["records"] = {
   article: "記事",
   block: "ブロックルール",
   trustedNetwork: "許可したネットワーク",
+  ipRange: "IP アドレス範囲",
   identity_provider: "ログイン用サービス",
   botProtection: "ボット対策",
   application: "アプリケーション",
@@ -390,6 +391,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   SiteRedirectsChanged: ({ service }) => `サービス ${service} のウェブ転送を変更`,
+  IpAddressGiven: ({ ip, service }) => `サービス ${service} に IP アドレス ${ip} を割り当て`,
+  IpAddressReturned: ({ ip, service }) => `サービス ${service} から IP アドレス ${ip} を回収`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `サービス ${service} の${vocabulary.machineConnection[connection]}を${isOpen ? "許可" : "遮断"}`,
   AddressNamed: ({ address, name, service }) =>

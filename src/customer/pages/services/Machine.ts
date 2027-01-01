@@ -20,10 +20,10 @@ import { planOf } from "./Frame.ts";
 import type { ServiceRights } from "./Rights.ts";
 import { nearlyAll, sizeOf, usedOf } from "./Used.ts";
 
-/** The addresses of a machine, or the one that is known of it as long as its panel tells nothing. */
-const addressesOf = ({ ip }: OwnServiceView, machine: MachineRead | null): ReadonlyArray<string> => {
+/** The addresses of a machine, or those that are known of it as long as its panel tells nothing. */
+const addressesOf = ({ furtherIps, ip }: OwnServiceView, machine: MachineRead | null): ReadonlyArray<string> => {
   const told = Array.map(machine?.addresses ?? [], ({ address }) => address);
-  return Array.isReadonlyArrayEmpty(told) && ip !== "" ? [ip] : told;
+  return Array.isReadonlyArrayEmpty(told) ? Array.filter([ip, ...furtherIps], String.isNonEmpty) : told;
 };
 
 const isOfSix = String.includes(":");

@@ -32,6 +32,8 @@ export const texts = Plugin.texts({
       snapshots: { label: "Snapshots", hint: "How many a customer may have" },
       discs: { label: "Storage of the discs", hint: "All customers can insert its ISO images" },
       bridge: { label: "Network bridge" },
+      ipv4: { label: "IPv4 addresses", hint: "From your IP ranges; empty: by DHCP" },
+      ipv6: { label: "IPv6 addresses", hint: "From your IP ranges" },
       cloudInit: {
         label: "Use cloud-init",
         hint: "Requires a cloud-init drive",
@@ -72,6 +74,8 @@ export const texts = Plugin.texts({
       snapshots: { label: "快照数", hint: "客户最多可保留的数量" },
       discs: { label: "光盘所在的存储", hint: "所有客户都可插入其中的 ISO 镜像" },
       bridge: { label: "网桥" },
+      ipv4: { label: "IPv4 地址数", hint: "取自您的 IP 地址段；留空则使用 DHCP" },
+      ipv6: { label: "IPv6 地址数", hint: "取自您的 IP 地址段" },
       cloudInit: { label: "使用 cloud-init", hint: "需要 cloud-init 驱动器" },
       start: { label: "创建后启动" },
     },
@@ -105,6 +109,8 @@ export const texts = Plugin.texts({
       snapshots: { label: "快照數", hint: "客戶最多可保留的數量" },
       discs: { label: "光碟所在的儲存空間", hint: "所有客戶都可插入其中的 ISO 映像檔" },
       bridge: { label: "網路橋接器" },
+      ipv4: { label: "IPv4 位址數", hint: "取自您的 IP 位址範圍；留空則使用 DHCP" },
+      ipv6: { label: "IPv6 位址數", hint: "取自您的 IP 位址範圍" },
       cloudInit: {
         label: "使用 cloud-init",
         hint: "需要 cloud-init 磁碟機",
@@ -141,6 +147,8 @@ export const texts = Plugin.texts({
       snapshots: { label: "スナップショット数", hint: "顧客が保持できる数" },
       discs: { label: "ディスクのストレージ", hint: "すべての顧客がこの中の ISO イメージを挿入できます" },
       bridge: { label: "ネットワークブリッジ" },
+      ipv4: { label: "IPv4 アドレス数", hint: "IP アドレス範囲から割り当て。空欄なら DHCP" },
+      ipv6: { label: "IPv6 アドレス数", hint: "IP アドレス範囲から割り当て" },
       cloudInit: {
         label: "cloud-init を使う",
         hint: "cloud-init ドライブが必要",
@@ -184,6 +192,8 @@ export const texts = Plugin.texts({
       snapshots: { label: "Snapshots", hint: "Höchstzahl je Kundenkonto" },
       discs: { label: "Speicher der Discs", hint: "Alle Kundenkonten können die ISO-Abbilder darauf einlegen" },
       bridge: { label: "Netzwerkbrücke" },
+      ipv4: { label: "IPv4-Adressen", hint: "Aus Ihren IP-Bereichen; leer: über DHCP" },
+      ipv6: { label: "IPv6-Adressen", hint: "Aus Ihren IP-Bereichen" },
       cloudInit: {
         label: "cloud-init verwenden",
         hint: "Setzt ein cloud-init-Laufwerk voraus",
@@ -227,6 +237,8 @@ export const texts = Plugin.texts({
       snapshots: { label: "Instantanés", hint: "Nombre maximal par compte client" },
       discs: { label: "Stockage des disques", hint: "Tous les clients peuvent insérer ses images ISO" },
       bridge: { label: "Pont réseau" },
+      ipv4: { label: "Adresses IPv4", hint: "De vos plages d’adresses IP ; vide : par DHCP" },
+      ipv6: { label: "Adresses IPv6", hint: "De vos plages d’adresses IP" },
       cloudInit: {
         label: "Utiliser cloud-init",
         hint: "Nécessite un lecteur cloud-init",
@@ -267,6 +279,8 @@ export const texts = Plugin.texts({
       snapshots: { label: "Snapshots", hint: "Quantos um cliente pode ter" },
       discs: { label: "Armazenamento dos discos", hint: "Todos os clientes podem inserir as imagens ISO dele" },
       bridge: { label: "Ponte de rede" },
+      ipv4: { label: "Endereços IPv4", hint: "Das suas faixas de IP; vazio: por DHCP" },
+      ipv6: { label: "Endereços IPv6", hint: "Das suas faixas de IP" },
       cloudInit: {
         label: "Usar cloud-init",
         hint: "Requer uma unidade cloud-init",

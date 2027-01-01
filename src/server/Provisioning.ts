@@ -29,7 +29,7 @@ import {
 
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, IpAssignmentId, ServerId, ServiceId } from "#domain/Ids";
 import { LoggedValue } from "#domain/Logged";
 import type { ReverseName } from "#domain/Machines";
 import type {
@@ -81,6 +81,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Search from "./database/Search.ts";
 import * as Endings from "./Endings.ts";
 import * as HandWork from "./HandWork.ts";
+import * as IpRanges from "./IpRanges.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
@@ -270,6 +271,7 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
       ...(yield* PanelChoices.options(service, product)),
       ...(yield* featuresOf(service, switched)),
     },
+    addresses: yield* IpRanges.of(service.id),
     users: Predicate.isNull(service.serverId) ? [] : yield* PanelUsers.of(service.serverId, customer.id),
     claim: Predicate.isNull(service.serverId)
       ? () => Effect.succeed(true)
@@ -278,9 +280,21 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
   } satisfies Panel.Account;
 });
 
+const noAddresses: ReadonlyArray<IpAssignmentId> = [];
+
 /** A service with its panel and with all that this has to know to do something. */
 const placeOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
-  return { ...(yield* panelOf(service)), account: yield* accountOf(service, switched) };
+  return { ...(yield* panelOf(service)), account: yield* accountOf(service, switched), surplus: noAddresses };
+});
+
+/** The same for what makes or changes its account, with the addresses that it is to have from then on. */
+const fittedOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
+  const found = yield* placeOf(service, switched);
+  const { account, place } = found;
+  const count = yield* place?.panel.addressCount?.(account) ?? Effect.undefined;
+  if (place === undefined || count === undefined) return found;
+  const { addresses, surplus } = yield* IpRanges.supply(service.id, place.serverId, count);
+  return { ...found, account: { ...account, addresses }, surplus };
 });
 
 interface Action<A, E1, R1, E2, R2> {
@@ -309,6 +323,9 @@ const holderOf = Effect.fnUntraced(function* (service: Services.Service) {
   return Predicate.isNotNullish(product?.feature) ? yield* Services.serviceFrom(service.parentId) : undefined;
 });
 
+/** Whether an account is made or changed by an action, so that it gets the addresses that it is to have. */
+const getsAddresses = (action: ServiceAction): boolean => action === "create" || action === "change";
+
 /** What the panel is asked for a service: about its own account, or to change the one that it adds something to. */
 const errandOf = Effect.fnUntraced(function* <A>(
   id: ServiceId,
@@ -323,11 +340,12 @@ const errandOf = Effect.fnUntraced(function* <A>(
   const service = becomes(yield* Services.serviceFrom(id));
   const holder = yield* holderOf(service);
   if (holder === undefined) {
-    const { account, byHand, place } = yield* placeOf(service);
+    const { account, byHand, place, surplus } = yield* (getsAddresses(name) ? fittedOf : placeOf)(service);
     // Nobody has anything to do for a service that was never set up, unless this sets it up.
     const isAnything = name === "create" || isLiveService(service.status);
     return {
       account,
+      surplus,
       place,
       action: name,
       ask: (panel: Panel.Panel) => ask(panel, account, service),
@@ -335,11 +353,12 @@ const errandOf = Effect.fnUntraced(function* <A>(
     };
   }
   const isOn = leaves === undefined ? isRunningService(service.status) : leaves === "on";
-  const { account, byHand, place } = yield* placeOf(holder, { id, isOn });
   // An account that is not there yet is created with what its running add-ons set.
   const isThere = isLiveService(holder.status);
+  const { account, byHand, place, surplus } = yield* (isThere ? fittedOf : placeOf)(holder, { id, isOn });
   return {
     account,
+    surplus,
     place: isThere ? place : undefined,
     action: "change" as const,
     ask: (panel: Panel.Panel) => Effect.as(panel.change(account), otherwise),
@@ -371,7 +390,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
         }),
       ),
     );
-    const { account, place } = errand;
+    const { account, place, surplus } = errand;
     const answer =
       place === undefined
         ? otherwise
@@ -391,6 +410,8 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
         Effect.gen(function* () {
           const service = yield* Services.serviceFrom(id);
           yield* record(service, answer);
+          // Its machine does without them now.
+          yield* IpRanges.takeBack(account.id, surplus);
           if (errand.byHand !== undefined && isHandAction(errand.action)) {
             yield* HandWork.ask(errand.byHand, errand.action);
           }
@@ -1048,6 +1069,7 @@ const end = (subject: Subject, why: End) =>
           if (!isOpenService(service.status)) {
             // What was kept of it is gone now.
             if (service.keptUntil !== null) yield* Services.update(service.id, { keptUntil: null });
+            yield* IpRanges.release(service.id);
             return;
           }
           const request = yield* Endings.openOf(service.id);

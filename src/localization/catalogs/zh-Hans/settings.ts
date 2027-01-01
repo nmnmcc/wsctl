@@ -377,6 +377,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "垃圾邮件过滤（1 或 0）",
     dnsControl: "DNS 记录（1 或 0）",
     systemInfo: "系统信息（1 或 0）",
+    moreIpv4: "额外的 IPv4 地址数",
+    moreIpv6: "额外的 IPv6 地址数",
   },
   addons: "附加套餐",
 };

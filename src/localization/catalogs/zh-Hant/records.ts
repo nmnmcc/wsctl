@@ -130,6 +130,7 @@ export const records: Messages["records"] = {
   article: "文章",
   block: "封鎖規則",
   trustedNetwork: "允許的網路",
+  ipRange: "IP 位址範圍",
   identity_provider: "登入服務",
   botProtection: "防機器人保護",
   application: "應用程式",
@@ -381,6 +382,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉址`,
+  IpAddressGiven: ({ ip, service }) => `為服務 ${service} 分配 IP 位址 ${ip}`,
+  IpAddressReturned: ({ ip, service }) => `從服務 ${service} 收回 IP 位址 ${ip}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "已允許" : "已封鎖"}服務 ${service} 的連線：${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>

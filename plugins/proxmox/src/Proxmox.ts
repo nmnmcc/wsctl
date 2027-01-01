@@ -33,12 +33,16 @@ import {
 import { HttpClientRequest, type UrlParams } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 
+import * as Addresses from "./Addresses.ts";
+
 const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
 
 /** What is asked for one type of guest alone. What it is made from may be left to an option of the customer. */
 const ofContainers = { setting: "guest", is: "lxc", isDemanded: false };
 const neededByContainers = { ...ofContainers, isDemanded: true };
 const ofMachines = { setting: "guest", is: "qemu", isDemanded: false };
+
+const Count = Setting.Number.check(Schema.isBetween({ minimum: 0, maximum: Addresses.most }));
 
 const Settings = Setting.Struct({
   node: Setting.Line,
@@ -57,6 +61,9 @@ const Settings = Setting.Struct({
   /** The storage whose images of discs all customers may insert. */
   discs: Setting.when(ofMachines, Setting.OptionalLine),
   bridge: Setting.when(neededByContainers, Setting.OptionalLine),
+  /** How many addresses it has of the ranges of the operator. Without a number, it asks for one in its network. */
+  ipv4: Setting.optional(Count),
+  ipv6: Setting.optional(Count),
   /** Whether the template of a virtual machine has a drive for cloud-init. */
   cloudInit: Setting.when(ofMachines, Setting.Flag),
   start: Setting.Flag,
@@ -83,6 +90,10 @@ const Rules = Schema.Array(
 
 /** Whether a firewall is on, be it that of the data center or that of a guest. */
 const Firewall = Schema.Struct({ enable: Schema.optionalKey(Told) });
+
+/** The lists of addresses that the firewall of a guest has, and what is in one of them. */
+const Lists = Schema.Array(Schema.Struct({ name: Schema.String }));
+const Members = Schema.Array(Schema.Struct({ cidr: Schema.String }));
 
 const GuestType = Schema.Literals(["lxc", "qemu"]);
 const Tags = Schema.optionalKey(Schema.String);
@@ -192,7 +203,18 @@ const Reply = <A>(data: Schema.Codec<A, unknown>) =>
 
 type Settings = typeof Settings.Type;
 
-const Choices = Schema.toCodecStringTree(Settings.mapFields(Struct.map(Schema.optionalKey)));
+const Choices = Schema.toCodecStringTree(
+  Settings.mapFields((fields) => ({
+    ...Struct.map(fields, Schema.optionalKey),
+    /** So many addresses more than the product has, as an add-on sells them. */
+    moreIpv4: Schema.optionalKey(Count),
+    moreIpv6: Schema.optionalKey(Count),
+  })),
+);
+
+/** What the product has of something and what was bought beside it, or nothing if neither says anything. */
+const withMore = (count: number | null, more: number | undefined): number | null =>
+  more === undefined ? count : (count ?? 0) + more;
 
 /** What the customer chose, and what the product says about the rest. A guest that is several of one has their resources. */
 const settingsFor = (
@@ -204,8 +226,10 @@ const settingsFor = (
       Failure.refused(`The options of the service do not fit: ${error.message}`),
     ),
     Effect.map((choices) => ({ ...settings, ...choices })),
-    Effect.map(({ cores, diskGigabytes, memoryMegabytes, ...others }) => ({
+    Effect.map(({ cores, diskGigabytes, ipv4, ipv6, memoryMegabytes, moreIpv4, moreIpv6, ...others }) => ({
       ...others,
+      ipv4: withMore(ipv4, moreIpv4),
+      ipv6: withMore(ipv6, moreIpv6),
       cores: cores * quantity,
       memoryMegabytes: memoryMegabytes * quantity,
       diskGigabytes: diskGigabytes === null ? null : diskGigabytes * quantity,
@@ -240,7 +264,7 @@ const { bodyUrlParams, delete: del, get, post, put } = HttpClientRequest;
  */
 const creation = (
   account: Panel.Account,
-  { bridge, cores, diskGigabytes, guest, memoryMegabytes, node, storage }: Settings,
+  { bridge, cores, diskGigabytes, guest, ipv4, memoryMegabytes, node, storage }: Settings,
   source: number | string,
   vmid: number,
   isAnew = false,
@@ -257,7 +281,7 @@ const creation = (
           cores,
           memory: memoryMegabytes,
           rootfs: `${storage}:${diskGigabytes}`,
-          net0: `name=eth0,bridge=${bridge},ip=dhcp`,
+          net0: `name=eth0,bridge=${bridge},${Addresses.networkOf(Addresses.seatsFor(account.addresses)[0], ipv4 === null)}`,
           unprivileged: 1,
           ...(isAnew ? { force: 1 } : {}),
         }),
@@ -517,6 +541,88 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return counts ? passes : all;
   });
 
+  /** Has the firewall of a guest look at what comes and goes. */
+  const guard = Effect.fn("Proxmox.guard")(function* (guest: Guest) {
+    const isOn = yield* isGuarded(guest);
+    yield* ask(
+      put(pathTo(guest, "firewall", "options")).pipe(
+        bodyUrlParams({
+          enable: 1,
+          // A guest that gets its address from DHCP would lose it.
+          dhcp: 1,
+          // What was not stopped before is stopped only by the rules of wsctl.
+          ...(isOn ? {} : { policy_in: "ACCEPT", policy_out: "ACCEPT", macfilter: 0 }),
+        }),
+      ),
+      Schema.Unknown,
+    );
+  });
+
+  /** Lets a guest send from these addresses of a card, and from no others. */
+  const confine = Effect.fn("Proxmox.confine")(function* (
+    guest: Guest,
+    seat: Addresses.Seat,
+    known: ReadonlyArray<string>,
+  ) {
+    const name = Addresses.filterOf(seat);
+    const lists = pathTo(guest, "firewall", "ipset");
+    const list = pathTo(guest, "firewall", "ipset", name);
+    const isKnown = Array.contains(known, name);
+    if (!isKnown) yield* ask(post(lists).pipe(bodyUrlParams({ name })), Schema.Unknown);
+    const former = isKnown ? Array.map(yield* ask(get(list), Members), Struct.get("cidr")) : [];
+    const wanted = Array.flatMap([seat.ipv4, seat.ipv6], (address) => (address === undefined ? [] : [address.ip]));
+    yield* Effect.forEach(
+      Array.difference(wanted, former),
+      (cidr) => ask(post(list).pipe(bodyUrlParams({ cidr })), Schema.Unknown),
+      { discard: true },
+    );
+    yield* Effect.forEach(
+      Array.difference(former, wanted),
+      (cidr) => ask(del(pathTo(guest, "firewall", "ipset", name, cidr)), Schema.Unknown),
+      { discard: true },
+    );
+  });
+
+  /**
+   * Gives a guest the addresses that the operator has for it, and the cards for them. Where its product counts those of
+   * IPv4, it can send from no other address, so that no customer takes that of another one.
+   */
+  const seat = Effect.fn("Proxmox.seat")(function* (
+    guest: Guest,
+    { addresses }: Panel.Account,
+    { cloudInit, ipv4, ipv6 }: Settings,
+  ) {
+    if (ipv4 === null && ipv6 === null) return undefined;
+    const configured = yield* configurationOf(guest);
+    const { net0: first } = configured;
+    if (!Predicate.isString(first)) return yield* Failure.refused("The guest has no network card net0.");
+    const seats = Addresses.seatsFor(addresses);
+    const isDynamic = ipv4 === null;
+    const cardOf = (one: Addresses.Seat) => {
+      const former = configured[`net${one.card}`];
+      const card = Predicate.isString(former) ? former : undefined;
+      if (guest.type === "lxc") return Addresses.containerCard(one, isDynamic, card, first);
+      return card ?? Addresses.machineCard(first);
+    };
+    const cards = Record.fromEntries(Array.map(seats, (one) => [`net${one.card}`, cardOf(one)] as const));
+    const spare = Addresses.spareParts(configured, seats);
+    if (!isDynamic) {
+      const known = Array.map(yield* ask(get(pathTo(guest, "firewall", "ipset")), Lists), Struct.get("name"));
+      yield* Effect.forEach(seats, (one) => confine(guest, one, known), { discard: true });
+      yield* guard(guest);
+    }
+    return yield* configure(guest, {
+      ...cards,
+      ...(isDynamic ? {} : unseen(cards)),
+      ...(guest.type === "qemu" && cloudInit
+        ? Record.fromEntries(
+            Array.map(seats, (one) => [`ipconfig${one.card}`, Addresses.networkOf(one, isDynamic)] as const),
+          )
+        : {}),
+      ...(Array.isReadonlyArrayEmpty(spare) ? {} : { delete: Array.join(spare, ",") }),
+    });
+  });
+
   const letThrough = Effect.fn("Proxmox.letThrough")(function* (guest: Guest, passes: Panel.MachineConnections) {
     if (!isAll(passes) && !(yield* isInForce)) {
       return yield* Failure.refused(
@@ -539,19 +645,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       { discard: true },
     );
     if (isAll(passes)) return undefined;
-    const isOn = yield* isGuarded(guest);
-    yield* ask(
-      put(pathTo(guest, "firewall", "options")).pipe(
-        bodyUrlParams({
-          enable: 1,
-          // A guest that gets its address from DHCP would lose it.
-          dhcp: 1,
-          // What was not stopped before is stopped only by the rules of wsctl.
-          ...(isOn ? {} : { policy_in: "ACCEPT", policy_out: "ACCEPT", macfilter: 0 }),
-        }),
-      ),
-      Schema.Unknown,
-    );
+    yield* guard(guest);
     const cards = unseen(yield* configurationOf(guest));
     if (!Record.isEmptyReadonlyRecord(cards)) yield* configure(guest, cards);
     return undefined;
@@ -632,6 +726,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     remove,
     removeSnapshot,
     resize,
+    seat,
     shutdown,
     snapshotsOf,
     start,
@@ -665,6 +760,10 @@ export const proxmox = Panel.make({
     "storage",
     "snapshots",
     "bridge",
+    "ipv4",
+    "ipv6",
+    "moreIpv4",
+    "moreIpv6",
     "cloudInit",
     "start",
   ],
@@ -692,6 +791,7 @@ export const proxmox = Panel.make({
         remove,
         removeSnapshot,
         resize,
+        seat,
         shutdown,
         snapshotsOf,
         start,
@@ -712,11 +812,12 @@ export const proxmox = Panel.make({
                   cipassword: account.password,
                   // Proxmox wants it encoded, although the whole request is so once more.
                   ...(account.sshKey === null ? {} : { sshkeys: encodeURIComponent(account.sshKey) }),
-                  ipconfig0: "ip=dhcp",
+                  ...(wanted.ipv4 === null && wanted.ipv6 === null ? { ipconfig0: "ip=dhcp" } : {}),
                 }
               : {}),
           });
         }
+        yield* seat(guest, account, wanted);
         if (wanted.start) yield* start(guest);
       });
 
@@ -753,9 +854,11 @@ export const proxmox = Panel.make({
 
       /** Gives a guest the processors, the memory and the disk that the product and the options say. */
       const change = Effect.fn("Proxmox.change")(function* (account: Panel.Account) {
-        const { cores, diskGigabytes, memoryMegabytes } = yield* settingsFor(account, settings);
+        const wanted = yield* settingsFor(account, settings);
+        const { cores, diskGigabytes, memoryMegabytes } = wanted;
         const guest = yield* existing(account);
         yield* configure(guest, { cores, memory: memoryMegabytes });
+        yield* seat(guest, account, wanted);
         if (guest.type === "lxc" && diskGigabytes !== null) yield* resize(guest, diskGigabytes);
       });
 
@@ -763,6 +866,7 @@ export const proxmox = Panel.make({
       const hasDiscs = settings.guest === "qemu" && settings.discs !== "";
 
       return {
+        addressCount: (account) => Effect.map(settingsFor(account, settings), Struct.pick(["ipv4", "ipv6"])),
         earlier: Effect.fn("Proxmox.earlier")(function* (account) {
           const made = yield* findMade(account.id, yield* settingsFor(account, settings));
           return Option.map(made, (vmid) => ({ username: account.username, data: { vmid: `${vmid}` } }));

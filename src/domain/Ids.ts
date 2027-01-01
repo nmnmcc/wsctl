@@ -37,6 +37,12 @@ export const BlockId = id().pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
 export const SiteClosingId = id().pipe(Schema.brand("SiteClosingId"));
 export type SiteClosingId = typeof SiteClosingId.Type;
+/** A range of IP addresses that services get theirs of. */
+export const IpRangeId = id().pipe(Schema.brand("IpRangeId"));
+export type IpRangeId = typeof IpRangeId.Type;
+/** That a service has or had an IP address. */
+export const IpAssignmentId = id().pipe(Schema.brand("IpAssignmentId"));
+export type IpAssignmentId = typeof IpAssignmentId.Type;
 export const TrustedNetworkId = id().pipe(Schema.brand("TrustedNetworkId"));
 export type TrustedNetworkId = typeof TrustedNetworkId.Type;
 

@@ -146,6 +146,7 @@ export const RecordKind = Schema.Literals([
   "article",
   "block",
   "trustedNetwork",
+  "ipRange",
   "identity_provider",
   "botProtection",
   "application",
@@ -464,6 +465,9 @@ export const Activity = Schema.TaggedUnion({
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
   SiteRedirectsChanged: Service,
+  /** Staff gave it an IP address of the operator, or took one back. */
+  IpAddressGiven: { ...Service, ip: Text },
+  IpAddressReturned: { ...Service, ip: Text },
   /** An address of a machine leads back to another name. Without one, it is the name that it had at first. */
   AddressNamed: { ...Service, address: Text, name: Schema.NullOr(Text) },
   /** Staff let connections of a machine through or stop them. */

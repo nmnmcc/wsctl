@@ -14,7 +14,9 @@ import * as Consoles from "../Consoles.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
+import * as GivenAddresses from "../GivenAddresses.ts";
 import * as Hosted from "../Hosted.ts";
+import * as IpRanges from "../IpRanges.ts";
 import * as Machines from "../Machines.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
@@ -250,6 +252,11 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
           Machines.letThrough(subject, params.connection, payload.isOpen),
         ),
       ),
+    ipAssignments: ({ query }) => inquiry(IpRanges.assignments(query)),
+    giveIpAddress: ({ params: { id }, payload }) =>
+      operation(Services.withOwnerOf(id)(GivenAddresses.give(id, payload))),
+    withdrawIpAddress: ({ params: { assignment, id } }) =>
+      operation(Services.withOwnerOf(id)(GivenAddresses.withdraw(id, assignment))),
     relocation: ({ params }) => Effect.flatMap(subjectOf(params.id), Relocations.view),
     arrival: ({ params, query }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.arrivalAt(subject, query.serverId))),

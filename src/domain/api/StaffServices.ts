@@ -7,7 +7,8 @@ import { KnownAccount } from "../Comparison.ts";
 import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
-import { ServerId, ServiceId, TransitionId } from "../Ids.ts";
+import { IpAssignmentId, ServerId, ServiceId, TransitionId } from "../Ids.ts";
+import { IpAssignmentFilter, IpAssignmentInput, IpAssignmentView } from "../IpRanges.ts";
 import { MachineRead } from "../Machines.ts";
 import { UsageLimit } from "../Metering.ts";
 import { DeedChoice, DeedDone, DeedOrder, MachineAction, MachineConnection, ModuleName } from "../Modules.ts";
@@ -174,6 +175,30 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       payload: Schema.Struct({ isOpen: Schema.Boolean }),
       error,
     }).annotate(NeedsOfStaff, "services.commands"),
+    /** Which services have IP addresses of the operator, and which ones had them before, the latest first. */
+    HttpApiEndpoint.get("ipAssignments", "/ip-assignments", {
+      query: IpAssignmentFilter,
+      success: Page(IpAssignmentView),
+      error,
+    }),
+    /**
+     * Gives a service an IP address, such as the one that its machine has already, or that of a server which nothing sets
+     * up. Its machine is not told of it. A machine that gets its addresses from wsctl gives back at its next change what it
+     * has more than its product and its options say.
+     */
+    HttpApiEndpoint.post("giveIpAddress", "/services/:id/ip-addresses", {
+      params,
+      payload: IpAssignmentInput,
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * Takes an IP address back from a service, which another one can get from then on. Its machine is not told of it, so it
+     * must not use it any more.
+     */
+    HttpApiEndpoint.delete("withdrawIpAddress", "/services/:id/ip-addresses/:assignment", {
+      params: { ...params, assignment: IpAssignmentId },
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
     /** The last move of the service to another server of its panel, and to which servers it could go. */
     HttpApiEndpoint.get("relocation", "/services/:id/relocation", { params, success: RelocationView, error }),
     /** Whether a server has all that it needs to get the account of the service. It asks both servers, and changes nothing. */

@@ -154,6 +154,11 @@ export const relations = defineRelations(schema, (r) => ({
     traits: r.many.traits({ from: r.productGroups.id, to: r.traits.groupId }),
   },
   traits: { values: r.many.productTraits({ from: r.traits.id, to: r.productTraits.traitId }) },
+  ipRanges: { servers: r.many.ipRangeServers({ from: r.ipRanges.id, to: r.ipRangeServers.rangeId }) },
+  ipAssignments: {
+    range: r.one.ipRanges({ from: r.ipAssignments.rangeId, to: r.ipRanges.id }),
+    service: r.one.services({ from: r.ipAssignments.serviceId, to: r.services.id, optional: false }),
+  },
   serverPackages: { server: r.one.servers({ from: r.serverPackages.serverId, to: r.servers.id, optional: false }) },
   servers: {
     answers: r.many.serverChecks({ from: r.servers.id, to: r.serverChecks.serverId }),

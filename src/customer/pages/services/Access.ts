@@ -1,5 +1,5 @@
 /** What other programs ask for to get into a service: its name there, its server, and its password. */
-import { Array } from "effect";
+import { Array, String } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -56,7 +56,14 @@ export const Access = <M>(
             props: { text: words.format.host(server.hostname), copied: server.hostname, isName: true },
           }),
     ],
-    [own.ip, copied("ip", addressOf(service))],
+    [
+      own.ip,
+      h.div.children(
+        ...Array.map(Array.filter([addressOf(service), ...service.furtherIps], String.isNonEmpty), (ip) =>
+          h.div.key(ip).children(copied(ip, ip)),
+        ),
+      ),
+    ],
     [
       own.nameservers,
       server === null || Array.isReadonlyArrayEmpty(server.nameservers) ? null : Hosts(h, words, server.nameservers),
