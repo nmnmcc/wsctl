@@ -248,6 +248,7 @@ export const catalog: StaffTexts["catalog"] = {
     toTraits: "Editar tabela comparativa",
     kind: "Tipo",
     payment: "Pagamento",
+    ways: "Pagável somente com",
     reducedUntil: "Mostrar a redução até",
     reducedHint: "Riscado: o menor preço dos 30 dias anteriores",
     priceHistory: {

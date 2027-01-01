@@ -132,6 +132,7 @@ import * as TimeToPay from "./TimeToPay.ts";
 import { together } from "./Together.ts";
 import * as TrackingLinks from "./TrackingLinks.ts";
 import * as UsagePrices from "./UsagePrices.ts";
+import * as Ways from "./Ways.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 /** What everything in an order has from it. */
@@ -623,8 +624,17 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const isAgreed = byStaff(actor);
   // Whoever does not know of the credit chooses by the whole sum, and everybody else by what it leaves.
   const due = Amount.subtract(total, yield* Invoices.creditAtOnce(total));
+  const only = yield* Ways.ofOrder(priced);
+  if (Option.isNone(only) && due > 0 && !isAgreed) return yield* Ledger.refuse("ways_apart");
   const ways = Array.flatten(
-    yield* Effect.forEach([total, due], (amount) => Payments.forOrder(customer, amount, isAgreed)),
+    yield* Effect.forEach([total, due], (amount) =>
+      Payments.forOrder(
+        customer,
+        amount,
+        Option.getOrElse(only, () => []),
+        isAgreed,
+      ),
+    ),
   );
   if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
   const { invoice, order } = yield* enter(priced, {

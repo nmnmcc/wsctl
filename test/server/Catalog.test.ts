@@ -95,6 +95,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       label: {},
       pictureId: null,
       reducedUntil: null,
+      ways: [],
       setup: "payment",
       requireDomain: true,
       includedDomain: null,

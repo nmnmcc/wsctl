@@ -420,10 +420,12 @@ const methodFor = (
     customer,
     gateway,
     payMethodId,
+    ways,
   }: Payments.Wish & Pick<Found, "customer"> & { readonly amount: Amount.Amount },
   inUse: ReadonlyArray<Ways.WayInUse>,
   today: CalendarDate.CalendarDate,
-) => Payments.methodsAmong(customer.payMethods, { payer: customer, gateway, payMethodId, amount }, inUse, today)[0];
+) =>
+  Payments.methodsAmong(customer.payMethods, { payer: customer, gateway, payMethodId, ways, amount }, inUse, today)[0];
 
 const methodOf = (invoice: Found, inUse: ReadonlyArray<Ways.WayInUse>, today: CalendarDate.CalendarDate) =>
   methodFor({ ...invoice, amount: Ledger.balanceOf(invoice) }, inUse, today);
@@ -530,10 +532,11 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
     credit: Amount.zero,
   });
   const invoice = Option.orElse(unpaid, () => Option.map(Option.fromNullOr(coming), next));
-  const { gateway, payMethodId } = Option.getOrElse(unpaid, () => service);
+  const only = yield* Ways.ofProducts;
+  const wish: Payments.Wish = Option.getOrElse(unpaid, () => ({ ...service, ways: only(service.productId) }));
   // How much an invoice that is not issued yet comes to is not known.
   const owed = Option.match(unpaid, { onNone: () => Amount.zero, onSome: Ledger.balanceOf });
-  const method = methodFor({ customer, gateway, payMethodId, amount: owed }, inUse, today);
+  const method = methodFor({ ...wish, customer, amount: owed }, inUse, today);
   const isAutomatic = method !== undefined && isTaken(customer, owed);
   const unpaidFrom = Array.flatMap(invoices, ({ items }) =>
     Array.flatMap(items, ({ kind, periodStart, serviceId }) =>

@@ -228,6 +228,7 @@ export const catalog: StaffTexts["catalog"] = {
     toTraits: "編輯比較表",
     kind: "類型",
     payment: "付費",
+    ways: "僅限付款方式",
     reducedUntil: "降價標示截止日期",
     reducedHint: "劃線價：降價前 30 天內的最低價",
     priceHistory: {

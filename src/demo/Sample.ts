@@ -678,6 +678,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     label: {},
     pictureId: null,
     reducedUntil: null,
+    ways: [],
     suspendsParent: false,
     quantities: "one",
     setup: "payment",

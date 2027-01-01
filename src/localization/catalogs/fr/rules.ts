@@ -323,6 +323,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "Clé d’accès retirée ou délai dépassé",
   password_wrong: "Mot de passe incorrect",
   pay_method_removal_closed: "Moyen de paiement enregistré : suppression réservée à l’équipe",
+  ways_apart: "Aucun moyen de paiement commun ; possible en commandes séparées",
   way_not_offered: "Moyen de paiement non proposé pour cette facture",
   profile_incomplete: "Information obligatoire manquante",
   profile_locked: "Certaines de ces informations ne sont modifiables que par l’équipe",

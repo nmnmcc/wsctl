@@ -1,0 +1,82 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7fb1c539-76a0-402c-ab1a-1d5bc2b2721a",
+  "prevIds": [
+    "c5c5cfc5-21e6-4e7c-b091-fb1b49682d69",
+    "dae14a6b-9adf-43a9-b8c0-da70fcb5ca22"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "ways"
+      ],
+      "writes": [
+        "s|col|public.products.ways",
+        "n|col|public.products.ways",
+        "e|col|public.products.ways"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "ways"
+      ],
+      "writes": [
+        "s|col|public.invoices.ways",
+        "n|col|public.invoices.ways",
+        "e|col|public.invoices.ways"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "ways",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "ways",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

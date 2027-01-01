@@ -1110,10 +1110,13 @@ const domainRenewals = Effect.fnUntraced(function* (
   return Array.flatten(lines);
 });
 
+/** How its customer likes to pay something. In which ways that can be done at all, the invoice finds out by itself. */
+type Chosen = Omit<Payments.Wish, "ways">;
+
 /** Lines for what is renewed, with the service or domain that they are about and how its customer likes to pay. */
 interface Renewed {
   readonly about: DomainId | ServiceId;
-  readonly wish: Payments.Wish;
+  readonly wish: Chosen;
   readonly lines: ReadonlyArray<Invoices.Line>;
 }
 
@@ -1156,7 +1159,7 @@ const periodsBilled = Effect.fnUntraced(function* <E, R>(
 
   const renewal = Effect.fnUntraced(function* <F, S>(
     about: DomainId | ServiceId,
-    wish: Payments.Wish,
+    wish: Chosen,
     of: Option.Option<Repeated>,
     bill: (periods: Array.NonEmptyReadonlyArray<Cycle.Period>) => Effect.Effect<ReadonlyArray<Invoices.Line>, F, S>,
   ) {

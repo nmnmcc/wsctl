@@ -320,6 +320,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "パスキーが削除されているか、時間切れです",
   password_wrong: "パスワードが正しくありません",
   pay_method_removal_closed: "保存されたお支払い方法はスタッフだけが削除できます",
+  ways_apart: "共通のお支払い方法がありません。別々のご注文は可能です",
   way_not_offered: "このお支払い方法はこの請求書では利用できません",
   profile_incomplete: "必須の項目が入力されていません",
   profile_locked: "一部の項目はスタッフだけが変更できます",

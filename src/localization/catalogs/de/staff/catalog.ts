@@ -234,6 +234,7 @@ export const catalog: StaffTexts["catalog"] = {
     toTraits: "Vergleichstabelle bearbeiten",
     kind: "Art",
     payment: "Bezahlung",
+    ways: "Nur zahlbar mit",
     reducedUntil: "Preissenkung zeigen bis",
     reducedHint: "Durchgestrichen: der niedrigste Preis der 30 Tage davor",
     priceHistory: {

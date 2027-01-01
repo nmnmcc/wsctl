@@ -6,7 +6,7 @@ import { Statement } from "effect/sql";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, ProductId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { OwnAmount } from "#domain/OwnAmount";
 import { usualWay, WaySettings } from "#domain/Payments";
@@ -19,10 +19,13 @@ import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import type { Gateway } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
+import * as Products from "#server/Products";
 import * as Store from "#server/Store";
 import * as Transactions from "#server/Transactions";
 import * as Ways from "#server/Ways";
@@ -473,6 +476,99 @@ layer(World.layer, { buildPerTest: true })("A provider that takes only some curr
       World.isWith(yield* Effect.flip(begin), { _tag: "Refused", rule: "gateway_currency" });
       yield* inEuros;
       World.isWith(yield* begin, { _tag: "Redirect" });
+    }),
+  );
+});
+
+const cartOf = (...ids: ReadonlyArray<ProductId>) => ({
+  products: Array.map(ids, (id) => World.cartProduct(id)),
+  domains: [],
+  renewals: [],
+  renewedServices: [],
+  renewedNames: [],
+  promotion: null,
+});
+
+const quoted = (customerId: CustomerId, ...ids: ReadonlyArray<ProductId>) =>
+  Effect.map(inquiry(Store.quote(cartOf(...ids), { customerId, language: "en" })), ({ refusal, ways }) => ({
+    rule: refusal?.rule ?? null,
+    ways: Array.map(ways, Struct.get("gateway")),
+  }));
+const ordered = (customerId: CustomerId, gateway: string | null, ...ids: ReadonlyArray<ProductId>) =>
+  World.order(customerId, cartOf(...ids), null, { gateway });
+
+layer(World.layer, { buildPerTest: true })("A product that is paid in some ways only", (test) => {
+  /** A plan of ten dollars that is paid only with what is kept or given at Stripe, one by transfer, and one in any way. */
+  const plans = Effect.gen(function* () {
+    yield* alsoByTransfer;
+    const prices = { monthly: 1000 };
+    return {
+      card: yield* World.addProduct({ prices, values: { ways: ["stripe"] } }),
+      transfer: yield* World.addProduct({ prices, values: { ways: ["banktransfer"] } }),
+      any: yield* World.addProduct({ prices }),
+    };
+  });
+  test.effect("is ordered with those of the cart that all of it has", () =>
+    Effect.gen(function* () {
+      const { any, card, transfer } = yield* plans;
+      const { id } = yield* World.addCustomer();
+      assert.deepStrictEqual(yield* quoted(id, any), { rule: null, ways: ["banktransfer", "stripe"] });
+      assert.deepStrictEqual(yield* quoted(id, any, card), { rule: null, ways: ["stripe"] });
+      assert.deepStrictEqual(yield* quoted(id, card, transfer), {
+        rule: "ways_apart",
+        ways: ["banktransfer", "stripe"],
+      });
+
+      World.isWith(yield* Effect.flip(ordered(id, "banktransfer", any, card)), { rule: "way_not_offered" });
+      World.isWith(yield* Effect.flip(ordered(id, null, card, transfer)), { rule: "ways_apart" });
+      const { invoice } = yield* ordered(id, "stripe", any, card);
+      assert.deepStrictEqual(yield* offeredFor(id, invoice.id), ["stripe"]);
+    }),
+  );
+
+  test.effect("is paid and charged in no other way later, unless staff have chosen it", () =>
+    Effect.gen(function* () {
+      const { any, transfer } = yield* plans;
+      const { id } = yield* World.addCustomer();
+      yield* World.addPayMethod(id);
+      const methodsOf = (invoiceId: InvoiceId) =>
+        Effect.map(
+          World.onAccount(id, Effect.flatMap(Ledger.invoiceOf(invoiceId), Payments.methodsFor)),
+          Array.map(Struct.get("gateway")),
+        );
+      // No way was named, and a card is kept.
+      const free = yield* ordered(id, null, any);
+      assert.deepStrictEqual(yield* methodsOf(free.invoice.id), ["stripe"]);
+      const { invoice } = yield* ordered(id, null, transfer);
+      assert.deepStrictEqual(yield* offeredFor(id, invoice.id), ["banktransfer"]);
+      assert.deepStrictEqual(yield* methodsOf(invoice.id), []);
+      const subject = { customerId: id, id: invoice.id };
+      const refused = { _tag: "Refused", rule: "way_not_offered" };
+      World.isWith(yield* Effect.flip(Payments.checkout(subject, "stripe", computer)), refused);
+
+      // Both at once are paid as each of them can be.
+      const together = yield* World.onAccount(id, Payables.gather({ invoices: [free.invoice.id, invoice.id] }));
+      World.isWith(
+        yield* Effect.flip(Payments.checkout({ customerId: id, id: together }, "stripe", computer)),
+        refused,
+      );
+
+      yield* World.onAccount(id, Invoices.chooseWay(invoice.id, "stripe"));
+      assert.deepStrictEqual(yield* offeredFor(id, invoice.id), ["stripe", "banktransfer"]);
+      assert.deepStrictEqual(yield* methodsOf(invoice.id), ["stripe"]);
+    }),
+  );
+
+  test.effect("leaves what was invoiced before as it was", () =>
+    Effect.gen(function* () {
+      const { any } = yield* plans;
+      const { id } = yield* World.addCustomer();
+      const { invoice } = yield* ordered(id, null, any);
+      yield* operation(
+        Effect.flatMap(Products.view(any), (product) => Products.edit(any, { ...product, ways: ["banktransfer"] })),
+      );
+      assert.deepStrictEqual(yield* offeredFor(id, invoice.id), ["banktransfer", "stripe"]);
+      assert.deepStrictEqual(yield* quoted(id, any), { rule: null, ways: ["banktransfer"] });
     }),
   );
 });

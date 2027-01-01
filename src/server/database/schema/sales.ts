@@ -479,6 +479,11 @@ export const invoices = snakeCase.table(
     payMethodId: uuid()
       .$type<PayMethodId>()
       .references(() => payMethods.id, { onDelete: "set null" }),
+    /**
+     * The only ways in which it is paid besides the one that was chosen for it, as what it is for had them when that came onto
+     * the invoice. Without any it is every one.
+     */
+    ways: text().$type<GatewayName>().array().notNull().default([]),
     notes: text().notNull().default(""),
     /** The number of the customer's own order, which the invoice names. */
     purchaseOrder: text().notNull().default(""),

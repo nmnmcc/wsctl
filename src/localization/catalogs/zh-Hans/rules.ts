@@ -314,6 +314,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "通行密钥已移除或操作超时",
   password_wrong: "密码错误",
   pay_method_removal_closed: "已保存的付款方式只能由客服删除",
+  ways_apart: "没有共同的付款方式；可分开下单",
   way_not_offered: "付款方式不适用于该账单",
   profile_incomplete: "缺少必填信息",
   profile_locked: "部分信息只能由客服更改",

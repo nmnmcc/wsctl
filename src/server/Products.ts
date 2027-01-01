@@ -191,6 +191,7 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductEdit) {
   if (farewellTemplateId !== null) yield* ownTemplate(farewellTemplateId, "Service");
   return {
     ...columns,
+    ways: [...columns.ways],
     ...(place === null ? { groupId: null, slug: null } : Struct.pick(place, ["groupId", "slug"])),
     ...paymentColumns(payment),
     ...(yield* deliveryColumns(delivery)),
@@ -311,6 +312,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "quantities",
       "setup",
       "reducedUntil",
+      "ways",
       "requireDomain",
       "temporaryUnder",
       "nameservers",
@@ -438,6 +440,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
     pictureId: null,
     suspendsParent: false,
     reducedUntil: null,
+    ways: [],
     quantities: "one",
     setup: "payment",
     temporaryUnder: null,

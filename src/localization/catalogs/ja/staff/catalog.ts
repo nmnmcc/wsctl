@@ -228,6 +228,7 @@ export const catalog: StaffTexts["catalog"] = {
     toTraits: "比較表を編集",
     kind: "種類",
     payment: "お支払い",
+    ways: "利用できる支払い方法",
     reducedUntil: "値下げを表示する最終日",
     reducedHint: "取り消し線の価格：値下げ前30日間の最低価格",
     priceHistory: {

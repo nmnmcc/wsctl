@@ -194,7 +194,7 @@ export const offered = Effect.fnUntraced(function* (
   customer: Pick<Found["customer"], "currency" | "gateway" | "groupId">,
   /** What was told of it before holds for a while. Nothing was if it is not there yet. */
   id: PayableId | null,
-  invoices: ReadonlyArray<Pick<Ledger.Invoice, "gateway">>,
+  invoices: ReadonlyArray<Pick<Ledger.Invoice, "gateway" | "ways">>,
   owed: Money,
 ) {
   const taking = yield* Payments.offeredFor(customer, invoices, owed.amount);

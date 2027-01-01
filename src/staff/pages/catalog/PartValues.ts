@@ -178,6 +178,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     taxClassId: (id) => line(classNamed(around, id) ?? setup.taxRules.classes.none),
     withdrawable: named(vocabulary.withdrawable),
     reducedUntil: perhaps(format.day),
+    ways: each((name) => moduleName(name, naming)),
     quantities: named(vocabulary.quantities),
     setup: named(vocabulary.setup),
     termDays: perhaps(format.days),

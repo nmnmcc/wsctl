@@ -316,6 +316,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "Passkey removed or time expired",
   password_wrong: "Wrong password",
   pay_method_removal_closed: "Saved payment method can only be deleted by staff",
+  ways_apart: "No payment method in common; possible in separate orders",
   way_not_offered: "Payment method not offered for this invoice",
   profile_incomplete: "Required entry missing",
   profile_locked: "Some of these entries can only be changed by staff",

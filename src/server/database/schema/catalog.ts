@@ -52,7 +52,7 @@ import type {
 } from "#domain/Ids";
 import { IncludedDomain } from "#domain/IncludedDomains";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
-import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
+import type { GatewayName, ModuleName, PanelName, RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
@@ -349,6 +349,8 @@ export const products = snakeCase.table(
     payType: payType().notNull(),
     /** The last day on which the store says by how much it is cheaper than before. */
     reducedUntil: day(),
+    /** The only ways in which it is paid. Without any it is every one. */
+    ways: text().$type<GatewayName>().array().notNull().default([]),
     quantities: quantities().notNull().default("one"),
     setup: setup().notNull(),
     requireDomain: boolean().notNull().default(false),

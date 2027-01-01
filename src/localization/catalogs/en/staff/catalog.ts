@@ -236,6 +236,7 @@ export const catalog = {
     toTraits: "Edit comparison table",
     kind: "Type",
     payment: "Payment",
+    ways: "Only payable with",
     reducedUntil: "Show reduction until",
     reducedHint: "Struck through: the lowest price of the 30 days before",
     priceHistory: {

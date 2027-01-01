@@ -1400,6 +1400,17 @@ Choose a way to change more about it:
   [exchange rate](#several-currencies) of the moment. They hold for what is paid at once, so for several invoices together
   their sum counts.
 
+A **product** can rule ways out as well, such as cards for what is often charged back: **Only payable with** on its page **Prices**
+has those that are left. Without any, all are. It holds for the order, for every invoice after it and for what is charged by
+itself:
+
+- An order with several products offers what all of them allow. If that is nothing, the order says so, and customers order them
+  one by one. Several invoices that are paid at once are treated in the same way.
+- An invoice keeps what held when it was made, so a change is for what you sell and renew from then on. If services on one
+  invoice have no way in common, it can be paid in any.
+- The provider that a service or an invoice [already has](#the-payment-provider-of-a-service-and-of-an-invoice), from its order or
+  because staff chose it, pays it all the same.
+
 What a way is not for, it neither offers nor charges by itself, whatever the customer left with it. As long as a way is only
 for a currency or a group, that currency or group cannot be deleted, as the way would then be for everybody.
 

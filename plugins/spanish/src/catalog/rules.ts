@@ -323,6 +323,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "Llave de acceso eliminada o tiempo agotado",
   password_wrong: "Contraseña incorrecta",
   pay_method_removal_closed: "Solo el personal puede eliminar un método de pago guardado",
+  ways_apart: "Ningún método de pago en común; posible en pedidos separados",
   way_not_offered: "Método de pago no disponible para esta factura",
   profile_incomplete: "Falta un dato obligatorio",
   profile_locked: "Algunos de estos datos solo los puede cambiar el personal",

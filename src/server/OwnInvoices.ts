@@ -85,6 +85,7 @@ const ofOwn = {
     owed: true,
     gateway: true,
     payMethodId: true,
+    ways: true,
     chargeOn: true,
     chargesTried: true,
   },

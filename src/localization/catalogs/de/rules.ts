@@ -318,6 +318,7 @@ export const rule: Messages["rule"] = {
   passkey_refused: "Passkey entfernt oder Zeit abgelaufen",
   password_wrong: "Passwort falsch",
   pay_method_removal_closed: "Hinterlegtes Zahlungsmittel nur durch das Team entfernbar",
+  ways_apart: "Kein gemeinsames Zahlungsmittel; einzeln bestellbar",
   way_not_offered: "Zahlungsmittel für diese Rechnung nicht angeboten",
   profile_incomplete: "Pflichtangabe fehlt",
   profile_locked: "Einige dieser Angaben nur durch das Team änderbar",

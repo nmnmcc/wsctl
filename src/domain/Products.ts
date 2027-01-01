@@ -8,7 +8,7 @@ import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { OptionGroupId, PictureId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
 import { IncludedDomain } from "./IncludedDomains.ts";
-import { PanelName, PanelPlan } from "./Modules.ts";
+import { GatewayName, PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
 import { expects } from "./Problem.ts";
@@ -133,6 +133,11 @@ const parts = {
    * until it became cheaper, which wsctl has written down. Nothing is said without a day, or where it is not cheaper.
    */
   reducedUntil: Schema.NullOr(CalendarDate),
+  /**
+   * The only ways in which customers can pay for it, when they order it and whenever it is renewed. Without any, it is every
+   * way that is offered. One that staff have chosen for a service or an invoice pays it as well.
+   */
+  ways: Schema.Array(GatewayName).check(Schema.isUnique()),
   quantities: Quantities,
   setup: Setup,
   requireDomain: Schema.Boolean,
