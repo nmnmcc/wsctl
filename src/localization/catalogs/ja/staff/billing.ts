@@ -271,6 +271,20 @@ export const billing: StaffTexts["billing"] = {
     sums: "合計",
     net: "純額",
   },
+  lookup: {
+    reference: "決済サービスでの番号",
+    standings: {
+      paid: "支払い済み",
+      pending: "処理中",
+      failed: "失敗",
+      unfinished: "未完了",
+      foreign: "wsctl 以外",
+    },
+    foreign: "ここで開始された支払いではないため、手動での登録が必要です",
+    missing: "未登録",
+    record: "今すぐ登録",
+    none: "支払いを照会できる決済サービスがありません",
+  },
   debits: {
     none: "口座振替はありません",
     states: {

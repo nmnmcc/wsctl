@@ -305,6 +305,20 @@ export const billing: StaffTexts["billing"] = {
     sums: "Total",
     net: "Líquido",
   },
+  lookup: {
+    reference: "Referência no provedor",
+    standings: {
+      paid: "Pago",
+      pending: "Pendente",
+      failed: "Falhou",
+      unfinished: "Não concluído",
+      foreign: "Fora do wsctl",
+    },
+    foreign: "Não iniciado aqui; só pode ser registrado manualmente",
+    missing: "Não registrado",
+    record: "Registrar agora",
+    none: "Nenhum provedor permite consultar pagamentos",
+  },
   debits: {
     none: "Nenhum débito direto",
     states: {

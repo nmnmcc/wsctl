@@ -85,6 +85,7 @@ const locales: Record<Domain.Language, Gateway.StripeLocale> = {
 };
 
 const IntentId = Schema.String.check(Schema.isPattern(/^pi_\w+$/));
+const ChargeId = Schema.String.check(Schema.isPattern(/^(ch|py)_\w+$/));
 const SetupId = Schema.String.check(Schema.isPattern(/^seti_\w+$/));
 const SessionId = Schema.String.check(Schema.isPattern(/^cs_\w+$/));
 /** Cards that were kept before Stripe had methods begin with `card_` or `src_`, and are charged like these. */
@@ -156,6 +157,9 @@ const Intent = Schema.Struct({
   currency: Currency,
   metadata: Metadata,
 });
+
+/** What took the money of a payment. Stripe names both, and people copy either. */
+const Charge = Schema.Struct({ payment_intent: Schema.NullOr(IntentId) });
 
 /** What the books and later charges need of a payment, beside the payment itself. */
 const details = ["latest_charge.balance_transaction", "payment_method"];
@@ -708,6 +712,13 @@ export const stripe = Gateway.make({
       return Array.map(made, (refund) => refundedBy(payment, refund));
     });
 
+    /** The payment of which somebody has one of its names: its own, or that of a charge, which Stripe shows as well. */
+    const intentOf = Effect.fn("Stripe.intentOf")(function* (reference: string) {
+      if (!Schema.is(ChargeId)(reference)) return yield* Gateway.named(IntentId, reference);
+      const { payment_intent: id } = yield* get(Charge, `/charges/${reference}`);
+      return id === null ? yield* Failure.refused("This charge was made without a PaymentIntent.") : id;
+    });
+
     /** A refund that Stripe could not pay back, as it may tell weeks later, if its payment is ours. */
     const refundFailed = Effect.fn("Stripe.refundFailed")(function* (id: string) {
       const refund = yield* get(Refund, `/refunds/${id}`);
@@ -1003,6 +1014,23 @@ export const stripe = Gateway.make({
           ),
           Match.orElse((): Events => Effect.succeed([])),
         );
+      }),
+
+      lookUp: Effect.fn("Stripe.lookUp")(function* (reference) {
+        const id = yield* intentOf(reference);
+        const intent = yield* get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details });
+        const known = { name: intent.id, amount: fromStripe(intent.amount, intent.currency) };
+        if (Option.isNone(Gateway.payableIn(intent.metadata["wsctl"]))) return { ...known, isOurs: false, events: [] };
+        const disputes = yield* get(listOf(Dispute), "/disputes", { payment_intent: id, limit: 100 });
+        return {
+          ...known,
+          isOurs: true,
+          events: [
+            ...outcomeOf(intent),
+            ...(yield* refundsMade(id)),
+            ...Array.map(disputes.data, (dispute) => disputedBy(id, dispute)),
+          ],
+        };
       }),
 
       returned: Effect.fn("Stripe.returned")(function* ({ payableId }, parameters) {

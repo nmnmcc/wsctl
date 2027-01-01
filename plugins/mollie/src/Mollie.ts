@@ -253,16 +253,18 @@ export const mollie = Gateway.make({
         (answer) => understood(schema, answer),
       );
 
-    /** A payment with the refunds that it has, and the chargebacks, if there are any. Nothing if Mollie knows none. */
-    const paymentOf = Effect.fn("Mollie.paymentOf")(function* (id: string) {
-      const answer = yield* send(HttpClientRequest.get(`${base}/payments/${id}?embed=refunds`));
-      if (answer.status === 404) return Option.none<Payment>();
-      const payment = yield* understood(PaymentFields, answer);
-      if (payment.amountChargedBack === undefined) return Option.some<Payment>(payment);
-      const { embedded } = yield* get(PaymentFields, `/payments/${id}?embed=chargebacks`);
+    const askFor = (id: string) => send(HttpClientRequest.get(`${base}/payments/${id}?embed=refunds`));
+
+    /** A payment with the refunds that it has, and the chargebacks, if there are any. */
+    const wholeOf = Effect.fn("Mollie.wholeOf")(function* (answer: Http.Answer) {
+      const payment: Payment = yield* understood(PaymentFields, answer);
+      if (payment.amountChargedBack === undefined) return payment;
+      const { embedded } = yield* get(PaymentFields, `/payments/${payment.id}?embed=chargebacks`);
       const chargebacks = embedded?.chargebacks ?? [];
-      return Option.some<Payment>({ ...payment, embedded: { ...payment.embedded, chargebacks } });
+      return { ...payment, embedded: { ...payment.embedded, chargebacks } };
     });
+
+    const paymentOf = (id: string) => Effect.flatMap(askFor(id), wholeOf);
 
     /** What the holder gave in a first payment, if Mollie holds a mandate for it. */
     const keptBy = Effect.fn("Mollie.keptBy")(function* (payment: Payment) {
@@ -272,6 +274,11 @@ export const mollie = Gateway.make({
       const mandate = yield* get(Mandate, `/customers/${customer}/mandates/${id}`);
       if (mandate.status === "invalid") return null;
       return { token: tokenOf(customer, mandate.id), ...describe(mandate) } satisfies Gateway.Kept;
+    });
+
+    /** All that Mollie says of a payment, with what its holder gave to be kept. */
+    const toldOf = Effect.fnUntraced(function* (payment: Payment) {
+      return yield* outcomeOf(payment, payment.status === "paid" ? yield* keptBy(payment) : null);
     });
 
     /** A customer of Mollie for each payment method that is kept, as the mandates of one are charged by choosing one. */
@@ -382,12 +389,10 @@ export const mollie = Gateway.make({
           ) {
             if (held === null) return yield* Failure.refused("Nothing was begun at Mollie on this visit.");
             const payment = yield* paymentOf(yield* Gateway.named(Name, held));
-            if (Option.isNone(payment) || marksOf(payment.value).holder !== customer.id)
-              return yield* Failure.refused("The card is someone else's.");
-            if (Array.contains(unpaid, payment.value.status))
-              return yield* Failure.refused("The card was not checked.");
+            if (marksOf(payment).holder !== customer.id) return yield* Failure.refused("The card is someone else's.");
+            if (Array.contains(unpaid, payment.status)) return yield* Failure.refused("The card was not checked.");
             // Mollie tells by notification when the card has been checked.
-            const kept = payment.value.status === "paid" ? yield* keptBy(payment.value) : null;
+            const kept = payment.status === "paid" ? yield* keptBy(payment) : null;
             return kept === null ? [] : [{ _tag: "Kept", customerId: customer.id, kept } satisfies Gateway.Event];
           }),
         }
@@ -428,14 +433,23 @@ export const mollie = Gateway.make({
         const id = new URLSearchParams(body).get("id") ?? "";
         // Mollie names payments only. Whatever else is named, or not known to Mollie, tells nothing.
         if (!String.startsWith("tr_")(id)) return [];
-        const payment = yield* paymentOf(yield* Gateway.named(Name, id));
-        if (Option.isNone(payment)) return [];
-        const holder = Schema.decodeUnknownOption(Gateway.CustomerId)(marksOf(payment.value).holder);
-        if (Option.isSome(holder)) {
-          const kept = payment.value.status === "paid" ? yield* keptBy(payment.value) : null;
-          return kept === null ? [] : [{ _tag: "Kept", customerId: holder.value, kept } satisfies Gateway.Event];
-        }
-        return yield* outcomeOf(payment.value, payment.value.status === "paid" ? yield* keptBy(payment.value) : null);
+        const answer = yield* askFor(yield* Gateway.named(Name, id));
+        if (answer.status === 404) return [];
+        const payment = yield* wholeOf(answer);
+        const holder = Schema.decodeUnknownOption(Gateway.CustomerId)(marksOf(payment).holder);
+        if (Option.isNone(holder)) return yield* toldOf(payment);
+        const kept = payment.status === "paid" ? yield* keptBy(payment) : null;
+        return kept === null ? [] : [{ _tag: "Kept", customerId: holder.value, kept } satisfies Gateway.Event];
+      }),
+
+      lookUp: Effect.fn("Mollie.lookUp")(function* (reference) {
+        const payment = yield* paymentOf(yield* Gateway.named(Name, reference));
+        return {
+          name: payment.id,
+          amount: yield* fromMollie(payment.amount),
+          isOurs: Option.isSome(Gateway.payableIn(marksOf(payment).wsctl)),
+          events: yield* toldOf(payment),
+        };
       }),
 
       refund: Effect.fn("Mollie.refund")(function* (reference, money, key) {

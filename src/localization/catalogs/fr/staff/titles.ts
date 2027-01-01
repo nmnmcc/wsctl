@@ -67,6 +67,7 @@ export const titles: StaffTexts["titles"] = {
   Corrections: "Avoirs et notes de débit",
   SupplierInvoices: "Factures des fournisseurs",
   Transactions: "Transactions",
+  PaymentLookup: "Rechercher un paiement",
   BankEntries: "Encaissements",
   Debits: "Prélèvements",
   DebitFile: "Fichier de prélèvements",

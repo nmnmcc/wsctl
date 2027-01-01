@@ -289,6 +289,7 @@ const all: ReadonlyArray<Section> = [
         "payments",
         entry("Transactions", StaffRoute.Transactions),
         entry("BankEntries", StaffRoute.BankEntries),
+        entry("PaymentLookup", StaffRoute.PaymentLookup),
         entry("Debits", StaffRoute.Debits),
       ),
       pages(

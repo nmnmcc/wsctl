@@ -66,6 +66,7 @@ export const titles = {
   Corrections: "Credit and debit notes",
   SupplierInvoices: "Supplier invoices",
   Transactions: "Transactions",
+  PaymentLookup: "Look up a payment",
   BankEntries: "Bank payments",
   Debits: "Direct debits",
   DebitFile: "Debit file",

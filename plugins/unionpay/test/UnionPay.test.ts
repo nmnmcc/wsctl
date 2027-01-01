@@ -414,6 +414,21 @@ layer(Layer.merge(crypto, tables), { buildPerTest: true })("UnionPay", (it) => {
     );
   });
 
+  describe("a payment that is looked up", () => {
+    it.effect("is found by its order and, once it is known, by the number of UnionPay", () =>
+      Effect.gen(function* () {
+        const world = yield* setUp();
+        const order = yield* checkedOut(world);
+        const notification = yield* world.fake.pay(order);
+        const name = queryIdOf(notification);
+        const known = { name, amount: invoice.amount, isOurs: true, events: [paid(name)] };
+        assert.deepInclude(yield* failureOf(world.gateway.lookUp(name)), { reason: "Refused" });
+        assert.deepStrictEqual(yield* world.gateway.lookUp(order), known);
+        assert.deepStrictEqual(yield* world.gateway.lookUp(name), known);
+      }),
+    );
+  });
+
   describe("refunds", () => {
     /** A payment of the invoice that UnionPay told of. */
     const paidUp = Effect.fnUntraced(function* (world: World) {

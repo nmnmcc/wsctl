@@ -281,6 +281,20 @@ export const billing: StaffTexts["billing"] = {
     sums: "Gesamt",
     net: "Netto",
   },
+  lookup: {
+    reference: "Referenz beim Anbieter",
+    standings: {
+      paid: "Bezahlt",
+      pending: "Ausstehend",
+      failed: "Fehlgeschlagen",
+      unfinished: "Nicht abgeschlossen",
+      foreign: "Nicht von wsctl",
+    },
+    foreign: "Nicht hier begonnen, daher nur manuell einzutragen",
+    missing: "Nicht erfasst",
+    record: "Jetzt erfassen",
+    none: "Kein Zahlungsanbieter kann Zahlungen nachschlagen",
+  },
   debits: {
     none: "Keine Lastschriften",
     states: {

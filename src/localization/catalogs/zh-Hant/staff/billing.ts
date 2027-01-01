@@ -269,6 +269,20 @@ export const billing: StaffTexts["billing"] = {
     sums: "合計",
     net: "淨額",
   },
+  lookup: {
+    reference: "平台上的參考號",
+    standings: {
+      paid: "已支付",
+      pending: "處理中",
+      failed: "失敗",
+      unfinished: "未完成",
+      foreign: "非 wsctl 發起",
+    },
+    foreign: "並非在此發起，只能手動登記",
+    missing: "未登記",
+    record: "立即登記",
+    none: "沒有可供查詢付款的付款平台",
+  },
   debits: {
     none: "沒有直接扣款",
     states: { waiting: "等待檔案", filed: "已入檔案", taken: "已扣款", returned: "已退回", dropped: "已排除" },

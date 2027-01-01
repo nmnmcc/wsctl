@@ -1435,6 +1435,7 @@ still arrives, and can be paid back.
 | Keep a payment method | cards and bank accounts, also without paying                  | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
 | Pay back from wsctl   | yes                                                           | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
 | Tell its balance      | yes                                                           | if the app may       | no                                                  | no                                           | no                                        | no               |
+| Look up a payment     | yes                                                           | yes                  | yes                                                 | yes                                          | yes                                       | no               |
 | Test environment      | keys of the test mode                                         | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
@@ -1804,6 +1805,19 @@ its own with the reason. One that is about nothing in wsctl is written at most o
 A notification that wsctl turns away, mostly because a secret is wrong, is written into **Operations → Logs → Module calls** as
 `notification`, at most once an hour. If nothing is there either, the provider does not reach you: look at its own list of
 deliveries, and whether your web server lets the address through without a sign-in of its own.
+
+### A payment that the books lack
+
+A customer shows that they have paid, but the invoice is still open: the notification was lost, or could not be booked. **Billing →
+Payments → Look up a payment** asks the provider. Choose it, and enter what it calls the payment: the transaction ID at PayPal and
+Authorize.net, `pi_…` or `ch_…` at Stripe, `tr_…` at Mollie, `PM…` at GoCardless, the number of the trade or of the order at the
+Chinese ones. The page shows how the payment stands there, what it is for, and each movement of its money: the payment, what was paid
+back, and its disputes. Beside each stands whether it is in the books. **Record now** books what is missing as the notification would have,
+so the invoice is paid and the service runs again.
+
+Of a payment that was not begun in wsctl, such as one of a shop at the same account, only the amount is shown. If a customer
+paid you with it, [record it](billing.md#paying) yourself. Alipay, WeChat Pay and Authorize.net do not say with a payment what was
+paid back of it. At Authorize.net you find a refund by its own number. UnionPay can be asked only about payments of wsctl.
 
 ## Tax authorities
 

@@ -387,6 +387,31 @@ layer(services, { buildPerTest: true })("Alipay", (it) => {
     );
   });
 
+  describe("a payment that is looked up", () => {
+    it.effect("is found by the number of Alipay and by that of wsctl", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        const number = yield* tradeOf(yield* gateway.checkout(payable, computer));
+        assert.deepInclude(yield* failureOf(gateway.lookUp(number)), { reason: "Refused" });
+        const events = yield* gateway.notified(yield* checkoutAndPay(fake, gateway));
+        const [paid] = events;
+        const name = paid?._tag === "Paid" ? paid.reference : "";
+        const known = { name, amount: yuan(123_45), isOurs: true, events };
+        assert.deepStrictEqual(yield* gateway.lookUp(name), known);
+      }),
+    );
+
+    it.effect("has no events before it is paid", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        const checkout = yield* gateway.checkout(payable, computer);
+        yield* visit(fake, checkout);
+        const known = yield* gateway.lookUp(yield* tradeOf(checkout));
+        assert.deepInclude(known, { amount: yuan(123_45), isOurs: true, events: [] });
+      }),
+    );
+  });
+
   describe("refunds", () => {
     it.effect("pay back part after part, up to what was paid", () =>
       Effect.gen(function* () {

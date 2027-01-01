@@ -314,6 +314,21 @@ layer(Layer.merge(crypto, tables), { buildPerTest: true })("WeChat Pay", (test) 
     }),
   );
 
+  test.effect("looks a payment up by its number at WeChat Pay and by that of wsctl", () =>
+    Effect.gen(function* () {
+      const { fake, gateway } = yield* opened();
+      yield* gateway.checkout(payable, Testing.computer);
+      const number = yield* numberOf(fake);
+      const amount = Testing.money(123_45, "CNY", 2);
+      assert.deepStrictEqual(yield* gateway.lookUp(number), { name: number, amount, isOurs: true, events: [] });
+      yield* fake.pay(number);
+      const { events, name } = yield* gateway.lookUp(number);
+      assert.deepStrictEqual(events, [paid(name)]);
+      assert.deepStrictEqual(yield* gateway.lookUp(name), { name, amount, isOurs: true, events });
+      assert.deepInclude(yield* Testing.failureOf(gateway.lookUp(String.repeat(28)("9"))), { reason: "Refused" });
+    }),
+  );
+
   test.effect("says that a trade was closed when the customer comes back", () =>
     Effect.gen(function* () {
       const { fake, gateway } = yield* opened();

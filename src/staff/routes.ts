@@ -139,6 +139,7 @@ import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "
 import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
+import { PaymentSought } from "#domain/PaymentLookup";
 import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
@@ -658,6 +659,9 @@ export const StaffRoute = Route.union({
       find: Schema.optionalKey(OptionalLine),
       do: Schema.optionalKey(Schema.Literal("upload")),
     },
+  }),
+  PaymentLookup: Route.make("/admin/transactions/lookup", {
+    search: { gateway: Schema.optionalKey(GatewayName), reference: Schema.optionalKey(PaymentSought.fields.reference) },
   }),
   Debits: Route.make("/admin/debits", {
     search: {
@@ -1481,6 +1485,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Dispute: "billing.disputes",
   Credits: "billing",
   Balances: "billing.balances",
+  PaymentLookup: "billing.change",
   PayoutRequest: "billing",
   Quotes: "billing",
   NewQuote: "billing.change",

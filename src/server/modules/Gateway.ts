@@ -265,6 +265,20 @@ export interface DebitTerms {
  */
 export type KeptNames = Redacted.Redacted<Array.NonEmptyReadonlyArray<string>>;
 
+/** A payment that a provider was asked about. */
+export interface Known {
+  /** What it calls the payment in `events`. It may know it by other names as well. */
+  readonly name: string;
+  readonly amount: Money;
+  /** Whether wsctl began it. Others may use the same account, and of theirs nothing is booked. */
+  readonly isOurs: boolean;
+  /**
+   * What a notification would tell of it now, if it is ours: how it stands, what was paid back, and its disputes. Nothing as
+   * long as the customer has not finished it.
+   */
+  readonly events: ReadonlyArray<Event>;
+}
+
 /** What an account at a provider can do besides having the customer pay now. */
 export interface Abilities {
   /** The form of the provider that it shows on the pages, if it does. wsctl knows what each loads. */
@@ -324,6 +338,11 @@ export interface Abilities {
    * same amount. Nothing is reported while it is pending.
    */
   readonly refund?: (payment: string, amount: Money, key: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /**
+   * Tells all of a payment that staff look up by one of the names that it has at the provider. It fails in the words of the
+   * provider if there is none.
+   */
+  readonly lookUp?: (reference: string) => Effect.Effect<Known, ModuleError>;
   /**
    * Takes over a payment method that another system has kept at the same account, for a customer who comes from there:
    * finds out how its holder knows it, and has the processor know whose it is from now on. Doing it again changes nothing

@@ -157,6 +157,9 @@ export const pages = {
   SupplierInvoices: Component.lazy("SupplierInvoices", () =>
     import("./pages/billing/SupplierInvoices.ts").then((file) => file.SupplierInvoices),
   ),
+  PaymentLookup: Component.lazy("PaymentLookup", () =>
+    import("./pages/billing/PaymentLookup.ts").then((file) => file.PaymentLookup),
+  ),
   NewTransaction: Component.lazy("NewTransaction", () =>
     import("./pages/billing/NewTransaction.ts").then((file) => file.NewTransaction),
   ),
@@ -518,6 +521,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
     SupplierInvoices: (route) => pages.SupplierInvoices(h, of(route)),
+    PaymentLookup: (route) => pages.PaymentLookup(h, of(route)),
     NewTransaction: (route) => pages.NewTransaction(h, of(route)),
     Transaction: (route) => pages.Transaction(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),

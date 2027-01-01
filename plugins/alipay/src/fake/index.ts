@@ -143,12 +143,16 @@ export const make: Effect.Effect<Fake, never, Signature.Signature> = Effect.gen(
     } satisfies Reply;
   });
 
+  const byTradeNo = (tradeNo: string) =>
+    Effect.map(Ref.get(state), ({ trades }) => Array.findFirst(trades, (trade) => trade.tradeNo === tradeNo));
+
   const query = Effect.fnUntraced(function* (method: string, content: Record.ReadonlyRecord<string, string>) {
-    const trade = yield* find(content["out_trade_no"] ?? "");
+    const tradeNo = content["trade_no"];
+    const trade = yield* tradeNo === undefined ? find(content["out_trade_no"] ?? "") : byTradeNo(tradeNo);
     if (Option.isNone(trade)) return yield* business(method, "ACQ.TRADE_NOT_EXIST", "交易不存在");
-    const { amount, number, status, tradeNo } = trade.value;
+    const { amount, number, status } = trade.value;
     return yield* succeeded(method, {
-      trade_no: tradeNo,
+      trade_no: trade.value.tradeNo,
       out_trade_no: number,
       trade_status: status,
       total_amount: amount,
@@ -164,9 +168,6 @@ export const make: Effect.Effect<Fake, never, Signature.Signature> = Effect.gen(
     yield* change(trade.value.number, (open) => ({ ...open, status: "TRADE_CLOSED" }));
     return yield* succeeded(method, { trade_no: trade.value.tradeNo, out_trade_no: trade.value.number });
   });
-
-  const byTradeNo = (tradeNo: string) =>
-    Effect.map(Ref.get(state), ({ trades }) => Array.findFirst(trades, (trade) => trade.tradeNo === tradeNo));
 
   const refund = Effect.fnUntraced(function* (method: string, content: Record.ReadonlyRecord<string, string>) {
     const trade = yield* byTradeNo(content["trade_no"] ?? "");

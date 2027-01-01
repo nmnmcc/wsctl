@@ -67,6 +67,7 @@ export const titles: StaffTexts["titles"] = {
   Corrections: "貸項與借項通知單",
   SupplierInvoices: "供應商帳單",
   Transactions: "交易紀錄",
+  PaymentLookup: "查詢付款",
   BankEntries: "銀行入帳",
   Debits: "直接扣款",
   DebitFile: "扣款檔案",

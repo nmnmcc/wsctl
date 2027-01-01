@@ -69,6 +69,26 @@ const refund = (status: string) =>
       `"status":"${status}","metadata":{"wsctl":"back-1"},"links":{"payment":"PM123","mandate":"MD123"}}}`,
   );
 
+/** What GoCardless lists of the refunds of a payment, and where the list goes on. The third is not paid yet. */
+const refunds = (ids: ReadonlyArray<string>, after: string) =>
+  ok(
+    `{"refunds":[${Array.join(
+      Array.map(
+        ids,
+        (id) =>
+          `{"id":"${id}","status":"${id === "RF3" ? "submitted" : "paid"}","amount":1000,"currency":"USD",` +
+          `"links":{"payment":"PM123"}}`,
+      ),
+      ",",
+    )}],"meta":{"cursors":{"before":null,"after":${after}},"limit":500}}`,
+  );
+const back = (reference: string): Event => ({
+  _tag: "Refunded",
+  payment: "PM123",
+  reference,
+  amount: money(10_00, "USD", 2),
+});
+
 /** What GoCardless sent to a bank account, which was to arrive on a day. */
 const payoutOf = (id: string, day: string) =>
   `{"id":"${id}","amount":9500,"arrival_date":${day},"created_at":"2026-11-10T10:00:00.000Z","currency":"GBP",` +
@@ -412,6 +432,19 @@ layer(database())("GoCardless", (it) => {
       );
       const euros = yield* failureOf(gateway.refund("PM123", money(10_00, "EUR", 2), "back-2"));
       assert.deepStrictEqual(euros, { reason: "Refused", detail: "The payment was made in USD." });
+    }),
+  );
+
+  it.effect("looks a payment up with what was paid back of it", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* play(gocardless, settings, {
+        "GET /payments/PM123": [payment("paid_out"), payment("submitted"), payment("paid_out", 0, "")],
+        "GET /refunds": [refunds(["RF1"], '"RF1"'), refunds(["RF2", "RF3"], "null"), refunds([], "null")],
+      });
+      const known = { name: "PM123", amount, isOurs: true };
+      assert.deepStrictEqual(yield* gateway.lookUp("PM123"), { ...known, events: [paid, back("RF1"), back("RF2")] });
+      assert.deepStrictEqual(yield* gateway.lookUp("PM123"), { ...known, events: [pending] });
+      assert.deepStrictEqual(yield* gateway.lookUp("PM123"), { ...known, isOurs: false, events: [] });
     }),
   );
 
