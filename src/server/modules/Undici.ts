@@ -1,10 +1,10 @@
 /** The clients that drivers speak through, on the network. */
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect has no TLS socket that tells the certificate of the other side.
-import { TLSSocket } from "node:tls";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect has no TLS socket that tells the certificate of the other side, nor one that shows its own.
+import { createSecureContext, type SecureContext, TLSSocket } from "node:tls";
 
 import { NodeHttpClient } from "@effect/platform-node";
 import { buildConnector } from "@effect/platform-node/Undici";
-import { Cache, Context, Effect, Layer, type Scope } from "effect";
+import { Cache, Context, Effect, Layer, Redacted, type Scope } from "effect";
 import { HttpClient, type HttpClientRequest } from "effect/http";
 
 import type { Fingerprint } from "#domain/Servers";
@@ -12,7 +12,8 @@ import type { Fingerprint } from "#domain/Servers";
 import { leaving } from "../database/Changes.ts";
 import { Reach } from "../security/Reach.ts";
 import { connector } from "./Guard.ts";
-import { Http, untrusted, Visited } from "./Http.ts";
+import { Http, type Identity, untrusted, Visited } from "./Http.ts";
+import { refused } from "./ModuleError.ts";
 
 /** A client with connections of its own, fresh as one that was built before would otherwise stand in for it. */
 export const clientOf = (
@@ -28,6 +29,8 @@ type Connecting = (options: {
   readonly rejectUnauthorized: boolean;
   /** How many sessions are kept, with which a later connection to the same server is made sooner. */
   readonly maxCachedSessions?: number;
+  /** What it shows of itself, if the server asks for that. */
+  readonly secureContext?: SecureContext;
 }) => buildConnector.connector;
 
 /**
@@ -54,6 +57,13 @@ const pinnedTo = (certificate: Fingerprint | null, connecting: Connecting): buil
     });
 };
 
+/** What is shown to a server that asks who comes. A key of another certificate shows nothing. */
+const shownBy = ({ certificate, key }: Identity) =>
+  Effect.try({
+    try: () => createSecureContext({ cert: certificate, key: Redacted.value(key) }),
+    catch: () => "The certificate and the private key do not belong together, or are not in PEM.",
+  }).pipe(Effect.catch(refused));
+
 /** The clients that connect as `connecting` says. */
 const make = Effect.fnUntraced(function* (connecting: Connecting) {
   const scope = yield* Effect.scope;
@@ -62,7 +72,16 @@ const make = Effect.fnUntraced(function* (connecting: Connecting) {
     lookup: (certificate: Fingerprint | null) => clientOf({ connect: pinnedTo(certificate, connecting) }, scope),
     capacity: Number.MAX_SAFE_INTEGER,
   });
+  // The same for each company that shows who it is.
+  const identified = yield* Cache.make({
+    lookup: (identity: Identity) =>
+      Effect.flatMap(shownBy(identity), (secureContext) =>
+        clientOf({ connect: connecting({ rejectUnauthorized: true, secureContext }) }, scope),
+      ),
+    capacity: Number.MAX_SAFE_INTEGER,
+  });
   return {
+    identified: (identity: Identity) => Cache.get(identified, identity),
     verifying: Effect.succeed(yield* clientOf({ connect: connecting({ rejectUnauthorized: true }) }, scope)),
     pinned: (certificate: Fingerprint | null) => Cache.get(pinned, certificate),
   };
@@ -95,6 +114,8 @@ export const layer = Layer.effect(
       );
     return {
       verifying: deciding(({ verifying }) => verifying),
+      // No server that staff visit asks for it.
+      identified: admitted.identified,
       pinned: (certificate) => deciding(({ pinned }) => pinned(certificate)),
       outward: yield* clientOf({ connect: connector(admits) }, scope),
     };

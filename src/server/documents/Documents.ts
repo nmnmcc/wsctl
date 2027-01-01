@@ -28,8 +28,17 @@ import type { Printed } from "#domain/CustomFields";
 import type { Period } from "#domain/Cycle";
 import type { OwnInvoicesInFile } from "#domain/Documents";
 import type { BankDetails, Description, Syntax } from "#domain/Electronic";
-import { NotFound } from "#domain/Errors";
-import type { CorrectionId, CustomerId, InvoiceId, PayableId, QuoteId, TicketId, TransactionId } from "#domain/Ids";
+import { NotFound, Refused } from "#domain/Errors";
+import type {
+  ClearanceId,
+  CorrectionId,
+  CustomerId,
+  InvoiceId,
+  PayableId,
+  QuoteId,
+  TicketId,
+  TransactionId,
+} from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type LookFile, paperLogoOf } from "#domain/Look";
 import { plainOf } from "#domain/Markdown";
@@ -50,6 +59,7 @@ import { taxIdLine, taxIdOf } from "#localization/TaxId";
 
 import * as BankTransfers from "../BankTransfers.ts";
 import * as Books from "../Books.ts";
+import type * as Clearances from "../Clearances.ts";
 import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
 import * as CustomerData from "../CustomerData.ts";
@@ -57,9 +67,9 @@ import { atOnce, Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Electronic from "../Electronic.ts";
 import * as Issuing from "../Issuing.ts";
-import { type Invoice, movementFrom } from "../Ledger.ts";
+import { type Invoice, movementFrom, refuse } from "../Ledger.ts";
 import * as Look from "../Look.ts";
-import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
+import { type Enclosure, Enclosures, nothing } from "../mail/Enclosures.ts";
 import { textOf } from "../mail/Facts.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
@@ -313,10 +323,27 @@ export const publish = Effect.fnUntraced(function* (electronic: Description | nu
 interface Issued {
   readonly sheet: Sheet;
   readonly electronic: Description | null;
+  /** What a national system for invoices is still to say before the customer may have it. */
+  readonly awaits: ClearanceId | null;
 }
 
+/** The last that a national system was told of a document. */
+type Cleared = Pick<Clearances.Clearance, "id" | "isHeld" | "mark">;
+const awaitedBy = (cleared: Cleared | undefined) => (cleared?.isHeld === true ? cleared.id : null);
+
+/** Gives staff any document, and a customer one that no system is still to take. */
+const freeFor = (customerId: CustomerId | undefined, awaits: ClearanceId | null) =>
+  customerId === undefined || awaits === null ? Effect.void : Effect.fail(new Refused({ rule: "document_held" }));
+
+/** What a system wants to be read on a document. */
+const stampOf = (cleared: Cleared | undefined): Sheet["stamp"] => {
+  const mark = cleared?.mark ?? null;
+  return mark === null || mark.code === "" ? null : Struct.pick(mark, ["above", "below", "code", "isOnTop"]);
+};
+const stampFacts = (cleared: Cleared | undefined): ReadonlyArray<Fact> => cleared?.mark?.facts ?? [];
+
 /** The e-invoice of a document as its recipient gets it: a Factur-X is its file of print, and the others are XML. */
-export const electronicOf = Effect.fnUntraced(function* ({ electronic, sheet }: Issued) {
+export const electronicOf = Effect.fnUntraced(function* ({ electronic, sheet }: Omit<Issued, "awaits">) {
   const { settings } = yield* Office;
   if (electronic === null) return Option.none<Enclosure>();
   return Option.some(
@@ -330,7 +357,7 @@ export const electronicOf = Effect.fnUntraced(function* ({ electronic, sheet }: 
  * What goes with a mail about a document: its file of print, which is a Factur-X for those who receive that, and the
  * XRechnung beside it for those who receive that. Peppol delivers the e-invoice by itself.
  */
-const filesOf = Effect.fnUntraced(function* (document: Issued) {
+const filesOf = Effect.fnUntraced(function* (document: Omit<Issued, "awaits">) {
   const { electronic, sheet } = document;
   const pdf = yield* publish(electronic, sheet);
   return electronic?.format === "xrechnung" ? [pdf, ...Option.toArray(yield* electronicOf(document))] : [pdf];
@@ -371,7 +398,7 @@ const suppliedDuring = (
 export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { allocations, corrections, customer, electronic, items, replaces, ...invoice } = yield* asked(
+  const { allocations, clearances, corrections, customer, electronic, items, replaces, ...invoice } = yield* asked(
     read.query.invoices.findFirst({
       where: {
         id,
@@ -402,9 +429,16 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
           with: { transaction: true },
           orderBy: { transactionId: "asc" },
         },
+        clearances: {
+          columns: { id: true, isHeld: true, mark: true },
+          where: { correctionId: { isNull: true } },
+          orderBy: { id: "desc" },
+          limit: 1,
+        },
       },
     }),
   );
+  const [cleared] = clearances;
   const {
     buyer,
     credit,
@@ -497,6 +531,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
       ...(purchaseOrder === "" ? [] : [{ label: document.purchaseOrder, value: purchaseOrder }]),
       ...buyerFacts(buyer, wording, fields),
       ...indianFacts(invoice, wording),
+      ...stampFacts(cleared),
       { label: document.currency, value: currency.code },
     ],
     subject: "",
@@ -522,6 +557,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     },
     sums,
     aside: awaited === null ? null : asideOf(document.payTo, awaited),
+    stamp: stampOf(cleared),
     further: tabled(
       document.payments,
       [
@@ -542,12 +578,14 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     signing: null,
     talk: [],
   } satisfies Sheet;
-  return { sheet, electronic } satisfies Issued;
+  return { sheet, electronic, awaits: awaitedBy(cleared) } satisfies Issued;
 }, atOnce);
 
 /** The document of an invoice. */
 export const invoicePdf = (id: InvoiceId, customerId?: CustomerId) =>
-  Effect.flatMap(invoiceSheet(id, customerId), ({ electronic, sheet }) => publish(electronic, sheet));
+  Effect.flatMap(invoiceSheet(id, customerId), ({ awaits, electronic, sheet }) =>
+    Effect.andThen(freeFor(customerId, awaits), publish(electronic, sheet)),
+  );
 
 /** The e-invoice of an invoice. Only those of accounts that receive e-invoices have one. */
 export const invoiceXml = Effect.fn("Documents.invoiceXml")(function* (
@@ -560,8 +598,17 @@ export const invoiceXml = Effect.fn("Documents.invoiceXml")(function* (
     read.query.invoices.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { buyer: true, electronic: true, language: true },
+      with: {
+        clearances: {
+          columns: { id: true },
+          where: { correctionId: { isNull: true }, isHeld: true },
+          orderBy: { id: "desc" },
+          limit: 1,
+        },
+      },
     }),
   );
+  yield* freeFor(customerId, invoice.clearances[0]?.id ?? null);
   return yield* electronicFile(invoice.electronic, syntax, invoice, "invoice");
 });
 
@@ -638,6 +685,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     },
     sums: sumsOf({ currency, subtotal: listed, taxes: [], taxInclusive: false, total: listed }, wording),
     aside: isInvoice && settings.documentsNameAccount ? asideOf(document.payTo, awaited) : null,
+    stamp: null,
     further: [],
     notes: null,
     acceptAt: "",
@@ -653,12 +701,13 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
 ) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { added, credited, invoice, ...correction } = yield* asked(
+  const { added, clearances, credited, invoice, ...correction } = yield* asked(
     read.query.corrections.findFirst({
       where: { id, invoice: { customerId: given(customerId) } },
       with: {
         added: { orderBy: { id: "asc" } },
         credited: { with: { item: true }, orderBy: { itemId: "asc" } },
+        clearances: { columns: { id: true, isHeld: true, mark: true }, orderBy: { id: "desc" }, limit: 1 },
         invoice: {
           with: {
             customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } },
@@ -669,6 +718,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       },
     }),
   );
+  const [cleared] = clearances;
   const { buyer, fields, language, seller } = invoice;
   const currency = invoice.customer.money;
   const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
@@ -715,6 +765,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       ...(correction.reason === "" ? [] : [{ label: document.reason, value: correction.reason }]),
       ...buyerFacts(buyer, wording, fields),
       ...indianFacts(invoice, wording),
+      ...stampFacts(cleared),
       { label: document.currency, value: currency.code },
     ],
     subject: "",
@@ -747,6 +798,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       wording,
     ),
     aside: null,
+    stamp: stampOf(cleared),
     // What the invoice comes to with everything that corrects it, what was paid of it, and what is left.
     further: [
       {
@@ -769,12 +821,14 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
     signing: null,
     talk: [],
   } satisfies Sheet;
-  return { sheet, electronic: correction.electronic } satisfies Issued;
+  return { sheet, electronic: correction.electronic, awaits: awaitedBy(cleared) } satisfies Issued;
 }, atOnce);
 
 /** The document of a credit note or debit note. */
 export const correctionPdf = (id: CorrectionId, customerId?: CustomerId) =>
-  Effect.flatMap(correctionSheet(id, customerId), ({ electronic, sheet }) => publish(electronic, sheet));
+  Effect.flatMap(correctionSheet(id, customerId), ({ awaits, electronic, sheet }) =>
+    Effect.andThen(freeFor(customerId, awaits), publish(electronic, sheet)),
+  );
 
 /** The e-invoice of a credit note or debit note, which it has if its invoice has one. */
 export const correctionXml = Effect.fn("Documents.correctionXml")(function* (
@@ -783,14 +837,31 @@ export const correctionXml = Effect.fn("Documents.correctionXml")(function* (
   customerId?: CustomerId,
 ) {
   const { read } = yield* Database;
-  const { electronic, invoice, kind } = yield* asked(
+  const { clearances, electronic, invoice, kind } = yield* asked(
     read.query.corrections.findFirst({
       where: { id, invoice: { customerId: given(customerId) } },
       columns: { electronic: true, kind: true },
-      with: { invoice: { columns: { buyer: true, language: true } } },
+      with: {
+        clearances: { columns: { id: true }, where: { isHeld: true }, orderBy: { id: "desc" }, limit: 1 },
+        invoice: { columns: { buyer: true, language: true } },
+      },
     }),
   );
+  yield* freeFor(customerId, clearances[0]?.id ?? null);
   return yield* electronicFile(electronic, syntax, invoice, kind);
+});
+
+/** What was written for a national system for invoices about a document, for staff to keep, or to bring it there themselves. */
+export const clearanceFile = Effect.fn("Documents.clearanceFile")(function* (id: ClearanceId) {
+  const { read } = yield* Database;
+  const { content, document } = yield* asked(
+    read.query.clearances.findFirst({ where: { id }, columns: { content: true, document: true } }),
+  );
+  if (content === null) return yield* new NotFound();
+  const [ending, type] = String.startsWith("<")(String.trimStart(content))
+    ? (["xml", "application/xml"] as const)
+    : (["json", "application/json"] as const);
+  return { name: `${fileName(document.number)}.${ending}`, type, content: new TextEncoder().encode(content) };
 });
 
 /** A quote in the language of its reader. Customers do not see what was not sent yet. */
@@ -849,6 +920,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
     },
     sums: sumsOf(own, wording),
     aside: Array.isReadonlyArrayEmpty(planned) ? null : { title: document.schedule, rows: planned, code: "" },
+    stamp: null,
     further: tabled(
       document.steps,
       [
@@ -945,6 +1017,7 @@ const statementSheet = Effect.fn("Documents.statementSheet")(function* (filter: 
       { label: own.closing, value: format.money(closing), isTotal: true },
     ],
     aside: null,
+    stamp: null,
     further: [],
     notes: null,
     acceptAt: "",
@@ -1044,6 +1117,7 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
       { label: document.total, value: money(Amount.sum(amount, refunded)), isTotal: true },
     ],
     aside: null,
+    stamp: null,
     further: [],
     notes: null,
     acceptAt: "",
@@ -1101,6 +1175,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
         items: null,
         sums: [],
         aside: null,
+        stamp: null,
         further: [],
         notes: null,
         acceptAt: "",
@@ -1177,6 +1252,7 @@ export const taxIdPdf = Effect.gen(function* () {
     },
     sums: [],
     aside: null,
+    stamp: null,
     further: [],
     notes: null,
     acceptAt: "",
@@ -1225,6 +1301,7 @@ export const dataSheet = Effect.fn("Documents.dataSheet")(function* (parts: Read
     },
     sums: [],
     aside: null,
+    stamp: null,
     notes: null,
     acceptAt: "",
     signing: null,
@@ -1245,8 +1322,14 @@ export const ownInvoicesPdf = Effect.fn("Documents.ownInvoicesPdf")(function* ({
     where: { id: { in: [...invoices] }, customerId: customer.id, number: { isNotNull: true } },
     orderBy: { issuedOn: "asc", id: "asc" },
   });
-  const sheets = yield* Effect.forEach(found, ({ id }) => Effect.map(invoiceSheet(id), Struct.get("sheet")));
-  if (!Array.isReadonlyArrayNonEmpty(sheets)) return yield* new NotFound();
+  const documents = yield* Effect.forEach(found, ({ id }) => invoiceSheet(id));
+  const sheets = Array.map(
+    Array.filter(documents, ({ awaits }) => awaits === null),
+    Struct.get("sheet"),
+  );
+  if (!Array.isReadonlyArrayNonEmpty(sheets)) {
+    return yield* Array.isReadonlyArrayNonEmpty(documents) ? refuse("document_held") : new NotFound();
+  }
   // Factur-X is one invoice in one file.
   const called = messages.document.invoices(format.count(sheets.length));
   return yield* printed(`${called}-${sheets[0].number}-${Array.lastNonEmpty(sheets).number}`, sheets, null);
@@ -1329,25 +1412,27 @@ export const enclosures = Layer.effect(
     const services = yield* Effect.context<Printer | Sources>();
     type Reading<A> = Effect.Effect<A, NotFound | Failure, Answers | Office | Sources>;
     const made = (documents: Reading<ReadonlyArray<Issued>>) =>
-      Effect.zipWith(Office, documents, (office, found) =>
-        Effect.forEach(found, filesOf).pipe(
+      Effect.zipWith(Office, documents, (office, found) => ({
+        awaits: Array.filter(Array.map(found, Struct.get("awaits")), Predicate.isNotNull),
+        make: Effect.forEach(found, filesOf).pipe(
           Effect.map(Array.flatten),
           Effect.orDie,
           Effect.provideService(Office, office),
           Effect.provide(services),
         ),
-      ).pipe(
+      })).pipe(
         inquiry,
-        Effect.catchTag("NotFound", () => Effect.succeed(Effect.succeed([]))),
+        Effect.catchTag("NotFound", () => Effect.succeed(nothing)),
         Effect.orDie,
         Effect.provide(services),
       );
     const some = (documents: Reading<ReadonlyArray<Issued>>) =>
       made(Effect.flatMap(Office, ({ settings }) => (settings.mailsCarryDocuments ? documents : Effect.succeed([]))));
     const one = (document: Reading<Issued>) => some(Effect.map(document, Array.of));
-    const none = Effect.succeed(Effect.succeed([]));
+    const none = Effect.succeed(nothing);
     // Only what is issued has an e-invoice.
-    const plain = (sheet: Reading<Sheet>) => one(Effect.map(sheet, (read) => ({ sheet: read, electronic: null })));
+    const plain = (sheet: Reading<Sheet>) =>
+      one(Effect.map(sheet, (read) => ({ sheet: read, electronic: null, awaits: null })));
     const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) => one(invoiceSheet(invoiceId));
     const noteOf = ({ correctionId }: { readonly correctionId: CorrectionId | null }) =>
       Predicate.isNull(correctionId) ? none : one(correctionSheet(correctionId));

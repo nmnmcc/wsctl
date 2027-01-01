@@ -19,6 +19,7 @@ import * as Automation from "./Automation.ts";
 import * as Backups from "./Backups.ts";
 import * as Bookkeeping from "./Bookkeeping.ts";
 import * as Campaigns from "./Campaigns.ts";
+import * as Clearing from "./Clearing.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Comparison from "./Comparison.ts";
 import * as Compensations from "./Compensations.ts";
@@ -158,6 +159,7 @@ const perform = Job.match({
   Earn: Affiliates.earnNow,
   Submit: ({ submissionId }) => Bookkeeping.submit(submissionId),
   RecordTax: ({ taxRecordId }) => TaxReporting.record(taxRecordId),
+  Clear: ({ system: name }) => Clearing.work(name),
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -262,6 +264,7 @@ const subjectOf = Job.match({
   Earn: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Submit: ({ submissionId }) => inquiry(Bookkeeping.numberOf(submissionId)),
   RecordTax: ({ taxRecordId }) => inquiry(TaxReporting.numberOf(taxRecordId)),
+  Clear: ({ system: name }) => Modules.nameOf(name),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
@@ -290,6 +293,7 @@ const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
       const id = yield* Failures.record(job, subject, trouble, { took, earlier });
       if (job._tag === "Submit") yield* Bookkeeping.giveUp(job.submissionId);
       if (job._tag === "RecordTax") yield* TaxReporting.giveUp(job.taxRecordId);
+      if (job._tag === "Clear") yield* Clearing.giveUp(job.system);
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);
       return id;
@@ -411,6 +415,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Collecting.order, "No mailbox was ordered to be read");
     yield* everyMinute(Campaigns.advance, "No campaign went on");
     yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
+    yield* everyMinute(Clearing.orderDue, "No national system for invoices was ordered to be told of what waits");
     yield* everyMinute(Bookkeeping.orderNext, "No document was ordered to go to a program for accounting");
     yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");

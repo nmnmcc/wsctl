@@ -3,12 +3,13 @@
  * style sheet, the logos, and what an installed app is called. Each address
  * says which version it is of, so that browsers can keep what is there.
  */
-import { Array, Effect, Hash, Schema, String } from "effect";
+import { Array, Effect, FileSystem, Hash, Schema, String } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { tabIcon } from "#components/Sign";
 import { LookFileId } from "#domain/Ids";
 import { addressOf, type LookFileType } from "#domain/Look";
+import { ModuleName } from "#domain/Modules";
 import type { Settings } from "#domain/Settings";
 import { addressIn } from "#domain/Site";
 import { type Brand, black, red, schemeOf, sheetOf, usual, white } from "#style/Colors";
@@ -17,8 +18,11 @@ import * as Look from "../Look.ts";
 import { shown } from "../look/Address.ts";
 import { drawn } from "../look/Monogram.ts";
 import { escaped } from "../Markup.ts";
+import type { ThemeModule } from "../modules/Theme.ts";
 import { office } from "../Operation.ts";
+import { Registry } from "../plugins/Registry.ts";
 import { Site } from "../Site.ts";
+import * as Themes from "../Themes.ts";
 
 const mediaTypes: Readonly<Record<LookFileType, string>> = {
   svg: "image/svg+xml; charset=utf-8",
@@ -34,19 +38,40 @@ const paths = {
   /** The colours and the sign of wsctl itself, which the pages for staff have. */
   staffColors: "/look/staff.css",
   staffIcon: "/look/staff.svg",
+  theme: "/look/theme.css",
   own: "/look/own.css",
 } as const;
 
+/** What pages are drawn with: the rules of the operator, and the theme that these name. */
+export interface Dress {
+  readonly settings: Settings;
+  readonly theme: ThemeModule | null;
+}
+
+/** What pages are drawn with under some rules. */
+export const dressed = (settings: Settings) =>
+  Effect.map(Themes.worn(settings), (theme): Dress => ({ settings, theme }));
+
 /** What the colours of the pages are made from. */
-const colorsOf = ({ brandColor, brandPalette, typeface }: Settings) =>
-  [brandColor, brandPalette, typeface?.id ?? ""] as const;
+const colorsOf = ({ settings: { brandColor, brandPalette, typeface }, theme }: Dress): ReadonlyArray<string> => [
+  brandColor,
+  brandPalette,
+  typeface?.id ?? "",
+  ...(theme === null ? [] : [theme.name, theme.typeface?.version ?? "", ...groundColors(theme)]),
+];
+const groundColors = ({ nature: { grounds } }: ThemeModule) =>
+  Array.flatMap([grounds.light, grounds.dark], ({ base, ink, surface }) => [base, surface, ink]);
 
 const digest = (parts: ReadonlyArray<string>): string => (Hash.string(Array.join(parts, "\n")) >>> 0).toString(36);
 
 export const versioned = (path: string, parts: ReadonlyArray<string>): `/${string}` =>
   `/${String.slice(1)(path)}?v=${digest(parts)}`;
 
-const brandOf = ({ brandColor, brandPalette }: Settings): Brand => ({ color: brandColor, palette: brandPalette });
+const brandOf = ({ settings: { brandColor, brandPalette }, theme }: Dress): Brand => ({
+  color: brandColor,
+  palette: brandPalette,
+  grounds: theme?.nature.grounds ?? null,
+});
 
 const staffSheet = sheetOf(usual);
 const staffIcon = tabIcon(red, white);
@@ -65,46 +90,57 @@ export const staffTags = (url: URL): string => {
 };
 
 /** What the head of each page for customers says of the look, which is that of the operator. */
-export const tags = (url: URL, settings: Settings): string => {
+export const tags = (url: URL, dress: Dress): string => {
   const at = (path: string) => escaped(addressIn({ url: url.href }, path));
-  const { icon } = settings;
-  const { surface: day } = schemeOf(brandOf(settings), false);
-  const { surface: night } = schemeOf(brandOf(settings), true);
-  const iconPath =
-    icon === null ? versioned(paths.icon, [settings.companyName, ...colorsOf(settings)]) : addressOf(icon);
+  const { settings, theme } = dress;
+  const { companyName, icon, ownStyles } = settings;
+  const { surface: day } = schemeOf(brandOf(dress), false);
+  const { surface: night } = schemeOf(brandOf(dress), true);
+  const iconPath = icon === null ? versioned(paths.icon, [companyName, ...colorsOf(dress)]) : addressOf(icon);
   const iconType = icon === null || icon.type === "svg" ? "image/svg+xml" : "image/png";
   return Array.join(
     [
-      `<link rel="stylesheet" href="${at(versioned(paths.colors, colorsOf(settings)))}">`,
+      `<link rel="stylesheet" href="${at(versioned(paths.colors, colorsOf(dress)))}">`,
       `<link rel="icon" type="${iconType}" href="${at(iconPath)}">`,
-      `<link rel="manifest" href="${at(versioned(paths.app, [settings.companyName, ...colorsOf(settings)]))}">`,
+      `<link rel="manifest" href="${at(versioned(paths.app, [companyName, ...colorsOf(dress)]))}">`,
       `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${day}">`,
       `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${night}">`,
+      // That of the operator comes last, and all others are in layers, so it has the last word.
+      ...Array.map(
+        Array.filter(
+          [[paths.theme, theme === null ? "" : themeSheet(theme)] as const, [paths.own, ownStyles] as const],
+          ([, sheet]) => String.isNonEmpty(sheet),
+        ),
+        ([path, sheet]) => `<link rel="stylesheet" href="${at(versioned(path, [sheet]))}">`,
+      ),
     ],
     "",
   );
 };
 
-/**
- * The style sheet of the operator. It comes last, and the rules of the pages are in layers, so it has the last word.
- */
-export const ownSheet = (url: URL, { ownStyles }: Settings): string =>
-  String.isNonEmpty(ownStyles)
-    ? `<link rel="stylesheet" href="${escaped(addressIn({ url: url.href }, versioned(paths.own, [ownStyles])))}">`
-    : "";
+/** The style sheet of a theme in the layer that wsctl has for it, or nothing. */
+const themeSheet = ({ nature: { styles } }: ThemeModule): string =>
+  String.isNonEmpty(styles) ? `@layer theme{${styles}}` : "";
 
-/** Where the typeface is that the operator has for the pages, if there is one. */
-export const typefaceAt = (url: URL, { typeface }: Settings): string | null =>
-  typeface === null ? null : shown(url, typeface).url;
+/** Where the typeface of the pages is, if it is another one than that of wsctl. That of the operator comes first. */
+export const typefaceAt = (url: URL, { settings: { typeface }, theme }: Dress): string | null =>
+  typeface !== null
+    ? shown(url, typeface).url
+    : theme === null || theme.typeface === null
+      ? null
+      : addressIn({ url: url.href }, versioned(`/look/themes/${theme.name}/typeface`, [theme.typeface.version]));
 
-const colorSheet = (url: URL, settings: Settings): string => sheetOf(brandOf(settings), typefaceAt(url, settings));
+const colorSheet = (url: URL, dress: Dress): string => sheetOf(brandOf(dress), typefaceAt(url, dress));
 
 /** A style sheet in the page itself. Nothing in it can end it, and it says the same. */
 const within = (sheet: string): string => `<style>${String.replaceAll("</", "<\\/")(sheet)}</style>`;
 
-/** The colours in the page itself, for one that is there when nothing else is. Staff have those of wsctl. */
+/**
+ * The colours in the page itself, for one that is there when nothing else is. Staff have those of wsctl. Whether the
+ * plugin of a theme is on stands in the database, which may be what is not there.
+ */
 export const colorsWithin = (settings: Settings | null): string =>
-  within(settings === null ? staffSheet : sheetOf(brandOf(settings), null));
+  within(settings === null ? staffSheet : sheetOf(brandOf({ settings, theme: null }), null));
 
 /** Around the part of a preview that is worked on, with its name, and around a text, which has none. */
 const marks = `[data-marked] {
@@ -133,8 +169,14 @@ const marks = `[data-marked] {
 }`;
 
 /** The style sheets of rules that do not hold, in the page itself, as their addresses lead to those that do. */
-export const sheetsWithin = (url: URL, settings: Settings): string =>
-  Array.join(Array.map([colorSheet(url, settings), settings.ownStyles, marks], within), "");
+export const sheetsWithin = (url: URL, dress: Dress): string =>
+  Array.join(
+    Array.map(
+      [colorSheet(url, dress), dress.theme === null ? "" : themeSheet(dress.theme), dress.settings.ownStyles, marks],
+      within,
+    ),
+    "",
+  );
 
 const forever = "public, max-age=31536000, immutable";
 
@@ -153,11 +195,30 @@ const notFound = HttpServerResponse.text("Not found", { status: 404 });
 /** Whoever opens a drawing by itself gets a picture, in which nothing runs and which loads nothing. */
 const alone = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
 
+/** What the pages are drawn with at the moment. */
+const present = Effect.flatMap(office, ({ settings }) => dressed(settings));
+
 const colors = Effect.gen(function* () {
-  const { settings } = yield* office;
+  const dress = yield* present;
   const { url } = yield* Site;
-  return yield* answer(colorSheet(url, settings), "text/css; charset=utf-8");
+  return yield* answer(colorSheet(url, dress), "text/css; charset=utf-8");
 });
+
+const themed = Effect.flatMap(present, ({ theme }) =>
+  answer(theme === null ? "" : themeSheet(theme), "text/css; charset=utf-8"),
+);
+
+/** The typeface of a theme, also of one that is only tried in a preview. */
+const typefaceOfTheme = Effect.gen(function* () {
+  const { name } = yield* HttpRouter.schemaPathParams(Schema.Struct({ name: ModuleName }));
+  const typeface = (yield* Registry).theme.get(name)?.typeface ?? null;
+  if (typeface === null) return notFound;
+  const { readFile } = yield* FileSystem.FileSystem;
+  return HttpServerResponse.uint8Array(yield* Effect.orDie(readFile(typeface.path)), {
+    contentType: mediaTypes.woff2,
+    headers: { "cache-control": yield* lasting },
+  });
+}).pipe(Effect.catchTag("SchemaError", () => Effect.succeed(notFound)));
 
 const own = Effect.flatMap(office, ({ settings }) => answer(settings.ownStyles, "text/css; charset=utf-8"));
 
@@ -173,19 +234,20 @@ const file = Effect.gen(function* () {
 
 /** The sign that wsctl draws where the operator has no icon. */
 const monogram = Effect.gen(function* () {
-  const { settings } = yield* office;
-  const { main, onMain } = schemeOf(brandOf(settings), false);
-  return yield* answer(drawn(settings.companyName, main, onMain), mediaTypes.svg);
+  const dress = yield* present;
+  const { main, onMain } = schemeOf(brandOf(dress), false);
+  return yield* answer(drawn(dress.settings.companyName, main, onMain), mediaTypes.svg);
 });
 
 const encodeApp = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /** What a phone or a computer has to know to keep the pages as an app. */
 const app = Effect.gen(function* () {
-  const { settings } = yield* office;
+  const dress = yield* present;
+  const { settings } = dress;
   const { url } = yield* Site;
   const { icon } = settings;
-  const { surface } = schemeOf(brandOf(settings), false);
+  const { surface } = schemeOf(brandOf(dress), false);
   const size = icon === null || icon.type === "svg" ? "any" : `${icon.width}x${icon.height}`;
   const text = yield* Effect.orDie(
     encodeApp({
@@ -211,6 +273,8 @@ const app = Effect.gen(function* () {
 
 export const layer = HttpRouter.addAll([
   HttpRouter.route("GET", paths.colors, colors),
+  HttpRouter.route("GET", paths.theme, themed),
+  HttpRouter.route("GET", "/look/themes/:name/typeface", typefaceOfTheme),
   HttpRouter.route("GET", paths.own, own),
   HttpRouter.route("GET", paths.staffColors, answer(staffSheet, "text/css; charset=utf-8")),
   HttpRouter.route("GET", paths.staffIcon, answer(staffIcon, mediaTypes.svg)),

@@ -43,6 +43,7 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "Fuseau horaire" },
     termsPage: { label: "Conditions générales", help: "Autre site, ou page d’ici telle que /help/terms" },
     privacyPage: { label: "Politique de confidentialité", help: "Autre site, ou page d’ici telle que /help/terms" },
+    theme: { label: "Thème", help: "Fixe aussi la couleur, les nuances et les angles" },
     brandColor: { label: "Couleur" },
     brandPalette: { label: "Nuances" },
     brandCorners: { label: "Angles" },

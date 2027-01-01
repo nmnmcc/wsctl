@@ -143,10 +143,12 @@ export const records: Messages["records"] = {
   relay: "Versanddienst für E-Mails",
   assessor: "Dienst zur Betrugsprüfung",
   captcha: "Captcha-Dienst",
+  secondStep: "Dienst für den zweiten Schritt",
   bookkeeper: "Buchhaltungsprogramm",
   connector: "Anbindung",
   decider: "Regelwerk",
   taxService: "Steuerdienst",
+  invoiceSystem: "nationales Rechnungssystem",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",
@@ -344,6 +346,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Rechnung ${number} in ${program} erfasst`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} zu Rechnung ${number} in ${program} erfasst`,
+  DocumentCleared: ({ correction, invoice: number, state, system }) =>
+    correction === null
+      ? `Rechnung ${number} bei ${system}: ${vocabulary.clearanceState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} zu Rechnung ${number} bei ${system}: ${vocabulary.clearanceState[state]}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     plural(format.count(count), {
       one: `${format.number(count)} Dokument ab ${format.day(since)} an ${program} übergeben`,
@@ -736,6 +742,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TotpDisabled: () => "Authenticator-App entfernt",
   PasskeyAdded: ({ name }) => `Passkey ${name} hinzugefügt`,
   PasskeyRemoved: ({ name }) => `Passkey ${name} gelöscht`,
+  SecondStepAdded: ({ name }) => `Zweiten Schritt ${name} hinzugefügt`,
+  SecondStepRemoved: ({ name }) => `Zweiten Schritt ${name} gelöscht`,
   RecoveryCodesRenewed: () => "Neue Wiederherstellungscodes erzeugt",
   RecoveryCodeUsed: () => "Wiederherstellungscode verwendet",
   SecondStepsRemoved: () => "Anmeldung in zwei Schritten aufgehoben",

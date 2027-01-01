@@ -115,6 +115,8 @@ export const mail: Messages["mail"] = {
     authenticator_removed: "認証アプリの削除",
     passkey_added: "パスキーの追加",
     passkey_removed: "パスキーの削除",
+    second_step_added: "2 段階認証の手段の追加",
+    second_step_removed: "2 段階認証の手段の削除",
     identity_added: "別サービスのアカウントの連携",
     identity_removed: "別サービスのアカウントの連携解除",
     application_allowed: "アプリケーションへのアクセス許可",

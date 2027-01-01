@@ -48,6 +48,7 @@ import * as Protocol from "./Protocol.ts";
 import { QuotesLive, StaffQuotesLive } from "./Quotes.ts";
 import { ReleasesLive } from "./Releases.ts";
 import { ReportsLive } from "./Reports.ts";
+import { SecondStepsLive } from "./SecondSteps.ts";
 import { SellingLive } from "./Selling.ts";
 import { PassesLive, PasswordLinksLive, ServicesLive, StaffServicesLive } from "./Services.ts";
 import { SetupLive } from "./Setup.ts";
@@ -149,6 +150,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     ProjectSetupLive,
     OwnProjectsLive,
     ElsewhereLive,
+    SecondStepsLive,
     IdentityProvidersLive,
     ConsentsLive,
     ArrivalsLive,

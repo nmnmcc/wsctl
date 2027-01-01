@@ -31,6 +31,7 @@ import { PriceChangesApi } from "./PriceChanges.ts";
 import { ProjectSetupApi, ProjectsApi } from "./Projects.ts";
 import { ReleasesApi } from "./Releases.ts";
 import { ReportsApi } from "./Reports.ts";
+import { SecondStepsApi } from "./SecondSteps.ts";
 import { SellingApi } from "./Selling.ts";
 import { SetupApi } from "./Setup.ts";
 import { type GroupsOf, inside, type Inside } from "./Side.ts";
@@ -70,6 +71,7 @@ const staff = HttpApi.make("staff")
     ReportsApi,
     EntranceApi,
     ElsewhereApi,
+    SecondStepsApi,
     PlacesApi,
     StaffSelfApi,
     StaffSignInApi,

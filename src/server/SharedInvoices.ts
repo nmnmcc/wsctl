@@ -32,12 +32,15 @@ export const look = Effect.fn("SharedInvoices.look")(function* (token: Redacted.
   const link = yield* find(token);
   if (link === undefined) return { _tag: "Over" } satisfies SharedInvoices;
   const { from, goodUntil, invoices, until } = link;
+  const wanted = issuedIn(invoices, link);
+  const documents = yield* InvoiceFiles.count(wanted, "others");
   return {
     _tag: "Open",
     from,
     until,
     format: invoices.format,
-    documents: yield* InvoiceFiles.count(issuedIn(invoices, link)),
+    documents,
+    awaited: (yield* InvoiceFiles.count(wanted, "staff")) - documents,
     goodUntil,
   } satisfies SharedInvoices;
 });
@@ -48,5 +51,8 @@ export const file = Effect.fn("SharedInvoices.file")(function* (token: Redacted.
   if (link === undefined) return yield* new NotFound();
   yield* Limits.allow(["invoiceFile", link.id], byLink);
   const { settings } = yield* Office;
-  return yield* InvoiceFiles.file(issuedIn(link.invoices, link), { language: settings.language, timeZone: null });
+  return yield* InvoiceFiles.file(issuedIn(link.invoices, link), "others", {
+    language: settings.language,
+    timeZone: null,
+  });
 });

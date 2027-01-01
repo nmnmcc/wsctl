@@ -45,9 +45,11 @@ export const ConnectionKind = Schema.Literals([
   "bookkeeper",
   "authority",
   "taxService",
+  "invoiceSystem",
   "rateSource",
   "assessor",
   "captcha",
+  "secondStep",
   "connector",
   "decider",
 ] satisfies ReadonlyArray<AccountKind | "mail" | "hook" | "signIn">);
@@ -194,7 +196,7 @@ export const AccountStanding = Schema.Struct({
   funds: Schema.NullOr(RegistrarFunds),
   /** What an access point has delivered. */
   documents: Schema.NullOr(CarriedDocuments),
-  /** What a program for accounting or a service for sales taxes has got. */
+  /** What a program for accounting, a service for sales taxes or a national system for invoices has got. */
   submitted: Schema.NullOr(SubmittedDocuments),
 });
 export type AccountStanding = typeof AccountStanding.Type;

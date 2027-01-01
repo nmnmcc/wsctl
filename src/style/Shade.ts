@@ -91,6 +91,15 @@ export const readableOn = (shade: Shade, ground: Color, contrast: number): Color
   );
 };
 
+/** What lies between two colours, with something of both: the first of them at 0, and the other at 1. */
+export const between = (one: Color, other: Color, share: number): Shade => {
+  const [from, to] = [shadeOf(one), shadeOf(other)];
+  const along = (part: (shade: Shade) => number) => part(from) + (part(to) - part(from)) * share;
+  const a = along(({ chroma, hue }) => chroma * Math.cos(hue));
+  const b = along(({ chroma, hue }) => chroma * Math.sin(hue));
+  return { lightness: along(({ lightness }) => lightness), chroma: Math.hypot(a, b), hue: Math.atan2(b, a) };
+};
+
 /** A shade on its way to another ground, which it goes for a part of. */
 export const toward = ({ chroma, hue, lightness }: Shade, ground: Color, share: number): Shade => ({
   lightness: lightness + (shadeOf(ground).lightness - lightness) * share,

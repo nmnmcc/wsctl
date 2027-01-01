@@ -394,6 +394,24 @@ filter asks for what is **From an earlier system**.
 - An unpaid invoice is reminded, charged and suspended for like any other from then on. The reminders whose day has passed are not
   sent again. When it is paid here, the payment and its tax are among those of wsctl.
 
+## From another system by its API
+
+wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Three come
+with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill) and [FOSSBilling](#from-a-fossbilling). It reads at the command line,
+on any machine that reaches the other system, and before wsctl is set up as well.
+
+`wsctl import systems` says which systems it can read, and what each asks for, such as its address and a key. `wsctl import from` then takes the
+name of the system and a new folder. What is no secret can stand behind `--with`. Everything can stand in a variable of the environment, and
+secrets have to, as everyone on the machine can read the options of a program:
+
+| It asks for  | Option                                       | Variable                  |
+| ------------ | -------------------------------------------- | ------------------------- |
+| `address`    | `--with address=https://billing.example.com` | `WSCTL_IMPORT_ADDRESS`    |
+| `identifier` | `--with identifier=…`                        | `WSCTL_IMPORT_IDENTIFIER` |
+| `secret`     | none, as it is a secret                      | `WSCTL_IMPORT_SECRET`     |
+
+The address has to begin with `https://`, unless it is in one of your [own networks](configuration.md) that you have opened to wsctl.
+
 ## From a WHMCS
 
 wsctl reads a WHMCS through its [API](https://developers.whmcs.com/api/) and writes the files and the plan for you. It only
@@ -404,13 +422,12 @@ asks, and changes nothing there.
 2. Read it into a new folder:
 
    ```bash
-   export WSCTL_IMPORT_IDENTIFIER='the identifier'
    export WSCTL_IMPORT_SECRET='the secret'
-   wsctl import whmcs moving --address https://billing.example.com
+   wsctl import from whmcs moving --with address=https://billing.example.com --with identifier='the identifier'
    ```
 
-   `WSCTL_IMPORT_ACCESS_KEY` is for an access key, if you use one there. The address has to begin with `https://`, and nothing
-   of this is kept. It asks one question for each account, invoice and ticket, so it takes a while.
+   `WSCTL_IMPORT_ACCESS_KEY` is for an access key, if you use one there. Nothing of this is kept. It asks one question for each
+   account, invoice and ticket, so it takes a while.
 
 3. Read what it says at the end, and look at the files. Some of what they say is [made out from other
    answers](#what-the-api-does-not-tell).
@@ -487,9 +504,8 @@ wsctl reads a HostBill through its [Admin API](https://api2.hostbillapp.com/remo
 2. Read it into a new folder:
 
    ```bash
-   export WSCTL_IMPORT_IDENTIFIER='the API ID'
    export WSCTL_IMPORT_SECRET='the API key'
-   wsctl import hostbill moving --address https://billing.example.com
+   wsctl import from hostbill moving --with address=https://billing.example.com --with identifier='the API ID'
    ```
 
    All that is not a payment is a question of its own, so it takes a while, and HostBill writes each of them into its log.
@@ -524,8 +540,8 @@ wsctl reads a FOSSBilling through its [API](https://docs.fossbilling.org/extensi
 2. Read it into a new folder:
 
    ```bash
-   export WSCTL_IMPORT_SECRET='the API key'
-   wsctl import fossbilling moving --address https://billing.example.com
+   export WSCTL_IMPORT_KEY='the API key'
+   wsctl import from fossbilling moving --with address=https://billing.example.com
    ```
 
    FOSSBilling usually answers 1,000 questions in an hour, and each domain and each ticket is a question of its own. wsctl waits

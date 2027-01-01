@@ -762,6 +762,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Remettre une facture électronique par Peppol",
     submit: "Transmettre un document au logiciel de comptabilité",
     recordTax: "Déclarer un document au service de calcul des taxes",
+    clear: "Déclarer des documents à un système national de facturation",
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte e-mail",
     file: "Prendre en charge un e-mail",
@@ -828,6 +829,12 @@ export const vocabulary: Messages["vocabulary"] = {
     delivered: "Remis",
     failed: "Échec",
   },
+  clearanceState: {
+    waiting: "En attente",
+    sent: "Envoyé",
+    accepted: "Accepté",
+    refused: "Refusé",
+  },
   submissionState: {
     waiting: "En attente",
     entered: "Enregistré",
@@ -850,6 +857,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "Connexions entrantes, port 22",
     incoming: "Connexions entrantes, autres ports",
   },
+  stepAudience: { label: "Pour", choices: { everyone: "Tout le monde", staff: "Équipe", customers: "Clients" } },
   signInWay: {
     password: "Mot de passe",
     passkey: "Clé d’accès",
@@ -857,6 +865,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "E-mail",
     link: "Lien d’un autre site",
     totp: "Application d’authentification",
+    second_step: "Deuxième étape auprès d’un service",
     recovery_code: "Code de récupération",
     let_in: "Autorisation depuis un autre appareil",
   },

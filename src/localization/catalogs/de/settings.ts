@@ -43,6 +43,7 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "Zeitzone" },
     termsPage: { label: "Geschäftsbedingungen", help: "Andere Website oder Seite hier, etwa /help/terms" },
     privacyPage: { label: "Datenschutzerklärung", help: "Andere Website oder Seite hier, etwa /help/terms" },
+    theme: { label: "Design", help: "Legt auch Farbe, Farbtöne und Ecken fest" },
     brandColor: { label: "Farbe" },
     brandPalette: { label: "Farbtöne" },
     brandCorners: { label: "Ecken" },

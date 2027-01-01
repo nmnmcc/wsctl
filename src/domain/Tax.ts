@@ -240,6 +240,10 @@ const alike = (policy: Rates, lines: ReadonlyArray<Settled>): ReadonlyArray<Toge
     Array.map((same) => ({ levels: same[0].levels, lines: Array.map(same, Struct.get("line")) })),
   );
 
+/** Two taxes in the order in which a document charges them: one that takes nothing does not come before one that does. */
+const inOrder = <A extends Pick<Level, "rate">>(one: A, other: A): readonly [A, A] =>
+  one.rate === 0 && other.rate > 0 ? [other, one] : [one, other];
+
 /** What the two taxes on an amount come to, as a document charges them. */
 export const charging = (
   { compound, tax1, tax2 }: Within,
@@ -248,7 +252,7 @@ export const charging = (
 ): ReadonlyArray<Charge> => {
   const one = { ...tax1, base, amount: amount1 };
   const other = { ...tax2, base: compound ? Amount.sum(base, amount1) : base, amount: amount2 };
-  const [first, second] = one.rate === 0 && other.rate > 0 ? [other, one] : [one, other];
+  const [first, second] = inOrder(one, other);
   return [{ level: 1, ...first }, ...(isSaid(second) ? [{ level: 2 as const, ...second }] : [])];
 };
 
@@ -398,6 +402,45 @@ export const chargedByLine = (
   return Amount.shares(taxesOf({ charges }), parts, Amount.sumAll(parts));
 };
 
+/** The rate of a charge for those who cannot do without one: what it comes to if a service has said the amount alone. */
+export const rateOf = ({ amount, base, rate }: Pick<Charge, "amount" | "base" | "rate">): Rate.Rate =>
+  rate ?? (base <= 0 ? Rate.zero : Rate.Rate.make(Amount.scale(amount, Rate.whole, base)));
+
+/** The taxes that a document charges on something. What a service has said of it is one of them, and has no other beside it. */
+export const chargedOn = (policy: Policy, { charges }: Pick<Totals, "charges">, what: Taxable): Levels => {
+  if (!what.taxable) return { tax1: none, tax2: none };
+  const levels = levelsOf(policy, what.taxClassId);
+  const { name } = levels.tax1;
+  const said = Array.findFirst(charges, (charge) => charge.rate === null && Equal.equals(charge.name, name));
+  return isServed(policy, what) && Option.isSome(said)
+    ? { tax1: { name, rate: rateOf(said.value) }, tax2: none }
+    : levels;
+};
+
+/**
+ * How much of each tax that a document charges falls on each line, in the order of the charges. All of them together are
+ * what the document says.
+ */
+export const chargesByLine = (
+  policy: Policy,
+  lines: ReadonlyArray<Line>,
+  totals: Pick<Totals, "charges">,
+): ReadonlyArray<ReadonlyArray<Level & Pick<Charge, "amount">>> => {
+  const parts = Array.map(totals.charges, (charge) => {
+    const { amount, level, name } = charge;
+    const rate = rateOf(charge);
+    const bearing = Array.map(lines, (line) => {
+      const { tax1, tax2 } = chargedOn(policy, totals, line);
+      const [first, second] = inOrder(tax1, tax2);
+      return line.taxable && Equal.equals(level === 1 ? first : second, { name, rate }) ? line.amount : null;
+    });
+    const known = Array.map(bearing, (part) => part ?? Amount.zero);
+    const shares = Amount.shares(amount, known, Amount.sumAll(known));
+    return Array.zipWith(bearing, shares, (part, share) => (part === null ? [] : [{ name, rate, amount: share }]));
+  });
+  return Array.map(lines, (_, at) => Array.flatMap(parts, (shares) => shares[at] ?? []));
+};
+
 /** What is to be paid for each line with its taxes, so that all of it is the total that `compute` says. */
 export const dueByLine = (policy: Policy, lines: ReadonlyArray<Settled>): ReadonlyArray<Amount.Amount> =>
   policy.inclusive
@@ -422,18 +465,6 @@ export const ratesByLine = (
     taxable ? Result.succeed(rate) : Result.failVoid,
   );
   return Array.dedupe(taxed).length > 1 ? rates : Array.map(rates, () => null);
-};
-
-/** The rate of a charge for those who cannot do without one: what it comes to if a service has said the amount alone. */
-export const rateOf = ({ amount, base, rate }: Pick<Charge, "amount" | "base" | "rate">): Rate.Rate =>
-  rate ?? (base <= 0 ? Rate.zero : Rate.Rate.make(Amount.scale(amount, Rate.whole, base)));
-
-/** The rate of the first tax on something in a document that charges these, for those who cannot do without one. */
-export const rateOn = (policy: Policy, { charges }: Pick<Totals, "charges">, what: Taxable): Rate.Rate => {
-  if (!what.taxable) return Rate.zero;
-  const { name, rate } = levelsOf(policy, what.taxClassId).tax1;
-  const said = Array.findFirst(charges, (charge) => charge.rate === null && Equal.equals(charge.name, name));
-  return isServed(policy, what) && Option.isSome(said) ? rateOf(said.value) : rate;
 };
 
 /** The charges of two documents together. */

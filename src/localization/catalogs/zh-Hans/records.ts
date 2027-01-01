@@ -137,10 +137,12 @@ export const records: Messages["records"] = {
   relay: "邮件发送服务",
   assessor: "欺诈检测服务",
   captcha: "人机验证服务",
+  secondStep: "两步验证服务",
   bookkeeper: "会计软件",
   connector: "连接器",
   decider: "规则",
   taxService: "税额计算服务",
+  invoiceSystem: "国家账单系统",
   authority: "税务机关",
   staffNote: "便笺",
   calendarEvent: "日程",
@@ -313,6 +315,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `将账单 ${number} 录入 ${program}`
       : `将针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number} 录入 ${program}`,
+  DocumentCleared: ({ correction, invoice: number, state, system }) =>
+    correction === null
+      ? `${system} 中的账单 ${number}：${vocabulary.clearanceState[state]}`
+      : `${system} 中针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.clearanceState[state]}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     `向 ${program} 发送 ${format.day(since)} 以来的 ${format.number(count)} 份单据`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
@@ -637,6 +643,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TotpDisabled: () => "移除身份验证器",
   PasskeyAdded: ({ name }) => `添加通行密钥 ${name}`,
   PasskeyRemoved: ({ name }) => `删除通行密钥 ${name}`,
+  SecondStepAdded: ({ name }) => `添加两步验证方式 ${name}`,
+  SecondStepRemoved: ({ name }) => `删除两步验证方式 ${name}`,
   RecoveryCodesRenewed: () => "生成新的恢复码",
   RecoveryCodeUsed: () => "使用恢复码",
   SecondStepsRemoved: () => "取消两步验证",

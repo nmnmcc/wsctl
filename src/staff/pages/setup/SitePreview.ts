@@ -16,8 +16,8 @@ import { Visit } from "../../Visit.ts";
 import { Marked, MarkedPage, Told } from "./MarkedPage.ts";
 
 /** What is chosen in the form and waits nowhere yet. */
-const { brandColor, brandCorners, brandPalette } = Preview.fields;
-const Chosen = Schema.Struct({ brandColor, brandCorners, brandPalette });
+const { brandColor, brandCorners, brandPalette, theme } = Preview.fields;
+const Chosen = Schema.Struct({ brandColor, brandCorners, brandPalette, theme });
 
 const Width = Schema.Literals(["wide", "narrow"]);
 
@@ -91,10 +91,15 @@ export const SitePreview = Html.component({
       }),
   },
   subscriptions: ({ model: { shown }, props: { chosen } }) => {
-    const { brandColor: color = null, brandCorners: corners = null, brandPalette: palette = null } = chosen;
+    const {
+      brandColor: color = null,
+      brandCorners: corners = null,
+      brandPalette: palette = null,
+      theme: worn = null,
+    } = chosen;
     return [
       !Equal.equals(shown, chosen) &&
-        Subscription.make("resting", [color, corners, palette], () =>
+        Subscription.make("resting", [color, corners, palette, worn], () =>
           Stream.fromEffect(Effect.as(Effect.sleep("300 millis"), Message.Rested())),
         ),
     ];

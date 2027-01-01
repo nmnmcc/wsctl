@@ -124,6 +124,9 @@ export const Invoices = Html.component({
         shelf("unpaid", vocabulary.invoiceStatus.unpaid),
         shelf("overdue", billing.overdue),
         shelf("held", own.hold),
+        ...(visit.site.einvoices.national === null && filter.status !== "refused"
+          ? []
+          : [shelf("refused", billing.clearances.refused)]),
         shelf("draft", vocabulary.invoiceStatus.draft),
       ];
 
@@ -171,6 +174,7 @@ export const Invoices = Html.component({
           { value: "overdue", label: billing.overdue },
           { value: "held", label: own.hold },
           ...Array.map(InvoiceStatus.literals, (value) => ({ value, label: vocabulary.invoiceStatus[value] })),
+          { value: "refused", label: billing.clearances.refused },
         ],
       });
 

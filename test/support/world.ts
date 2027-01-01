@@ -145,6 +145,7 @@ import { type Knocked, Probe } from "#server/modules/Probe";
 import type { ExtensionCosts } from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { Scanner } from "#server/modules/Scanner";
+import type { ByCode, ByVisit } from "#server/modules/SecondStep";
 import { StandardRates } from "#server/modules/StandardRates";
 import type { Sale, TaxService } from "#server/modules/TaxService";
 import { Occasion } from "#server/Occasion";
@@ -436,6 +437,35 @@ const captcha = (outside: Outer, name: string): CaptchaService => ({
   siteKey: "site",
   trial: asked(outside, `trial ${name}`),
   verify: ({ ip, token }) => Effect.as(called(outside, `verify ${name} ${token} ${ip}`), token === "good"),
+});
+
+/** A service that knows the codes of keys: `first good` is one of the key `first`. */
+const codesOfKeys = (outside: Outer): ByCode => ({
+  shape: "code",
+  audience: "everyone",
+  trial: asked(outside, "trial yubikey"),
+  whose: ({ code }) =>
+    Effect.as(
+      called(outside, `code ${Redacted.value(code)}`),
+      Option.getOrNull(Option.map(String.match(/^(\w+) good$/)(Redacted.value(code)), ([, key]) => key ?? null)),
+    ),
+});
+
+/** A service with pages of its own, for the staff alone. Whoever comes back with a good code was there. */
+const approvals = (outside: Outer): ByVisit => ({
+  shape: "visit",
+  audience: "staff",
+  trial: asked(outside, "trial duo"),
+  depart: ({ back, holder, state }) => {
+    const url = new URL("https://duo.example/approve");
+    url.search = `${new URLSearchParams({ state, back: back.href })}`;
+    return Effect.as(called(outside, `depart ${holder}`), { url, kept: Redacted.make(`kept for ${holder}`) });
+  },
+  arrive: ({ answer, holder, kept }) =>
+    Effect.as(
+      called(outside, `arrive ${holder}`),
+      answer["code"] === "good" && Redacted.value(kept) === `kept for ${holder}`,
+    ),
 });
 
 const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount) =>
@@ -1095,7 +1125,12 @@ const reaching = Layer.effect(
   Http,
   Effect.gen(function* () {
     const verifying = yield* S3.beside(silent);
-    return Http.of({ verifying, pinned: () => silent, outward: listening(yield* Outside) });
+    return Http.of({
+      verifying,
+      identified: () => Effect.succeed(silent),
+      pinned: () => silent,
+      outward: listening(yield* Outside),
+    });
   }),
 );
 
@@ -1209,6 +1244,7 @@ const plugins = Loader.playing(
         },
       },
       captcha: { hcaptcha: captcha(outside, "hcaptcha"), turnstile: captcha(outside, "turnstile") },
+      secondStep: { yubikey: codesOfKeys(outside), duo: approvals(outside) },
     };
   }),
 ).pipe(Layer.provideMerge(reaching));

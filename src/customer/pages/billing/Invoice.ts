@@ -211,10 +211,11 @@ export const Invoice = Html.component({
                       label: own.transfer.details,
                       href: CustomerRoute.BankTransfer.href({ params: { id, gateway: awaited.gateway } }),
                     }),
-                  DownloadButton(h, visit.site, {
-                    label: "PDF",
-                    path: addresses.documents.invoice({ params: { id } }),
-                  }),
+                  !invoice.isHeld &&
+                    DownloadButton(h, visit.site, {
+                      label: "PDF",
+                      path: addresses.documents.invoice({ params: { id } }),
+                    }),
                   InvoiceMenu(h, {
                     props: {
                       subject: id,
@@ -240,6 +241,7 @@ export const Invoice = Html.component({
                 ],
                 notices: [
                   h.div.attr("role", "status").children(notice(invoice)),
+                  invoice.isHeld && Notice(h, "info", own.held),
                   Front(h, {
                     props: { title: isPayable && form === "pay" ? own.pay : null, name: "form" },
                     slots: {
@@ -377,7 +379,7 @@ export const Invoice = Html.component({
                       [document.supplyPlace, invoice.supplyPlace],
                       [
                         own.files,
-                        isReceived(invoice.einvoice)
+                        isReceived(invoice.einvoice) && !invoice.isHeld
                           ? ElectronicLinks(h, words, (syntax) =>
                               addressIn(visit.site, addresses.documents.invoiceXml({ params: { id, syntax } })),
                             )

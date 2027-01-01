@@ -37,6 +37,7 @@ import { oneMore } from "#domain/Page";
 
 import * as Ahead from "./Ahead.ts";
 import { entryOf } from "./Billing.ts";
+import { isRefused } from "./Clearances.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import { narrowed } from "./database/Narrowed.ts";
@@ -51,7 +52,8 @@ import { changedOf } from "./Since.ts";
 import { self } from "./Staff.ts";
 import { worth } from "./Worths.ts";
 
-const { allocations, assignments, currencies, customers, emailLogs, invoiceItems, invoices, transactions } = tables;
+const { allocations, assignments, clearances, currencies, customers, emailLogs, invoiceItems, invoices, transactions } =
+  tables;
 
 const openOf = ({ credit, paid, payable }: Readonly<Record<"credit" | "paid" | "payable", SQLWrapper>>) =>
   sql`(${payable} - ${paid} - ${credit})`;
@@ -66,6 +68,7 @@ export const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL 
     unpaid: isUnpaid,
     overdue: and(isUnpaid, lt(invoices.dueOn, today)),
     held: and(isUnpaid, isNotNull(invoices.hold)),
+    refused: sql`${invoices.id} in (select ${clearances.invoiceId} from ${clearances} where ${isRefused})`,
     draft: eq(invoices.status, "draft"),
   };
 };
@@ -299,6 +302,7 @@ export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSums
       unpaid: counted(shelf.unpaid),
       overdue: counted(shelf.overdue),
       held: counted(shelf.held),
+      refused: counted(shelf.refused),
       draft: counted(shelf.draft),
       owed: sql`coalesce(sum(${open}) filter (where ${and(shelf.unpaid, being(filter.status, today))}), 0)`.mapWith(
         invoices.payable,
@@ -322,6 +326,7 @@ export const sums = Effect.fn("InvoiceList.sums")(function* (filter: InvoiceSums
       unpaid: added("unpaid"),
       overdue: added("overdue"),
       held: added("held"),
+      refused: added("refused"),
       draft: added("draft"),
     },
     owed: Array.map(owed, ({ currency, owed: sum }) => ({ amount: sum, currency })),

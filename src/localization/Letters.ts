@@ -594,6 +594,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffDisputeDecided: [rows("customer", "amount", "payment", "provider"), plain("{{event}}"), link],
   StaffRefundFailed: [rows("customer"), plain("{{event}}"), say("refund_booked"), link],
   StaffDelivery: [rows("customer", maybe("reason")), link],
+  StaffClearance: [rows("customer", maybe("reason"), maybe("dueBy")), link],
   StaffMailReturned: [rows("email", maybe("customer"), "reason"), say("returned"), link],
   StaffCampaignHalted: [rows("reason"), link],
   StaffServer: [link],

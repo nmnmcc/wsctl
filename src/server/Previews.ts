@@ -37,6 +37,7 @@ import * as Postman from "./Postman.ts";
 import * as Sight from "./Sight.ts";
 import { Site } from "./Site.ts";
 import * as Templates from "./Templates.ts";
+import * as Themes from "./Themes.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { customers, emailLogs } = tables;
@@ -132,6 +133,7 @@ const madeUp = Effect.fnUntraced(function* (
     wording,
     settings,
     url,
+    yield* Themes.groundsOf(settings),
   );
 });
 

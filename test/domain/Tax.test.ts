@@ -70,6 +70,24 @@ describe("The taxes that a service computes", () => {
     assert.deepStrictEqual<unknown>(Tax.ratesByLine(policy, lines), [null, null, 1000]);
   });
 
+  it("fall on the lines of a document with the rate that they come to, as those of the rules do", () => {
+    const lines = [line(1000), line(300, books), line(400, free), line(500, null, false)];
+    const totals = Tax.compute(policy, Tax.settle(policy, lines, say([null, 130], [books, 0])));
+    assert.deepStrictEqual<unknown>(Tax.chargesByLine(policy, lines, totals), [
+      [{ name: { en: "Sales tax" }, rate: 10_000, amount: 100 }],
+      [{ name: { en: "Sales tax" }, rate: 10_000, amount: 30 }],
+      [{ name: { en: "Our tax" }, rate: 1000, amount: 4 }],
+      [],
+    ]);
+    // A second tax comes first where the first one takes nothing.
+    const second = { ...policy, isAsked: false, tax1: Tax.none, tax2: { name: { en: "Levy" }, rate: Rate.make(5000) } };
+    const levied = [line(1000)];
+    const charged = Tax.compute(second, Tax.settle(second, levied, null));
+    assert.deepStrictEqual<unknown>(Tax.chargesByLine(second, levied, charged), [
+      [{ name: { en: "Levy" }, rate: 5000, amount: 50 }],
+    ]);
+  });
+
   it("come off the prices that contain them", () => {
     const lines = Tax.settle(inclusive, [line(1104)], say([null, 104]));
     const { charges, subtotal, total } = Tax.compute(inclusive, lines);

@@ -44,7 +44,7 @@ export const PeppolIdFields = <M, Whole extends object>(
 export const formatOptions = ({ messages }: Wording, formats: ReadonlyArray<Format>) =>
   Array.map(formats, (value) => ({ value, label: messages.vocabulary.einvoiceFormat[value] }));
 
-type Offered = Pick<SiteView["einvoices"], "offered" | "usual">;
+type Offered = SiteView["einvoices"];
 
 /** In which format an account receives its documents. */
 export const FormatField = <M, Whole extends object>(
@@ -61,7 +61,10 @@ export const FormatField = <M, Whole extends object>(
   });
 };
 
-/** What an account receives, and what electronic documents for it name. Only public buyers in Germany have a Leitweg-ID. */
+/**
+ * What an account receives, and what electronic documents for it name. Only public buyers in Germany have a Leitweg-ID, and
+ * some national systems for invoices have an address for every buyer.
+ */
 export const ReceivingFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
@@ -72,12 +75,15 @@ export const ReceivingFields = <M, Whole extends object>(
 ) => {
   const { einvoice } = words.messages.common;
   const leitwegId = Form.at(cell, "leitwegId");
+  const systemAddress = Form.at(cell, "systemAddress");
   return h.div
     .class("stack")
     .children(
       FormatField(words, fields, cell, site),
       (country === "DE" || leitwegId.value !== null) && fields.optionalText(leitwegId, { label: einvoice.leitwegId }),
       fields.text(Form.at(cell, "reference"), { label: einvoice.reference }),
+      (site.national?.isAddressed === true || systemAddress.value !== "") &&
+        fields.text(systemAddress, { label: einvoice.systemAddress }),
       PeppolIdFields(h, words, fields, Form.at(cell, "peppolId"), { label: einvoice.peppol }),
     );
 };

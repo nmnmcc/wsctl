@@ -31,7 +31,7 @@ export const profile = {
       mails: "Bounced emails",
       servers: "Servers down or available again",
       disputes: "Disputed payments",
-      einvoices: "E-invoices through Peppol",
+      einvoices: "E-invoices through Peppol and national systems",
       security: "Security alerts",
       domains: "Differences at registrars",
     },

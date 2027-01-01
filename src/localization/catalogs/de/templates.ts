@@ -174,6 +174,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDisputeDecided: "Ans Team: entschiedene Zahlungsanfechtung",
     StaffRefundFailed: "Ans Team: fehlgeschlagene Rückzahlung",
     StaffDelivery: "Ans Team: E-Rechnung zugestellt oder gescheitert",
+    StaffClearance: "Ans Team: Dokument von einem nationalen Rechnungssystem abgelehnt",
     StaffServer: "Ans Team: Server nicht mehr oder wieder erreichbar",
     StaffMailReturned: "Ans Team: E-Mail zurückgekommen",
     StaffCampaignHalted: "Ans Team: angehaltene Kampagne",

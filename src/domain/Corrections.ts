@@ -160,6 +160,8 @@ export const OwnCorrectionView = Schema.Struct({
   buyer: Party,
   /** The format of its e-invoice, if there is one. */
   einvoice: Schema.NullOr(Format),
+  /** Whether its customer has to wait for the document until a national system for invoices has taken it. */
+  isHeld: Schema.Boolean,
   /** What became of the credit that it gave, the first change before the others. */
   uses: Schema.Array(NoteCreditChange),
   /** What of that can go back now to what the invoice was paid with. Nothing if that cannot be. */

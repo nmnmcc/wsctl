@@ -78,6 +78,13 @@ export const Sheet = Schema.Struct({
       code: Schema.String,
     }),
   ),
+  /**
+   * What an authority has a telephone read on it, with what it prescribes above it and below it. It stands before
+   * everything else on the first page, or below the sums.
+   */
+  stamp: Schema.NullOr(
+    Schema.Struct({ above: Schema.String, code: Schema.String, below: Schema.String, isOnTop: Schema.Boolean }),
+  ),
   /** Other tables below the sums, such as the payments, or the steps of the work. */
   further: Schema.Array(Schema.Struct({ title: Schema.String, table: Table })),
   notes: Schema.NullOr(Titled),

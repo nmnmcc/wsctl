@@ -316,7 +316,7 @@ const town = {
   lines: ["Rathausplatz 1"],
 };
 
-const asUsual: Receiving = { format: null, leitwegId: null, reference: "", peppolId: null };
+const asUsual: Receiving = { format: null, leitwegId: null, reference: "", peppolId: null, systemAddress: "" };
 
 /** A town that gave its Leitweg-ID. */
 const publicBuyer = (receiving: Partial<Receiving> = {}) =>
@@ -528,7 +528,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
   it.effect("goes with the mails about its document as the account receives it", () =>
     Effect.gen(function* () {
       yield* office("pdf");
-      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatMap(Struct.get("make")));
       const filesFor = (receiving: Partial<Receiving>) =>
         Effect.gen(function* () {
           const { id: customerId } = yield* publicBuyer(receiving);
@@ -754,6 +754,7 @@ layer(printer, { timeout: "120 seconds" })("A Factur-X", (it) => {
             items: { columns: [{ title: "Beschreibung", kind: "text" }], rows: [["Hosting"]], total: null },
             sums: [{ label: "Bruttobetrag", value: "100,00 €", isTotal: true }],
             aside: null,
+            stamp: null,
             further: [],
             notes: null,
             acceptAt: "",

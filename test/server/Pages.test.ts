@@ -105,6 +105,22 @@ layer(services)("A page", (test) => {
     }),
   );
 
+  test.effect("lets whoever has to set up a second step come back with it from a service", () =>
+    Effect.gen(function* () {
+      const back = "/step/duo?duo_code=a&state=b";
+      const staff = yield* tokenOf(yield* addAdmin("Joan"));
+      const customer = yield* operation(
+        Sessions.begin({ _tag: "User", id: (yield* World.addCustomer()).ownerId }, ["password"]),
+      );
+      yield* World.setRules({ customerSecondStep: true, staffSecondStep: true });
+      assert.strictEqual(yield* ledTo(staff, "/admin", staffCookie), StaffRoute.Security.href());
+      assert.isNull(yield* ledTo(staff, `/admin/login${back}`, staffCookie));
+      assert.strictEqual(yield* ledTo(customer, "/accounts"), CustomerRoute.Security.href());
+      assert.isNull(yield* ledTo(customer, `/login${back}`));
+      yield* World.setRules({ customerSecondStep: false, staffSecondStep: false });
+    }),
+  );
+
   test.effect("leads staff on who have written the number of something into its address", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

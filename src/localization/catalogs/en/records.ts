@@ -254,6 +254,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Entered invoice ${number} in ${program}`
       : `Entered ${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} in ${program}`,
+  DocumentCleared: ({ correction, invoice: number, state, system }) =>
+    correction === null
+      ? `Invoice ${number} at ${system}: ${vocabulary.clearanceState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} at ${system}: ${vocabulary.clearanceState[state]}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     plural(format.count(count), {
       one: `Sent ${format.number(count)} document since ${format.day(since)} to ${program}`,
@@ -624,6 +628,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TotpDisabled: () => "Removed the authenticator",
   PasskeyAdded: ({ name }) => `Added the passkey ${name}`,
   PasskeyRemoved: ({ name }) => `Deleted the passkey ${name}`,
+  SecondStepAdded: ({ name }) => `Added the second step ${name}`,
+  SecondStepRemoved: ({ name }) => `Deleted the second step ${name}`,
   RecoveryCodesRenewed: () => "Created new recovery codes",
   RecoveryCodeUsed: () => "Used a recovery code",
   SecondStepsRemoved: () => "Removed two-step sign-in",
@@ -882,10 +888,12 @@ export const records: Messages["records"] = {
   relay: "email delivery service",
   assessor: "fraud check service",
   captcha: "captcha service",
+  secondStep: "second-step service",
   bookkeeper: "accounting program",
   connector: "connector",
   decider: "set of rules",
   taxService: "tax service",
+  invoiceSystem: "national invoice system",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",

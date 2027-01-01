@@ -84,6 +84,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
     [
       at("/admin/login"),
       at("/admin/login/with/aoi-staff?error=server_error"),
+      at("/admin/login/step/duo"),
       at("/admin/password/token"),
       at("/admin/installation/token"),
     ],

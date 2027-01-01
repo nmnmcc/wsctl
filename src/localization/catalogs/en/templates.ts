@@ -174,6 +174,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDisputeDecided: "To staff: dispute decided",
     StaffRefundFailed: "To staff: refund failed",
     StaffDelivery: "To staff: e-invoice delivered or failed",
+    StaffClearance: "To staff: document rejected by a national invoice system",
     StaffServer: "To staff: server unavailable, or available again",
     StaffMailReturned: "To staff: email bounced",
     StaffCampaignHalted: "To staff: campaign stopped",

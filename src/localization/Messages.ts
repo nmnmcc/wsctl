@@ -12,6 +12,7 @@ import type { JournalColumn } from "#domain/Books";
 import type { CalculationColumn } from "#domain/Calculation";
 import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaPlace } from "#domain/Captcha";
+import type { ClearanceState } from "#domain/Clearances";
 import type { OwnCorrectionColumn } from "#domain/Corrections";
 import type { CreditCause, CreditKind, CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
@@ -48,6 +49,7 @@ import type { ProjectTerms } from "#domain/Projects";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { QuoteWish } from "#domain/Quotes";
 import type { Age, Awaited, ColumnName, Expiring, Movement, ReportName, Source } from "#domain/Reports";
+import type { Audience } from "#domain/SecondSteps";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
@@ -575,7 +577,10 @@ export interface Vocabulary {
   /** What a customer receives of a document. */
   readonly einvoiceFormat: Names<EinvoiceFormat>;
   readonly deliveryState: Names<DeliveryState>;
+  readonly clearanceState: Names<ClearanceState>;
   readonly submissionState: Names<SubmissionState>;
+  /** Who can set up a second step at a service, for whoever connects that. */
+  readonly stepAudience: { readonly label: string; readonly choices: Names<Audience> };
   /** With what people sign in. */
   readonly signInWay: Names<SignInWay>;
   /** What was wrong when somebody could not. */

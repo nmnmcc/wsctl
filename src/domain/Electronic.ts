@@ -100,11 +100,19 @@ export const Receiving = Schema.Struct({
   reference: OptionalLine,
   /** BT-49, where documents for it are sent through Peppol. */
   peppolId: Schema.NullOr(ParticipantId),
+  /** Where it receives them in the national system of the operator's country, such as a codice destinatario in Italy. */
+  systemAddress: OptionalLine,
 }).check(fitting("format", "peppol_id", isNamedFor), fitting("reference", "buyer_reference", isReferencedFor));
 export type Receiving = typeof Receiving.Type;
 
 /** What an account receives before anybody chooses. */
-export const receivesAsUsual: Receiving = { format: null, leitwegId: null, reference: "", peppolId: null };
+export const receivesAsUsual: Receiving = {
+  format: null,
+  leitwegId: null,
+  reference: "",
+  peppolId: null,
+  systemAddress: "",
+};
 
 /**
  * The categories of value added tax (UNCL 5305) that a line can have here: standard rated, zero rated, exempt, reverse
@@ -499,6 +507,15 @@ const specifications: Readonly<Record<Format, ReadonlyArray<readonly [Rule, (des
     ],
   };
 
+/** The category of a line by the taxes that are charged on it. Nothing if the operator has not said what untaxed things are. */
+export const categoryOf =
+  (policy: Tax.Policy, totals: Pick<Tax.Totals, "charges">, untaxed: Untaxed | null) =>
+  (what: Tax.Taxable): Category | null => {
+    if (!what.taxable) return untaxed;
+    if (policy.reverseCharge) return "AE";
+    return Tax.areFree(Tax.chargedOn(policy, totals, what)) ? untaxed : "S";
+  };
+
 type Classified = Source["lines"][number] & Pick<Line, "category" | "rate">;
 
 /** What is charged at a rate. Taxes of the same rate are one for the standard, whatever they are called. */
@@ -590,15 +607,12 @@ export const lackingFor = (
 export const describe = (source: Source): Result.Result<Description, Rule> => {
   const { currency, format, policy, totals } = source;
   if (currency.decimals > 2) return Result.fail("einvoice_currency");
-  if (Array.some(source.lines, (line) => line.taxable && Tax.levelsOf(policy, line.taxClassId).tax2.rate > 0)) {
-    return Result.fail("einvoice_second_tax");
-  }
-  const taxed = Array.map(source.lines, (line) => ({ ...line, rate: Tax.rateOn(policy, totals, line) }));
-  const categoryOf = ({ rate, taxable }: (typeof taxed)[number]): Category | null =>
-    taxable && policy.reverseCharge ? "AE" : rate > 0 ? "S" : source.untaxed.category;
-  const classified = Array.filterMap(taxed, (line) =>
-    Result.fromNullishOr(categoryOf(line), () => undefined).pipe(
-      Result.map((category): Classified => ({ ...line, category })),
+  const charged = Array.map(source.lines, (line) => ({ ...line, ...Tax.chargedOn(policy, totals, line) }));
+  if (Array.some(charged, ({ tax2 }) => tax2.rate > 0)) return Result.fail("einvoice_second_tax");
+  const categorized = categoryOf(policy, totals, source.untaxed.category);
+  const classified = Array.filterMap(charged, (line) =>
+    Result.fromNullishOr(categorized(line), () => undefined).pipe(
+      Result.map((category): Classified => ({ ...line, category, rate: line.tax1.rate })),
     ),
   );
   if (classified.length < source.lines.length) return Result.fail("einvoice_untaxed_category");

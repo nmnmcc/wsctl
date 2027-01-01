@@ -75,6 +75,7 @@ const {
   payMethods,
   projects,
   roles,
+  secondSteps,
   sessionAccounts,
   sessions,
   users,
@@ -179,8 +180,8 @@ const start = Effect.fnUntraced(function* (
 
 /** Whether someone shows more than the password to sign in. */
 export const isTwoStep = {
-  admin: sql<boolean>`(${admins.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.adminId} = ${admins.id}))`,
-  user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}))`,
+  admin: sql<boolean>`(${admins.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.adminId} = ${admins.id}) or exists (select from ${secondSteps} where ${secondSteps.adminId} = ${admins.id}))`,
+  user: sql<boolean>`(${users.totpSecret} is not null or exists (select from ${passkeys} where ${passkeys.userId} = ${users.id}) or exists (select from ${secondSteps} where ${secondSteps.userId} = ${users.id}))`,
 };
 
 /** The service from which somebody has come, as long as it is offered. */

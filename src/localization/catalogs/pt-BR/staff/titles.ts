@@ -6,6 +6,7 @@ export const titles: StaffTexts["titles"] = {
   Done: "Concluído",
   SignIn: "Entrar",
   SignInWith: "Acesso",
+  SecondStepAt: "Acesso em duas etapas",
   Recover: "Recuperar o acesso",
   ChoosePassword: "Conta da equipe",
   Installation: "Configurar o wsctl",

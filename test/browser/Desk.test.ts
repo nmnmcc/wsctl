@@ -2779,8 +2779,9 @@ layer(services, {
       yield* signIn(home, url, "customer", lena);
       const own = yield* opened(home);
       yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
+      // The page of a service leads on to that of its website.
+      yield* asked(() => own.getByText("Too many mails").first().waitFor());
       const said = yield* asked(() => own.locator("main").innerText());
-      assert.include(said, "Too many mails");
       assert.include(said, "2099");
       assert.notInclude(said, "4,200");
 
@@ -3052,8 +3053,8 @@ layer(services, {
       yield* signIn(home, url, "customer", lena);
       const own = yield* opened(home);
       yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => own.getByText("Der Server wird abgeschaltet").first().waitFor());
       const said = yield* asked(() => own.locator("main").innerText());
-      assert.include(said, "Der Server wird abgeschaltet");
       assert.include(said, "2099");
       // Why it was decided is for staff, and only they can take it back.
       assert.notInclude(said, "Nicht mehr angeboten");

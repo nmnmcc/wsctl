@@ -296,7 +296,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const { added, credited, electronic, invoice, ...note } = yield* asked(
+  const { added, clearances, credited, electronic, invoice, ...note } = yield* asked(
     read.query.corrections.findFirst({
       where: { id, invoice: { customerId: customer.id } },
       with: {
@@ -304,6 +304,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
         granted: { columns: { id: true, amount: true }, with: { refund: { columns: { outcome: true } } } },
         added: { orderBy: { id: "asc" } },
         credited: { with: { item: true }, orderBy: { itemId: "asc" } },
+        clearances: { columns: { id: true }, where: { isHeld: true } },
         invoice: { with: { corrections: { orderBy: { id: "asc" } } } },
       },
     }),
@@ -338,6 +339,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
     total: change("total"),
     ...Struct.pick(invoice, ["seller", "buyer"]),
     einvoice: electronic?.format ?? null,
+    isHeld: Array.isReadonlyArrayNonEmpty(clearances),
     uses: note.kind === "credit_note" ? yield* usesOf(note.id) : [],
     back: note.kind === "credit_note" ? yield* backFor(note) : null,
     underWay: Array.isReadonlyArrayEmpty(held)

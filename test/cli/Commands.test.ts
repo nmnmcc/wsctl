@@ -2,7 +2,7 @@
 import { NodeServices } from "@effect/platform-node";
 import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, Path, Schema, String, Struct } from "effect";
+import { Array, Effect, FileSystem, Layer, Path, Record, Schema, String, Struct } from "effect";
 
 import { DailyForecast, DailySummary, DailyTask } from "#domain/DailyWork";
 import { Examination, Status } from "#domain/Health";
@@ -21,6 +21,23 @@ import {
   untouched,
 } from "../support/program.ts";
 import * as World from "../support/world.ts";
+
+/** Reads another system with what is given as options and as variables. */
+const readFrom = (
+  system: string,
+  given: Readonly<Record<string, string>>,
+  variables: Readonly<Record<string, string>>,
+) =>
+  run(
+    [
+      "import",
+      "from",
+      system,
+      "moving",
+      ...Array.flatMap(Record.toEntries(given), (one) => ["--with", Array.join(one, "=")]),
+    ],
+    variables,
+  );
 
 const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
 const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
@@ -510,26 +527,51 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("says which other systems can be read, and what each asks for", () =>
+    Effect.gen(function* () {
+      const { code, err, out } = yield* run(["import", "systems"], {});
+      assert.deepStrictEqual([code, err], [0, ""]);
+      assert.match(out, /^whmcs: WHMCS\. [^\n]+\.\n {2}[^\n]+: --with address=… or WSCTL_IMPORT_ADDRESS\n/);
+      assert.match(out, /\n {2}[^\n]+: WSCTL_IMPORT_ACCESS_KEY, if there is one\n/);
+      assert.match(out, /\nfossbilling: FOSSBilling\./);
+    }),
+  );
+
   it.effect("asks another system for its records only over TLS, and with a secret that nobody sees", () =>
     Effect.gen(function* () {
-      const plain = yield* run(["import", "whmcs", "moving", "--address=http://billing.example.com"], {});
+      const address = "https://billing.example.com";
+      const plain = yield* readFrom(
+        "hostbill",
+        { address: "http://billing.example.com", identifier: "one" },
+        { WSCTL_IMPORT_SECRET: "two" },
+      );
       assert.match(
         plain.err,
-        /^Invalid value for flag --address: "[^"]+"\. The address has to begin with https:\/\/[^\n]*\n$/,
+        /^Nothing is asked at the address that you name: the address has no https:\/\/, [^\n]+\.\n$/,
       );
       assert.strictEqual(plain.code, 64);
-      const silent = yield* run(["import", "whmcs", "moving", "--address=https://billing.example.com"], {});
-      assert.match(silent.err, /^Set WSCTL_IMPORT_IDENTIFIER and WSCTL_IMPORT_SECRET to /);
+      const silent = yield* readFrom("whmcs", { address }, {});
+      assert.match(
+        silent.err,
+        /^whmcs asks for more:\n {2}[^\n]+ WSCTL_IMPORT_IDENTIFIER\n {2}[^\n]+: WSCTL_IMPORT_SECRET\n$/,
+      );
       assert.strictEqual(silent.code, 78);
+      const open = yield* readFrom("fossbilling", { address, key: "two" }, {});
+      assert.match(open.err, /^Everyone on the machine could read key [^\n]+ Set WSCTL_IMPORT_KEY instead\.\n$/);
+      assert.strictEqual(open.code, 64);
+      const strange = yield* readFrom("fossbilling", { adress: address }, {});
+      assert.match(strange.err, /^FOSSBilling does not ask for adress\. /);
+      assert.strictEqual(strange.code, 64);
+      const nobody = yield* readFrom("abacus", {}, {});
+      assert.match(nobody.err, /^No plugin reads abacus\. There are whmcs, hostbill, fossbilling\.\n$/);
+      assert.strictEqual(nobody.code, 64);
       // What ends the command is said once, and not in its log as well.
-      const away = yield* run(["import", "whmcs", "moving", "--address=https://nobody.invalid"], {
-        WSCTL_IMPORT_IDENTIFIER: "one",
-        WSCTL_IMPORT_SECRET: "two",
-      });
+      const away = yield* readFrom(
+        "whmcs",
+        { address: "https://nobody.invalid", identifier: "one" },
+        { WSCTL_IMPORT_SECRET: "two" },
+      );
       assert.lengthOf(Array.fromIterable(String.matchAll(/nobody\.invalid/g)(away.err)), 1, away.err);
-      const keyless = yield* run(["import", "fossbilling", "moving", "--address=https://billing.example.com"], {});
-      assert.match(keyless.err, /^Set WSCTL_IMPORT_SECRET to the API key of an administrator /);
-      assert.strictEqual(keyless.code, 78);
     }),
   );
 

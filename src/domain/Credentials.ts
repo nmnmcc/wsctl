@@ -2,9 +2,11 @@
 import { Array, Schema } from "effect";
 
 import { Language } from "./Language.ts";
+import { ModuleName } from "./Modules.ts";
 import { PasskeyCreated, PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
 import { NewPassword, Password, RecoveryCodes, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
+import { SecondStepView, ServiceCode, StepService } from "./SecondSteps.ts";
 import { LinkSecret } from "./SecretAddress.ts";
 import { Email, Line, Slug } from "./Text.ts";
 import { CodePurpose, SignInNotice, SignInWay } from "./Vocabulary.ts";
@@ -37,12 +39,28 @@ export const FirstKey = Schema.Union([
 ]);
 export type FirstKey = typeof FirstKey.Type;
 
-/** What somebody shows besides the first thing: a code of the authenticator or a recovery code, or a passkey. */
-export const SecondStep = Schema.Union([Schema.Struct({ code: SecondCode }), Schema.Struct({ passkey: PasskeyProof })]);
+/** A code that a service looks at, such as that of a key. */
+export const CodeAtService = Schema.Struct({ service: ModuleName, code: ServiceCode });
+export type CodeAtService = typeof CodeAtService.Type;
+
+/** What somebody shows besides the first thing: a code of the authenticator or a recovery code, a passkey, or a code for a service. */
+export const SecondStep = Schema.Union([
+  Schema.Struct({ code: SecondCode }),
+  Schema.Struct({ passkey: PasskeyProof }),
+  Schema.Struct({ atService: CodeAtService }),
+]);
 export type SecondStep = typeof SecondStep.Type;
 
-/** Who has shown the first thing, and what they have set up for the second step besides recovery codes. */
-const asked = { email: Email, hasAuthenticator: Schema.Boolean, hasPasskeys: Schema.Boolean };
+/** What somebody has set up for the second step besides recovery codes. */
+const means = {
+  hasAuthenticator: Schema.Boolean,
+  hasPasskeys: Schema.Boolean,
+  /** Where else they can show it. */
+  services: Schema.Array(StepService),
+};
+
+/** Who has shown the first thing, and with what they go on. */
+const asked = { email: Email, ...means };
 
 /** How far somebody has come who signs in. The browser keeps what it needs to go on. */
 export const SignInAnswer = Schema.TaggedUnion({
@@ -93,6 +111,7 @@ export const Confirmation = Schema.Struct({
   password: Schema.optionalKey(Password),
   code: Schema.optionalKey(SecondCode),
   passkey: Schema.optionalKey(PasskeyProof),
+  atService: Schema.optionalKey(CodeAtService),
   /** Whether another code is sent, as the one before has not arrived. */
   another: Schema.optionalKey(Schema.Boolean),
 });
@@ -106,6 +125,7 @@ export const ConfirmationAnswer = Schema.TaggedUnion({
     hasAuthenticator: Schema.Boolean,
     /** With which a browser asks for one of their passkeys, if they have any. */
     passkey: Schema.NullOr(PasskeyRequest),
+    services: means.services,
   },
   /** They have nothing but an account at another service, and show there again that it is them. */
   Elsewhere: { slug: Slug, name: Line },
@@ -131,6 +151,10 @@ export const SignInView = Schema.Struct({
   /** Since when they are asked for the codes of an authenticator, if they are. */
   totpSince: Schema.NullOr(Schema.DateTimeUtc),
   passkeys: Schema.Array(PasskeyView),
+  /** What they have set up at services that plugins bring. */
+  secondSteps: Schema.Array(SecondStepView),
+  /** The services at which they can set up another second step. */
+  stepServices: Schema.Array(StepService),
   /** How many of the recovery codes were not used yet. */
   codesLeft: Schema.Int,
   /** Whether the operator demands a second step. */
@@ -145,19 +169,23 @@ export const SignInView = Schema.Struct({
 });
 export type SignInView = typeof SignInView.Type;
 
+type SecondSteps = Pick<SignInView, "passkeys" | "secondSteps" | "totpSince">;
+
+/** What somebody has to show besides the first thing, each kind as many times as they have it. */
+const stepsOf = ({ passkeys, secondSteps, totpSince }: SecondSteps) => [
+  ...(totpSince === null ? [] : (["totp"] as const)),
+  ...Array.map(passkeys, () => "passkey" as const),
+  ...Array.map(secondSteps, () => "second_step" as const),
+];
+
 /** Whether somebody has something to show besides the first thing. */
-export const hasSecondStep = ({ passkeys, totpSince }: SignInView): boolean =>
-  totpSince !== null || Array.isReadonlyArrayNonEmpty(passkeys);
+export const hasSecondStep = (signIn: SecondSteps): boolean => Array.isReadonlyArrayNonEmpty(stepsOf(signIn));
 
 /** What of their second steps somebody has to keep, as it is the last one where the operator demands one. */
-export const lastStep = ({ isDemanded, passkeys, totpSince }: SignInView): "passkey" | "totp" | null =>
-  !isDemanded || (totpSince !== null && Array.isReadonlyArrayNonEmpty(passkeys)) || passkeys.length > 1
-    ? null
-    : totpSince !== null
-      ? "totp"
-      : passkeys.length === 1
-        ? "passkey"
-        : null;
+export const lastStep = ({ isDemanded, ...signIn }: Pick<SignInView, "isDemanded"> & SecondSteps) => {
+  const [only, ...others] = stepsOf(signIn);
+  return isDemanded && only !== undefined && Array.isReadonlyArrayEmpty(others) ? only : null;
+};
 
 /** The secret of a link that was sent by mail. */
 export const LinkToken = Schema.Redacted(LinkSecret);

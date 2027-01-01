@@ -8,6 +8,7 @@ import {
   HttpServerError,
   HttpServerRequest,
   HttpServerResponse,
+  Multipart,
 } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
@@ -86,9 +87,10 @@ export class Backend extends Context.Service<
       const known = yield* api;
       const made = Effect.flatMap(known, (response) => Unchanged.versioned(unkept(response)));
       const services = yield* Effect.context<Exclude<Effect.Services<typeof made>, Requested>>();
+      // Whatever has a name in a form is a file, also one of JSON.
       const answer = Effect.updateContext(made, (request: Context.Context<Requested>) =>
         Context.merge(services, request),
-      );
+      ).pipe(Effect.provideService(Multipart.FieldMimeTypes, []));
       return Backend.of({ answer: Effect.provideService(answer, Unchanged.Answering, Effect.orDie(answer)) });
     }),
   );

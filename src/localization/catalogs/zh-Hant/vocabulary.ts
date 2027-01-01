@@ -740,6 +740,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "透過 Peppol 送達電子帳單",
     submit: "向會計軟體傳送單據",
     recordTax: "向稅額計算服務報送單據",
+    clear: "向國家帳單系統報送單據",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
     file: "接收郵件",
@@ -806,6 +807,12 @@ export const vocabulary: Messages["vocabulary"] = {
     delivered: "已送達",
     failed: "失敗",
   },
+  clearanceState: {
+    waiting: "等待中",
+    sent: "已傳送",
+    accepted: "已接受",
+    refused: "已拒絕",
+  },
   submissionState: {
     waiting: "等待中",
     entered: "已記入",
@@ -828,6 +835,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "連入連線，連接埠 22",
     incoming: "連入連線，其他連接埠",
   },
+  stepAudience: { label: "適用於", choices: { everyone: "所有人", staff: "員工", customers: "客戶" } },
   signInWay: {
     password: "密碼",
     passkey: "通行金鑰",
@@ -835,6 +843,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "郵件",
     link: "其他網站的連結",
     totp: "驗證器",
+    second_step: "外部服務的兩步驟驗證",
     recovery_code: "復原碼",
     let_in: "由其他裝置核准",
   },

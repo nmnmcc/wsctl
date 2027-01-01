@@ -98,6 +98,13 @@ export interface ReportWords<Columns> {
   readonly columns: { readonly [Name in keyof Columns]: string };
 }
 
+/**
+ * The words of a theme: its name, and one line for whoever does not know it.
+ *
+ * @since 0.1.0
+ */
+export type ThemeWords = Omit<ModuleWords<never>, "settings">;
+
 /** The words of the modules of a kind that needs none of its own. */
 type UsualWords<Kinds> = {
   readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
@@ -127,11 +134,20 @@ interface WordsOf<Kinds> {
   readonly relays: UsualWords<Kinds>;
   readonly assessors: UsualWords<Kinds>;
   readonly captchas: UsualWords<Kinds>;
+  /** wsctl itself has the words for the setting `audience`. */
+  readonly secondSteps: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
+      ? ModuleWords<Omit<S["fields"], "audience">>
+      : never;
+  };
   readonly fileStores: UsualWords<Kinds>;
   readonly bookkeepers: UsualWords<Kinds>;
   readonly connectors: UsualWords<Kinds>;
   readonly deciders: UsualWords<Kinds>;
+  readonly importers: UsualWords<Kinds>;
   readonly taxServices: UsualWords<Kinds>;
+  readonly invoiceSystems: UsualWords<Kinds>;
+  readonly themes: { readonly [Name in keyof Kinds]: ThemeWords };
   readonly reports: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }
       ? ReportWords<Columns>

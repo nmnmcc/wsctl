@@ -6,6 +6,7 @@
  */
 export * as AccessPoint from "./AccessPoint.ts";
 export * as Activity from "./Activity.ts";
+export * as Answers from "./Answers.ts";
 export * as Assessor from "./Assessor.ts";
 export * as Captcha from "./Captcha.ts";
 export * as Authority from "./Authority.ts";
@@ -20,6 +21,8 @@ export * as FileStore from "./FileStore.ts";
 export * as Gateway from "./Gateway.ts";
 export * as Http from "./Http.ts";
 export * as Ids from "#domain/Ids";
+export * as Importer from "./Importer.ts";
+export * as InvoiceSystem from "./InvoiceSystem.ts";
 export * as Kinds from "./Kinds.ts";
 export * as Money from "./Money.ts";
 export * as Panel from "./Panel.ts";
@@ -30,7 +33,9 @@ export * as Registrar from "./Registrar.ts";
 export * as Relay from "./Relay.ts";
 export * as Report from "./Report.ts";
 export * as Sameness from "./Sameness.ts";
+export * as SecondStep from "./SecondStep.ts";
 export * as Setting from "./Setting.ts";
 export * as Tables from "./Tables.ts";
 export * as TaxService from "./TaxService.ts";
+export * as Theme from "./Theme.ts";
 export * as Xml from "./Xml.ts";

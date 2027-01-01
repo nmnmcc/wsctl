@@ -114,6 +114,8 @@ export const mail: Messages["mail"] = {
     authenticator_removed: "已移除身份验证器",
     passkey_added: "已添加通行密钥",
     passkey_removed: "已移除通行密钥",
+    second_step_added: "已添加两步验证方式",
+    second_step_removed: "已移除两步验证方式",
     identity_added: "已关联其他服务的账户",
     identity_removed: "已解除其他服务账户的关联",
     application_allowed: "已授权一个应用",

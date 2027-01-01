@@ -21,6 +21,7 @@ import { PaymentLinksApi } from "./PaymentLinks.ts";
 import { PlacesApi } from "./Places.ts";
 import { OwnProjectsApi } from "./Projects.ts";
 import { QuotesApi } from "./Quotes.ts";
+import { SecondStepsApi } from "./SecondSteps.ts";
 import { PassesApi, PasswordLinksApi, ServicesApi } from "./Services.ts";
 import { type GroupsOf, inside, type Inside } from "./Side.ts";
 import { StatementsApi } from "./Statements.ts";
@@ -65,6 +66,7 @@ const customer = HttpApi.make("customer")
     DomainsApi,
     CodeLinksApi,
     ElsewhereApi,
+    SecondStepsApi,
     ConsentsApi,
     ArrivalsApi,
     PartingsApi,

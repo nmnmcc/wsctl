@@ -19,7 +19,7 @@ const cameFrom = Effect.sync((): Option.Option<string> => {
   const { referrer } = Option.getOrElse(asked(history.state), () => document);
   const isBack = Option.exists(
     CustomerRoute.parse(`${location.pathname}${location.search}`),
-    ({ _tag }) => _tag === "SignInWith",
+    ({ _tag }) => _tag === "SignInWith" || _tag === "SecondStepAt",
   );
   return pipe(
     Option.fromNullOr(URL.parse(referrer)),

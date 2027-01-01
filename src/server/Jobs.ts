@@ -47,7 +47,7 @@ import {
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, type NetworkMessage, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
-import type { AuthorityName, GatewayName, Listener, RegistrarName } from "#domain/Modules";
+import type { AuthorityName, GatewayName, Listener, ModuleName, RegistrarName } from "#domain/Modules";
 import type { StaffNotice } from "#domain/Vocabulary";
 
 import * as JobStore from "./JobStore.ts";
@@ -94,6 +94,7 @@ const laneOf = Job.match({
   // Programs for accounting take few requests at once.
   Submit: (): Lane => "books",
   RecordTax: (): Lane => "books",
+  Clear: (): Lane => "books",
   RenewForOther: (): Lane => "work",
   Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
@@ -462,6 +463,10 @@ export const askAuthority = (customerId: CustomerId, number: string) =>
 /** Has a service for sales taxes told of a document that is noted for it. */
 export const recordTax = (taxRecordId: TaxRecordId, invoiceId: InvoiceId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "RecordTax", taxRecordId, invoiceId }, { id: `recordTax:${taxRecordId}` }));
+
+/** Has a national system for invoices told of all that waits for it. */
+export const clear = (system: ModuleName) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Clear", system }, { id: `clear:${system}` }));
 
 /** Has a program for accounting get a document of an invoice. */
 export const submit = (submissionId: SubmissionId, invoiceId: InvoiceId) =>

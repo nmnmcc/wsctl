@@ -291,6 +291,9 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
+      "secondSteps.setOutToEnter",
+      "secondSteps.setOutToConfirm",
+      "secondSteps.arrive",
       "arrivals.view",
       "partings.view",
       "calendarPrograms.calendar",
@@ -477,6 +480,8 @@ describe("The contract", () => {
       "guestTickets.open",
       "passwordLinks.follow",
       "codeLinks.read",
+      // Whoever comes back with a new second step was asked before they set out.
+      "secondSteps.arrive",
     ]);
   });
 

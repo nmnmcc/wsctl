@@ -35,7 +35,7 @@ export const profile: StaffTexts["profile"] = {
       security: "安全警示",
       domains: "與註冊商的差異",
       disputes: "有爭議的付款",
-      einvoices: "透過 Peppol 傳送的電子帳單",
+      einvoices: "透過 Peppol 和國家系統傳送的電子帳單",
     },
   },
   keys: {

@@ -136,6 +136,8 @@ export const SharedInvoices = Schema.TaggedUnion({
     format: InvoiceFormat,
     /** How many documents are in it. */
     documents: Schema.Int,
+    /** How many come into it later, as a national system for invoices is still to take them. */
+    awaited: Schema.Int,
     /** The last day on which the link is good. */
     goodUntil: CalendarDate,
   },
