@@ -507,7 +507,9 @@ name servers and its lock. An ability is a function of the same name besides the
 
 An operator asks [questions of their own](integrations.md#questions-of-your-own) for an extension, and says what your registrar
 calls the answers. A registrar with the ability `parameters` gets them by these names, as `parameters` beside the `fields` of a
-registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one.
+registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one. If they go to the registrar
+among parameters of your own, put these after them with `Registrar.Attributes.together`: yours count then, also where a question has
+the name of one in other capitals, which many registrars do not tell apart.
 
 What the registry of an extension wants to know besides the contacts is data, not code:
 

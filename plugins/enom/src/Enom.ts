@@ -240,6 +240,8 @@ const noReason = "Enom did not do it and gives no reason.";
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
 
+const { answersOf, together } = Registrar.Attributes;
+
 /** Several things as `HostName1`, `Address1`, `HostName2` and so on. */
 const numbered = (all: ReadonlyArray<Parameters>): Parameters =>
   Record.fromEntries(
@@ -459,13 +461,14 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     const answer = yield* Http.exchange(
       http.verifying,
       HttpClientRequest.post(`https://${host}/interface.asp`).pipe(
-        HttpClientRequest.bodyUrlParams({
-          ...parameters,
-          UID: settings.account,
-          PW: settings.token,
-          Command: command,
-          ResponseType: "XML",
-        }),
+        HttpClientRequest.bodyUrlParams(
+          together<UrlParams.Coercible>(parameters, {
+            UID: settings.account,
+            PW: settings.token,
+            Command: command,
+            ResponseType: "XML",
+          }),
+        ),
       ),
     );
     const root = yield* read(answer);
@@ -779,24 +782,26 @@ export const enom = Registrar.make({
           const ordered = yield* Registrar.orderOnce(
             find(name),
             Effect.flatMap(
-              order("Purchase", {
-                ...Registrar.Attributes.answersOf(attributes, name, { fields, parameters }),
-                ...inParts(name),
-                NumYears: years,
-                ...leadingTo(nameservers),
-                // Zero locks it.
-                UnLockRegistrar: 0,
-                // Renewals are ordered by wsctl.
-                RenewName: 0,
-                // An order that the registry does not take now is to fail, and not to wait for a better day.
-                AllowQueuing: 0,
-                QueueOrder: 0,
-                IgnoreNSFail: "No",
-                UseCreditCard: "no",
-                EmailNotify: 0,
-                ...price,
-                ...contactsIn(contacts),
-              }),
+              order(
+                "Purchase",
+                together<UrlParams.Coercible>(answersOf(attributes, name, { fields, parameters }), {
+                  ...inParts(name),
+                  NumYears: years,
+                  ...leadingTo(nameservers),
+                  // Zero locks it.
+                  UnLockRegistrar: 0,
+                  // Renewals are ordered by wsctl.
+                  RenewName: 0,
+                  // An order that the registry does not take now is to fail, and not to wait for a better day.
+                  AllowQueuing: 0,
+                  QueueOrder: 0,
+                  IgnoreNSFail: "No",
+                  UseCreditCard: "no",
+                  EmailNotify: 0,
+                  ...price,
+                  ...contactsIn(contacts),
+                }),
+              ),
               elements([], Ordered),
             ),
           );
@@ -818,25 +823,29 @@ export const enom = Registrar.make({
           name,
           parameters,
         }) {
-          const answers = Registrar.Attributes.answersOf(attributes, name, { fields, parameters });
+          const answers = answersOf(attributes, name, { fields, parameters });
           const [SLD1, TLD1] = Registrar.split(name);
           yield* Registrar.orderOnce(
             find(name),
-            order("TP_CreateOrder", {
-              ...answers,
-              OrderType: "Autoverification",
-              DomainCount: 1,
-              SLD1,
-              TLD1,
-              AuthInfo1: authCode ?? undefined,
-              PreConfig: 0,
-              Lock: 1,
-              Renew: 0,
-              UseCreditCard: "no",
-              IncludeIDP: idProtection ? 1 : 0,
-              // The contacts stay as they are, unless the registry has to be told more than them.
-              ...(Record.isEmptyRecord(answers) ? { UseContacts: 1 } : { UseContacts: 0, ...contactsIn(contacts) }),
-            }).pipe(
+            order(
+              "TP_CreateOrder",
+              together<UrlParams.Coercible>(answers, {
+                OrderType: "Autoverification",
+                DomainCount: 1,
+                SLD1,
+                TLD1,
+                AuthInfo1: authCode ?? undefined,
+                PreConfig: 0,
+                Lock: 1,
+                Renew: 0,
+                UseCreditCard: "no",
+                IncludeIDP: idProtection ? 1 : 0,
+                // The contacts stay as they are, unless the registry has to be told more than them.
+                ...(Record.isEmptyReadonlyRecord(answers)
+                  ? { UseContacts: 1 }
+                  : { UseContacts: 0, ...contactsIn(contacts) }),
+              }),
+            ).pipe(
               Effect.flatMap(
                 elements(
                   ["transferorder", "transferorderdetail"],

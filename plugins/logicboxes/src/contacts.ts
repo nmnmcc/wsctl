@@ -7,7 +7,7 @@ import { Array, Equal, HashSet, Record, Schema, String, Struct } from "effect";
 
 import { ofAdmin, ofRegistrant } from "./attributes.ts";
 
-const { toldOf } = Registrar.Attributes;
+const { answersOf, together } = Registrar.Attributes;
 
 /** The kinds by the last part of an extension. */
 const kinds: Readonly<Record<string, string>> = {
@@ -146,7 +146,7 @@ export const addedOf = ({ fields, implied, kind, told }: Wanted) => ({
   // The registry of .es does not want to hear that an individual has none.
   company: kind === "EsContact" && fields.company === noCompany ? undefined : fields.company,
   "address-line-2": fields["address-line-2"] || undefined,
-  attributes: { ...implied, ...told },
+  attributes: together(told, implied),
 });
 
 /** What the operator asks for the contact of the registrant rather than for the order is called so. */
@@ -181,10 +181,10 @@ export const wantedFor = (
     kind,
     fields: fieldsOf(contacts[role]),
     implied: {},
-    told: {
-      ...(isRegistrant ? withContact(parameters) : {}),
-      ...toldOf(isRegistered ? changeable(attributes) : attributes, name, values),
-    },
+    told: answersOf(isRegistered ? changeable(attributes) : attributes, name, {
+      fields: values,
+      parameters: isRegistrant ? withContact(parameters) : {},
+    }),
   };
   const { fields } = wanted;
   if (kind === "NlContact") {
