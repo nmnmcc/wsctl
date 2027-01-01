@@ -4,7 +4,8 @@ import { Array, DateTime, Effect, Predicate } from "effect";
 
 import { open, signIn as enter } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
-import { onlyRegistrant } from "#domain/Registrant";
+import type { Information } from "#domain/Domains";
+import { type DomainContacts, onlyRegistrant } from "#domain/Registrant";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, signIn, visitor, wide } from "./person.ts";
@@ -46,8 +47,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Another re
         contacts: onlyRegistrant(registrant),
         hasOthers: true,
         onNewRegistrant: { asks: ["former", "next"], lock: { days: 60, canBeRefused: true } },
-      };
-      const information = { status: "active", expiresOn: null, nameservers: [], isLocked: true };
+        usual: null,
+      } satisfies typeof DomainContacts.Encoded;
+      const information = {
+        status: "active",
+        expiresOn: null,
+        nameservers: [],
+        isLocked: true,
+      } satisfies typeof Information.Encoded;
       const sent = Array.empty<unknown>();
       yield* asked(() =>
         page.route("**/api/domains/*/contacts", (route) => {
