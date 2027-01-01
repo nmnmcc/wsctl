@@ -481,6 +481,7 @@ export const customers: StaffTexts["customers"] = {
     unit: "Tage",
     until: "Abrufbar bis",
     others: "Können auch von anderen Personen handeln",
+    assessed: "Manche Dienste wie MaxMind erlauben das nur, wo ein Gesetz wie die DSGVO ein Recht darauf gibt",
     sent: "Link gesendet",
     waiting: "Die Anfrage dieses Kundenkontos nach den Daten ist noch offen",
     nothing: "Nichts gewählt",

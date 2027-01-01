@@ -1235,7 +1235,8 @@ they get by mail as well. Before it gives away the copy, and before it sends a r
   files, the tags of tickets, fields that only staff see, mails to staff, and remarks on services, domains, quotes,
   payments and disputes. It leaves out as well what the pages of the customer do not show them: drafts of invoices and
   quotes, items to bill that nobody has decided on, what you do not show of projects, that an order was marked as fraud,
-  for which they read that it was cancelled, and why staff had something end. The same goes for what can tell of somebody
+  for which they read that it was cancelled, what a [service that looks for fraud](billing.md#fraud-checks) has said of an
+  order, and why staff had something end. The same goes for what can tell of somebody
   else: mails that wait in a ticket until you let them in, mails that went to others about the account, and
   what of the activity log customers are not told of. It says who of your staff did something, but not from which address.
   Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
@@ -1243,7 +1244,8 @@ they get by mail as well. Before it gives away the copy, and before it sends a r
 - **Request information** asks you for what the file does not say: whom you gave data to, what for, how long you keep it, or
   what was noted. You answer with a text and tick what the customer can load with it, for 14 days unless you say otherwise.
   **Internal notes** are only in a copy if you tick them. Read them before, as a note about one customer can tell of another
-  person. What is added in those days is in the copy too, as it is made when the customer loads it.
+  person. **Fraud checks of orders** have a tick of their own, as MaxMind [allows that only](billing.md#fraud-checks) where the
+  law gives the customer a right to them. What is added in those days is in the copy too, as it is made when the customer loads it.
 - **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
   get in afterwards.
 

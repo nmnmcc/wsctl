@@ -487,6 +487,7 @@ export const customers = {
     unit: "days",
     until: "Available until",
     others: "May tell of other people as well",
+    assessed: "Some services, such as MaxMind, allow this only where a law such as the GDPR gives a right to it",
     sent: "Link sent",
     waiting: "This customer’s request for the data is still open",
     nothing: "Nothing selected",

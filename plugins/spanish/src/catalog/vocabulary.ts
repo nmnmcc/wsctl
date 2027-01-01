@@ -35,6 +35,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "Correos electrónicos",
     activity: "Registro de actividad",
     notes: "Notas internas",
+    assessments: "Controles de fraude de los pedidos",
   },
   dataRequestKind: {
     access: "Información sobre los datos almacenados",

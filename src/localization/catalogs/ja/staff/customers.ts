@@ -478,6 +478,7 @@ export const customers: StaffTexts["customers"] = {
     unit: "日間",
     until: "ダウンロード期限",
     others: "他の人に関する内容を含むことがあります",
+    assessed: "MaxMind など、GDPR などの法律で権利が認められている場合にしか許可しないサービスがあります",
     sent: "リンクを送信しました",
     waiting: "この顧客からのデータの開示依頼が未回答です",
     nothing: "未選択",

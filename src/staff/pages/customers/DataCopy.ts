@@ -14,7 +14,7 @@ import { PatchAddress } from "#components/Searching";
 import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
-import { DataPart, DataQuery, DataWay, openParts, partsOf } from "#domain/CustomerData";
+import { DataPart, DataQuery, DataWay, partsOf } from "#domain/CustomerData";
 import { DataSending, type DataSurvey, usualDays } from "#domain/DataRequests";
 import { CustomerId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
@@ -57,9 +57,6 @@ const Message = UiSchema.TaggedEnum({
 
 const { CustomerProfile: address } = Router.navigable(StaffRoute);
 
-/** The choice of parts. What staff noted is not among them until somebody ticks it, as it can tell of other people. */
-const chosenIn = (query: DataQuery) => (query.parts === undefined ? openParts : partsOf(query));
-
 export const DataCopy = Html.component({
   name: "DataCopy",
   props: Schema.Struct({
@@ -79,7 +76,7 @@ export const DataCopy = Html.component({
     update: {
       // The address keeps what is chosen, and the parts keep their order.
       Toggled: ($, { value }) => {
-        const chosen = chosenIn($.props.chosen);
+        const chosen = partsOf($.props.chosen);
         const parts = Array.filter(DataPart.literals, (part) => chosen.includes(part) !== (part === value));
         return $.run(
           PatchAddress.make({ patch: { parts: Array.join(parts, ",") }, isStep: false }).pipe(Command.asNoop),
@@ -93,7 +90,7 @@ export const DataCopy = Html.component({
       const { format, messages, today } = words;
       const { data: own, requests } = texts.customers;
       const { id, isClosed } = h.props;
-      const chosen = chosenIn(h.props.chosen);
+      const chosen = partsOf(h.props.chosen);
       const way = isClosed ? "download" : h.props.way;
       const query = { parts: Array.join(chosen, ",") };
       const back = StaffRoute.CustomerProfile.href({ params: { id } });
@@ -159,7 +156,7 @@ export const DataCopy = Html.component({
             ...Array.map(DataPart.literals, (value) =>
               Check(h, {
                 label: messages.vocabulary.dataPart[value],
-                about: value === "notes" ? own.others : undefined,
+                about: value === "notes" ? own.others : value === "assessments" ? own.assessed : undefined,
                 end: format.number(survey.counts[value]),
                 isChecked: Array.contains(chosen, value),
                 onToggle: () => Message.Toggled({ value }),

@@ -166,6 +166,16 @@ What MaxMind learns: the number, the time and the sum of the order, the IP addre
 domain of the email address and an MD5 hash of all of it, and whether it is confirmed. It learns neither the name of the
 customer nor what they ordered. Your privacy notice has to say so.
 
+MaxMind also has [rules for what you do](https://www.maxmind.com/en/minfraud-service-terms-of-use) with minFraud:
+
+- **Tell nobody what it said of an order**, neither whoever has placed it nor anybody else. For MaxMind that is a material
+  breach. The pages and the mails for customers never have the score or its reasons, nor has the copy of their data that they load
+  themselves. Think of it before you have a [notification](notifications.md) about **Order checked for fraud** sent to somebody else.
+- **The law comes first.** By its [agreement about personal data](https://www.maxmind.com/data-processing-addendum.pdf) you can
+  answer whoever has a right to what you keep about them, such as by the GDPR. So you can add **Fraud checks of orders** to a [copy of
+  the data](security.md#what-customers-can-do-themselves), but it is never ticked by itself.
+- **Send it no made-up orders**, except to try whether it works.
+
 > **This was never tried with a real MaxMind.** It is written from the public reference of its API.
 
 ### What customers see after ordering

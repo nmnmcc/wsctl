@@ -476,6 +476,7 @@ export const customers: StaffTexts["customers"] = {
     unit: "天",
     until: "可下载至",
     others: "可能涉及其他人",
+    assessed: "MaxMind 等部分服务仅在 GDPR 等法律赋予客户此项权利时才允许提供",
     sent: "链接已发送",
     waiting: "该客户查询数据的请求尚未答复",
     nothing: "未选择任何内容",

@@ -35,6 +35,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "郵件",
     activity: "活動日誌",
     notes: "內部備註",
+    assessments: "訂單的詐騙偵測",
   },
   dataRequestKind: {
     access: "查詢所存資料",
