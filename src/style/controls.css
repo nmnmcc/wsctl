@@ -941,7 +941,8 @@ dialog::backdrop {
   &[data-open]:not([open]) {
     display: block;
   }
-  &[open] {
+  /* It comes in once. If it did so again when a script opens it, it would leave from under whoever is about to press. */
+  &:is([open], [data-open]) {
     animation: from-end var(--slow) var(--pace);
   }
 }
@@ -1014,7 +1015,7 @@ dialog::backdrop {
     max-block-size: calc(100dvb - 3.5rem);
     padding: 1.25rem 1rem;
 
-    &[open] {
+    &:is([open], [data-open]) {
       animation-name: from-below;
     }
   }
