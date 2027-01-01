@@ -578,7 +578,7 @@ export type TransactionSums = typeof TransactionSums.Type;
 
 /**
  * How some money moved: through one of the payment providers that there are, by its name such as `banktransfer`, or in another way,
- * which staff name themselves, such as `{ "other": "Cash" }`.
+ * which staff name themselves, such as `{ "other": "Cheque" }`.
  */
 export const MoneyWay = Schema.Union([GatewayName, Schema.Struct({ other: Label })]);
 export type MoneyWay = typeof MoneyWay.Type;

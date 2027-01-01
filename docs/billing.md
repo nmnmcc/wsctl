@@ -963,7 +963,7 @@ transfer twice: as soon as you type a reference that a payment has already, that
 reference it is one of the same customer, day, way and amount. A transfer can be entered without one, and wsctl gives it a number.
 So it does with cash and cheques: choose **Other** for them, and say which. Only for a provider that tells of its payments by
 itself, such as Stripe, the reference is needed, or the payment would be booked once more when it does. A
-program writes `{ "other": "Cash" }` as the `gateway`, where the name of a provider would stand.
+program writes `{ "other": "Cheque" }` as the `gateway`, where the name of a provider would stand.
 The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
 Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
 becomes credit, and to whom the mail goes.

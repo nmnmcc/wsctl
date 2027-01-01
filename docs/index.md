@@ -93,6 +93,25 @@ If you come from another billing system, look here first.
   Australia, Japan or Singapore, nor e-invoices with a second tax or in a currency with more than two decimals, and it
   receives none.
 
+## Where you must not use it as it is
+
+Some countries ask something of the software that writes invoices, not only of whoever sends them. wsctl has no
+certification and makes no declaration of compliance under any such rules. Do not issue invoices with it where your law
+asks that of the software, for example:
+
+- **Spain:** if you have to keep to Real Decreto 1007/2023. It allows only software whose producer has declared that it
+  complies, and there is no such declaration for wsctl.
+- **Portugal:** invoices that software writes have to come from a program that the tax authority has certified.
+- **Croatia and Slovenia:** invoices have to be registered with the tax authority as they are issued or paid
+  (fiscalisation), which wsctl does not do.
+- **France:** software that records payments of private customers needs a certificate or an attestation of its publisher,
+  unless you are exempt. wsctl has neither.
+
+wsctl is no cash register. Where recording cash sales takes a certified cash register or a security module, as in
+Germany, do not record them with it.
+
+This list is not complete and is no legal advice. Whoever runs wsctl has to find out what their own law asks.
+
 ## How far along it is
 
 wsctl is complete in scope and young in use. What these pages describe is implemented and tested, the connections to
