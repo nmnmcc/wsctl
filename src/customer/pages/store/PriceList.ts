@@ -11,12 +11,12 @@ import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import { Cycle } from "#domain/Cycle";
 import type { Currency } from "#domain/Money";
-import type { ListedTaxes, Offer, StoreExtra, StoreGroup, Storefront } from "#domain/Store";
+import type { ListedTaxes, Offer, ProductOffer, StoreExtra, StoreGroup, Storefront } from "#domain/Store";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "../../routes.ts";
 import { taxesIn } from "./OrderSum.ts";
-import { Limits, type StoreTexts } from "./Shelf.ts";
+import { Before, Limits, type StoreTexts } from "./Shelf.ts";
 
 export type Listed = StoreGroup["products"][number] & { readonly group: Pick<StoreGroup, "name" | "slug" | "traits"> };
 
@@ -57,8 +57,11 @@ export const TaxNote = <M>(
   return h.p.class("faint small").children(taxesIn(words, texts, taxes, place));
 };
 
+/** Only a product can have become cheaper, and not what comes with it. */
+type Seen = Offer & Partial<ProductOffer>;
+
 /** What stands on a line: what a month costs, or else what is paid as often as it is at the shortest, and what a year costs. */
-const listedOf = (offers: ReadonlyArray<Offer>): ReadonlyArray<Offer> => {
+const listedOf = (offers: ReadonlyArray<Seen>): ReadonlyArray<Seen> => {
   const monthly = Array.findFirst(offers, ({ cycle }) => cycle === "monthly");
   const shortest = Option.orElse(monthly, () => Array.head(offers));
   const yearly = Array.findFirst(offers, ({ cycle }) => cycle === "annually");
@@ -69,7 +72,7 @@ const listedOf = (offers: ReadonlyArray<Offer>): ReadonlyArray<Offer> => {
 const termOf = ({ cycle }: Offer): Cycle => (cycle === "free" ? "monthly" : cycle);
 
 /** A column for each term in which something on the list is paid, so that no price stands below another one than its own. */
-const priceColumns = <M, Row extends { readonly offers: ReadonlyArray<Offer> }>(
+const priceColumns = <M, Row extends { readonly offers: ReadonlyArray<Seen> }>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
@@ -91,9 +94,10 @@ const priceColumns = <M, Row extends { readonly offers: ReadonlyArray<Offer> }>(
         Option.getOrNull(
           Option.map(
             Array.findFirst(listedOf(offers), (offer) => termOf(offer) === term),
-            ({ price, setupFee }) =>
+            ({ before = null, price, setupFee }) =>
               h.div.children(
                 money(price),
+                before !== null && Before(h, words, texts, currency, before, price),
                 // What is paid once besides.
                 setupFee > 0 && h.div.class("faint small").children(texts.setupFee(money(setupFee))),
               ),

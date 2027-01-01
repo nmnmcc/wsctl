@@ -320,6 +320,8 @@ export type PictureId = typeof PictureId.Type;
 export const PortraitId = id().pipe(Schema.brand("PortraitId"));
 export type PortraitId = typeof PortraitId.Type;
 
+export const PriceSpanId = id().pipe(Schema.brand("PriceSpanId"));
+export type PriceSpanId = typeof PriceSpanId.Type;
 export const PriceId = id().pipe(Schema.brand("PriceId"));
 export type PriceId = typeof PriceId.Type;
 

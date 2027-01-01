@@ -3361,7 +3361,7 @@ layer(services, {
       yield* asked(() => field("Name").fill("Ines Moreau"));
       yield* asked(() => field("Currency").selectOption("EUR"));
       yield* asked(() => page.getByRole("textbox", { name: "Subject" }).fill("Two servers"));
-      yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €90.00" }));
+      yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €72.00" }));
       yield* asked(() => field("Quantity").last().fill("2"));
       yield* asked(() => page.getByRole("checkbox", { name: "Order and set up after acceptance" }).waitFor());
       yield* looks(page, problems);

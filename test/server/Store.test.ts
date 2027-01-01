@@ -19,7 +19,7 @@ import {
   type FoundSoFar,
   joined,
   type Narrowing,
-  type Offer,
+  type ProductOffer,
   Storefront,
   StoreProduct,
 } from "#domain/Store";
@@ -63,7 +63,12 @@ const monthly = (price: number) => ({
   setupFee: zero,
 });
 
-const offer = (cycle: Cycle, price: number): Offer => ({ cycle, price: Amount.make(price), setupFee: zero });
+const offer = (cycle: Cycle, price: number, before: number | null = null): ProductOffer => ({
+  cycle,
+  price: Amount.make(price),
+  setupFee: zero,
+  before: before === null ? null : Amount.make(before),
+});
 
 /** When the first product ends that somebody orders today. */
 const termFor = (visitor: Shoppers.Visitor) =>
@@ -462,7 +467,9 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
           ],
         ],
       );
-      assert.deepStrictEqual(shown.addons[0]?.offers, [{ with: "monthly", ...offer("monthly", 300) }]);
+      const { before, ...own } = offer("monthly", 300);
+      assert.isNull(before);
+      assert.deepStrictEqual(shown.addons[0]?.offers, [{ with: "monthly", ...own }]);
 
       yield* operation(Writer.use((writer) => writer.update(tables.products).set({ status: "retired" })));
       assert.strictEqual((yield* Effect.flip(inquiry(Store.product(Slug.make("plan-1"), guest))))._tag, "NotFound");

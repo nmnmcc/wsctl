@@ -110,6 +110,13 @@ export type QuoteRequest = typeof QuoteRequest.Type;
 export const Offer = Schema.Struct({ cycle: Cycle, price: Price, setupFee: Price });
 export type Offer = typeof Offer.Type;
 
+export const ProductOffer = Schema.Struct({
+  ...Offer.fields,
+  /** The lowest price of the 30 days before it became cheaper, as long as the store is to say that it did. */
+  before: Schema.NullOr(Price),
+});
+export type ProductOffer = typeof ProductOffer.Type;
+
 /** A picture of something on sale, which is at `/api/pictures/` and its ID. */
 export const StorePicture = PictureView.mapFields(Struct.pick(["id", "name", "width", "height", "since"]));
 export type StorePicture = typeof StorePicture.Type;
@@ -126,7 +133,7 @@ const product = {
   picture: Schema.NullOr(StorePicture),
   payType: PayType,
   /** The cycles in which it can be ordered, the shortest first. */
-  offers: Schema.NonEmptyArray(Offer),
+  offers: Schema.NonEmptyArray(ProductOffer),
   quantities: Quantities,
   isSoldOut: Schema.Boolean,
   /** After how many periods it is paid for in full, unless it never is. */

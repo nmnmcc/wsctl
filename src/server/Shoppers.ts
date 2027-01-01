@@ -1,7 +1,7 @@
 /** Who looks at the store: in which language and currency, with which taxes, and how prices are listed for them. */
 import { Array, Effect, Equal, pipe, Predicate, Struct } from "effect";
 
-import type * as Amount from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import type * as Cycle from "#domain/Cycle";
 import type { Fees } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
@@ -152,6 +152,10 @@ export const taxesFor = (
     Array.dedupeWith(Equal.equals),
   ),
 });
+
+/** What something cost once, as whoever looks at it reads prices now. */
+export const listedFor = (price: Amount.Amount, viewer: Viewer, what: Tax.Taxable): Amount.Amount =>
+  listed(Pricing.charged({ price, setup: Amount.zero }, viewer, what).price, viewer, what);
 
 /** What something costs whoever looks at it. */
 export const offerFor = (cycle: Cycle.Cycle, fees: Fees, viewer: Viewer, what: Tax.Taxable): Offer => {

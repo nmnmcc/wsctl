@@ -3,13 +3,13 @@ import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-export interface Boxed<A extends string, C> {
+export interface Boxed<A extends string, C, M> {
   readonly value: A;
   readonly label: string;
   /** The language of its name, if that is not the one of the page. */
   readonly lang?: string | undefined;
   /** What else there is to say of it, line by line. */
-  readonly about?: ReadonlyArray<string>;
+  readonly about?: ReadonlyArray<string | View.Content<M>>;
   readonly end?: string;
   /** What it asks for once it is chosen. */
   readonly needs?: C;
@@ -28,7 +28,7 @@ export const RadioBoxes = <M, A extends string, C extends View.Content<M, any> =
     /** What is chosen, which is said to those who do not see what stands beside it. */
     readonly label: string;
     readonly name: string;
-    readonly options: ReadonlyArray<Boxed<A, C>>;
+    readonly options: ReadonlyArray<Boxed<A, C, M>>;
     readonly value: A;
     readonly onPick: (value: A) => M;
     /** Whether two of them stand side by side where there is room, as they are short. */

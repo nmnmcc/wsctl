@@ -483,6 +483,30 @@ Nobody is told that a price stays as it is after all. If the mails are out, [wri
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
 in which you put right what was wrong.
 
+### A price that is lower than before
+
+If a product becomes cheaper, the store can say so: **Show reduction until** on the page **Prices** of a product is the last
+day on which the old price stands, struck through, beside the new one, with the difference in percent. You enter the day and
+nothing else. What it cost before is the **lowest price of the 30 days before the reduction**, as the law of the European Union asks for.
+wsctl writes down what each product costs, in every currency and billing cycle, as soon as it holds, so the price cannot be
+made up:
+
+- A price that was raised shortly before is not the one that is struck through, and if the product was as cheap as now within these
+  30 days, nothing is.
+- Where prices follow the [exchange rates](#several-currencies), it is the change in your default currency that
+  counts as the reduction. That another currency has become worth less makes nothing cheaper.
+- If you lower a price a second time, the one in between counts as well.
+- Times in which nobody could order the product do not count.
+
+Both are changed in one step: enter the new price and the day, look at the preview, and publish them together. The prices with the
+discount of a customer's group and with or without taxes are shown as everywhere in the store.
+
+**Price history** on the same page has all prices of a product since it is for sale, with the time from and until which each held.
+
+Setup fees, options, add-ons and the prices of domains are not struck through. Neither is what a code takes off, which everybody
+sees in the cart. If you advertise a reduction elsewhere, or give a code to everybody, the price that the law asks you to name is yours
+to look up in the history.
+
 ### A guaranteed price
 
 **Price guaranteed until** in the form of a service or domain is the last day on which a period can begin that costs no more

@@ -37,6 +37,7 @@ import type {
   OptionValueId,
   PictureId,
   PriceId,
+  PriceSpanId,
   ProductGroupId,
   ProductId,
   PromotionId,
@@ -346,6 +347,8 @@ export const products = snakeCase.table(
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
+    /** The last day on which the store says by how much it is cheaper than before. */
+    reducedUntil: day(),
     quantities: quantities().notNull().default("one"),
     setup: setup().notNull(),
     requireDomain: boolean().notNull().default(false),
@@ -714,6 +717,33 @@ export const prices = snakeCase.table(
     check("prices_owner", sql`num_nonnulls(${t.productId}, ${t.valueId}) = 1`),
     check("prices_not_free", sql`${t.cycle} <> 'free'`),
     check("prices_not_negative", sql`${t.price} >= 0 and ${t.setupFee} >= 0`),
+  ],
+);
+
+/** What products have cost in the store. What nobody could buy is not here, and what still holds has no end. */
+export const priceSpans = snakeCase.table(
+  "price_spans",
+  {
+    id: id<PriceSpanId>(),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code, { onDelete: "cascade" }),
+    cycle: cycle().$type<PaidCycle>().notNull(),
+    price: bigint({ mode: "number" }).$type<Amount>().notNull(),
+    since: instant().notNull(),
+    until: instant(),
+  },
+  (t) => [
+    uniqueIndex()
+      .on(t.productId, t.currency, t.cycle)
+      .where(sql`${t.until} is null`),
+    index().on(t.productId, t.currency, t.since),
+    check("price_spans_order", sql`${t.until} > ${t.since}`),
   ],
 );
 

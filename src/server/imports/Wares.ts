@@ -204,6 +204,7 @@ export const products = Effect.fn("Wares.products")(function* (shop: Shop, files
               pictureId: null,
               suspendsParent: false,
               payment,
+              reducedUntil: null,
               quantities: record.quantities ?? "one",
               setup: "payment",
               requireDomain: record.needsDomain ?? (kind !== "other" && shelf !== null),

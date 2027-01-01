@@ -128,6 +128,11 @@ const parts = {
   /** Whether the service that it is for is suspended as well as long as the add-on is not paid. */
   suspendsParent: Schema.Boolean,
   payment: Payment,
+  /**
+   * Until when the store says by how much it is cheaper than before. What it cost before is the lowest price of the 30 days
+   * until it became cheaper, which wsctl has written down. Nothing is said without a day, or where it is not cheaper.
+   */
+  reducedUntil: Schema.NullOr(CalendarDate),
   quantities: Quantities,
   setup: Setup,
   requireDomain: Schema.Boolean,

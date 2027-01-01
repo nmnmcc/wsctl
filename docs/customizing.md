@@ -156,6 +156,8 @@ The page **Content** of a product has what sets it apart at first sight:
 - **Picture** stands above the name. Choose one that is under **Support → Files → Pictures**, or upload it right there. Nobody
   who cannot see it is told of it, as it stands beside the name.
 
+If it has become cheaper, its page **Prices** lets the store [show what it cost before](billing.md#a-price-that-is-lower-than-before).
+
 Each can be left empty. The preview shows all of them as you type, and customers see them once the change is published.
 
 The page of a product begins with what it has. Below that customers choose, part by part: the domain, what the product offers,

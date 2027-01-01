@@ -131,6 +131,9 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
             },
             { label: own.chargeNextDays, unit: own.days },
           ),
+        payment._tag !== "Free" &&
+          place !== null &&
+          fields.optionalDay(fields.cell("reducedUntil"), { label: own.reducedUntil, hint: own.reducedHint }),
         fields.select(fields.cell("quantities"), {
           label: own.quantities,
           options: Array.map(Quantities.literals, (value) => ({ value, label: vocabulary.quantities[value] })),
@@ -170,7 +173,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
               unit: (days) => texts.setup.settings.units.days(words.format.count(days)),
             },
           ),
-        marks(["payment", "quantities", "taxable", "taxClassId", "withdrawable"]),
+        marks(["payment", "reducedUntil", "quantities", "taxable", "taxClassId", "withdrawable"]),
       ),
       outcome,
     ),

@@ -82,6 +82,7 @@ import * as Limits from "./Limits.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as Premiums from "./Premiums.ts";
+import * as PriceSpans from "./PriceSpans.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Promotions from "./Promotions.ts";
 import * as Registration from "./Registration.ts";
@@ -90,6 +91,7 @@ import { isWorkOfStaff } from "./Services.ts";
 import {
   listed,
   maybeTextFor,
+  listedFor,
   offerFor,
   searchTextsFor,
   type Shopper,
@@ -140,10 +142,14 @@ const entryOf = (
   > &
     Pricing.Sold,
   buyer: Viewer,
+  before: PriceSpans.Before,
 ) => {
   const textOf = textsFor(buyer);
   const maybeTextOf = maybeTextFor(buyer);
-  const offers = offersOf(product, buyer);
+  const offers = Array.map(offersOf(product, buyer), (offer) => {
+    const was = before(product.id, offer.cycle);
+    return { ...offer, before: was === null ? null : listedFor(was, buyer, product) };
+  });
   const { slug } = product;
   return Array.isReadonlyArrayNonEmpty(offers) && Predicate.isNotNull(slug)
     ? Option.some({
@@ -177,13 +183,14 @@ const sectionOf = (
   compared: Compared,
   bundles: StoreGroup["bundles"],
   buyer: Viewer,
+  before: PriceSpans.Before,
 ): StoreGroup => {
   const textOf = textsFor(buyer);
   const maybeTextOf = maybeTextFor(buyer);
   const traits = Array.filter(compared, ({ groupId }) => groupId === id);
   const products = Array.getSomes(
     Array.map(sold, (product) =>
-      Option.map(entryOf(product, buyer), (entry) => ({
+      Option.map(entryOf(product, buyer, before), (entry) => ({
         ...entry,
         traits: Record.fromEntries(
           Array.flatMap(traits, ({ had, id: trait }) =>
@@ -304,8 +311,9 @@ const sections = Effect.fnUntraced(function* (
     ),
   }));
   const offered = Array.flatMap(sold, Struct.get("products"));
+  const before = yield* PriceSpans.beforeOf(offered, buyer.currency);
   return {
-    groups: Array.map(sold, (group) => sectionOf(group, compared, bundles.entriesOf(group.id), buyer)),
+    groups: Array.map(sold, (group) => sectionOf(group, compared, bundles.entriesOf(group.id), buyer, before)),
     extras: extrasOf(offered, buyer),
     taxes: taxesFor(buyer, [
       ...offered,
@@ -316,10 +324,12 @@ const sections = Effect.fnUntraced(function* (
 });
 
 /** The section in which a product is to stand, with nothing else in it, as a visitor would see it. */
-export const sectionWith = Effect.fn("Store.sectionWith")(function* (
+export const sectionWith = Effect.fn("Store.sectionWith")(function* <E, R>(
   id: ProductGroupId,
   /** The product with its prices in the currency in which it is seen. */
   priced: (currency: CurrencyCode) => Entry,
+  /** What it would be said to have cost before. */
+  beforeIn: (currency: CurrencyCode) => Effect.Effect<PriceSpans.Before, E, R>,
   look: Look,
 ) {
   const { read } = yield* Database;
@@ -329,7 +339,13 @@ export const sectionWith = Effect.fn("Store.sectionWith")(function* (
   return {
     currency,
     taxes: taxesFor(buyer, [product]),
-    group: sectionOf({ ...found, products: [product] }, yield* Traits.inGroups([id]), [], buyer),
+    group: sectionOf(
+      { ...found, products: [product] },
+      yield* Traits.inGroups([id]),
+      [],
+      buyer,
+      yield* beforeIn(buyer.currency),
+    ),
     extras: [],
   } satisfies StoreSection;
 });
@@ -460,7 +476,8 @@ const detailsOf = Effect.fnUntraced(function* (found: Pricing.Product, { buyer, 
   const { today } = yield* Office;
   const { id } = found;
   const textOf = textsFor(buyer);
-  const entry = yield* asked(Effect.succeed(Option.getOrUndefined(entryOf(found, buyer))));
+  const before = yield* PriceSpans.beforeOf([found], buyer.currency);
+  const entry = yield* asked(Effect.succeed(Option.getOrUndefined(entryOf(found, buyer, before))));
   const group = yield* asked(Effect.succeed(found.group ?? undefined));
   const maybeTextOf = maybeTextFor(buyer);
   const extensions = yield* extensionsFor(buyer);
@@ -624,6 +641,7 @@ export const recommended = Effect.fn("Store.recommended")(function* (ids: Readon
             status: { in: [...OpenServiceStatus.literals] },
           },
         });
+  const before = yield* PriceSpans.beforeOf(products, buyer.currency);
   const isSold = Schema.is(SoldProductStatus);
   const maybeTextOf = maybeTextFor(buyer);
   return {
@@ -637,7 +655,7 @@ export const recommended = Effect.fn("Store.recommended")(function* (ids: Readon
             group !== null &&
             isSold(status) &&
             !Array.some(owned, ({ productId }) => productId === id)
-            ? Array.map(Option.toArray(entryOf(one, buyer)), (entry) => ({
+            ? Array.map(Option.toArray(entryOf(one, buyer, before)), (entry) => ({
                 ...entry,
                 group: group.slug,
                 reason: maybeTextOf(reason),

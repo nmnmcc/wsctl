@@ -677,6 +677,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     tagline: {},
     label: {},
     pictureId: null,
+    reducedUntil: null,
     suspendsParent: false,
     quantities: "one",
     setup: "payment",
@@ -2174,6 +2175,21 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
   yield* staff.campaigns.copy({ params: { id: moving }, payload: { as: "template" } });
 });
 
+/** A virtual server is a fifth cheaper from today, and the store says so for some weeks. Who has it already pays what was agreed. */
+const reducing = Effect.fn("Sample.reducing")(function* (
+  { staff: { catalog } }: Browser,
+  id: ProductId,
+  today: CalendarDate.CalendarDate,
+) {
+  const { payment, ...product } = yield* catalog.product({ params: { id } });
+  if (payment._tag !== "Recurring") return;
+  const prices = Array.map(payment.prices, (one) => ({ ...one, price: Amount.scale(one.price, 4, 5) }));
+  yield* catalog.editProduct({
+    params: { id },
+    payload: { ...product, payment: { ...payment, prices }, reducedUntil: CalendarDate.addDays(today, 30) },
+  });
+});
+
 /** The smallest plan becomes dearer in a few weeks, and who has it already is told today. */
 const raising = Effect.fn("Sample.raising")(function* (
   { staff: { catalog, priceChanges } }: Browser,
@@ -2951,6 +2967,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toCustomer: true,
     }),
   });
+  yield* reducing(office, machine, today);
   yield* raising(office, starter, today);
   yield* office.staff.logs.orderDaily({ payload: { tasks: null } });
   // Somebody has moved websites, and looks where their names lead now.

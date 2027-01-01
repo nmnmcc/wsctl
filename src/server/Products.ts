@@ -64,6 +64,7 @@ import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
 import * as PanelPackages from "./PanelPackages.ts";
+import * as PriceSpans from "./PriceSpans.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
@@ -309,6 +310,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "suspendsParent",
       "quantities",
       "setup",
+      "reducedUntil",
       "requireDomain",
       "temporaryUnder",
       "nameservers",
@@ -344,6 +346,7 @@ const remember = Effect.fnUntraced(function* (id: ProductId, before: ProductView
   const parts = yield* ProductDrafts.written(now);
   yield* ProductDrafts.settle(id, parts);
   if (now.status !== "draft") yield* Announcements.release({ _tag: "Product", id });
+  yield* PriceSpans.note(id);
   yield* ProductVersions.keep(
     id,
     before === null ? null : { status: before.status, parts: yield* ProductDrafts.written(before) },
@@ -434,6 +437,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
     description,
     pictureId: null,
     suspendsParent: false,
+    reducedUntil: null,
     quantities: "one",
     setup: "payment",
     temporaryUnder: null,

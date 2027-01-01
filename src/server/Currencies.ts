@@ -33,6 +33,7 @@ import { bank, ExchangeRates, joinedBy, type Quote, type RateSource } from "./mo
 import { asked, audit, first, inquiry, KeptSettings, known, Office, office, operation } from "./Operation.ts";
 import * as OwnAmounts from "./OwnAmounts.ts";
 import { currencies as localCurrencies, everyCurrency, expectCurrency } from "./Places.ts";
+import * as PriceSpans from "./PriceSpans.ts";
 import * as Settings from "./Settings.ts";
 
 const { currencies, prices, tldFees, tldPrices, usagePrices } = tables;
@@ -370,6 +371,7 @@ export const takeRates = Effect.gen(function* () {
   const followed = settings.pricesFollowRates
     ? Number.sumAll(yield* Effect.forEach(taken, ({ before, rate }) => follow(own, { ...before, rate })))
     : 0;
+  if (followed > 0) yield* PriceSpans.note();
   if (Array.isReadonlyArrayNonEmpty(changed) || followed > 0) {
     yield* audit({ _tag: "ExchangeRatesTaken", day, pricesFollowed: settings.pricesFollowRates });
   }

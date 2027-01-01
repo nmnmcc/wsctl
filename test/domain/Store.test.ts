@@ -15,7 +15,7 @@ const product: StoreGroup["products"][number] = {
   picture: null,
   description: { text: "", language: "en" },
   payType: "recurring",
-  offers: [{ cycle: "monthly", price: Amount.make(500), setupFee: Amount.make(0) }],
+  offers: [{ cycle: "monthly", price: Amount.make(500), setupFee: Amount.make(0), before: null }],
   quantities: "one",
   isSoldOut: false,
   periods: null,

@@ -31,6 +31,7 @@ import { UsagePrices } from "../Metering.ts";
 import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
+import { PriceSpan, PriceSpanFilter } from "../Prices.ts";
 import { ProductCharges } from "../ProductCharges.ts";
 import { ProductGroupEntry, ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
 import {
@@ -263,6 +264,16 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.get("productVersions", "/products/:id/versions", {
       params: product,
       success: Schema.Array(ProductVersion),
+      error,
+    }),
+    /**
+     * Lists what a product has cost in the store in one currency, and from when to when, the newest first. Times in which
+     * nobody could order it are not among them.
+     */
+    HttpApiEndpoint.get("productPrices", "/products/:id/prices", {
+      params: product,
+      query: PriceSpanFilter,
+      success: Page(PriceSpan),
       error,
     }),
     /** What a product costs by how much of something is used, such as traffic, on top of its price. */
