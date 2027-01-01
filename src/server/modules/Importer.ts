@@ -21,14 +21,14 @@ export type Lines = { readonly [File in ImportFile]?: ReadonlyArray<Line<File>> 
  * - `returns`: invoices that only reverse another one, which comes as refunded
  * - `attachments`: files of tickets
  * - `fields`: values of custom fields
- * - `kept`: cards and bank accounts that can be charged
+ * - `kept`: cards and bank accounts that can be charged, and that no payment provider has
  * - `options`: configurable options of services
  * - `extras`: what domains have besides the name, such as the protection of their owner
  * - `unnamed`: groups of products and custom fields, of which nobody tells what they are called
  * - `guessed`: custom fields, of which nobody tells what is filled in there
  * - `addons`: products that were made of the add-ons that customers have, as nobody tells which ones there are
  * - `unpriced`: extensions that have extras, of which nobody tells what these cost
- * - `people`: people who sign in to an account beside its owner, and are contacts without access in the files
+ * - `people`: people who sign in to an account beside its owner, of whom nobody told what they may do: contacts without access in the files
  * - `passwords`: accounts of which no password came
  * - `uninvoiced`: services for which the other system writes no invoices, as wsctl will
  * - `lapsed`: promotions that nobody can use any more

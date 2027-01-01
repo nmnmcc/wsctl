@@ -6,9 +6,9 @@ import { Answers, Failure, type Importer } from "@nmnmcc/wsctl/plugin";
  * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
-import { Array, DateTime, Effect, Number, Option, Record, Result, String } from "effect";
+import { Array, DateTime, Effect, Number, Option, Record, Result, Schema, String } from "effect";
 
-import { type Access, asking, listed, listIn } from "./Asking.ts";
+import { type Access, type Ask, asking, listed, listIn, wordsIn } from "./Asking.ts";
 import { addonId, catalogueOf, cycleOf } from "./Catalogue.ts";
 import { announcementsOf, repliesOf } from "./News.ts";
 import { promotionsOf } from "./Promotions.ts";
@@ -92,19 +92,69 @@ const contactOf = (contact: Answers.Entry) => ({
 });
 
 /** Which account a contact is of, and their address, by which they are the same. */
-const contactName = (customer: string, email: string): string => `${customer} ${String.toLowerCase(email)}`;
+const contactName = ({ customer, email }: { readonly customer: string; readonly email: string }): string =>
+  `${customer} ${String.toLowerCase(email)}`;
 
-/**
- * Those who sign in beside the owner of an account. They come as contacts, who can be invited, unless one with their
- * address is there anyway.
- */
-const peopleOf = (customer: string, client: Answers.Entry, contacts: ReadonlySet<string>) =>
-  Array.flatMap(listIn(client, "users"), (user) => {
+/** What people may do in an account, by its name there. */
+const permissions: Readonly<Record<string, string>> = {
+  profile: "profile",
+  contacts: "contacts",
+  products: "services",
+  manageproducts: "services.change",
+  productsso: "services.access",
+  domains: "domains",
+  managedomains: "domains.change",
+  invoices: "billing",
+  quotes: "quotes",
+  tickets: "support",
+  affiliates: "affiliate",
+  emails: "mails",
+  orders: "orders",
+};
+
+/** Those who sign in to an account beside its owner, with what they may do there. */
+const membersOf = Effect.fnUntraced(function* (ask: Ask, customer: string, client: Answers.Entry) {
+  const others = Array.filter(listIn(client, "users"), (user) => !isYes(user, "is_owner"));
+  return yield* Effect.forEach(others, (user) => {
+    const id = text(user, "id");
     const email = text(user, "email");
-    return isYes(user, "is_owner") || contacts.has(contactName(customer, email))
-      ? []
-      : [{ id: `user-${customer}-${text(user, "id")}`, customer, email, name: text(user, "name") || email }];
+    return ask("GetUserPermissions", { user_id: id, client_id: customer }).pipe(
+      Effect.map((answer) => wordsIn(answer, "permissions")),
+      // Without an answer they get in nowhere, until somebody invites them.
+      Effect.catchIf(Failure.isRefusal, () => Effect.succeed([])),
+      Effect.map((names) => ({
+        id: `user-${customer}-${id}`,
+        customer,
+        email,
+        name: text(user, "name") || email,
+        permissions: Array.join(
+          Array.flatMap(names, (name) => Array.fromNullishOr(permissions[name])),
+          " ",
+        ),
+      })),
+    );
   });
+});
+
+/** Whether a payment provider has what is charged. Others lie in the database there, and nobody can take them along. */
+const isElsewhere = (method: Answers.Entry) =>
+  text(method, "gateway_name") !== "" && text(method, "remote_token") !== "";
+
+const Names = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
+
+/** What a payment provider calls it. Of one that knows customers, WHMCS keeps both names as JSON. */
+const methodOf = (customer: string, method: Answers.Entry) => {
+  const token = text(method, "remote_token");
+  return {
+    id: text(method, "id"),
+    customer,
+    gateway: text(method, "gateway_name"),
+    token: Option.match(Schema.decodeOption(Names)(token), {
+      onNone: () => token,
+      onSome: (names) => Array.join(Record.values(names), " "),
+    }),
+  };
+};
 
 /** The day from which on a service is not there any more, if its customer wants that: once what is paid is over. */
 const endOf = (service: Answers.Entry, request: Answers.Entry | undefined) =>
@@ -327,17 +377,22 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
         Effect.catchIf(Failure.isRefusal, () => Effect.succeed("")),
       );
       const transactions = listIn(yield* ask("GetTransactions", { clientid }), "transactions");
-      // They are only counted: what a payment provider knows them by is of no use to anybody else.
-      const kept = listIn(yield* ask("GetPayMethods", { clientid }), "paymethods").length;
-      return { id: clientid, client, transactions, kept, row: customerOf(listing, client, groupNames, passwordHash) };
+      const methods = listIn(yield* ask("GetPayMethods", { clientid }), "paymethods");
+      return {
+        id: clientid,
+        client,
+        members: yield* membersOf(ask, clientid, client),
+        transactions,
+        methods,
+        row: customerOf(listing, client, groupNames, passwordHash),
+      };
     }),
     politely,
   );
-  const contacts = yield* listed(ask, "GetContacts", "contacts");
-  const contactNames = new Set(
-    Array.map(contacts, (contact) => contactName(text(contact, "userid"), text(contact, "email"))),
-  );
-  const people = Array.flatMap(accounts, ({ client, id }) => peopleOf(id, client, contactNames));
+  const contacts = Array.map(yield* listed(ask, "GetContacts", "contacts"), contactOf);
+  const contactNames = new Set(Array.map(contacts, contactName));
+  const members = Array.flatMap(accounts, (account) => account.members);
+  const allowed = new Map(Array.map(members, (member) => [contactName(member), member.permissions] as const));
   const services = yield* listed(ask, "GetClientsProducts", "products");
   const requests = new Map(
     Array.map(
@@ -408,7 +463,14 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
       promotions: offered.rows,
       replies,
       announcements: announcements.rows,
-      contacts: [...Array.map(contacts, contactOf), ...people],
+      // Somebody can be a contact and sign in as well.
+      contacts: [
+        ...Array.map(contacts, (contact) => ({ ...contact, permissions: allowed.get(contactName(contact)) ?? "" })),
+        ...Array.filter(members, (member) => !contactNames.has(contactName(member))),
+      ],
+      methods: Array.flatMap(accounts, ({ id, methods }) =>
+        Array.map(Array.filter(methods, isElsewhere), (method) => methodOf(id, method)),
+      ),
       services: serviceRows,
       domains: Array.map(domains, domainOf),
       invoices: Array.map(invoices, ({ invoice }) => invoiceOf(invoice)),
@@ -428,8 +490,10 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
       ...catalogue.told,
       drafts: drafts.length,
       attachments: count(messages, attachedTo),
-      kept: Number.sumAll(Array.map(accounts, ({ kept }) => kept)),
-      people: people.length,
+      kept: Number.sumAll(
+        Array.map(accounts, ({ methods }) => Array.countBy(methods, (method) => !isElsewhere(method))),
+      ),
+      people: Array.countBy(members, (member) => member.permissions === ""),
       lapsed: offered.lapsed,
       conditional: offered.conditional,
       reduced: Array.filter(services, (service) => passing.has(text(service, "promoid"))).length,

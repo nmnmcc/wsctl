@@ -519,6 +519,15 @@ export const gocardless = Gateway.make({
         );
       }),
 
+      adopt: Effect.fn("GoCardless.adopt")(function* (_customer, names) {
+        // Another system may have written down the customer and the bank account as well.
+        const named = Array.findFirst(Redacted.value(names), String.startsWith("MD"));
+        const { kept, mandate } = yield* keptOf(yield* Gateway.named(Name, Option.getOrUndefined(named)));
+        return Array.contains(ended, mandate.status)
+          ? yield* Failure.refused(`The mandate is ${mandate.status}.`, "closed")
+          : kept;
+      }),
+
       forget: Effect.fn("GoCardless.forget")(function* (token) {
         const id = yield* Gateway.named(Name, Redacted.value(token));
         const { mandates: mandate } = yield* get(Mandate, `/mandates/${id}`);

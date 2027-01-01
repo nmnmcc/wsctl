@@ -755,6 +755,7 @@ export const vocabulary: Messages["vocabulary"] = {
     agreedForwards: "E-Mails einer Domain nach Zustimmung weiterleiten",
     charge: "Rechnung abbuchen",
     book: "Meldung eines Zahlungsanbieters buchen",
+    adopt: "Beim Zahlungsanbieter hinterlegtes Zahlungsmittel übernehmen",
     forget: "Zahlungsmittel beim Zahlungsanbieter löschen",
     tell: "Benachrichtigung senden",
     hear: "Eine Erweiterung benachrichtigen",

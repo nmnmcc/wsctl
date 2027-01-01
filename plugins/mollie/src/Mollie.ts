@@ -94,6 +94,10 @@ const Mandate = Schema.Struct({
   }),
 });
 
+const Mandates = Schema.Struct({ embedded: Schema.Struct({ mandates: Schema.Array(Mandate) }) }).pipe(
+  Schema.encodeKeys({ embedded: "_embedded" }),
+);
+
 /** What wsctl gives a payment to keep: the payable it pays, or the customer for whom it keeps a card. */
 const Marks = Schema.Struct({ wsctl: Schema.optionalKey(Schema.String), holder: Schema.optionalKey(Schema.String) });
 
@@ -317,6 +321,23 @@ export const mollie = Gateway.make({
               `charge/${payable.payableId}/${payable.turn}/${amount.value}/${today}`,
             );
             return yield* outcomeOf(payment, null);
+          }),
+
+          adopt: Effect.fn("Mollie.adopt")(function* (_customer: Gateway.Holder, names: Gateway.KeptNames) {
+            const named = (beginning: string) =>
+              Option.getOrUndefined(Array.findFirst(Redacted.value(names), String.startsWith(beginning)));
+            const customer = yield* Gateway.named(Name, named("cst_"));
+            const own = named("mdt_");
+            const path = `/customers/${customer}/mandates`;
+            const mandates =
+              own === undefined
+                ? (yield* get(Mandates, path)).embedded.mandates
+                : [yield* get(Mandate, `${path}/${yield* Gateway.named(Name, own)}`)];
+            // The newest comes first.
+            const mandate = Array.findFirst(mandates, ({ status }) => status !== "invalid");
+            return Option.isSome(mandate)
+              ? { token: tokenOf(customer, mandate.value.id), ...describe(mandate.value) }
+              : yield* Failure.refused("There is no mandate that is still good.", "closed");
           }),
 
           forget: Effect.fn("Mollie.forget")(function* (token: Redacted.Redacted) {

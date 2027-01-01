@@ -24,6 +24,7 @@ import {
   pipe,
   Record,
   Redacted,
+  Result,
   Schema,
   String,
   Struct,
@@ -155,6 +156,7 @@ const checkoutInVain = (reply: Reply) =>
   );
 
 const token = Redacted.make("cus_1|pm_1");
+const customerOf = (owner: string, rest = ""): Reply => ok(`{"id":"cus_1","metadata":{${owner}}${rest}}`);
 const none = { "GET /v1/payment_intents": listOf() };
 
 /** Why Stripe does not charge the card, if it answers so. */
@@ -902,6 +904,72 @@ layer(database())("Charging a card that Stripe keeps", (it) => {
         }),
       );
       assert.deepStrictEqual(yield* calls, []);
+    }),
+  );
+
+  const adopting = Effect.fnUntraced(function* (names: Gateway.KeptNames, answers: Parameters<typeof play>[2]) {
+    const { calls, gateway } = yield* play(stripe, settings, answers);
+    return { answer: yield* Effect.result(gateway.adopt(holder, names)), calls: yield* calls };
+  });
+  const visaKept = { token, label: "Visa •••• 4242", expires: "2027-04" };
+
+  it.effect("takes over what another system has kept, and marks whose it is now", () =>
+    Effect.gen(function* () {
+      const { answer, calls } = yield* adopting(Redacted.make(["cus_1", "pm_1"]), {
+        "GET /v1/payment_methods/pm_1": ok(visa),
+        "GET /v1/customers/cus_1": customerOf(""),
+        "POST /v1/customers/cus_1": customerOf(`"wsctl":"${holder.id}"`),
+      });
+      assert.deepStrictEqual(answer, Result.succeed(visaKept));
+      const [, , mark] = calls;
+      assert.deepStrictEqual(mark, ["POST /v1/customers/cus_1", { email: holder.email, "metadata[wsctl]": holder.id }]);
+    }),
+  );
+
+  it.effect.each([
+    {
+      what: "the method for its invoices",
+      usual: '"default_source":"card_2","invoice_settings":{"default_payment_method":"pm_1"}',
+      id: "pm_1",
+    },
+    {
+      what: "its older card",
+      usual: '"default_source":"card_1","invoice_settings":{"default_payment_method":null}',
+      id: "card_1",
+    },
+  ])("takes of a customer alone $what", ({ id, usual }) =>
+    Effect.gen(function* () {
+      const { answer } = yield* adopting(Redacted.make(["cus_1"]), {
+        [`GET /v1/payment_methods/${id}`]: ok(String.replace("pm_1", id)(visa)),
+        "GET /v1/customers/cus_1": customerOf("", `,${usual}`),
+        "POST /v1/customers/cus_1": customerOf(""),
+      });
+      assert.deepStrictEqual(answer, Result.succeed({ ...visaKept, token: Redacted.make(`cus_1|${id}`) }));
+    }),
+  );
+
+  it.effect("takes over nothing that is gone, nameless or somebody else's", () =>
+    Effect.gen(function* () {
+      const answers = {
+        "GET /v1/payment_methods/pm_1": ok(visa),
+        "GET /v1/payment_methods/pm_2": ok(detached),
+        "GET /v1/customers/cus_1": customerOf(
+          '"wsctl":"019b3a5e-0000-7000-8000-000000000008"',
+          ',"default_source":null,"invoice_settings":{"default_payment_method":null}',
+        ),
+      };
+      const names = [["cus_1", "pm_1"], ["pm_2"], ["cus_1"], ["pm_1/../x"], ["nothing"]] as const;
+      const details = yield* Effect.forEach(names, (those) =>
+        Effect.map(adopting(Redacted.make(those), answers), ({ answer, calls }) => {
+          assert.isFalse(Array.some(calls, ([command]) => String.startsWith("POST")(command)));
+          return Result.match(answer, { onFailure: ({ detail }) => detail, onSuccess: () => "kept" });
+        }),
+      );
+      assert.deepStrictEqual(details, [
+        "It belongs to another customer.",
+        "Nobody can be charged with it any more.",
+        ...Array.makeBy(3, () => "The processor does not use such names."),
+      ]);
     }),
   );
 

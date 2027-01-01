@@ -1,15 +1,17 @@
-/** The customers of an import, those who own their accounts, and their contacts. */
+/** The customers of an import with their contacts, and those who sign in to their accounts. */
 import { Array, Effect, Function, Number, Option, pipe, Record, Result, Schema, String } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { CustomerNumber } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
+import { allRights, completed, sets } from "#domain/ContactRights";
 import { ContactId, CustomerId, UserId } from "#domain/Ids";
 import type { ImportFault, ImportRemark, RowOf } from "#domain/Imports";
 import { dialledIn, Phone } from "#domain/Phone";
 import { Terms } from "#domain/Terms";
-import type { CountryCode } from "#domain/Text";
+import type { CountryCode, Email } from "#domain/Text";
+import { type ContactPermission, NamedSet } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -45,14 +47,17 @@ type NewContact = typeof tables.contacts.$inferInsert & { readonly id: ContactId
 /** A customer, as far as what belongs to them has to know. */
 export type Owner = Pick<
   typeof tables.customers.$inferSelect,
-  "address" | "company" | "currency" | "id" | "language" | "name" | "phone" | "taxId"
+  "address" | "company" | "currency" | "id" | "language" | "name" | "ownerId" | "phone" | "taxId"
 > & { readonly email: string; readonly decimals: number };
+
+/** Somebody who signs in to an account that comes. */
+type SigningIn = Omit<NewUser, "passwordSince">;
 
 /** A customer who comes. */
 interface Customer {
   readonly owner: Owner;
-  /** The account and whoever signs in to it. Nothing if both are here already. */
-  readonly added: { readonly customer: NewCustomer; readonly user: NewUser } | null;
+  /** The account and whoever owns it. Nothing if both are here already. */
+  readonly added: { readonly customer: NewCustomer; readonly owner: SigningIn } | null;
   readonly credit: Amount.Amount;
   readonly notes: string | undefined;
   readonly filled: ReadonlyArray<Filled>;
@@ -91,7 +96,7 @@ type Written = Partial<
 >;
 
 /** The address that a line says. One that no letter can be sent to is none. */
-const addressOf = (row: Written): Fit<Placed<Address> | null> => {
+export const addressOf = (row: Written): Fit<Placed<Address> | null> => {
   const { address1, address2, address3, area = "", city = "", country, district = "", postcode = "" } = row;
   const lines = Array.filter([address1, address2, address3], (line) => line !== undefined);
   if (country === undefined || !Array.isReadonlyArrayNonEmpty(lines)) {
@@ -127,25 +132,76 @@ const freeNumbers = Effect.fnUntraced(function* (ids: ReadonlyArray<string>) {
   return new Map(Array.filter(asked, ([, number]) => !Array.some(taken, (one) => one.number === number)));
 });
 
-/** The customers, with those who sign in to their accounts. Who owns several of them is one person. */
-export const customers = Effect.fn("People.customers")(function* (ground: Ground, files: Tables, { asked }: Brought) {
-  const { now, settings, today } = yield* Office;
+/** Those who sign in to the accounts that come. Who gets into several of them is one person. */
+const persons = Effect.fnUntraced(function* ({ people }: Ground, files: Tables) {
+  const { now } = yield* Office;
   const random = yield* SecureRandom.SecureRandom;
-  const { catalog, met, people, same } = ground;
-  const rows = readIn(files.customers);
+  const named = [
+    ...Array.map(readIn(files.customers), ({ email, ownerEmail = email, passwordHash }) => ({
+      email: ownerEmail,
+      passwordHash,
+    })),
+    ...readIn(files.contacts),
+  ];
   const hashes = Array.dedupe(
-    Array.filterMap(rows, ({ passwordHash }) => Result.fromNullishOr(passwordHash, Function.constVoid)),
+    Array.filterMap(named, ({ passwordHash }) => Result.fromNullishOr(passwordHash, Function.constVoid)),
   );
   const usable = new Set(yield* Effect.filter(hashes, isUsable));
-  const newcomers = Array.filter(
-    Array.dedupe(Array.map(rows, ({ email, ownerEmail = email }) => ownerEmail)),
-    (email) => !people.has(email),
+  const newIds = new Map(
+    yield* Effect.forEach(Array.dedupe(Array.map(named, ({ email }) => email)), (email) =>
+      Effect.map(random.uuidV7(), (id) => [email, UserId.make(id)] as const),
+    ),
   );
+  return {
+    /**
+     * Whose address it is, here or from now on. It is nobody's if somebody has it here who has not shown that it is theirs:
+     * anybody could have signed up with the address of a customer, and would get the account.
+     */
+    idOf: (email: Email): UserId | undefined => {
+      const person = people.get(email);
+      return person === undefined ? newIds.get(email) : person.isTheirs ? person.id : undefined;
+    },
+    /** What they sign in with, unless they have a password here or nobody can check this one. */
+    passwordOf: (email: Email, passwordHash: string | undefined) =>
+      wherePossible("passwordHash", passwordHash, (hash) =>
+        Option.liftPredicate(hash, (one) => !people.has(email) && usable.has(one)),
+      ),
+    /** Those of them who are nobody here yet. */
+    newAmong: (signingIn: ReadonlyArray<SigningIn>): ReadonlyArray<NewUser> =>
+      pipe(
+        signingIn,
+        Array.filter(({ email }) => !people.has(email)),
+        Array.groupBy(({ email }) => email),
+        Record.values,
+        // Whoever gets into several accounts signs in with the first password that is told of them.
+        Array.map((own) => ({
+          ...Array.headNonEmpty(own),
+          // Nobody tells since when it was theirs there.
+          ...Option.match(
+            Array.head(Array.getSomes(Array.map(own, ({ passwordHash }) => Option.fromNullishOr(passwordHash)))),
+            {
+              onNone: () => Logins.withoutPassword,
+              onSome: (passwordHash) => ({ passwordHash, passwordSince: now }),
+            },
+          ),
+        })),
+      ),
+  };
+});
+type Persons = Effect.Success<ReturnType<typeof persons>>;
+
+/** The customers, each with whoever owns the account. */
+const customersIn = Effect.fnUntraced(function* (
+  ground: Ground,
+  files: Tables,
+  { asked }: Brought,
+  { idOf, passwordOf }: Persons,
+) {
+  const { now, settings, today } = yield* Office;
+  const { catalog, met, same } = ground;
+  const rows = readIn(files.customers);
   /** The numbers that customers had there, as far as nobody has them here. */
   const numbers = yield* freeNumbers(Array.map(rows, ({ id }) => id));
-  const newIds = new Map(
-    yield* Effect.forEach(newcomers, (email) => Effect.map(random.uuidV7(), (id) => [email, UserId.make(id)] as const)),
-  );
   const ownCurrency = yield* Effect.orDie(Effect.fromOption(catalog.ownCurrency));
 
   /** What was filled in for a customer in the fields that every customer has. */
@@ -177,12 +233,11 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
     const account = same.get(id);
     if (account !== undefined) return join(record, candidate, account);
     const line = judging("customers", row.line);
-    const { email, ownerEmail = email, passwordHash } = record;
-    const person = people.get(ownerEmail);
-    const ownerId = person === undefined ? newIds.get(ownerEmail) : person.isTheirs ? person.id : undefined;
+    const { email, ownerEmail = email } = record;
+    const ownerId = idOf(ownerEmail);
     // Whose address it is and whose account then say the same of the same column.
     const isSaid = ownerId === undefined && record.ownerEmail === undefined;
-    const isUseless = passwordHash !== undefined && (person !== undefined || !usable.has(passwordHash));
+    const password = passwordOf(ownerEmail, record.passwordHash);
     const address = addressOf(record);
     const phone = phoneOf(record);
     const gateway = gatewayOf(ground, record.gateway);
@@ -191,7 +246,6 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
         currency: line.must("currency", catalog.currency(record.currency ?? ownCurrency.code)),
         group: line.may("group", record.group, catalog.group),
         isFree: unless(met.has(id) && !isSaid, () => line.problem("email", { _tag: "Taken", value: email })),
-        // Anybody could have signed up here with the address of a customer, and would get the account.
         ownerId: Result.fromNullishOr(ownerId, () => [
           line.problem(record.ownerEmail === undefined ? "email" : "ownerEmail", { _tag: "Taken", value: ownerEmail }),
         ]),
@@ -222,29 +276,24 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
             gateway: gateway.value,
             createdAt: record.registeredOn === undefined ? now : noonOf(record.registeredOn),
           } satisfies NewCustomer;
-          const user: NewUser = {
+          const user: SigningIn = {
             id: owner,
             email: ownerEmail,
             name: record.ownerName ?? record.name,
             language: customer.language,
-            passwordHash: passwordHash === undefined || isUseless ? null : passwordHash,
+            passwordHash: password.value,
             verifiedAt: record.verified === true ? now : null,
             createdAt: customer.createdAt,
           };
           return {
             value: {
               owner: { ...customer, decimals: currency.decimals },
-              added: { customer, user },
+              added: { customer, owner: user },
               credit,
               notes: record.notes,
               filled,
             },
-            remarks: [
-              ...address.remarks,
-              ...phone.remarks,
-              ...gateway.remarks,
-              ...(isUseless ? [{ _tag: "LeftOut", column: "passwordHash" } satisfies ImportRemark] : []),
-            ],
+            remarks: [...address.remarks, ...phone.remarks, ...gateway.remarks, ...password.remarks],
           } satisfies Fit<Customer>;
         }),
       ),
@@ -254,25 +303,6 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
   const parts = [asked.parts.customers];
   const given = yield* candidates(ground, "customers", files.customers, ({ registeredOn = "" }) => registeredOn, parts);
   const passed = pass("customers", given, judge);
-  const users = pipe(
-    passed.coming,
-    Array.flatMap(({ value: { added } }) => (added === null ? [] : [added.user])),
-    Array.filter(({ email }) => newIds.has(email)),
-    Array.groupBy(({ email }) => email),
-    Record.values,
-    // Whoever owns several accounts signs in with the first password that is told of them.
-    Array.map((owned) => ({
-      ...Array.headNonEmpty(owned),
-      // Nobody tells since when it was theirs there.
-      ...Option.match(
-        Array.head(Array.getSomes(Array.map(owned, ({ passwordHash }) => Option.fromNullishOr(passwordHash)))),
-        {
-          onNone: () => Logins.withoutPassword,
-          onSome: (passwordHash) => ({ passwordHash, passwordSince: now }),
-        },
-      ),
-    })),
-  );
   const find = finder(
     ground,
     "customers",
@@ -281,9 +311,9 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
     ({ customerId }) => ownerIn(ground, customerId),
   );
   const lost = withoutWhole("customers", cameBefore(ground, "customers"), files.customers, parts);
-  return { ...passed, entries: [...passed.entries, ...lost], users, find };
+  return { ...passed, entries: [...passed.entries, ...lost], find };
 });
-export type Customers = Effect.Success<ReturnType<typeof customers>>;
+export type Customers = Effect.Success<ReturnType<typeof customersIn>>;
 
 /** A customer that is here since an import before, unless the account was erased. */
 const ownerIn = ({ catalog, customers: here }: Ground, id: CustomerId | null): Owner | undefined => {
@@ -294,10 +324,24 @@ const ownerIn = ({ catalog, customers: here }: Ground, id: CustomerId | null): O
     : { ...customer, email: customer.email, decimals: currency.decimals };
 };
 
-/** The contacts. They get copies of mails, and are invited by hand if they are to sign in. */
-export const contacts = Effect.fn("People.contacts")(function* (ground: Ground, files: Tables, owners: Customers) {
+/** What somebody may do for whom the files say that, one by one or all that goes together. */
+const permissionsOf = ({ permissions = [] }: RowOf<"contacts">): ReadonlyArray<ContactPermission> =>
+  completed(Array.flatMap(permissions, (name) => (isNamedSet(name) ? sets[name] : [name])));
+const isNamedSet = Schema.is(NamedSet);
+
+/** The contacts. They get copies of mails, and those who may do something in the account sign in to it. */
+const contactsIn = Effect.fnUntraced(function* (
+  ground: Ground,
+  files: Tables,
+  owners: Customers,
+  { idOf, passwordOf }: Persons,
+) {
   const { now } = yield* Office;
-  const here = new Set(Array.map(ground.taken.contacts, ({ customerId, email }) => pair(customerId, email)));
+  const { contacts: taken } = ground.taken;
+  const here = new Set(Array.map(taken, ({ customerId, email }) => pair(customerId, email)));
+  const members = new Set(
+    Array.flatMap(taken, ({ customerId, userId }) => (userId === null ? [] : [pair(customerId, userId)])),
+  );
   const isRepeated = repeats(readIn(files.contacts), ({ customer, email }) => pair(customer, email));
   const given = yield* candidates(ground, "contacts", files.contacts, () => "");
   return pass("contacts", given, (record, { recordId, row }) => {
@@ -305,30 +349,76 @@ export const contacts = Effect.fn("People.contacts")(function* (ground: Ground, 
     const { email } = record;
     const address = addressOf(record);
     const phone = phoneOf(record);
-    return Result.flatMap(must("customer", owners.find(record.customer)), (owner) =>
-      Result.map(
+    const password = passwordOf(email, record.passwordHash);
+    return Result.flatMap(must("customer", owners.find(record.customer)), (owner) => {
+      const permissions = permissionsOf(record);
+      const userId = idOf(email);
+      // Whoever owns the account may do everything there.
+      const isOwner = userId !== undefined && userId === owner.ownerId;
+      const isMember = Array.isReadonlyArrayNonEmpty(permissions) && !isOwner;
+      const isKnown = here.has(pair(owner.id, email)) || (userId !== undefined && members.has(pair(owner.id, userId)));
+      const language = record.language ?? owner.language;
+      return Result.map(
         all({
           isOnce: unless(isRepeated(record), () => problem("email", { _tag: "Twice", value: email })),
-          isFree: unless(here.has(pair(owner.id, email)), () => problem("email", { _tag: "Taken", value: email })),
+          isFree: unless(isKnown || (isMember && userId === undefined), () =>
+            problem("email", { _tag: "Taken", value: email }),
+          ),
         }),
         () => ({
           value: {
-            id: ContactId.make(recordId),
-            customerId: owner.id,
-            email,
-            name: record.name,
-            company: record.company ?? "",
-            address: address.value,
-            phone: phone.value,
-            language: record.language ?? owner.language,
-            rights: null,
-            copies: record.copies ?? [],
-            createdAt: now,
-          } satisfies NewContact,
-          remarks: [...address.remarks, ...phone.remarks],
+            contact: {
+              id: ContactId.make(recordId),
+              customerId: owner.id,
+              email,
+              name: record.name,
+              company: record.company ?? "",
+              address: address.value,
+              phone: phone.value,
+              language,
+              copies: record.copies ?? [],
+              createdAt: now,
+              ...(isMember && userId !== undefined
+                ? { rights: { ...allRights, permissions }, userId, joinedAt: now }
+                : { rights: null }),
+            } satisfies NewContact,
+            person:
+              isMember && userId !== undefined
+                ? ({
+                    id: userId,
+                    email,
+                    name: record.name,
+                    language,
+                    passwordHash: password.value,
+                    verifiedAt: record.verified === true ? now : null,
+                    createdAt: now,
+                  } satisfies SigningIn)
+                : null,
+          },
+          remarks: [
+            ...address.remarks,
+            ...phone.remarks,
+            ...(isMember ? password.remarks : []),
+            ...(isOwner && permissions.length > 0
+              ? [{ _tag: "LeftOut", column: "permissions" } satisfies ImportRemark]
+              : []),
+          ],
         }),
-      ),
-    );
+      );
+    });
   });
 });
-export type Contacts = Effect.Success<ReturnType<typeof contacts>>;
+export type Contacts = Effect.Success<ReturnType<typeof contactsIn>>;
+
+/** The customers of an import with their contacts, and those who sign in for the first time with them. */
+export const people = Effect.fn("People.people")(function* (ground: Ground, files: Tables, brought: Brought) {
+  const known = yield* persons(ground, files);
+  const customers = yield* customersIn(ground, files, brought, known);
+  const contacts = yield* contactsIn(ground, files, customers, known);
+  const users = known.newAmong([
+    ...Array.flatMap(customers.coming, ({ value: { added } }) => (added === null ? [] : [added.owner])),
+    ...Array.flatMap(contacts.coming, ({ value: { person } }) => Array.fromNullishOr(person)),
+  ]);
+  return { customers, contacts, users };
+});
+export type Users = Effect.Success<ReturnType<typeof people>>["users"];

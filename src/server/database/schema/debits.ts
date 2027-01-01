@@ -41,15 +41,19 @@ export const mandates = snakeCase.table(
     ending: text().notNull(),
     address: json(Address).$type<Placed<Address>>(),
     signedAt: instant().notNull(),
-    /** From where it was given, and the words that whoever gave it has read. */
-    ip: text().notNull(),
+    /** From where it was given, and the words that whoever gave it has read. What was signed elsewhere has its own paper. */
+    ip: text(),
+    agreement: text(),
     language: text().$type<Language>().notNull(),
-    agreement: text().notNull(),
     /** The last day on which something was taken with it. */
     lastUsedOn: day(),
     endedAt: instant(),
   },
-  (t) => [index().on(t.customerId), index().on(t.gateway)],
+  (t) => [
+    index().on(t.customerId),
+    index().on(t.gateway),
+    check("mandates_given_with_words", sql`(${t.ip} is null) = (${t.agreement} is null)`),
+  ],
 );
 
 /** What was handed in at the bank together. */

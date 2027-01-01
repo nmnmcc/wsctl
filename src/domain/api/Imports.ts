@@ -50,6 +50,8 @@ const tables = {
   announcements: file,
   customers: file,
   contacts: file,
+  methods: file,
+  mandates: file,
   services: file,
   choices: file,
   domains: file,
@@ -78,9 +80,11 @@ export class ImportsApi extends HttpApiGroup.make("imports")
      * Takes over the records of another system, or tries to. The form has the field `input`, and for each kind of record
      * a CSV file in a field of its name. What is on sale comes in `currencies`, `groups`, `departments`, `statuses`,
      * `products`, `options`, `values`, `prices`, `fields`, `extensions`, `terms`, `fees` and `promotions`, what staff have
-     * written in `replies` and `announcements`, and what customers have in `customers`, `contacts`, `services`,
-     * `choices`, `domains`, `invoices`, `lines`, `payments`, `tickets`, `messages` and `answers`. Everything is taken over at once or nothing is, and nothing comes twice. The answer says
-     * of every record what became of it. Whether it is done says `isDone`, not the status of the answer.
+     * written in `replies` and `announcements`, and what customers have in `customers`, `contacts`, `methods`, `mandates`,
+     * `services`, `choices`, `domains`, `invoices`, `lines`, `payments`, `tickets`, `messages` and `answers`. Everything is
+     * taken over at once or nothing is, and nothing comes twice. The answer says of every record what became of it. Whether
+     * it is done says `isDone`, not the status of the answer. Payment providers are asked afterwards about what they have
+     * kept for the customers: what they do not know is a failed job.
      */
     HttpApiEndpoint.post("import", "/imports", { payload: withTables, success: ImportReport, error })
       .annotate(NeedsOfStaff, "all")

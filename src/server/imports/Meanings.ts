@@ -68,6 +68,15 @@ const alsoIn: Readonly<Partial<Record<ImportFile, Readonly<Partial<Record<Import
     gateway: ["Default gateway"],
   },
   contacts: { id: ["Contact ID"], name: ["Full name", "Contact name"] },
+  methods: { id: ["Pay method ID"], gateway: ["Gateway", "Gateway name"], token: ["Gateway token", "Remote token"] },
+  mandates: {
+    id: ["Mandate ID"],
+    reference: ["Mandate reference"],
+    holder: ["Account holder"],
+    number: ["Account number", "IBAN"],
+    signedOn: ["Date of signature", "Signature date"],
+    lastUsedOn: ["Last used"],
+  },
   services: {
     id: ["Service ID"],
     product: ["Package", "Package name", "Product name"],
