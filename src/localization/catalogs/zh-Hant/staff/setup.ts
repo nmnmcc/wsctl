@@ -855,6 +855,7 @@ export const setup: StaffTexts["setup"] = {
     published: "公布的匯率",
     publishedBy: (who: string, day: string) => `${who}（${day}）`,
     bank: "歐洲中央銀行",
+    rebased: (code: string) => `歐洲中央銀行的匯率（已由 EUR 基準換算為 ${code} 基準）`,
     prices: "依公布的匯率計算的產品價格",
     product: "產品",
     cycle: "計費週期",

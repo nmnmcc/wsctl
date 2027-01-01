@@ -3370,7 +3370,8 @@ cost by them. **Apply published rates** has them hold. With **Update exchange ra
 both happen with the daily work. wsctl tells them in your default currency, which has to be among them. A currency for which nobody
 publishes a rate keeps the one that you entered.
 
-The European Central Bank publishes about 30 currencies on working days. For others, such as many of Africa, South America and the Gulf,
+The European Central Bank publishes about 30 currencies on working days, each for one euro. If your default currency is another one,
+wsctl converts them, and the page says so, as the bank wants that of whoever shows its rates. For others, such as many of Africa, South America and the Gulf,
 set up **Open Exchange Rates** in **Settings → All connections → New connection**, which needs an account there, or [a
 plugin](plugins.md#a-source-of-exchange-rates) for the bank that your country goes by. Such a source goes first, and the European Central
 Bank has what it lacks. As long as one of them does not answer, all rates stay as they are.

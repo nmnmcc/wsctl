@@ -943,6 +943,7 @@ export const setup: StaffTexts["setup"] = {
     published: "Taxa publicada",
     publishedBy: (who: string, day: string) => `${who}, ${day}`,
     bank: "Banco Central Europeu",
+    rebased: (code: string) => `Taxas do Banco Central Europeu, convertidas da base EUR para a base ${code}`,
     prices: "Preços dos produtos pelas taxas publicadas",
     product: "Produto",
     cycle: "Ciclo de cobrança",

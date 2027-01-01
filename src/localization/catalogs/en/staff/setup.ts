@@ -917,6 +917,8 @@ export const setup = {
     /** Who has published a rate, and for which day. */
     publishedBy: (who: string, day: string) => `${who}, ${day}`,
     bank: "European Central Bank",
+    /** Under the rates of the bank, whose terms want it to be said that they are not as it published them. */
+    rebased: (code: string) => `Rates of the European Central Bank, converted from EUR to ${code}`,
     prices: "Product prices by published rates",
     product: "Product",
     cycle: "Billing cycle",
