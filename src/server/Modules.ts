@@ -35,6 +35,7 @@ import {
   type AccessPointName,
   AccountKind,
   type AccountView,
+  blankSettings,
   type FileStoreView,
   type GatewayName,
   type GatewayView,
@@ -159,7 +160,9 @@ const checked = Effect.fnUntraced(function* (
   given: Schema.JsonObject,
 ) {
   const codec = accountOf(schema);
-  const whole = yield* Schema.decodeEffect(codec)({ settings: given }, { errors: "all" }).pipe(
+  // What is left out is blank, so that whoever knows a module from before it had some setting is not refused for that.
+  const filled = Struct.assign(blankSettings(fields), given);
+  const whole = yield* Schema.decodeEffect(codec)({ settings: filled }, { errors: "all" }).pipe(
     Effect.catchTag("SchemaError", ({ issue }) =>
       Effect.flatMap(inquiry(officeWording), ({ format, language }) => {
         const wrong = Array.dedupe(

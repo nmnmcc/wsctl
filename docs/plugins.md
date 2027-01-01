@@ -326,7 +326,9 @@ address they have to be entered again, and nobody can have them sent elsewhere.
 A module that is switched on is opened with its settings once before they are saved, and its `trial`, if it has one, is
 run: settings that do not work are not saved. wsctl keeps a module open for as long as its settings stay the same, so
 what it keeps, such as a token that serves for hours, lasts as long. A new version of a plugin has to read what its
-older versions stored, as its tables do: stored settings that do not fit the schema are a defect.
+older versions stored, as its tables do: stored settings that do not fit the schema are a defect. What the settings of a product
+lack is blank for its panel, so a panel may get new settings that can be left empty. Whoever saves settings through the API may leave
+those out as well.
 
 ## Tables
 

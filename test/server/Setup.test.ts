@@ -434,11 +434,11 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       } as const;
       const refused = yield* Effect.flip(Modules.save("registrar", namecheap));
       World.isWith(refused, { rule: "module_settings_incomplete" });
-      // A plugin names the settings that are wrong.
+      // A plugin names the settings that are wrong, and not those that may be blank.
       const transfer = Payments.saveGateway({ name: "banktransfer", enabled: true, settings: {} });
       World.isWith(yield* Effect.flip(transfer), {
         rule: "module_settings_incomplete",
-        detail: "Account holder, Account number, Bank, BIC and Further instructions",
+        detail: "Account holder and Account number",
       });
     }),
   );

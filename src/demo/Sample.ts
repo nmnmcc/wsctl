@@ -920,6 +920,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
             memoryMegabytes: 4096,
             diskGigabytes: null,
             storage: "local-zfs",
+            snapshots: 2,
+            discs: "",
             bridge: "",
             cloudInit: true,
             start: true,
