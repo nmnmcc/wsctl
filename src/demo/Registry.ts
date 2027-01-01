@@ -326,6 +326,7 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
 /** The registrars that come with wsctl, each played with what it can do. */
 export const registrarsOf = (all: ReturnType<typeof play>) =>
   ({
+    enom: Struct.omit(all, ["consented", "prices", "release", "removal", "restore", "suggestions", "verification"]),
     namecheap: Struct.omit(all, ["authCode", "consented", "release", "removal", "suggestions", "verification"]),
     namesilo: Struct.omit(all, ["consented", "release", "removal", "suggestions"]),
     resellerclub: { ...Struct.omit(all, ["consented"]), contacts: all.consented },

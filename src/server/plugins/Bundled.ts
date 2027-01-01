@@ -16,6 +16,7 @@ import duoPlugin from "@nmnmcc/wsctl-duo";
 import efacturaPlugin from "@nmnmcc/wsctl-efactura";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
+import enomPlugin from "@nmnmcc/wsctl-enom";
 import facturePlugin from "@nmnmcc/wsctl-facture";
 import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
@@ -122,6 +123,7 @@ const plugins = [
   ["@nmnmcc/wsctl-namecheap", namecheapPlugin],
   ["@nmnmcc/wsctl-namesilo", namesiloPlugin],
   ["@nmnmcc/wsctl-logicboxes", logicboxesPlugin],
+  ["@nmnmcc/wsctl-enom", enomPlugin],
   ["@nmnmcc/wsctl-einvoicebe", einvoicebePlugin],
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],

@@ -402,7 +402,7 @@ const recordOf =
       target: targetIn(domain, address),
       text: address,
       url: address,
-      // Enom does not say how it leads on, and has one way for it.
+      // Enom has one way to lead on, and does not say that it is for good.
       isPermanent: false,
       priority: Number(mxpref),
     });
@@ -421,10 +421,7 @@ const rowOf = (record: Registrar.ZoneRecord): Effect.Effect<Row, Failure.ModuleE
     SRV: () => lacks("SRV"),
     CAA: () => lacks("CAA"),
     NS: () => lacks("NS"),
-    Redirect: ({ isPermanent, url }) =>
-      isPermanent
-        ? Failure.unsupported("Enom has one way to lead on to a website, and does not say that it is permanent.")
-        : row("URL", url.href),
+    Redirect: ({ url }) => row("URL", url.href),
     Frame: ({ url }) => row("FRAME", url.href),
   });
 };

@@ -945,6 +945,25 @@ layer(database())("Enom", (it) => {
     }),
   );
 
+  it.effect("leads on in the one way that it has, for good or not", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        GetDNS: delegated(true),
+        GetHosts: zone(hostOf("old", "URL", "https://example.org/")),
+      });
+      const leading = (isPermanent: boolean) =>
+        Registrar.ZoneRecord.make({
+          _tag: "Redirect",
+          host: "old",
+          ttl: 3600,
+          url: new URL("https://example.org/"),
+          isPermanent,
+        });
+      yield* Effect.forEach([true, false], (isPermanent) => extra(registrar.records).set(name, [leading(isPermanent)]));
+      assert.notInclude(commandsOf(yield* calls), "SetHosts");
+    }),
+  );
+
   it.effect("leaves records alone that are there already, in any order", () =>
     Effect.gen(function* () {
       const { calls, registrar } = yield* open({
@@ -962,22 +981,13 @@ layer(database())("Enom", (it) => {
       assert.strictEqual((yield* failureOf(extra(odd.registrar.records).set(name, [web]))).reason, "Unreachable");
       const { calls, registrar } = yield* open({ GetDNS: delegated(true), GetHosts: zone() });
       const { set } = extra(registrar.records);
-      const permanent = Registrar.ZoneRecord.make({
-        _tag: "Redirect",
-        host: "old",
-        ttl: 3600,
-        url: new URL("https://example.org/"),
-        isPermanent: true,
-      });
       const delegation = Registrar.ZoneRecord.make({
         _tag: "NS",
         host: "sub",
         ttl: 3600,
         target: Registrar.HostName.make("ns1.example.org"),
       });
-      yield* Effect.forEach([permanent, delegation], (record) =>
-        Effect.map(failureOf(set(name, [record])), ({ reason }) => assert.strictEqual(reason, "Unsupported")),
-      );
+      assert.strictEqual((yield* failureOf(set(name, [delegation]))).reason, "Unsupported");
       const many = Array.makeBy(51, (index) => ({ ...web, host: `h${index}` }));
       assert.strictEqual((yield* failureOf(set(name, many))).reason, "Refused");
       assert.notInclude(commandsOf(yield* calls), "SetHosts");

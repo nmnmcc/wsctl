@@ -63,6 +63,7 @@
     "@nmnmcc/wsctl-efactura": "workspace:*",
     "@nmnmcc/wsctl-einvoicebe": "workspace:*",
     "@nmnmcc/wsctl-enhance": "workspace:*",
+    "@nmnmcc/wsctl-enom": "workspace:*",
     "@nmnmcc/wsctl-facture": "workspace:*",
     "@nmnmcc/wsctl-fossbilling": "workspace:*",
     "@nmnmcc/wsctl-gocardless": "workspace:*",

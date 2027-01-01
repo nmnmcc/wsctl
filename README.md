@@ -26,7 +26,7 @@ The demo is all of wsctl, with PostgreSQL in WebAssembly, in the browser. Nothin
   charged when an invoice is due.
 - **Automation.** Hosting accounts at cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin;
   machines at Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers at Pterodactyl; domains at
-  Namecheap, NameSilo, ResellerClub and others on LogicBoxes; suspension, reactivation and termination by your rules.
+  Namecheap, NameSilo, Enom, ResellerClub and others on LogicBoxes; suspension, reactivation and termination by your rules.
 - **Plugins.** Every panel, registrar and payment provider is a plugin, and others can be installed beside them, with tables
   of their own.
 - **Support.** Tickets on the web and by mail, with attachments, departments, internal notes and canned replies; help

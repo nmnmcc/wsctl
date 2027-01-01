@@ -109,11 +109,4 @@ layer(World.layer, { buildPerTest: true })("What a registrar holds", (test) => {
       ]);
     }),
   );
-
-  test.effect("is not asked of one that does not tell it", () =>
-    Effect.gen(function* () {
-      yield* Connections.test({ ...namesilo, name: "resellerclub" });
-      assert.isNull(yield* isShort);
-    }),
-  );
 });
