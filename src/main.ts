@@ -32,6 +32,7 @@ import { work } from "#cli/Working";
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { ModuleName } from "#domain/Modules";
+import { notice } from "#domain/Notice";
 import { NewPassword } from "#domain/Password";
 import { expects } from "#domain/Problem";
 import { addressIn } from "#domain/Site";
@@ -131,9 +132,12 @@ const serve = Command.make("serve", {}, () =>
     Effect.flatMap((running) =>
       Effect.provideContext(
         Effect.andThen(
-          // Whoever serves goes on while the database is away, from the first moment on.
-          Effect.forkScoped(
-            Effect.andThen(Postgres.awaiting(SealedSecrets.told), Postgres.awaiting(Installations.invite)),
+          Effect.andThen(
+            Effect.logInfo(notice),
+            // Whoever serves goes on while the database is away, from the first moment on.
+            Effect.forkScoped(
+              Effect.andThen(Postgres.awaiting(SealedSecrets.told), Postgres.awaiting(Installations.invite)),
+            ),
           ),
           Requirements.overtaken,
         ),
@@ -393,7 +397,7 @@ const keygen = Command.make("keygen", {}, () =>
 ).pipe(Command.withDescription("Make a key for WSCTL_SECRET_KEY"));
 
 Command.make("wsctl").pipe(
-  Command.withDescription(packageJson.description),
+  Command.withDescription(`${packageJson.description} ${notice}`),
   Command.withSubcommands([
     serve,
     Command.provide(migrate, Requirements.after(Requirements.beforeMigration, core)),

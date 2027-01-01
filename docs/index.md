@@ -11,7 +11,8 @@ mails, and suspends what is not paid.
 
 It is one program and one PostgreSQL database. It is free software under the
 [GNU AGPL, version 3](https://github.com/nmnmcc/wsctl/blob/main/LICENSE). There is no license key, and no limit on how many
-customers you have.
+customers you have. It comes
+without any warranty: whoever runs it is responsible for what it issues, charges and sends, and for meeting the law.
 
 You can look at it without installing anything. The [demo](https://nmnmcc.github.io/wsctl/demo/) is a whole wsctl that
 runs in your browser, with its database. You are a customer and one of the staff in it, read every mail that it sends, and
