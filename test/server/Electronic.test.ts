@@ -869,6 +869,7 @@ layer(printer, { timeout: "120 seconds" })("A Factur-X", (it) => {
             language: "de",
             pages: "Seite {page} von {pages}",
             paper: "A4",
+            form: "letter",
             day: CalendarDate.make("2026-12-01"),
             header: "",
             title: "Rechnung",

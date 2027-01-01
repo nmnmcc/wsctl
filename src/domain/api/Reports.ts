@@ -79,6 +79,16 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       success: csv,
       error,
     }).annotate(TakesAway, "itself"),
+    /**
+     * The whole report on paper, with its sums, about the same as it is asked for. One with more than 500 rows is
+     * refused: only the file for a spreadsheet has all of those.
+     */
+    HttpApiEndpoint.get("print", "/reports/:name/print", {
+      params,
+      query: ReportFilter,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" }),
+      error,
+    }).annotate(TakesAway, "itself"),
     /** The exports that the administrator may see. */
     HttpApiEndpoint.get("exports", "/exports", { success: Schema.Array(ExportView), error }),
     /** How many rows the file of each of these exports has now. */

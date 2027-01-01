@@ -223,6 +223,7 @@ export const reports: StaffTexts["reports"] = {
   },
   present: (value: string) => `截至 ${value}`,
   download: "CSV",
+  print: "PDF",
   incomplete: (value: string) => `前 ${value} 行；檔案包含全部`,
   headlines: {
     recurring: { label: "每月", beside: (value: string) => `上月：${value}` },

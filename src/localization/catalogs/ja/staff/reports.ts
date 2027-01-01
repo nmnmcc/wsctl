@@ -224,6 +224,7 @@ export const reports: StaffTexts["reports"] = {
   },
   present: (value: string) => `${value} 現在`,
   download: "CSV",
+  print: "PDF",
   incomplete: (value: string) => `最初の ${value} 行。全行はファイルに収録`,
   headlines: {
     recurring: { label: "月額", beside: (value: string) => `先月：${value}` },

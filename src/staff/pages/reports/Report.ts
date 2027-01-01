@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
@@ -14,7 +14,6 @@ import { SpanViews } from "#components/SpanViews";
 import { type Wording, Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { canBeOf, type ReportFilter, type ReportScope, scopeIn } from "#domain/Reports";
-import { addressIn } from "#domain/Site";
 import { before, type Span, spanOf } from "#domain/Spans";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { labelOf } from "#localization/Reports";
@@ -150,6 +149,9 @@ export const Report = Html.component({
       /** A part of the figures would make wrong sums, and a wrong picture. */
       const earlier = Option.filter(AsyncResult.value(h.queries.earlier), ({ isComplete }) => isComplete);
 
+      // What is too long to show is too long to print.
+      const isPrintable = Option.exists(AsyncResult.value(h.queries.report), ({ isComplete }) => isComplete);
+
       const change = (column: string, { currency, value }: Figure) =>
         Option.match(earlier, {
           onNone: () => null,
@@ -265,11 +267,15 @@ export const Report = Html.component({
               title: page.title(h.h1),
               about,
               actions: [
-                LinkButton(h, {
+                DownloadButton(h, visit.site, {
                   label: own.download,
-                  icon: "download",
-                  href: addressIn(visit.site, addresses.reports.file({ params, query: search })),
-                }).attrs({ rel: "external", download: "" }),
+                  path: addresses.reports.file({ params, query: search }),
+                }),
+                isPrintable &&
+                  DownloadButton(h, visit.site, {
+                    label: own.print,
+                    path: addresses.reports.print({ params, query: search }),
+                  }),
                 maySend &&
                   LinkButton(h, {
                     label: own.sending.open,

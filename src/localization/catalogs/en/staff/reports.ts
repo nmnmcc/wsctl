@@ -251,6 +251,7 @@ export const reports = {
   },
   present: (value: string) => `As of ${value}`,
   download: "CSV",
+  print: "PDF",
   incomplete: (value: string) => `First ${value} rows; all in the file`,
   /** The figures above some reports, and what stands beside each. */
   headlines: {

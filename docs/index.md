@@ -94,7 +94,7 @@ If you come from another billing system, look here first.
   can let customers sign in with OpenID Connect and have them sign out here, but whoever signs out here stays signed in there.
 - **Only cPanel links back to it.** DirectAdmin, Plesk and Proxmox VE show no [links to pages of
   wsctl](integrations.md#links-back-to-wsctl).
-- **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for
+- **It is no accounting software.** It exports reports as CSV files and PDFs, and its postings as a journal and as a batch for
   DATEV, for the program of your accountant, or enters each document [straight into Lexware
   Office, sevdesk or Moneybird](integrations.md#programs-for-accounting), and into the latter two its payments as well. For Xero and QuickBooks Online, which it does not speak to, it writes [files with the
   invoices](integrations.md#files-for-xero-and-quickbooks) that you load there. None of these was tried for real. It does not keep a general ledger. It tells you [when a

@@ -179,6 +179,7 @@ export const rule: Messages["rule"] = {
   tax_return_filed: "Déjà déposée ; périodes, taxes et début ne changent plus",
   books_not_set_up: "Comptes de la comptabilité non définis",
   report_not_divided: "Non disponible pour ce rapport",
+  report_too_long: "Rapport trop long pour un PDF",
   books_nothing_open: "Plus rien à remettre",
   books_rate_without_account: "Taux de taxe d’une facture de cette période sans compte de produits",
   cancellation_not_offered: "Résiliation réservée à l’équipe",

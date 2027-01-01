@@ -177,6 +177,7 @@ export const rule: Messages["rule"] = {
   tax_return_filed: "Bereits abgegeben; Zeiträume, Steuern und Beginn bleiben fest",
   books_not_set_up: "Konten der Buchhaltung nicht festgelegt",
   report_not_divided: "Für diesen Bericht nicht verfügbar",
+  report_too_long: "Bericht zu lang für ein PDF",
   books_nothing_open: "Nichts mehr zu übergeben",
   books_rate_without_account: "Steuersatz einer Rechnung dieses Zeitraums ohne Erlöskonto",
   cancellation_not_offered: "Kündigung nur durch das Team",

@@ -881,7 +881,8 @@ layer(services, {
       yield* asked(() => front.getByText("One day at most").waitFor());
       yield* asked(() => duration.fill("75 min"));
       yield* asked(() => front.getByRole("textbox", { name: "What was done" }).fill("Wrote the first one"));
-      yield* asked(() => front.getByText("112.50").waitFor());
+      // An hour costs what was agreed with the group of the customer, which is less than it usually does.
+      yield* asked(() => front.getByText("93.75").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* save;
       const written = about.getByRole("row", { name: "Wrote the first one" });
@@ -913,8 +914,8 @@ layer(services, {
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.setViewportSize(wide));
-      // The hours cost 112.50, and the customer pays 19% of tax on them.
-      yield* asked(() => front.getByRole("button", { name: "Bill €133.88" }).click());
+      // The customer pays 19% of tax on them.
+      yield* asked(() => front.getByRole("button", { name: "Bill €111.56" }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
       yield* asked(() => about.getByRole("link", { name: "Time", exact: true }).click());
       yield* asked(() => written.getByRole("link", { name: "Billed" }).waitFor());

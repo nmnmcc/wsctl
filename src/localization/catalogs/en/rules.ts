@@ -177,6 +177,7 @@ export const rule: Messages["rule"] = {
   tax_return_filed: "Already filed; periods, taxes and beginning cannot change",
   books_not_set_up: "Bookkeeping accounts not set",
   report_not_divided: "Not available for this report",
+  report_too_long: "Report too long for a PDF",
   books_nothing_open: "Nothing left to hand over",
   books_rate_without_account: "Tax rate of an invoice in this period without a revenue account",
   cancellation_not_offered: "Cancellation only by staff",

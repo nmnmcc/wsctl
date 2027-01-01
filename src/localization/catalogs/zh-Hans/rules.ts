@@ -176,6 +176,7 @@ export const rule: Messages["rule"] = {
   tax_return_filed: "已有申报；期间、税款范围和起始日不可更改",
   books_not_set_up: "未设置账簿的会计科目",
   report_not_divided: "此报表不支持该筛选",
+  report_too_long: "报表过长，无法生成 PDF",
   books_nothing_open: "没有可交出的分录",
   books_rate_without_account: "此期间有账单的税率没有收入科目",
   cancellation_not_offered: "只能由客服取消",

@@ -713,7 +713,7 @@ that part, and the books belong to billing too. For the people who sign in, all 
 
 **Send regularly** above the reports, a report or an export has them go out by themselves: every day, on a day of the week, on
 a day of each month, or on the first day of each quarter, at an hour of your time zone. One mail can have any number of
-reports and exports. It says what each comes to, such as the net income of last month, and has a CSV file of each. A report is about the
+reports and exports. It says what each comes to, such as the net income of last month, and has a CSV file of each. The [PDF](billing.md#reports) of a report is only on its page. A report is about the
 time that you choose, which is the time since the last mail at first: yesterday, the last 7 days, the last month or the last quarter. An export has
 what is there at that moment.
 

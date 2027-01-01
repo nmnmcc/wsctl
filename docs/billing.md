@@ -3385,6 +3385,10 @@ A report about a period begins with a usual one: this month for most of them, th
 churn and the comparison with the year before. Above it are other periods, and **Custom period** has any days. Beside each sum
 stands how much more or less it is than in as many days before.
 
+**CSV** has all rows of a report for a spreadsheet. **PDF** has it for paper, with its sums, what it is about and the day on which it was made,
+on pages that lie across. It is there for reports of up to 500 rows, which is as much as the page shows. The log says who took
+either of them.
+
 Most reports can be about a part of your business: the customers of one **Group** or one **Country**, and those about services and what they bring also
 one **Product** or one **Server**, with the add-ons of its services. The days, the sums, the file and the reports below are then about the same. Customers count where and in which group they are
 now, and services with the product that they have now. What was written down for all at the end of a month cannot be taken apart later, so the months of the recurring revenue and of what was expected

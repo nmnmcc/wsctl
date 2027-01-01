@@ -341,7 +341,8 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
         Array.map(Array.flatten(rows), (cell) =>
           cell._tag === "Money" ? cell.value.amount : cell._tag === "Count" ? cell.value : undefined,
         ),
-        [undefined, undefined, 1, 1500, 0, 0, 1500],
+        // Nothing was spent, so all of it is left.
+        [undefined, undefined, 1, 1500, 0, 0, 1500, 0, 1500],
       );
     }),
   );

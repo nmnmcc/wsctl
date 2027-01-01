@@ -177,6 +177,7 @@ export const rule: Messages["rule"] = {
   tax_return_filed: "提出済みのため、期間・対象の税・開始日は変更できません",
   books_not_set_up: "帳簿の勘定科目が設定されていません",
   report_not_divided: "このレポートでは絞り込めません",
+  report_too_long: "レポートが長すぎるため PDF にできません",
   books_nothing_open: "提出する仕訳は残っていません",
   books_rate_without_account: "この期間の請求書に、売上勘定のない税率があります",
   cancellation_not_offered: "解約はスタッフのみが行えます",

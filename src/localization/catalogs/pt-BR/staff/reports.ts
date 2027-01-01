@@ -318,6 +318,7 @@ export const reports: StaffTexts["reports"] = {
   },
   present: (value: string) => `Em ${value}`,
   download: "CSV",
+  print: "PDF",
   incomplete: (value: string) => `Primeiras ${value} linhas; todas no arquivo`,
   headlines: {
     recurring: { label: "Por mês", beside: (value: string) => `Mês passado: ${value}` },

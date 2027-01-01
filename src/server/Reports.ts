@@ -17,6 +17,7 @@ import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { NotFound } from "#domain/Errors";
 import type { InvoiceId } from "#domain/Ids";
 import { convert, type Money, type Quoted } from "#domain/Money";
 import {
@@ -49,6 +50,7 @@ import {
 import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
 import type { CountryCode } from "#domain/Text";
+import type { Translated } from "#domain/Translated";
 import { describing } from "#localization/Reports";
 
 import * as Ahead from "./Ahead.ts";
@@ -296,7 +298,7 @@ const counted = (tally: Tally, valueOf: (column: ColumnName) => SQL, kindOf: (co
  * What the rows of a report come to by a tally, computed by the database: one number, or if it is money, one for each
  * currency, and none at all for those of which nobody knows how much they are.
  */
-const tallied = Effect.fnUntraced(function* (name: ReportName, tally: Tally, filter: SpanFilter) {
+const tallied = Effect.fnUntraced(function* (name: ReportName, tally: Tally, filter: ReportFilter) {
   const { columns, from, given } = queryOf(name, yield* questionOf(name, filter));
   const values: Readonly<Record<string, SQLWrapper>> = columns;
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
@@ -434,13 +436,57 @@ const sumsOf = Effect.fnUntraced(function* (name: PluginReportName, filter: Span
   );
 });
 
+/** What there is under an ID, by its name. */
+const calledIn = <Id>(
+  all: ReadonlyArray<{ readonly id: Id; readonly name: string | Translated }> = [],
+  wanted: Id | undefined,
+) =>
+  Option.map(
+    Array.findFirst(all, ({ id }) => id === wanted),
+    ({ name }) => Cell.make({ _tag: "Text", value: name }),
+  );
+
+/** What a report is narrowed by, as its reader calls it. */
+const partsOf = Effect.fnUntraced(function* (name: AnyReport, filter: ReportFilter) {
+  const { country, group, product, server } = scopeIn(filter);
+  const there = yield* choices(name);
+  const found: Readonly<Record<ScopeName, Option.Option<Cell>>> = {
+    group: calledIn(there.group, group),
+    country: Option.map(Option.fromUndefinedOr(country), (value) => Cell.make({ _tag: "Country", value })),
+    product: calledIn(there.product, product),
+    server: calledIn(there.server, server),
+  };
+  return yield* Effect.forEach(
+    Array.filter(Struct.keys(found), (scope) => scopeIn(filter)[scope] !== undefined),
+    (scope) =>
+      Effect.map(
+        Effect.fromOption(found[scope], () => new NotFound()),
+        (cell) => ({ scope, cell }),
+      ),
+  );
+});
+
+/** All of a report at once, with its sums and what it is narrowed by. What has more rows than a page shows is too long for that. */
+export const whole = Effect.fn("Reports.whole")(function* (name: AnyReport, filter: ReportFilter) {
+  const { today } = yield* Office;
+  const { isComplete, period, rows } = yield* view(name, filter);
+  if (!isComplete) return yield* refuse("report_too_long");
+  return {
+    period,
+    until: period?.until ?? today,
+    rows,
+    sums: yield* totalsOf(name, filter),
+    parts: yield* partsOf(name, filter),
+  };
+});
+
 const nothing = Effect.succeed({});
 
 /**
  * What the columns of a report add up to that say the most, in every currency that it has. A report that nothing can
  * be added up of says how many rows it has.
  */
-export const totalsOf = Effect.fn("Reports.totalsOf")(function* (name: AnyReport, filter: SpanFilter) {
+export const totalsOf = Effect.fn("Reports.totalsOf")(function* (name: AnyReport, filter: ReportFilter) {
   if (!isOwn(name)) return yield* sumsOf(name, filter);
   if (!Array.isReadonlyArrayNonEmpty(totals[name])) {
     const { cells } = yield* tallied(name, { by: "rows" }, filter);
