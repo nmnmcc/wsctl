@@ -306,6 +306,7 @@ export const Connection = Html.component({
                           standing.state !== "off" &&
                           CompareButton(h, { props: { subject: name, label: own.subscribers.compare } }),
                         Opening(h, {
+                          key: "edit",
                           props: {
                             label: messages.common.edit,
                             href: StaffRoute.Connection.href({ params, search: { edit: "yes" } }),
