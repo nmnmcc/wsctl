@@ -358,8 +358,11 @@ export const Summary = Html.component({
         [own.deletion, deletedOn],
       ];
 
+      /** What its panel has counted so far. */
+      const isCounted = abilities.usage || service.space !== null;
+      // Of a machine whose panel says nothing now, there may be nothing else to tell.
       const usage =
-        (has("usage") || machine !== null) &&
+        (machine !== null || (has("usage") && (isCounted || service.isMetered))) &&
         Part(
           h,
           {
@@ -382,7 +385,7 @@ export const Summary = Html.component({
                 machine,
                 Option.getOrNull(AsyncResult.value(h.queries.usage))?.last ?? null,
               )
-            : (abilities.usage || service.space !== null) &&
+            : isCounted &&
                 Loaded(h, words, h.queries.usage, ({ last }) =>
                   last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
                 ),
