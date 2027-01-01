@@ -37,24 +37,34 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       const last = form.locator("tbody tr").last();
       const products = last.getByLabel("Product");
       const monthly = products.locator("option", { hasText: "Monthly" }).first();
-      /** Says of the last row whose it is, what it is and what it costs by the month. */
-      const say = Effect.gen(function* () {
+      const price = last.getByLabel("Price");
+      /** Says of the last row whose it is, and what it is. */
+      const whatIs = Effect.gen(function* () {
         yield* asked(() => last.getByRole("combobox", { name: "Customer" }).fill("Chorverein"));
         yield* asked(() => page.getByRole("option", { name: /Chorverein/ }).click());
         const product = yield* asked(() => monthly.getAttribute("value"));
         yield* asked(() => products.selectOption(product));
-        yield* asked(() => last.getByLabel("Price").fill("5"));
       });
       assert.isTrue(yield* asked(() => enter.isDisabled()));
       yield* asked(() => form.getByRole("button", { name: "Add row" }).click());
-      yield* say;
+      // What it usually costs comes a moment later, when somebody is in the field already.
+      yield* asked(() =>
+        page.route("**/unentered/usual", (route) => page.waitForTimeout(400).then(() => route.continue())),
+      );
+      const usual = page.waitForResponse((answer) => String.endsWith("/unentered/usual")(answer.url()));
+      yield* whatIs;
+      yield* asked(() => price.click());
+      yield* asked(() => usual);
+      yield* asked(() => page.waitForTimeout(200));
+      yield* asked(() => price.pressSequentially("5"));
+      yield* asked(() => page.unrouteAll({ behavior: "wait" }));
       yield* asked(() => last.getByLabel("Domain").fill("chor.example"));
       // What is read anew, as the page does by itself for whoever comes back to it, takes nothing away that is written.
       const read = page.waitForResponse((answer) => String.endsWith("/unentered")(answer.url()));
       yield* asked(() => form.getByRole("button", { name: "Read again" }).click());
       yield* asked(() => read);
       yield* settled(page);
-      assert.strictEqual(yield* asked(() => last.getByLabel("Price").inputValue()), "5");
+      assert.strictEqual(yield* asked(() => price.inputValue()), "5");
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);
@@ -77,7 +87,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       yield* asked(() => whose.pressSequentially("Chorverein"));
       assert.strictEqual(yield* asked(() => whose.inputValue()), "Chorverein");
       yield* asked(() => page.unrouteAll({ behavior: "wait" }));
-      yield* say;
+      yield* whatIs;
       yield* asked(() => enter.click());
       yield* asked(() => form.locator("tbody tr").waitFor({ state: "detached" }));
       const { entries } = yield* staff.staffServices.list({ query: { customerId: id } });
