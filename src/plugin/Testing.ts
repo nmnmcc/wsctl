@@ -36,6 +36,7 @@ import type { Before } from "#server/modules/InvoiceSystem";
 import { type Mailbox, none } from "#server/modules/Mailbox";
 import type { Subscriber } from "#server/modules/MailingList";
 import type { Question, Sale, Trade } from "#server/modules/TaxService";
+import { none as noWires, type Wires } from "#server/modules/Wires";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
@@ -563,8 +564,8 @@ export const asked: Questions = (() => {
 
 /**
  * A module of any kind, opened with `settings` and the services that wsctl
- * gives it, whose system answers with `answer`, or by mail into the `mailbox`
- * of `correspond`.
+ * gives it, whose system answers with `answer`, by mail into the `mailbox` of
+ * `correspond`, or at the other end of the `wires` of `converse`.
  *
  * @since 0.1.0
  */
@@ -573,9 +574,10 @@ export const open = Effect.fnUntraced(function* <Opened>(
   settings: Schema.Json,
   answer: (received: Received) => Reply | Effect.Effect<Reply> = () => ({ status: 500, body: null }),
   mailbox: Layer.Layer<Mailbox> = none,
+  wires: Layer.Layer<Wires> = noWires,
 ) {
   const { http, received } = yield* simulate(answer);
-  const opened = yield* Effect.provide(kind.open(settings), yield* Layer.build(services(http, mailbox)));
+  const opened = yield* Effect.provide(kind.open(settings), yield* Layer.build(services(http, mailbox, wires)));
   return {
     opened,
     received,

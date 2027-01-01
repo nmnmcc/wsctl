@@ -60,6 +60,7 @@ import type * as Panel from "#server/modules/Panel";
 import { Probe } from "#server/modules/Probe";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
+import * as Wires from "#server/modules/Wires";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
 import { Reach } from "#server/security/Reach";
@@ -806,7 +807,7 @@ export const layer = Layer.mergeAll(
  * hear of what it does. They share what is remembered and the channels with
  * the systems above, and know where the world is by themselves.
  */
-export const plugins = Layer.provide(bundledPlayed, Layer.merge(http, Mailbox.none)).pipe(
+export const plugins = Layer.provide(bundledPlayed, Layer.mergeAll(http, Mailbox.none, Wires.none)).pipe(
   Layer.provideMerge(Layer.merge(Elsewhere.layer, Channels.layer)),
   Layer.provide(Site.layer),
 );

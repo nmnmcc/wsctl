@@ -39,19 +39,21 @@ import type { Relay } from "#server/modules/Relay";
 import type { Nature as SecondStepNature, SecondStepService } from "#server/modules/SecondStep";
 import type { Nature as TaxServiceNature, TaxService } from "#server/modules/TaxService";
 import type { Nature as ThemeNature } from "#server/modules/Theme";
+import type { Wires } from "#server/modules/Wires";
 
 import type { Listens } from "./Activity.ts";
 
 /**
  * What a module may use when it is opened: the clients of HTTP, mailboxes of
- * the operator, the database of wsctl with the tables of its plugin, and
- * cryptography.
+ * the operator, connections over TLS, the database of wsctl with the tables of
+ * its plugin, and cryptography.
  *
  * @since 0.1.0
  */
 export type Services =
   | Http
   | Mailbox
+  | Wires
   | Database
   | Digest.Digest
   | Mac.Mac
