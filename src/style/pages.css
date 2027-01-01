@@ -374,6 +374,17 @@
     white-space: nowrap;
   }
 }
+/* As high from the beginning as the mail will be, so that nothing below it moves away from whoever is about to press. */
+.mail-frame {
+  display: grid;
+  align-content: start;
+  min-block-size: 40rem;
+  background: var(--next);
+
+  & > p {
+    padding: 1rem;
+  }
+}
 .mail-sample {
   inline-size: 100%;
   block-size: 40rem;

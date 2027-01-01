@@ -1,17 +1,17 @@
 /** The command `import compare`: it lets wsctl invoice some days beside another system, and tells where the two differ. */
 import { Array, Console, Effect, Option, Result, Schema } from "effect";
-import { Argument, Command, Flag } from "effect/cli";
 
-import { addDays, CalendarDate } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { ComparedDays, type ComparedInvoice, ImportComparison, type InvoiceDifference } from "#domain/ImportComparison";
 import type { Format } from "#localization/Format";
 import { explained } from "#server/http/Elsewhere";
 import * as Imports from "#server/Imports";
 import * as Installations from "#server/Installations";
 
-import { answer, format, json, table } from "./Answering.ts";
+import { answer, format, table } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
-import { gathered, planName, readFiles, readPlan } from "./Importing.ts";
+import { planName, readFiles, readPlan } from "./Folder.ts";
+import { gathered } from "./Importing.ts";
 
 const describedBy = ({ lines }: ComparedInvoice): string =>
   Array.join(Array.dedupe(Array.map(lines, ({ description }) => description)), ", ");
@@ -74,12 +74,6 @@ const comparisonText = Effect.fnUntraced(function* (comparison: ImportComparison
   );
 });
 
-const folderOf = (name: string, text: string) =>
-  Argument.Directory(name, { mustExist: true }).pipe(Argument.withDescription(text));
-
-const dayOf = (name: string, text: string) =>
-  Flag.String(name).pipe(Flag.withSchema(CalendarDate), Flag.withDescription(text), Flag.optional);
-
 /** The day on which a folder was written. */
 const writtenOn = (given: Option.Option<CalendarDate>, folder: string, flag: string, own: CalendarDate | undefined) =>
   Effect.fromOption(Option.orElse(given, () => Option.fromUndefinedOr(own))).pipe(
@@ -92,44 +86,37 @@ const writtenOn = (given: Option.Option<CalendarDate>, folder: string, flag: str
     ),
   );
 
-export const compare = Command.make(
-  "compare",
-  {
-    first: folderOf("first", "The folder with everything as it was on the first day, and the plan, import.json"),
-    later: folderOf("later", "The folder with the invoices as they were on the last day"),
-    from: dayOf("from", "The day on which the first folder was written, if its plan does not say so"),
-    until: dayOf("until", "The day on which the later folder was written, if its plan does not say so"),
-    json,
-  },
-  Effect.fnUntraced(function* (asked) {
-    if (!(yield* Installations.isSetUp)) {
-      return yield* new Ended({ code: codes.configuration, says: "wsctl is not set up yet. `wsctl install` does it." });
-    }
-    const plan = yield* readPlan(asked.first);
-    const { readOn } = yield* readPlan(asked.later);
-    const days = Schema.decodeResult(ComparedDays)({
-      from: yield* writtenOn(asked.from, asked.first, "from", plan.readOn),
-      until: yield* writtenOn(asked.until, asked.later, "until", readOn),
+export const compare = Effect.fnUntraced(function* (asked: {
+  /** The folder with everything as it was on the first day. */
+  readonly first: string;
+  readonly later: string;
+  readonly from: Option.Option<CalendarDate>;
+  readonly until: Option.Option<CalendarDate>;
+  readonly json: boolean;
+}) {
+  if (!(yield* Installations.isSetUp)) {
+    return yield* new Ended({ code: codes.configuration, says: "wsctl is not set up yet. `wsctl install` does it." });
+  }
+  const plan = yield* readPlan(asked.first);
+  const { readOn } = yield* readPlan(asked.later);
+  const days = Schema.decodeResult(ComparedDays)({
+    from: yield* writtenOn(asked.from, asked.first, "from", plan.readOn),
+    until: yield* writtenOn(asked.until, asked.later, "until", readOn),
+  });
+  if (Result.isFailure(days)) {
+    return yield* new Ended({
+      code: codes.usage,
+      says: "The later folder has to be written after the first one, and at most a year after it.",
     });
-    if (Result.isFailure(days)) {
-      return yield* new Ended({
-        code: codes.usage,
-        says: "The later folder has to be written after the first one, and at most a year after it.",
-      });
-    }
-    const comparison = yield* explained(
-      Imports.compare(yield* readFiles(asked.first), yield* readFiles(asked.later), { plan, days: days.success }),
-    );
-    yield* asked.json
-      ? answer(ImportComparison, comparison)
-      : Effect.flatMap(comparisonText(comparison), (text) => Console.log(text));
-    const { differences, faults, laterFaults, refused } = comparison;
-    return yield* differences.length + faults.length + laterFaults.length + refused === 0
-      ? Effect.void
-      : Effect.fail(new Ended({ code: codes.attention }));
-  }),
-).pipe(
-  Command.withDescription(
-    "Let wsctl invoice the days between two readings of another system, and say where the two differ",
-  ),
-);
+  }
+  const comparison = yield* explained(
+    Imports.compare(yield* readFiles(asked.first), yield* readFiles(asked.later), { plan, days: days.success }),
+  );
+  yield* asked.json
+    ? answer(ImportComparison, comparison)
+    : Effect.flatMap(comparisonText(comparison), (text) => Console.log(text));
+  const { differences, faults, laterFaults, refused } = comparison;
+  return yield* differences.length + faults.length + laterFaults.length + refused === 0
+    ? Effect.void
+    : Effect.fail(new Ended({ code: codes.attention }));
+});

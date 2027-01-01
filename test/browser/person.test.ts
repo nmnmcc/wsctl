@@ -1,6 +1,11 @@
 /** What our look at a page makes of one that changes while it looks. */
-import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Logger } from "effect";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect listens on a server of Node's.
+import { createServer } from "node:http";
+
+import { NodeHttpServer } from "@effect/platform-node";
+import { assert, describe, it, layer } from "@effect/vitest";
+import { Array, Effect, Layer, Logger } from "effect";
+import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 
 import { asked, brokenWords, browsers, lost, obstacles, opened, visitor, wide } from "./person.ts";
 
@@ -151,6 +156,47 @@ describe("What is lost in forced colours", () => {
         assert.deepStrictEqual(yield* lost(page), ["is not seen in forced colours: ::after<i></i>"]);
         yield* asked(() => page.setContent(marked("2.5rem")));
         assert.deepStrictEqual(yield* lost(page), []);
+      }),
+    ),
+  );
+});
+
+/**
+ * A page that asks for something, and no longer wants to know by the time that the answer is there. As the client of our
+ * pages does, it gives the answer up once it is garbage.
+ */
+const asking = `<!doctype html><title>Departments</title><script>
+const unread = new FinalizationRegistry((controller) => controller.abort());
+const controller = new AbortController();
+fetch("/answer", { signal: controller.signal }).then((answer) => {
+  unread.register(answer, controller);
+  document.title = "Answered";
+});
+</script>`;
+
+/** What is asked for there is answered as by our API, whose answers no browser keeps. */
+const answering = HttpRouter.addAll([
+  HttpRouter.route("GET", "/", Effect.succeed(HttpServerResponse.html(asking))),
+  HttpRouter.route(
+    "GET",
+    "/answer",
+    HttpServerResponse.json({ name: "Support" }, { headers: { "cache-control": "no-store" } }),
+  ),
+]);
+
+const host = HttpRouter.serve(answering, { disableLogger: true }).pipe(
+  Layer.provideMerge(NodeHttpServer.layer(() => createServer(), { port: 0, host: "127.0.0.1" })),
+);
+
+layer(host, { excludeTestServices: true })("A page that is left", (test) => {
+  test.effect("waits for no answer that is there already and that nobody reads", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const url = HttpServer.formatAddress((yield* HttpServer.HttpServer).address);
+        const page = yield* opened(yield* visitor(yield* browsers, {}));
+        yield* asked(() => page.goto(url));
+        yield* asked(() => page.waitForFunction(`document.title === "Answered"`));
+        assert.isNotNull(yield* asked(() => page.goto(url)));
       }),
     ),
   );

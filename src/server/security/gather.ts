@@ -3,7 +3,9 @@
  * with a list that has one password in each line. Only those count that are
  * long enough to be chosen here.
  */
-import { NodeCrypto, NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Array, Console, Effect, FileSystem, Layer, Path, pipe, Schema, Stdio, String } from "effect";
 
 import { minimumLength } from "#domain/Password";

@@ -6,7 +6,7 @@
  */
 import { Worker } from "node:worker_threads";
 
-import { NodeWorker } from "@effect/platform-node";
+import * as NodeWorker from "@effect/platform-node/NodeWorker";
 import { Array, Effect, Layer, Path, Semaphore } from "effect";
 import { RpcClient } from "effect/rpc";
 

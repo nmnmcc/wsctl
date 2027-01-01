@@ -1,6 +1,5 @@
 /** The command `work`: it does the daily work, or some of its tasks, or only tells what there is to do. */
 import { Array, Console, Effect, Match } from "effect";
-import { Argument, Command, Flag } from "effect/cli";
 
 import {
   type DailyDue,
@@ -8,7 +7,7 @@ import {
   DailyForecast,
   type DailySubject,
   DailySummary,
-  DailyTask,
+  type DailyTask,
   inOrder,
 } from "#domain/DailyWork";
 import { resolve } from "#domain/Translated";
@@ -20,7 +19,7 @@ import * as DailyHistory from "#server/DailyHistory";
 import { explained } from "#server/http/Elsewhere";
 import { inquiry } from "#server/Operation";
 
-import { answer, format, json, table } from "./Answering.ts";
+import { answer, format, table } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
 
 const { daily: own } = texts.logs;
@@ -84,43 +83,24 @@ const report = Effect.fnUntraced(function* ({ counts }: DailySummary, failed: Re
   );
 });
 
-const Task = DailyTask.annotate({ expected: "the name of a task" });
-
-/** Every task by its name, with what it does. */
-const all = table(Array.map(DailyTask.literals, (task) => [`  ${task}`, own.tasks[task]]));
-
-export const work = Command.make(
-  "work",
-  {
-    tasks: Argument.withSchema(Argument.String("task"), Task).pipe(
-      Argument.withDescription("Which tasks to do. Without any, all of them are done, in this order"),
-      Argument.variadic(),
-    ),
-    isDry: Flag.Boolean("dry-run").pipe(
-      Flag.withDescription("Only tell what there is to do, and do nothing"),
-      Flag.withDefault(false),
-    ),
-    json,
-  },
-  (asked) =>
-    Effect.gen(function* () {
-      const tasks = Array.isReadonlyArrayNonEmpty(asked.tasks) ? Array.dedupe(asked.tasks) : null;
-      if (asked.isDry) {
-        const due = yield* Effect.forEach(inOrder(tasks), (task) => explained(inquiry(Daily.due(task))));
-        return yield* asked.json
-          ? answer(DailyForecast, { due })
-          : Effect.flatMap(forecast(due), (text) => Console.log(text));
-      }
-      const id = yield* Daily.work({ tasks });
-      const { entries, ...summary } = yield* inquiry(DailyHistory.report(id, { only: "failed" }));
-      yield* asked.json
-        ? answer(DailySummary, summary)
-        : Effect.flatMap(report(summary, entries.entries), (text) => Console.log(text));
-      return yield* summary.run.failed > 0 ? Effect.fail(new Ended({ code: codes.attention })) : Effect.void;
-    }),
-).pipe(
-  Command.withDescription(
-    `Do the daily work at once, all of it or some tasks, or tell what there is to do. The tasks:\n\n${all}`,
-  ),
-  Command.withShortDescription("Do the daily work at once, all of it or some tasks, or tell what there is to do"),
-);
+/** Does the tasks that are named, or all of them, or only tells what each has to do. */
+export const work = (asked: {
+  readonly isDry: boolean;
+  readonly json: boolean;
+  readonly tasks: ReadonlyArray<DailyTask>;
+}) =>
+  Effect.gen(function* () {
+    const tasks = Array.isReadonlyArrayNonEmpty(asked.tasks) ? Array.dedupe(asked.tasks) : null;
+    if (asked.isDry) {
+      const due = yield* Effect.forEach(inOrder(tasks), (task) => explained(inquiry(Daily.due(task))));
+      return yield* asked.json
+        ? answer(DailyForecast, { due })
+        : Effect.flatMap(forecast(due), (text) => Console.log(text));
+    }
+    const id = yield* Daily.work({ tasks });
+    const { entries, ...summary } = yield* inquiry(DailyHistory.report(id, { only: "failed" }));
+    yield* asked.json
+      ? answer(DailySummary, summary)
+      : Effect.flatMap(report(summary, entries.entries), (text) => Console.log(text));
+    return yield* summary.run.failed > 0 ? Effect.fail(new Ended({ code: codes.attention })) : Effect.void;
+  });
