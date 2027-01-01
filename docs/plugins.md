@@ -64,6 +64,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-interworx`           | InterWorx                                     |
 | `@nmnmcc/wsctl-plesk`               | Plesk                                         |
 | `@nmnmcc/wsctl-virtualmin`          | Virtualmin                                    |
+| `@nmnmcc/wsctl-own-system`          | A system of your own, by signed calls         |
 | `@nmnmcc/wsctl-proxmox`             | Proxmox VE                                    |
 | `@nmnmcc/wsctl-virtualizor`         | Virtualizor                                   |
 | `@nmnmcc/wsctl-solusvm1`            | SolusVM 1                                     |

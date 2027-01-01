@@ -549,12 +549,13 @@ const allowFor = (action: ServiceAction) => (service: Services.Service) => allow
 
 /** Keeps how the panel calls the account of a service, and by what it finds it again. */
 const holds = Effect.fnUntraced(function* (service: Services.Service, created: Panel.Created) {
-  const { data, ip = "", isUserKnown = false, username } = created;
+  const { data, ip = "", isUserKnown = false, password, username } = created;
   const [other] = isUserKnown ? yield* ofSameUser({ ...service, username }) : [];
   yield* Services.update(service.id, {
     username,
     // One user has one password. If no other service tells it, an earlier attempt has made that user with this one.
     ...(other !== undefined && { password: other.password }),
+    ...(password !== undefined && { password: yield* Vault.use((vault) => vault.seal("service", password)) }),
     // What staff have entered stays. Customers read it, and learn nothing of the network of the operator.
     ip: service.ip === "" && !isOfOwnNetwork(ip) ? ip : service.ip,
     moduleData: { ...service.moduleData, ...data },

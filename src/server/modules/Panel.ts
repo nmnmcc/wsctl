@@ -137,6 +137,8 @@ export interface Created {
   readonly username: string;
   /** The address that the account got for itself, as far as the panel tells it by then. */
   readonly ip?: string;
+  /** The password that the account got, if the panel gave it another one than it was told. */
+  readonly password?: Redacted.Redacted;
   /**
    * Whether the user whom it went to may have been there before, at a panel where a customer is one user. That one keeps
    * the password that it has, which is that of the other services with it, and the one that came along is given to nobody.

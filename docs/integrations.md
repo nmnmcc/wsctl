@@ -132,6 +132,7 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                         | yes                                  | no                 |
 | Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                  | yes                                  | no                 |
 | Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings          | yes                                  | no                 |
+| Your own      | 443        | path and signing secret        | as you choose           | as you choose         | any                          | no                                   | no                 |
 
 What can be shown is disk space, traffic, websites, mailboxes and databases.
 
@@ -644,6 +645,74 @@ and the limits: memory, swap, disk, processor, block I/O weight, databases, addi
 When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
 variables stay those that the server was made with.
 
+### Your own system
+
+A system of your own needs no plugin: a product of the panel **Your own system** has wsctl call one address of yours each time
+that something is to be done for a service, and takes the answer for what came of it. So a script of a few lines can set up a
+licence, a mailing list, or a machine that no panel here knows.
+
+Add a server with the host name and the port where your system answers. Its **Path** is the rest of the address, such as
+`/wsctl`, and its **Signing secret** is one that you make yourself:
+
+```bash
+echo "whsec_$(openssl rand -base64 32)"
+```
+
+A product names the **Plan**, which goes to your system as you write it. Then tick what your system can do besides: **Takes new
+passwords**, **Signs customers in**, and **Tells what is used**.
+
+Each call is a `POST` of JSON, signed like a [webhook](notifications.md#check-the-signature), with the same headers. Check the
+signature before you do anything. Each call has these fields:
+
+| Field      | What it is                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------- |
+| `action`   | What is to be done, one of those below                                                             |
+| `service`  | The ID of the service. It never changes, and no other service has it                               |
+| `username` | The username of the account: the one that wsctl proposes, and later the one that you answered with |
+| `domain`   | The domain of the service, or `null`                                                               |
+| `data`     | What you answered as `data` when the account was made                                              |
+
+| `action`    | What is asked                                                | Fields besides                                                            |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `test`      | Whether wsctl gets through. It comes without a service       |                                                                           |
+| `create`    | Make the account                                             | `plan`, `quantity`, `options`, `fields`, `sshKey`, `customer`, `password` |
+| `find`      | Whether you have made the account already                    |                                                                           |
+| `change`    | Make the account what was ordered now                        | `plan`, `quantity`, `options`, `fields`, `sshKey`, `customer`             |
+| `suspend`   | Close the account, and keep all that is in it                | `reason`, which the customer may read                                     |
+| `unsuspend` | Open it again                                                |                                                                           |
+| `terminate` | Delete the account                                           |                                                                           |
+| `password`  | Give it a new password, if the box is ticked                 | `password`                                                                |
+| `signIn`    | Make a link that signs the customer in, if the box is ticked | `address`, the IP address of whoever asked                                |
+| `usage`     | What the account uses, if the box is ticked                  |                                                                           |
+
+`options` has what the customer chose, by the **Name at the panel** of each [option](#options-that-change-a-setting), which can be
+any name here, and `fields` what they filled into the custom fields that have such a name. `customer` has `name`, `company`,
+`email`, `isEmailConfirmed`, `language` and `country`.
+
+**What to answer.** Any status from 200 to 299 says that it is done. The rest of the answer is JSON:
+
+- To `create` and `find`: `username`, `password` and `ip` if they are others than wsctl sent, and as `data` whatever texts you
+  want to have back with each later call. Leave out what stays as it was. To `find`, an empty answer says that there is no account.
+- To `signIn`: `url`, an address that begins with `https://`. Make it good for once and for a short while.
+- To `usage`: `disk`, `traffic`, `websites`, `mailboxes` or `databases`, each with `used` and `limit`, which is `null` if there is none.
+  Disk space and traffic are in megabytes. What you leave out is not shown.
+- To the others: nothing.
+
+```json
+{ "username": "u-1009", "ip": "203.0.113.9", "data": { "licence": "L-17" } }
+```
+
+**What goes wrong.** A status from 400 to 499 is a refusal. wsctl does not ask again by itself, and staff read the `message` of
+your answer, as `{"message": "No licence is left."}`, with the failed job. If there is no answer, or one with 429 or from 500 to
+599, wsctl asks again later.
+
+- A call comes a second time if your answer to the first got lost. So look for the service first: an account that is there
+  already is made, and one that is gone is deleted. Answer both as if it had just happened.
+- wsctl waits a minute for an answer. If the work takes longer, begin it, and answer at once.
+- wsctl follows no redirects.
+- `create` and `password` have the password of the account in them, so the address has to begin with `https://`. If your system has
+  a certificate of its own making, wsctl takes it once you [trust it](#panels).
+
 ### What services use
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
@@ -944,6 +1013,7 @@ be the one that the panel counts in.
 - **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
 - **Hetzner Cloud**: the server type, the image and the location. The server type alone can change later.
 - **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
+- **Your own system**: the plan, and every other name that you give an option.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
 switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account

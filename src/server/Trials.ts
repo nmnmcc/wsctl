@@ -228,9 +228,10 @@ const attempt = Effect.fnUntraced(function* (trial: Trial) {
     "create",
     Effect.gen(function* () {
       const opened = yield* opening;
-      const { data, ip: own, username } = yield* opened.create(account);
-      const made = { username, data: { ...trial.moduleData, ...data } };
-      yield* change(trial.id, { username, moduleData: made.data });
+      const { data, ip: own, password = account.password, username } = yield* opened.create(account);
+      const made = { username, password, data: { ...trial.moduleData, ...data } };
+      const sealed = yield* Vault.use((vault) => vault.seal("service", password));
+      yield* change(trial.id, { username, password: sealed, moduleData: made.data });
       return { held: { ...account, ...made }, ip: own ?? server.ip, panel: opened };
     }),
   );

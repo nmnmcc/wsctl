@@ -38,6 +38,7 @@ export * as Report from "./Report.ts";
 export * as Sameness from "./Sameness.ts";
 export * as SecondStep from "./SecondStep.ts";
 export * as Setting from "./Setting.ts";
+export * as Signing from "./Signing.ts";
 export * as Tables from "./Tables.ts";
 export * as TaxService from "./TaxService.ts";
 export * as Theme from "./Theme.ts";

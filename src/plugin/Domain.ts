@@ -19,3 +19,4 @@ export { LiveServiceStatus, OpenDomainStatus } from "#domain/Vocabulary";
 export { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 export type { InEach, Translated } from "#domain/Translated";
 export { normalized } from "#domain/Unicode";
+export { Ipv4, Ipv6 } from "#domain/Zone";
