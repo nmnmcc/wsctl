@@ -449,6 +449,27 @@ export const authorizenet = Gateway.make({
             return yield* outcomeOf(transaction.value);
           }),
 
+          adopt: Effect.fn("AuthorizeNet.adopt")(function* (customer: Gateway.Holder, names: Gateway.KeptNames) {
+            const [first, second] = Redacted.value(names);
+            const customerProfileId = yield* Gateway.named(Id, first);
+            const profile = yield* profileOf(customerProfileId);
+            if (Option.isNone(profile)) return yield* Failure.refused("There is no such profile any more.", "closed");
+            const all = profile.value.paymentProfiles ?? [];
+            const [own, ...others] =
+              second === undefined ? all : Option.toArray(paymentProfileIn(profile.value, second));
+            if (own === undefined || Array.isReadonlyArrayNonEmpty(others)) {
+              return yield* Failure.refused(`The profile has ${all.length} ways to pay, and none is named of them.`);
+            }
+            if (Option.exists(holderIn(profile.value), (holder) => holder !== customer.id)) {
+              return yield* Failure.refused("The profile is someone else's.");
+            }
+            // By the description wsctl knows whose the profile is, and finds it again for what they keep later.
+            yield* done(Schema.Struct({}), "updateCustomerProfileRequest", {
+              profile: { description: customer.id, email: customer.email, customerProfileId },
+            });
+            return keptOf(customerProfileId, own);
+          }),
+
           forget: Effect.fn("AuthorizeNet.forget")(function* (token: Redacted.Redacted) {
             const [profile, payment = ""] = String.split(Redacted.value(token), "/");
             yield* find(Schema.Struct({}), "deleteCustomerPaymentProfileRequest", {

@@ -99,11 +99,13 @@ const namedIn = (files: Tables): Readonly<Record<OriginKind, ReadonlyArray<strin
   customers: [
     ...cellsOf(files.customers, "id"),
     ...Array.flatMap(
-      ["contacts", "services", "domains", "invoices", "payments", "tickets", "answers"] as const,
+      ["contacts", "methods", "mandates", "services", "domains", "invoices", "payments", "tickets", "answers"] as const,
       (file) => cellsOf(files[file], "customer"),
     ),
   ],
   contacts: cellsOf(files.contacts, "id"),
+  methods: cellsOf(files.methods, "id"),
+  mandates: cellsOf(files.mandates, "id"),
   services: [
     ...cellsOf(files.services, "id"),
     ...cellsOf(files.services, "parent"),
@@ -316,7 +318,7 @@ const takenBy = Effect.fnUntraced(function* (files: Tables, customers: ReadonlyA
   const numbers = cellsOf(files.tickets, "number");
   return yield* Effect.all({
     contacts: read
-      .select({ customerId: contacts.customerId, email: contacts.email })
+      .select({ customerId: contacts.customerId, email: contacts.email, userId: contacts.userId })
       .from(contacts)
       .where(oneOf(contacts.customerId, customers, "uuid")),
     domains: read
@@ -357,7 +359,10 @@ const takenBy = Effect.fnUntraced(function* (files: Tables, customers: ReadonlyA
 /** Those who sign in with an address that the files name. */
 const peopleOf = Effect.fnUntraced(function* (source: string, files: Tables) {
   const { read } = yield* Database;
-  const emails = Array.map(readIn(files.customers), ({ email, ownerEmail = email }) => ownerEmail);
+  const emails = [
+    ...Array.map(readIn(files.customers), ({ email, ownerEmail = email }) => ownerEmail),
+    ...Array.map(readIn(files.contacts), Struct.get("email")),
+  ];
   const found = yield* read.query.users.findMany({
     ...Logins.proof,
     where: { RAW: (user) => oneOf(user.email, emails) },

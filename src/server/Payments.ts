@@ -161,7 +161,7 @@ export interface Subject extends Payables.Payment {
 const keep = Effect.fnUntraced(function* (
   gateway: GatewayName,
   { token, label, expires }: Kept,
-  userId: UserId | null = null,
+  { position, ...own }: { readonly id?: PayMethodId; readonly position?: number; readonly userId?: UserId | null } = {},
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -177,11 +177,11 @@ const keep = Effect.fnUntraced(function* (
       .values({
         customerId: customer.id,
         gateway,
-        userId,
+        ...own,
         ...stored,
         label,
         expires,
-        position: sql`coalesce((${last}), -1) + 1`,
+        position: position ?? sql`coalesce((${last}), -1) + 1`,
       })
       .onConflictDoUpdate({
         target: [payMethods.customerId, payMethods.gateway, payMethods.digest],
@@ -325,7 +325,9 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
         payment,
         true,
       );
-  if (Predicate.isNotNull(event.kept)) yield* keep(gateway, event.kept, yield* payerOf(ids, gateway));
+  if (Predicate.isNotNull(event.kept)) {
+    yield* keep(gateway, event.kept, { userId: yield* payerOf(ids, gateway) });
+  }
 });
 
 /** Tells the customer that a payment takes some days, or that it did not go through. */
@@ -2150,6 +2152,29 @@ export const forgetAll = Effect.asVoid(drop()).pipe(Effect.withSpan("Payments.fo
 export const forgetSome = Effect.fn("Payments.forgetSome")((ids: Array.NonEmptyReadonlyArray<PayMethodId>) =>
   drop(inArray(tables.payMethods.id, ids)),
 );
+
+/** Has a processor say how a payment method is known that it has kept for another system, and keeps it from then on. */
+export const adopt = Effect.fn("Payments.adopt")(function* ({
+  customerId,
+  gateway,
+  names,
+  payMethodId: id,
+  position,
+}: {
+  readonly customerId: CustomerId;
+  readonly gateway: GatewayName;
+  readonly names: Sealed<"payment">;
+  readonly payMethodId: PayMethodId;
+  readonly position: number;
+}) {
+  const customer = yield* inquiry(ofAccount(customerId)(holder));
+  const { adopt: ask } = yield* Modules.gateway(gateway);
+  if (ask === undefined) return yield* Ledger.refuse("gateway_disabled");
+  const kept = yield* ask(customer, yield* PaymentTokens.openNames(names)).pipe(
+    Modules.logged(gateway, "adopt", id, { customerId, matters: [] }),
+  );
+  return yield* byItself(gateway, operation(withAccount(customerId)(keep(gateway, kept, { id, position }))));
+});
 
 /** Has a processor forget a payment method. One that was never set up has nothing to forget. */
 export const letGo = Effect.fn("Payments.letGo")(function* (gateway: GatewayName, token: Sealed<"payment">) {

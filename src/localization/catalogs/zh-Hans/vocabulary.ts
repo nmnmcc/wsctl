@@ -737,6 +737,7 @@ export const vocabulary: Messages["vocabulary"] = {
     agreedForwards: "同意后转发域名的邮件",
     charge: "自动扣款",
     book: "将支付平台通知的款项入账",
+    adopt: "导入已保存在支付平台的付款方式",
     forget: "在支付平台删除付款方式",
     tell: "发送通知",
     hear: "通知插件",

@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { hashSync } from "bcryptjs";
 import { Array, Effect, type Layer, Option, Record, Schema, String } from "effect";
 
+import { allRights } from "#domain/ContactRights";
 import { ImportPlan } from "#domain/Imports";
 import { Database } from "#server/database/Database";
 import * as Imports from "#server/Imports";
@@ -62,6 +63,7 @@ const details = {
     user: [
       { id: 1, name: "Grace Hopper", email: "grace@navy.example", is_owner: true },
       { id: 2, name: "Alan", email: "alan@navy.example", is_owner: false },
+      { id: 3, name: "Jean", email: "jean@navy.example", is_owner: false },
     ],
   },
 };
@@ -542,10 +544,22 @@ const answers = (asked: URLSearchParams): Entry => {
             },
           }
         : { currency: { id: 2, code: "EUR" }, pricing: { com: extension("com", { register: { 1: "13.95" } }) } },
+    GetUserPermissions: () =>
+      asked.get("user_id") === "2"
+        ? { permissions: { permission: ["invoices", "manageproducts", "somethingnew"] } }
+        : {},
     GetPayMethods: () => ({
       clientid: "1",
       paymethods: [
-        { id: 1, type: "RemoteCreditCard", card_last_four: "4242", remote_token: "a token of the provider" },
+        { id: 1, type: "CreditCard", gateway_name: "", card_last_four: "4242", remote_token: "" },
+        {
+          id: 2,
+          type: "RemoteCreditCard",
+          gateway_name: "stripe",
+          card_last_four: "4242",
+          remote_token: '{"customer":"cus_7","method":"pm_2"}',
+        },
+        { id: 3, type: "RemoteBankAccount", gateway_name: "stripe", remote_token: "pm_3" },
       ],
     }),
     GetClients: () => ({ totalresults: 1, clients: { client: [{ ...client, datecreated: "2020-01-01" }] } }),
@@ -691,9 +705,11 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
         "1,New servers,They are fast.,2016-02-24 21:27:04",
         "3,Later,Not yet.,",
       ]);
-      // Only whoever charges it knows what to do with that.
-      const all = Array.map(Record.values(files), (file) => new TextDecoder().decode(file));
-      assert.isFalse(Array.some(all, String.includes("a token of the provider")));
+      assert.deepEqual(linesOf(files["methods"]), [
+        "id,customer,gateway,token",
+        "2,1,stripe,cus_7 pm_2",
+        "3,1,stripe,pm_3",
+      ]);
     }),
   );
 
@@ -730,10 +746,10 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
         marked: 2,
       });
 
-      const report = yield* Imports.perform(files, yield* Schema.decodeEffect(ImportPlan)(plan), {
-        isTrial: false,
-        isPartial: false,
-      });
+      const decoded = yield* Schema.decodeEffect(ImportPlan)(plan);
+      const report = yield* World.stripeWith({ adopt: () => Effect.die("Nobody is asked before all is written.") })(
+        Imports.perform(files, decoded, { isTrial: false, isPartial: false }),
+      );
       assert.deepEqual([...report.faults, ...Array.flatMap(report.entries, ({ problems }) => problems)], []);
       assert.isTrue(report.isDone);
       for (const { here, there } of report.sums) assert.deepEqual(here, there);
@@ -745,11 +761,15 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
       });
       World.isWith(grace, { company: "Hopper & Daughters", phone: "+12125550100", lateFeeExempt: true, credit: 500 });
       World.isWith(grace?.address ?? undefined, { area: "NY", lines: ["1 Harbour Road"] });
-      assert.lengthOf(grace?.contacts ?? [], contacts.length + 1);
-      World.isWith(
-        Option.getOrUndefined(Array.findFirst(grace?.contacts ?? [], ({ email }) => email === "alan@navy.example")),
-        { name: "Alan", rights: null, copies: [] },
-      );
+      assert.lengthOf(grace?.contacts ?? [], contacts.length + 2);
+      const calledBy = (name: string) =>
+        Option.getOrUndefined(Array.findFirst(grace?.contacts ?? [], (contact) => contact.name === name));
+      // Nobody told what Jean may do there.
+      World.isWith(calledBy("Jean"), { rights: null, userId: null, copies: [] });
+      World.isWith(calledBy("Alan"), {
+        rights: { ...allRights, permissions: ["services", "services.change", "billing"] },
+        copies: [],
+      });
       const [oldest, hosting, more, favour] = yield* read.query.services.findMany({ orderBy: { registeredOn: "asc" } });
       World.isWith(more, { parentId: hosting?.id, recurringAmount: 200, custom: null });
       World.isWith(favour, { parentId: hosting?.id, productId: null });

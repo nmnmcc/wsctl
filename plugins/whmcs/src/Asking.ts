@@ -3,7 +3,7 @@ import { Answers, Failure, Http, Setting } from "@nmnmcc/wsctl/plugin";
  * How a WHMCS is asked, by its public reference: each question is an action by its name, and what it lists comes in parts
  * and in several shapes.
  */
-import { Array, Effect, Option, Record, Redacted, Stream, String } from "effect";
+import { Array, Effect, Option, Predicate, Record, Redacted, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const { Answer, isEntry, text, within } = Answers;
@@ -37,14 +37,20 @@ const unfolded = (answer: Answers.Entry): Answers.Entry =>
     ]),
   );
 
-/** The entries of a list, such as those of `clients`, which are in its `client`. An empty list is an empty text. */
-export const listIn = (answer: Answers.Entry, name: string): ReadonlyArray<Answers.Entry> => {
+/** What a list holds, such as that of `clients`, which is in its `client`. An empty list is an empty text. */
+const heldIn = (answer: Answers.Entry, name: string): ReadonlyArray<unknown> => {
   const list = answer[name];
   const [inner] = isEntry(list) ? Record.values(list) : [];
   const held = Array.isArray(list) ? list : inner;
-  const entries = Array.isArray(held) ? held : isEntry(held) ? Record.values(held) : [];
-  return Array.filter(entries, isEntry);
+  return Array.isArray(held) ? held : isEntry(held) ? Record.values(held) : [];
 };
+
+export const listIn = (answer: Answers.Entry, name: string): ReadonlyArray<Answers.Entry> =>
+  Array.filter(heldIn(answer, name), isEntry);
+
+/** The words of a list that has nothing else. */
+export const wordsIn = (answer: Answers.Entry, name: string): ReadonlyArray<string> =>
+  Array.filter(heldIn(answer, name), Predicate.isString);
 
 /** Asks for one thing. */
 export const asking = ({ accessKey, address, identifier, secret }: Access) =>

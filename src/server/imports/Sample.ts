@@ -110,6 +110,19 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
   contacts: [
     { id: "1", customer: "1", email: "books@example.com", name: "Accounting", language: "de", copies: "invoice" },
   ],
+  methods: [{ id: "1", customer: "1", gateway: "stripe", token: "cus_example pm_example" }],
+  mandates: [
+    {
+      id: "1",
+      customer: "1",
+      gateway: "sepadebit",
+      reference: "MANDATE-1",
+      holder: "Kim Lee",
+      number: "DE89 3704 0044 0532 0130 00",
+      signedOn: "2024-04-01",
+      lastUsedOn: "2026-12-01",
+    },
+  ],
   services: [
     {
       id: "10",
@@ -230,13 +243,22 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
   ],
 };
 
+const filesOf = (all: typeof lines) =>
+  Effect.all(
+    Record.map(all, (rows, file) => {
+      const columns = columnsOf(file);
+      return Csv.plain([
+        Array.map(columns, (column) => (file === "customers" && column === "taxId" ? vatNumber : column)),
+        ...Array.map(rows, (row) => Array.map(columns, (column) => row[column] ?? "")),
+      ]);
+    }),
+  );
+
 /** The files, with all columns that they can have. */
-export const files = Effect.all(
-  Record.map(lines, (rows, file) => {
-    const columns = columnsOf(file);
-    return Csv.plain([
-      Array.map(columns, (column) => (file === "customers" && column === "taxId" ? vatNumber : column)),
-      ...Array.map(rows, (row) => Array.map(columns, (column) => row[column] ?? "")),
-    ]);
-  }),
-);
+export const files = filesOf(lines);
+
+/**
+ * All of them together, as they can be taken over at once. What a payment provider has kept nobody can take over before
+ * that provider is set up, so these have their columns alone.
+ */
+export const together = filesOf({ ...lines, methods: [], mandates: [] });

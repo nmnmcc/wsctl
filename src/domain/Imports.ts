@@ -23,6 +23,7 @@ import {
 
 import { CalendarDate, ofInstant } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
+import { AccountHolder, DebitableAccount, MandateReference } from "./Debits.ts";
 import { Rule } from "./Errors.ts";
 import { AdminId, CustomerId, ImportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -50,11 +51,13 @@ import {
 import { usually } from "./Usual.ts";
 import {
   AccountMailKind,
+  ContactPermission,
   CustomerStatus,
   DomainExtra,
   DomainStatus,
   ExtensionLabel,
   InvoiceStatus,
+  NamedSet,
   OptionKind,
   PayType,
   Priority,
@@ -137,6 +140,9 @@ const inOneField = partedBy(/[\s,;]+/, " ");
 
 /** Several texts in one field that can have spaces, with a comma or a semicolon between them. */
 const listed = partedBy(/[,;\n]/, ", ");
+
+/** The names that something has at a payment provider. Other systems separate them in ways of their own. */
+const providerNames = partedBy(/[\s,;|/]+/, " ")(Schema.NonEmptyArray(Schema.String.check(Schema.isMaxLength(200))));
 
 /** A whole number from one to another. */
 const whole = (minimum: number, maximum: number) =>
@@ -525,6 +531,43 @@ export const columnsFor = (writing: Writing) => {
       language: maybe(Language),
       /** The kinds of mail that are copied to them. */
       copies: maybe(inOneField(Schema.Array(AccountMailKind))),
+      /** What they may do in the account, one by one or all that goes together. Without any they do not sign in. */
+      permissions: maybe(
+        inOneField(Schema.Array(Schema.Literals([...NamedSet.literals, ...ContactPermission.literals]))),
+      ),
+      /** What the other system made of their password, as for an owner. */
+      passwordHash: maybe(Schema.String),
+      /** Whether they have shown that the address is theirs. */
+      verified: maybe(Answer),
+    }),
+    /** What a payment provider has kept to charge. Those of one customer are charged in the order of their lines. */
+    methods: Schema.Struct({
+      id: SourceId,
+      customer: SourceId,
+      /** The payment provider here, by its name. */
+      gateway: Line,
+      /**
+       * What the payment provider calls it: after the customer there to whom it belongs, if it knows customers, such as
+       * `cus_… pm_…`.
+       */
+      token: Schema.RedactedFromValue(providerNames),
+    }),
+    /** The mandates for debits that the operator collects through their own bank. */
+    mandates: Schema.Struct({
+      id: SourceId,
+      customer: SourceId,
+      /** The way to pay here for which it is, by its name. */
+      gateway: Line,
+      /** What the bank of the customer knows it by. */
+      reference: MandateReference,
+      /** Whose account it is, and its IBAN. */
+      holder: AccountHolder,
+      number: Schema.RedactedFromValue(DebitableAccount),
+      signedOn: Day,
+      /** The last day on which something was taken with it. Banks end a mandate that was not used for 36 months. */
+      lastUsedOn: maybe(Day),
+      /** Where the holder lives, for an account outside the European Economic Area. */
+      ...address,
     }),
     services: Schema.Struct({
       id: SourceId,
@@ -712,6 +755,8 @@ export const ImportFile = Schema.Literals([
   "announcements",
   "customers",
   "contacts",
+  "methods",
+  "mandates",
   "services",
   "choices",
   "domains",
@@ -765,6 +810,8 @@ const naming: Readonly<Partial<Record<ImportFile, Readonly<Record<string, keyof 
   fees: { currency: "currency", group: "group" },
   promotions: { currency: "currency" },
   customers: { group: "group", currency: "currency", gateway: "gateway" },
+  methods: { gateway: "gateway" },
+  mandates: { gateway: "gateway" },
   services: { product: "product", server: "server", gateway: "gateway" },
   domains: { registrar: "registrar", gateway: "gateway" },
   invoices: { gateway: "gateway" },
@@ -820,6 +867,8 @@ export const ImportKind = ImportFile.pick([
   "announcements",
   "customers",
   "contacts",
+  "methods",
+  "mandates",
   "services",
   "domains",
   "invoices",
@@ -853,6 +902,8 @@ export const OriginKind = ImportKind.pick([
   "announcements",
   "customers",
   "contacts",
+  "methods",
+  "mandates",
   "services",
   "domains",
   "invoices",
@@ -951,6 +1002,8 @@ export const ImportFault = Schema.TaggedUnion({
   NoValues: {},
   /** It has a price for a cycle in which the product is not paid, such as once for what is paid every month. */
   OtherCycle: {},
+  /** The payment provider here cannot charge what another system has kept there, or takes no such mandates. */
+  NotKept: {},
   /** Its customer has no address or no telephone number, which whoever a domain is for must have. */
   NoRegistrant: {},
   /** wsctl does not allow it. */
