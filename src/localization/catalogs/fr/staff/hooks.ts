@@ -259,6 +259,7 @@ export const hooks: StaffTexts["hooks"] = {
     CodeLinkSent: "Lien vers un code de transfert envoyé",
     CodeLinkWithdrawn: "Lien vers un code de transfert annulé",
     DomainOrderSent: "Commande de domaine envoyée par e-mail",
+    DomainOrderCodeShown: "Code de transfert d’une commande de domaine consulté",
     DomainOrderDone: "Commande de domaine exécutée",
     DomainOrderDeclined: "Commande de domaine refusée",
     AutoRenewChanged: "Renouvellement automatique activé ou désactivé",

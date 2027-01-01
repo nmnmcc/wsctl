@@ -90,7 +90,7 @@ import { permissionsIn } from "#localization/Allowed";
 import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
-import { orderFacts, orderTitle } from "#localization/DomainOrders";
+import { orderFacts, orderTitle, setupFacts } from "#localization/DomainOrders";
 import { usedText } from "#localization/Measures";
 import { priceWithTerm } from "#localization/Priced";
 import { purchaseName } from "#localization/Purchases";
@@ -116,6 +116,7 @@ import * as Debits from "../Debits.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as DomainOrders from "../DomainOrders.ts";
 import * as Domains from "../Domains.ts";
+import * as DomainWork from "../DomainWork.ts";
 import * as Endings from "../Endings.ts";
 import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
@@ -2270,24 +2271,28 @@ const abouts = {
     };
   }),
   DomainOrdered: Effect.fnUntraced(function* ({ domainId: id, link }) {
-    const { read } = yield* Database;
     // It may be done or taken back before the mail is written.
-    const { domain, work } = yield* asked(
-      read.query.domainOrders.findFirst({
-        where: { domainId: id },
-        with: { domain: { columns: { customerId: true } } },
-      }),
+    const { domain, until, work } = yield* Effect.filterOrFail(
+      DomainWork.openOrderOf({ domainId: id }),
+      Predicate.isNotNull,
+      () => new NotFound(),
     );
-    const order = yield* ofAccount(domain.customerId)(
-      Effect.flatMap(Domains.domainFrom(id), (ordered) => DomainOrders.contentOf(ordered, work)),
+    const { order, setup } = yield* ofAccount(domain.customerId)(
+      Effect.flatMap(Domains.domainFrom(id), (ordered) =>
+        Effect.all({ order: DomainOrders.contentOf(ordered, work), setup: DomainOrders.setupOf(ordered, work) }),
+      ),
     );
     return {
       facts: (wording) => ({
         todo: orderTitle(wording, order),
         items: valuesOf(
-          Array.map(orderFacts(wording, order), ([label, value]) => ({ label, value })),
+          Array.map(
+            [...orderFacts(wording, order), ...(setup === null ? [] : setupFacts(wording, setup))],
+            ([label, value]) => ({ label, value }),
+          ),
           wording.messages,
         ),
+        validUntil: wording.format.day(until),
         link,
       }),
     };

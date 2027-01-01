@@ -209,6 +209,14 @@ export const HostName = Schema.String.pipe(
   .pipe(Schema.brand("HostName"));
 export type HostName = typeof HostName.Type;
 
+/** A name and all those above it that can be somebody's, the nearest first. */
+export const upwards = (name: string): ReadonlyArray<HostName> => {
+  const labels = String.split(name, ".");
+  return Array.getSomes(
+    Array.map(labels, (_, above) => Schema.decodeOption(HostName)(Array.join(Array.drop(labels, above), "."))),
+  );
+};
+
 /** Whether a name has letters other than a to z, digits and hyphens, as it is written in ASCII then. */
 export const isInternational = (name: HostName): boolean =>
   Array.some(String.split(name, "."), String.startsWith("xn--"));

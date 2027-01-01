@@ -5,24 +5,33 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { Printed } from "./CustomFields.ts";
+import type { Printed } from "./CustomFields.ts";
 import { HandWork } from "./Job.ts";
-import { Role } from "./Registrant.ts";
-import { CountryCode, HostName, Line } from "./Text.ts";
+import type { Registrant, Role } from "./Registrant.ts";
+import { type CountryCode, HostName, Line } from "./Text.ts";
 
 /** Somebody whom the registry is to know with a domain, and as what. */
-export const OrderedContact = Schema.Struct({
-  roles: Schema.Array(Role),
-  givenName: Schema.String,
-  familyName: Schema.String,
-  organization: Schema.String,
-  email: Schema.String,
-  phone: Schema.String,
+export interface OrderedContact extends Pick<
+  Registrant,
+  "email" | "familyName" | "givenName" | "organization" | "phone"
+> {
+  readonly roles: ReadonlyArray<Role>;
   /** The lines of the address as they are written in its country. */
-  postal: Schema.Array(Schema.String),
-  country: CountryCode,
-});
-export type OrderedContact = typeof OrderedContact.Type;
+  readonly postal: ReadonlyArray<string>;
+  readonly country: CountryCode;
+}
+
+/**
+ * What a domain that is registered or transferred gets. Only the mail with the order has it, so that whoever comes by its link
+ * learns nothing of the people.
+ */
+export interface OrderedSetup {
+  readonly contacts: ReadonlyArray<OrderedContact>;
+  readonly nameservers: ReadonlyArray<HostName>;
+  readonly idProtection: boolean;
+  /** What the operator asks of whoever wants such a domain. */
+  readonly answers: ReadonlyArray<Printed>;
+}
 
 /** What is ordered. */
 export const DomainOrder = Schema.Struct({
@@ -34,16 +43,6 @@ export const DomainOrder = Schema.Struct({
   expiresOn: Schema.NullOr(CalendarDate),
   /** When it expires once the order is carried out. */
   expiresThen: CalendarDate,
-  /** What a domain that is registered or transferred gets. A renewal changes nothing of it. */
-  setup: Schema.NullOr(
-    Schema.Struct({
-      contacts: Schema.Array(OrderedContact),
-      nameservers: Schema.Array(HostName),
-      idProtection: Schema.Boolean,
-      /** What the operator asks of whoever wants such a domain. */
-      answers: Schema.Array(Printed),
-    }),
-  ),
   /** Whether there is a code for the transfer. It is read apart from all else, and no mail has it. */
   hasCode: Schema.Boolean,
 });

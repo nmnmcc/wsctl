@@ -21,6 +21,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
 import type { SenderRecord } from "#domain/MailAccounts";
+import { upwards } from "#domain/Text";
 
 import { type Disk, Footing, type MailServer } from "./Footing.ts";
 import { Mailer, named } from "./mail/Mailer.ts";
@@ -48,14 +49,6 @@ interface Asked {
   readonly domain: string;
   readonly keys: ReadonlyArray<string>;
 }
-
-/** A name and all those above it, as mail servers go up from a name that has no DMARC of its own. */
-const upwards = (domain: string): ReadonlyArray<string> => {
-  const labels = String.split(domain, ".");
-  return Array.map(Array.range(0, Math.max(0, labels.length - 2)), (above) =>
-    Array.join(Array.drop(labels, above), "."),
-  );
-};
 
 /** The text of a name that is what is looked for. */
 const textOf = Effect.fnUntraced(function* (name: string, isMeant: (text: string) => boolean) {
@@ -94,6 +87,7 @@ const records = Effect.fnUntraced(
       [
         textOf(domain, beginning("v=spf1")),
         under(keys, isKey),
+        // Mail servers go up from a name that has none of its own.
         under(
           Array.map(upwards(domain), (above) => `_dmarc.${above}`),
           beginning("v=dmarc1"),

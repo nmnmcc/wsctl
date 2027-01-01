@@ -4,8 +4,12 @@ Customers pay in Bitcoin, over Lightning, or in what else your [BTCPay Server](h
 your own wallet. It needs BTCPay Server 2.4 or later.
 
 An invoice of BTCPay Server is in the currency of the invoice in wsctl. Every payment is booked by itself once it is settled, with what
-it was worth at the rate of BTCPay Server, so what comes late, in part or too much is booked as it came. What has too few confirmations is
+it was worth at the rate of that invoice, so what comes in part or too much is booked as it came. What has too few confirmations is
 pending.
+
+The rate holds until the invoice expires, which the store sets. What comes after that is booked with what it is worth then, so
+nobody gains by waiting for another rate. If the key may not see the rates of the store, or no exchange answers it, wsctl does not
+book such a payment. It is under **Operations → Status → Health**, and you record it with what it was worth and its reference.
 
 ## Settings
 
@@ -20,7 +24,7 @@ pending.
 | Create an invoice (`btcpay.store.cancreateinvoice`)                | To pay                                                              |
 | View invoices (`btcpay.store.canviewinvoices`)                     | To see what has come                                                |
 | Modify stores webhooks (`btcpay.store.webhooks.canmodifywebhooks`) | Only if wsctl is to make the webhook. You can take it away after it |
-| View your stores (`btcpay.store.canviewstoresettings`)             | Only to show the name of the store instead of its ID                |
+| View your stores (`btcpay.store.canviewstoresettings`)             | To value what comes too late, and to show the name of the store     |
 
 No permission that moves money is needed.
 

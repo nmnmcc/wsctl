@@ -15,7 +15,7 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { NameServers } from "./modules/NameServers.ts";
 import type { Registrar } from "./modules/Registrar.ts";
-import { allow, consult, offered, perform, type Subject } from "./Registrars.ts";
+import { allow, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 
 /** Each look asks the registrar and every name server of the domain. */
 const looks: Limits.Limit = { limit: 60, window: "1 hour" };
@@ -25,7 +25,8 @@ const isAmong = (keys: ReadonlyArray<SigningKey>) => (key: SigningKey) =>
 
 /** The keys that the registry has of a domain, and those that its name servers sign with. */
 export const signing = Effect.fn("Signing.signing")(function* (subject: Subject) {
-  yield* Limits.allow(["signing", subject.id], looks);
+  const { id } = yield* domainAt(subject);
+  yield* Limits.allow(["signing", id], looks);
   const { name, nameservers, registered } = yield* consult(subject, "get signing", allow("sign"), (registrar, domain) =>
     Effect.all(
       {

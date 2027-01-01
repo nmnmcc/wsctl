@@ -203,6 +203,8 @@ export const Domain = Html.component({
                         : h.div(
                             domain.ordered.recipient,
                             h.div.class("faint small").children(Moment(h, words, domain.ordered.sentAt)),
+                            !domain.ordered.isOpen &&
+                              h.div.class("faint small").children(texts.entrance.installation.expired),
                           ),
                     ],
                   ]),

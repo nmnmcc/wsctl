@@ -553,6 +553,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Enlace al código de transferencia de ${format.host(domain)} enviado a ${to} invalidado`,
   DomainOrderSent: ({ domain, to, work }) =>
     `Encargo enviado a ${to}: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `Código de transferencia de ${format.host(domain)} consultado por ${to} con el enlace de un encargo`,
   DomainOrderDone: ({ by, domain, work }) =>
     `Encargo completado por ${by}: ${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>

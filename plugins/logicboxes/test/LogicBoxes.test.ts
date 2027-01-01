@@ -573,6 +573,12 @@ layer(database())("LogicBoxes", (it) => {
       ]);
       const [, { "attr-name1": attribute, "attr-value1": value }] = yield* Effect.fromOption(Array.last(yield* calls));
       assert.deepStrictEqual([attribute, value], ["intended-use", "culture"]);
+      // It changes nothing that is told anyway, whatever capitals it is written with.
+      const again = { "contact.cpr": "CCT", "contact.LegalForm": "PERSOON" };
+      const [ofCanada] = yield* addedFor("example.ca", { fields: valuesOf(canadian), parameters: again });
+      assert.deepStrictEqual(ofCanada?.told, { ...agreed, LegalForm: "PERSOON" });
+      const [dutch] = yield* addedFor("example.nl", { parameters: again });
+      assert.deepStrictEqual(dutch?.told, { cpr: "CCT", legalForm: "ANDERS" });
     }),
   );
 

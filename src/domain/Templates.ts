@@ -378,7 +378,7 @@ const ofMessages = {
   DomainOffered: ["domain", "customer", "expiresOn", "until", "link"],
   DomainOfferDeclined: ["domain", "invited"],
   TransferCodeSent: ["domain", "validUntil", "link"],
-  DomainOrdered: ["todo", "items", "link"],
+  DomainOrdered: ["todo", "items", "validUntil", "link"],
   DomainExpiring: ["domain", "expiresOn", "renewableUntil", "renewal", "invoice", "balance", "dueOn", "link"],
   DomainExpired: ["domain", "expiresOn", "renewableUntil", "renewal", "invoice", "balance", "link"],
   DomainEnded: ["domain", "expiresOn"],

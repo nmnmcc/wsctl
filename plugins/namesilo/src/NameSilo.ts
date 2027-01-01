@@ -216,6 +216,8 @@ const stepOf = (status: string): Domain.TransferStep =>
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
 
+const { answersOf, together } = Registrar.Attributes;
+
 const oneOrZero = (answer: boolean): number => (answer ? 1 : 0);
 
 /** Several values as `ns1`, `ns2` and so on. */
@@ -417,7 +419,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     const answer = yield* Http.exchange(
       http.verifying,
       HttpClientRequest.get(`https://${address}/api/${operation}`, {
-        urlParams: { version: 1, type: "xml", key: settings.apiKey, ...parameters },
+        urlParams: together<UrlParams.Coercible>(parameters, { version: 1, type: "xml", key: settings.apiKey }),
       }),
     );
     const { code, detail } = yield* only(Outcome)(answer);
@@ -496,7 +498,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     const idOf = Effect.fnUntraced(function* (fields: Fields, told: Told) {
       const found = Array.findFirst(yield* Ref.get(known), (one) => standsFor(one, fields, told));
       if (Option.isSome(found)) return found.value.id;
-      const { contact_id: id } = yield* Effect.flatMap(run("contactAdd", { ...filled(fields), ...told }), only(Added));
+      const { contact_id: id } = yield* Effect.flatMap(run("contactAdd", together(told, filled(fields))), only(Added));
       yield* Ref.update(known, Array.append({ id, fields, told }));
       return id;
     });
@@ -535,9 +537,9 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     const warn = (detail: string) => Effect.logWarning(`NameSilo: ${name}: ${detail}`);
     const fields = Record.map(contacts, fieldsOf);
     const isOne = Array.every(Record.values(fields), (other) => Equal.equals(other, fields.registrant));
-    const told = Registrar.Attributes.answersOf(attributes, name, answers);
+    const told = answersOf(attributes, name, answers);
     // What a registry asks belongs to a contact of the account, which an order does not make.
-    const ids = isOne && Record.isEmptyRecord(told) ? null : yield* identify(fields, told);
+    const ids = isOne && Record.isEmptyReadonlyRecord(told) ? null : yield* identify(fields, told);
     yield* Registrar.orderOnce(
       find(name),
       run(operation, {
@@ -751,10 +753,7 @@ export const namesilo = Registrar.make({
           }),
           set: (domain, contacts: Registrar.Contacts, answers) =>
             Effect.flatMap(
-              account.identify(
-                Record.map(contacts, fieldsOf),
-                Registrar.Attributes.answersOf(attributes, domain, answers),
-              ),
+              account.identify(Record.map(contacts, fieldsOf), answersOf(attributes, domain, answers)),
               (ids) => account.associate(domain, ids),
             ),
         },

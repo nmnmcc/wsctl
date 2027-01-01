@@ -538,6 +538,8 @@ export const Activity = Schema.TaggedUnion({
   CodeLinkWithdrawn: { ...Domain, to: Text },
   /** Somebody outside is asked to do something for a domain, and what they said of it. */
   DomainOrderSent: { ...Domain, work: HandWork, to: Text },
+  /** Whoever got the order has read the code of the transfer. */
+  DomainOrderCodeShown: { ...Domain, to: Text },
   DomainOrderDone: { ...Domain, work: HandWork, by: Text },
   DomainOrderDeclined: { ...Domain, work: HandWork, by: Text, reason: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
