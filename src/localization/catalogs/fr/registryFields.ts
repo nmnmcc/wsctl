@@ -42,6 +42,11 @@ export const registryFields: RegistryFieldWords = {
     name: "Langue des litiges",
     description: "La langue dans laquelle se déroule un litige portant sur le nom de domaine",
   },
+  eu_citizenship: {
+    name: "Pays de citoyenneté",
+    description:
+      "Pour une personne physique qui vit hors de l’Union européenne, de l’Islande, du Liechtenstein et de la Norvège",
+  },
   ca_legal_type: {
     name: "Statut juridique du titulaire",
     description: "La catégorie du titulaire pour CIRA, le registre du .ca",
@@ -252,6 +257,14 @@ export const registryFields: RegistryFieldWords = {
   },
   fr_birth_date: { name: "Date de naissance", description: "Pour une personne physique" },
   fr_birth_place: { name: "Lieu de naissance", description: "Pour une personne physique" },
+  fr_birth_country: {
+    name: "Pays de naissance",
+    description: "Pour une personne physique",
+  },
+  fr_birth_postcode: {
+    name: "Code postal du lieu de naissance",
+    description: "Pour une personne physique née en France",
+  },
   fr_legal_id: {
     name: "Numéro SIREN ou SIRET",
     description: "Pour une entreprise française : 9 ou 14 chiffres",
@@ -283,6 +296,49 @@ export const registryFields: RegistryFieldWords = {
   fr_jo_page: {
     name: "Page au Journal officiel",
     description: "Pour une association : la page de l’annonce",
+  },
+  it_entity_type: {
+    name: "Type de titulaire",
+    description: "Ce qu’est le titulaire pour le registre du .it",
+    choices: {
+      "1": "Personne physique",
+      "2": "Société ou entreprise individuelle en Italie",
+      "3": "Profession libérale en Italie",
+      "4": "Organisation à but non lucratif en Italie",
+      "5": "Organisme public en Italie",
+      "6": "Autre organisation en Italie",
+      "7": "Organisation d’un autre pays",
+    },
+  },
+  it_nationality: {
+    name: "Nationalité",
+    description: "D’une personne physique ; pour une organisation, le pays de son siège",
+  },
+  it_tax_code: {
+    name: "Code fiscal",
+    description:
+      "Codice fiscale ou numéro de TVA ; à défaut, pour une personne physique, le numéro d’une pièce d’identité",
+  },
+  it_publication: {
+    name: "Accepte la publication dans le WHOIS",
+    description: "Facultatif pour les personnes physiques seulement",
+  },
+  it_agreement: {
+    name: "Accepte les conditions du registre du .it",
+    description:
+      "Responsabilité pour le nom, traitement des données personnelles pour l’enregistrement et la publication, et acceptation expresse de ces clauses",
+  },
+  br_id: {
+    name: "CPF ou CNPJ",
+    description: "Le numéro fiscal d’une personne physique ou d’une organisation au Brésil",
+  },
+  registry_disclosure: {
+    name: "Accepte que le registre reçoive les coordonnées",
+    description: "Le registre de l’extension peut les publier dans le WHOIS",
+  },
+  registry_terms: {
+    name: "Accepte les conditions du registre",
+    description: "Pour les noms sous cette extension",
   },
   nu_id: {
     name: "Numéro d’identification suédois",

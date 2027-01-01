@@ -59,11 +59,12 @@ import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
 import { type PromotionCode, type PromotionRefusal, PromotionSubject } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import { OwnFields } from "#domain/RegistryFields";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint, Storage } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
-import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
+import { type CountryCode, type CurrencyCode, type Email, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { StepTaken, type TrialResult } from "#domain/Trials";
 import {
@@ -826,6 +827,8 @@ export const tlds = snakeCase.table(
     registrar: text()
       .$type<RegistrarName>()
       .references(() => registrars.name),
+    /** Who gets a mail with what is to be done for its domains without a registrar, if the staff do not do it. */
+    ordersTo: text().$type<Email>(),
     /** Whether customers can get domains with it. Those that they have are renewed either way. */
     isOnSale: boolean().notNull().default(true),
     authCodeRequired: boolean().notNull().default(true),
@@ -844,6 +847,8 @@ export const tlds = snakeCase.table(
     lookup: json(Lookup),
     /** Which name servers its domains get, if not those of the settings. */
     nameservers: json(Schema.Array(HostName)).notNull().default([]),
+    /** What the operator asks for its domains, beside what the registrar does. */
+    questions: json(OwnFields).notNull().default([]),
     label: extensionLabel(),
     /** What its domains are taxed as, if not as everything else. */
     taxClassId: uuid()

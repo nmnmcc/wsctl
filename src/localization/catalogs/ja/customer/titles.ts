@@ -70,6 +70,7 @@ export const titles: CustomerTexts["titles"] = {
   SharedTransfer: "銀行振込",
   MethodLink: "お支払い方法の追加",
   CodeLink: "認証コード",
+  DomainOrder: "ドメイン作業の依頼",
   Mandate: "SEPA 口座振替",
   PayMethods: "お支払い方法",
   Quotes: "見積書",

@@ -244,6 +244,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === ""
       ? `請求書 ${number} の決済サービスの指定を解除`
       : `請求書 ${number} の決済サービスを指定：${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === ""
+      ? `決済サービス ${former} の利用を終了（代わりなし）`
+      : `決済サービス ${former} を ${gateway} に切り替え`,
   InvoiceReplaced: ({ invoice: number, by }) => `請求書 ${number} を ${by} に差し替え`,
   InvoiceHeld: ({ invoice: number, hold }) => `請求書 ${number} を保留：${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `請求書 ${number} の決済を実行`,
@@ -467,6 +471,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `ドメイン ${format.host(domain)} の認証コードへのリンクを ${to} に送信、${format.day(until)} まで有効`,
   CodeLinkWithdrawn: ({ domain, to }) =>
     `${to} に送ったドメイン ${format.host(domain)} の認証コードへのリンクを取り消し`,
+  DomainOrderSent: ({ domain, to, work }) => `${to} に依頼を送信：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDone: ({ by, domain, work }) => `${by} が依頼を完了：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `${by} が依頼を辞退：${vocabulary.leftWork[work](format.host(domain))}（${reason}）`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,

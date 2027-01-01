@@ -11,6 +11,7 @@ import { RE2JS } from "re2js";
 
 import { answersOf, FieldInput, NewField, Question, type Shape } from "./CustomFields.ts";
 import { expects } from "./Problem.ts";
+import { ExtensionQuestionsInput, type OwnField, type OwnShape } from "./RegistryFields.ts";
 import { Notes, OptionalLine } from "./Text.ts";
 
 /**
@@ -40,11 +41,11 @@ const compile = (source: string): Option.Option<RE2JS> => {
 const isMatch = (pattern: string, text: string): boolean =>
   Option.exists(compile(pattern), (expression) => expression.testExact(text));
 
+const isReadable = (shape: Shape | OwnShape): boolean =>
+  !("pattern" in shape) || shape.pattern === null || Option.isSome(compile(shape.pattern));
+
 const readable = Schema.makeFilter(
-  (shape: Shape) =>
-    !("pattern" in shape) || shape.pattern === null || Option.isSome(compile(shape.pattern))
-      ? undefined
-      : { path: ["pattern"], issue: "unreadable" },
+  (shape: Shape) => (isReadable(shape) ? undefined : { path: ["pattern"], issue: "unreadable" }),
   expects("pattern"),
 );
 
@@ -59,6 +60,27 @@ export type SoundField = typeof SoundField.Type;
 export const NewSoundField = NewField.mapFields(Struct.evolve({ shape: (shape) => shape.check(readable) }), {
   unsafePreserveChecks: true,
 }).pipe(Schema.brand("SoundField"));
+
+/** The first of the questions of the operator for an extension whose pattern cannot be read. */
+export const unreadableIn = (questions: ReadonlyArray<OwnField>): Option.Option<number> =>
+  Array.findFirstIndex(questions, ({ shape }) => !isReadable(shape));
+
+/** The questions of the operator for an extension, with patterns that can be read. */
+export const SoundQuestions = ExtensionQuestionsInput.mapFields(
+  Struct.evolve({
+    questions: (questions) =>
+      questions.check(
+        Schema.makeFilter(
+          (fields: ReadonlyArray<OwnField>) =>
+            Option.match(unreadableIn(fields), {
+              onNone: () => undefined,
+              onSome: (index) => ({ path: [index, "shape", "pattern"], issue: "unreadable" }),
+            }),
+          expects("pattern"),
+        ),
+      ),
+  }),
+);
 
 const matching = (pattern: string | null) =>
   Schema.makeFilter(

@@ -304,8 +304,8 @@ const addDomain = Effect.fnUntraced(function* (
   const { item, tld, decided, extras, firstAmount, firstDiscount, inclusion, premium, recurringAmount, period, line } =
     priced;
   const own = Array.filter(hostings, ({ domain }) => domain === item.name);
-  const { registrar, tld: extension } = tld;
-  const { values } = yield* RegistryFields.answeredAt({ registrar, extension }, {}, item.answers ?? {});
+  const { registrar } = tld;
+  const { values } = yield* RegistryFields.answeredAt(tld, {}, item.answers ?? {});
   const { id } = yield* known(
     first(
       writer

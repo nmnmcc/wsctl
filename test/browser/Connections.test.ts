@@ -31,6 +31,7 @@ const wellAt = (now: DateTime.Utc): NonNullable<AccountConnection["standing"]> =
   secrets: [],
   formerUntil: null,
   funds: null,
+  use: null,
   documents: null,
   submitted: null,
   subscribers: null,

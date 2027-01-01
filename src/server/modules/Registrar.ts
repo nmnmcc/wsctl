@@ -6,7 +6,7 @@ import type { Cost } from "#domain/Costs";
 import type { Information } from "#domain/Domains";
 import type { Ability } from "#domain/Modules";
 import type { Party, RecordedContacts, RegistrantTerms, Role } from "#domain/Registrant";
-import type { RegistryField, RegistryValues } from "#domain/RegistryFields";
+import type { Parameters, RegistryField, RegistryValues } from "#domain/RegistryFields";
 import type { SigningKey } from "#domain/Signing";
 import type { Extension, HostName, NameLanguage } from "#domain/Text";
 import type { Forward, Forwarding, Host, RecordKind, Zone, ZoneRecord } from "#domain/Zone";
@@ -18,7 +18,20 @@ import type { ModuleError } from "./ModuleError.ts";
 /** Whoever a domain is for in each role, with addresses in areas of their countries. */
 export type Contacts = Readonly<Record<Role, PlacedRegistrant>>;
 
-export interface Registration {
+/** What is told of a domain beside its contacts. */
+export interface Answers {
+  /** What the registry asks, by the keys of the fields that the registrar has for the extension. */
+  readonly fields: RegistryValues;
+  /**
+   * What only the operator asks for the extension, by what the registrar calls
+   * it in its API. They are told as they are, in the place where the registrar
+   * takes what registries ask, and never instead of something that the driver
+   * tells by itself. One without the ability `parameters` leaves them out.
+   */
+  readonly parameters: Parameters;
+}
+
+export interface Registration extends Answers {
   readonly name: HostName;
   readonly years: number;
   /** Where the domain leads. Without any the registrar uses its own. */
@@ -30,8 +43,6 @@ export interface Registration {
   readonly premium: Cost | null;
   /** The language of a name in other letters than a to z, which some registries ask for. */
   readonly language: NameLanguage | null;
-  /** What the registry asks beside the contacts, by the keys of the fields that the registrar has for the extension. */
-  readonly fields: RegistryValues;
 }
 
 export interface Transfer extends Omit<Registration, "language" | "premium"> {
@@ -118,15 +129,15 @@ export interface Extras {
   readonly contacts: {
     readonly get: (name: HostName) => Effect.Effect<RecordedContacts, ModuleError>;
     /**
-     * Gives a domain these contacts, and tells what the registry asks beside
-     * them as far as that can change. What is not given stays as it is there.
+     * Gives a domain these contacts, and tells what is asked beside them as
+     * far as that can change. What is not given stays as it is there.
      * Whoever has the domain may refuse the lock that a new registrant brings,
      * if the registrar says that they can.
      */
     readonly set: (
       name: HostName,
       contacts: Contacts,
-      fields: RegistryValues,
+      answers: Answers,
       refusesLock: boolean,
     ) => Effect.Effect<void, ModuleError>;
   };

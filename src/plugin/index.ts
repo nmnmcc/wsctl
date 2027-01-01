@@ -41,4 +41,5 @@ export * as Setting from "./Setting.ts";
 export * as Tables from "./Tables.ts";
 export * as TaxService from "./TaxService.ts";
 export * as Theme from "./Theme.ts";
+export * as Wires from "./Wires.ts";
 export * as Xml from "./Xml.ts";

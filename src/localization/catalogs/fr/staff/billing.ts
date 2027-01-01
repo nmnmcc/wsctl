@@ -313,6 +313,20 @@ export const billing: StaffTexts["billing"] = {
     sums: "Total",
     net: "Net",
   },
+  lookup: {
+    reference: "Référence chez le prestataire",
+    standings: {
+      paid: "Payé",
+      pending: "En attente",
+      failed: "Échoué",
+      unfinished: "Non terminé",
+      foreign: "Hors de wsctl",
+    },
+    foreign: "Non commencé ici : à saisir manuellement",
+    missing: "Non enregistré",
+    record: "Enregistrer maintenant",
+    none: "Aucun prestataire ne permet de rechercher un paiement",
+  },
   debits: {
     none: "Aucun prélèvement",
     states: {
@@ -674,9 +688,9 @@ export const billing: StaffTexts["billing"] = {
     stays: "Le paiement reste dans les comptes",
     outcome: {
       won: "Paiement conservé",
-      takenBack: "Paiement sorti des comptes ; ses factures sont de nouveau impayées",
+      takenBack: "Montant contesté sorti des comptes ; ses factures sont de nouveau impayées",
       refunded: "Remboursement par le prestataire de paiement comptabilisé",
-      left: "Paiement encore dans les comptes, car contesté ou remboursé en partie seulement, ou déjà dépensé comme crédit",
+      left: "Paiement encore dans les comptes, car il en reste trop peu après remboursement, ou il est déjà dépensé comme crédit",
     },
     files: "Fichiers",
     addFile: "Ajouter un fichier",

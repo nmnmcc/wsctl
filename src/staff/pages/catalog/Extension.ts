@@ -5,6 +5,7 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { SelectField } from "#components/Control";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
@@ -192,6 +193,10 @@ export const Extension = Html.component({
                     ? Status(h, "good", own.views.onSale)
                     : Status(h, "warn", own.views.unpriced),
                 actions: [
+                  LinkButton(h, {
+                    label: titles.ExtensionQuestions,
+                    href: StaffRoute.ExtensionQuestions.href({ params: { extension } }),
+                  }),
                   SellButton(h, {
                     props: {
                       subject: { extensions: [extension], isOnSale: !isOnSale },

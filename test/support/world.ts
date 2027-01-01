@@ -150,6 +150,7 @@ import { Scanner } from "#server/modules/Scanner";
 import type { ByCode, ByVisit } from "#server/modules/SecondStep";
 import { StandardRates } from "#server/modules/StandardRates";
 import type { Sale, TaxService } from "#server/modules/TaxService";
+import * as Wires from "#server/modules/Wires";
 import { Occasion } from "#server/Occasion";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
@@ -1279,7 +1280,7 @@ const plugins = Loader.playing(
       secondStep: { yubikey: codesOfKeys(outside), duo: approvals(outside) },
     };
   }),
-).pipe(Layer.provideMerge(reaching), Layer.provide(Mailbox.none));
+).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.merge(Mailbox.none, Wires.none)));
 
 const outer = Layer.mergeAll(
   Layer.effect(
@@ -1378,6 +1379,7 @@ export const refuseMailsAt = (domain: string) =>
 /** An extension as a form has it, with what is said of it. */
 export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit => ({
   registrar: null,
+  ordersTo: null,
   authCodeRequired: true,
   acceptanceRequired: false,
   cost: null,
@@ -1792,6 +1794,7 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   contacts: inRoles(onlyRegistrant(registrant), null),
   change: null,
   fields: {},
+  parameters: {},
   isVerified: true,
   idProtection: false,
   records: [],

@@ -1,0 +1,1 @@
+ALTER TABLE "tlds" ADD COLUMN "questions" jsonb DEFAULT '[]' NOT NULL;

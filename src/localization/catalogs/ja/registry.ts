@@ -56,12 +56,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `${domain} のネームサーバー名`,
   },
   contacts: {
-    role: {
-      registrant: "登録者",
-      admin: "管理担当者",
-      tech: "技術担当者",
-      billing: "経理担当者",
-    },
     roles: { role: "役割", source: "設定元" },
     sources: { own: "個別に指定", registrant: "登録者", settings: "設定" },
     others: "その他の連絡先",

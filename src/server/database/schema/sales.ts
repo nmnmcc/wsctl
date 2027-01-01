@@ -98,6 +98,7 @@ import type {
   UserId,
 } from "#domain/Ids";
 import { LinePart } from "#domain/Invoices";
+import { HandWork } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { type LicenseKey, LicenseState } from "#domain/Licenses";
 import type { ExpiryMessage } from "#domain/Message";
@@ -1391,6 +1392,28 @@ export const codeLinks = snakeCase.table(
   (t) => [uniqueIndex().on(t.digest), index().on(t.customerId)],
 );
 
+export const domainWork = pgEnum("domain_work", HandWork.literals);
+
+/**
+ * What somebody outside was asked to do for a domain, until they say what has come of it or it is done otherwise. There is
+ * one as long as the staff are left with the same work.
+ */
+export const domainOrders = snakeCase.table(
+  "domain_orders",
+  {
+    domainId: uuid()
+      .$type<DomainId>()
+      .primaryKey()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    work: domainWork().notNull(),
+    digest: bytes().notNull(),
+    /** Who has got the mail with the order. */
+    recipient: text().$type<Email>().notNull(),
+    sentAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest)],
+);
+
 /**
  * Whether whoever reads at an address has agreed that mail of a customer goes there, or is asked. Only the digest of what
  * is in the link of the mail is kept.
@@ -1584,6 +1607,8 @@ export const hostedLooks = snakeCase.table(
     leading: leading().notNull(),
     /** The same of the servers that take its mail. */
     mailLeading: leading().notNull(),
+    /** The end of the certificate of which its customer was told that it comes. One that is renewed has another. */
+    toldOf: instant(),
   },
   (t) => [index().on(t.domain)],
 );
@@ -1900,15 +1925,15 @@ export const transactions = snakeCase.table(
       .references((): AnyPgColumn => transactions.id),
     /** Why it went back, as its customer reads it. */
     reason: text().notNull().default(""),
-    /** What it takes out of the books. */
+    /** The payment that it takes out of the books, or a part of it. */
     strikeOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** The payment that it puts back into the books after it was taken out, as a dispute was won after all. */
+    /** The entry that it undoes, which took a payment or a part of it out of the books: the dispute was won after all. */
     restoreOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** Whether another one takes it out of the books, or undoes that it takes one out. A trigger keeps this. */
+    /** Whether nothing of it is left in the books, or another one undoes that it takes one out. A trigger keeps this. */
     isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
     /** What the processor took or gave back, if it was another currency than the customer's. */
@@ -1942,9 +1967,6 @@ export const transactions = snakeCase.table(
     index().on(t.customerId, t.id),
     index().on(t.refundOf),
     index().on(t.strikeOf),
-    uniqueIndex("transactions_struck_once")
-      .on(t.strikeOf)
-      .where(sql`not ${t.isStruck}`),
     index().on(t.restoreOf),
     index().on(t.paidOn),
     check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
@@ -2089,7 +2111,7 @@ export const disputes = snakeCase.table(
     /** What was written for the bank. */
     evidence: json(Evidence),
     submittedAt: instant(),
-    /** What took the payment out of the books when the dispute was lost. */
+    /** What took the disputed amount out of the books when the dispute was lost. */
     strikeId: uuid()
       .$type<TransactionId>()
       .references(() => transactions.id),

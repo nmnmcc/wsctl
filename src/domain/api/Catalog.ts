@@ -68,6 +68,7 @@ import {
   PromotionUse,
   PromotionView,
 } from "../Promotions.ts";
+import { ExtensionQuestions, ExtensionQuestionsInput } from "../RegistryFields.ts";
 import { Look, ProductPreview } from "../Store.ts";
 import { CurrencyCode, Extension } from "../Text.ts";
 import { TranslationView } from "../Translations.ts";
@@ -459,6 +460,18 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.put("editExtension", "/extensions/:extension", {
       params: extension,
       payload: ExtensionEdit,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** What is asked beside the contacts of whoever orders a domain with an extension. */
+    HttpApiEndpoint.get("extensionQuestions", "/extensions/:extension/questions", {
+      params: extension,
+      success: ExtensionQuestions,
+      error,
+    }),
+    /** Replaces the questions that the operator has for an extension. What its registrar asks stays. */
+    HttpApiEndpoint.put("askForExtension", "/extensions/:extension/questions", {
+      params: extension,
+      payload: ExtensionQuestionsInput,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
     /** Stops selling domains with an extension. It must have none any more. */

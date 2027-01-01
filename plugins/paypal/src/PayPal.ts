@@ -127,18 +127,9 @@ const Capture = Schema.Struct({
   amount: Sum,
   custom_id: Schema.optionalKey(Schema.String),
   seller_receivable_breakdown: Schema.optionalKey(Schema.Struct({ paypal_fee: Schema.optionalKey(Sum) })),
-});
-
-/** An order as `checkout` makes it, with one purchase. */
-const Order = Schema.Struct({
-  status: Schema.String,
-  purchase_units: Schema.Tuple([
-    Schema.Struct({
-      amount: Schema.optionalKey(Sum),
-      custom_id: Schema.optionalKey(Schema.String),
-      payments: Schema.optionalKey(Schema.Struct({ captures: Schema.optionalKey(Schema.Array(Capture)) })),
-    }),
-  ]),
+  supplementary_data: Schema.optionalKey(
+    Schema.Struct({ related_ids: Schema.optionalKey(Schema.Struct({ order_id: Schema.optionalKey(Name) })) }),
+  ),
 });
 
 /** A refund, and why it waits or failed if PayPal says so, such as `ECHECK` for one paid from the bank of the operator. */
@@ -149,11 +140,32 @@ const Refund = Schema.Struct({
   status_details: Schema.optionalKey(Schema.Struct({ reason: Schema.optionalKey(Schema.String) })),
 });
 
+/** An order as `checkout` makes it, with one purchase. */
+const Order = Schema.Struct({
+  status: Schema.String,
+  purchase_units: Schema.Tuple([
+    Schema.Struct({
+      amount: Schema.optionalKey(Sum),
+      custom_id: Schema.optionalKey(Schema.String),
+      payments: Schema.optionalKey(
+        Schema.Struct({
+          captures: Schema.optionalKey(Schema.Array(Capture)),
+          refunds: Schema.optionalKey(Schema.Array(Refund)),
+        }),
+      ),
+    }),
+  ]),
+});
+
 const AboutPayment = Schema.Struct({ resource: Capture });
 
 const DisputeName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9-]{1,255}$/));
 
 const AboutDispute = Schema.Struct({ resource: Schema.Struct({ dispute_id: DisputeName }) });
+
+const Disputes = Schema.Struct({
+  items: Schema.optionalKey(Schema.Array(Schema.Struct({ dispute_id: DisputeName }))),
+});
 
 const Dispute = Schema.Struct({
   dispute_id: DisputeName,
@@ -281,7 +293,10 @@ const refundedBy = Effect.fnUntraced(function* (payment: string, { amount, id, s
 const unpaid = ["FAILED", "CANCELLED"];
 
 /** What has become of a refund that PayPal took, as it tells later. One that it has not paid failed after all. */
-const settledBy = (payment: string, refund: typeof Refund.Type) => {
+const settledBy = (
+  payment: string,
+  refund: typeof Refund.Type,
+): Effect.Effect<ReadonlyArray<Gateway.Event>, Failure.ModuleError> => {
   if (!Array.contains(unpaid, refund.status)) return refundedBy(payment, refund);
   const reason = refund.status_details?.reason;
   return Effect.succeed([
@@ -444,6 +459,23 @@ export const paypal = Gateway.make({
       return [event];
     });
 
+    /** The disputes about a payment. An app that may not see them gets no notifications of any either. */
+    const disputesAbout = (payment: string) =>
+      ask(Disputes, HttpClientRequest.get(`${base}/v1/customer/disputes?disputed_transaction_id=${payment}`)).pipe(
+        Effect.map(({ items = [] }) => items),
+        Effect.catchIf(Failure.isRefusal, () => Effect.succeed([])),
+      );
+
+    /** What was paid back of a payment. PayPal tells it with the order that the payment is of. */
+    const refundsOf = Effect.fn("PayPal.refundsOf")(function* ({ id, supplementary_data: more }: typeof Capture.Type) {
+      const order = more?.related_ids?.order_id;
+      if (order === undefined) return [];
+      const {
+        purchase_units: [{ payments }],
+      } = yield* ask(Order, HttpClientRequest.get(`${base}/v2/checkout/orders/${order}`));
+      return Array.flatten(yield* Effect.forEach(payments?.refunds ?? [], (refund) => settledBy(id, refund)));
+    });
+
     return {
       isTest: settings.sandbox,
       disputesPage: new URL(
@@ -541,6 +573,21 @@ export const paypal = Gateway.make({
           ),
         );
         return yield* outcomeFor(captured);
+      }),
+
+      lookUp: Effect.fn("PayPal.lookUp")(function* (reference) {
+        const id = yield* Gateway.named(Name, reference);
+        const capture = yield* ask(Capture, HttpClientRequest.get(`${base}/v2/payments/captures/${id}`));
+        const known = { name: capture.id, amount: yield* moneyOf(capture.amount) };
+        if (Option.isNone(Gateway.payableIn(capture.custom_id))) return { ...known, isOurs: false, events: [] };
+        const disputes = yield* Effect.forEach(yield* disputesAbout(capture.id), ({ dispute_id: name }) =>
+          disputed(name),
+        );
+        return {
+          ...known,
+          isOurs: true,
+          events: [...(yield* outcomeOf(capture)), ...(yield* refundsOf(capture)), ...Array.flatten(disputes)],
+        };
       }),
 
       subscribe: Effect.fn("PayPal.subscribe")(function* (url) {

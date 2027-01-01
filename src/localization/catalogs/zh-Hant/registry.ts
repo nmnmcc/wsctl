@@ -56,12 +56,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `${domain} 之下的名稱伺服器`,
   },
   contacts: {
-    role: {
-      registrant: "註冊人",
-      admin: "管理聯絡人",
-      tech: "技術聯絡人",
-      billing: "付款聯絡人",
-    },
     roles: { role: "角色", source: "來源" },
     sources: { own: "單獨指定", registrant: "註冊人", settings: "設定" },
     others: "其他聯絡人",

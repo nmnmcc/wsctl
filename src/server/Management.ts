@@ -21,6 +21,7 @@ import {
   onlyRegistrant,
   Registrant,
 } from "#domain/Registrant";
+import { parametersOf } from "#domain/RegistryFields";
 import { passingOn, redirecting, type WebLead } from "#domain/SiteLeads";
 import type { HostName } from "#domain/Text";
 import type { DomainExtra } from "#domain/Vocabulary";
@@ -177,24 +178,25 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
 export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>, refusesLock = false) =>
   perform(subject, {
     name: "contacts",
-    begin: ({ arrival, name, registrant, registryValues }) =>
+    begin: ({ arrival, extension, name, registrant, registrar, registryValues: fields }) =>
       Effect.gen(function* () {
         const { contact, hasOthers } = yield* operator;
+        const { questions } = yield* RegistryFields.placeOf({ extension, registrar });
         const next = yield* Effect.orDie(written(input.registrant));
         return {
           name,
-          registryValues,
+          answers: { fields, parameters: parametersOf(questions, fields) },
           all: inRoles(hasOthers ? input : onlyRegistrant(input.registrant), contact),
           next,
           // One that came from another registrar may have had somebody else there.
           isAnother: arrival.hasNewRegistrant || !isSamePerson(yield* Effect.orDie(written(registrant)), next),
         };
       }),
-    ask: (registrar, { all, isAnother, name, next, registryValues }) =>
+    ask: (registrar, { all, answers, isAnother, name, next }) =>
       Effect.gen(function* () {
         const { get, set } = yield* offered(registrar.contacts);
         const before = isAnother ? yield* get(name) : null;
-        yield* set(name, all, registryValues, refusesLock);
+        yield* set(name, all, answers, refusesLock);
         return before === null ? null : yield* Registrants.begun(registrar, name, before, next);
       }),
     record: (domain, begun) =>
@@ -229,16 +231,22 @@ export const setContacts = Effect.fn("Management.setContacts")(function* (subjec
       : applyContacts(subject, kept, input.refusesLock);
 });
 
+/** What a domain has once these answers to what is asked of it are taken. */
+const answeredOf = Effect.fnUntraced(function* (domain: Domains.Domain, answers: Answers) {
+  return yield* RegistryFields.answeredAt(yield* RegistryFields.placeOf(domain), domain.registryValues, answers);
+});
+
 /** Tells the registry of a domain what it asks, with the contacts that it has already. */
 const applyAnswers = (subject: Subject, answers: Answers) =>
   perform(subject, {
     name: "contacts",
     begin: (domain) =>
-      Effect.map(RegistryFields.answeredAt(domain, domain.registryValues, answers), ({ values }) => ({
+      Effect.map(answeredOf(domain, answers), ({ parameters, values }) => ({
         name: domain.name,
         values,
+        parameters,
       })),
-    ask: (registrar, { name, values }) =>
+    ask: (registrar, { name, parameters, values }) =>
       Effect.gen(function* () {
         const { get, set } = yield* offered(registrar.contacts);
         const all = yield* Schema.decodeEffect(Contacts)(yield* get(name)).pipe(
@@ -248,7 +256,7 @@ const applyAnswers = (subject: Subject, answers: Answers) =>
           ),
         );
         // The registrant stays who they are, so that nothing is locked.
-        yield* set(name, all, values, false);
+        yield* set(name, all, { fields: values, parameters }, false);
         return values;
       }),
     record: ({ id }, values) => Domains.update(id, { registryValues: values }),
@@ -261,7 +269,7 @@ const applyAnswers = (subject: Subject, answers: Answers) =>
  */
 export const answerRegistry = Effect.fn("Management.answerRegistry")(function* (subject: Subject, answers: Answers) {
   const domain = yield* domainAt(subject);
-  const { isNews } = yield* RegistryFields.answeredAt(domain, domain.registryValues, answers);
+  const { isNews } = yield* inquiry(answeredOf(domain, answers));
   const abilities = yield* abilitiesOf(domain.registrar);
   const isTold =
     isNews && Domains.isInState("contacts", domain) && abilities !== null && Array.contains(abilities, "contacts");
@@ -270,7 +278,7 @@ export const answerRegistry = Effect.fn("Management.answerRegistry")(function* (
     withAccount(subject.customerId)(
       Effect.gen(function* () {
         const known = yield* Domains.domainFrom(subject.id);
-        const { values } = yield* RegistryFields.answeredAt(known, known.registryValues, answers);
+        const { values } = yield* answeredOf(known, answers);
         yield* Domains.revise(known, { registryValues: values });
       }),
     ),

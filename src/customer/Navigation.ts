@@ -145,6 +145,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Mandate: null,
   MethodLink: null,
   CodeLink: null,
+  DomainOrder: null,
   SignIn: null,
   SignInWith: null,
   SecondStepAt: null,

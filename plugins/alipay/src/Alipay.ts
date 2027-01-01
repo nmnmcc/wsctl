@@ -57,7 +57,12 @@ const Signed = Schema.Struct({ sign: Schema.optionalKey(Schema.String) });
 
 const Content = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
 
-const Query = Schema.Struct({ trade_no: Schema.String, trade_status: Schema.String, total_amount: Schema.String });
+const Query = Schema.Struct({
+  trade_no: Schema.String,
+  out_trade_no: Schema.String,
+  trade_status: Schema.String,
+  total_amount: Schema.String,
+});
 
 const Refund = Schema.Struct({ fund_change: Schema.optionalKey(Schema.String) });
 
@@ -338,6 +343,20 @@ export const alipay = Gateway.make({
           }),
         );
         return Gateway.amongAttempts(Array.flatten(found));
+      }),
+
+      // Alipay tells only whether a trade was paid. A refund it tells of to whoever knows the number with which it was asked for.
+      lookUp: Effect.fn("Alipay.lookUp")(function* (reference: string) {
+        // Alipay names trades with 28 digits, and wsctl with as many as fit, which are hexadecimal.
+        const name = /^\d{28}$/.test(reference) ? "trade_no" : "out_trade_no";
+        const found = yield* succeeded(Query)(yield* ask("alipay.trade.query", { [name]: reference }));
+        const isPaid = Array.contains(paid, found.trade_status);
+        return {
+          name: found.trade_no,
+          amount: yield* Money.fromDecimal(found.total_amount, yuan, 2, "Alipay"),
+          isOurs: Option.isSome(yield* tradeOf(found.out_trade_no)),
+          events: isPaid ? yield* paymentOf(found.out_trade_no, found.trade_no, found.total_amount) : [],
+        };
       }),
 
       // Only `fund_change` `Y` is a refund; a repeated one says `N`, and the refund query finds it done.

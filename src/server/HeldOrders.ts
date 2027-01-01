@@ -308,9 +308,7 @@ export const tell = Effect.fn("HeldOrders.tell")(function* ({
       domains,
       Effect.fnUntraced(function* ({ answers, ...domain }) {
         const place = Array.findFirst(sold, ({ tld }) => Option.contains(extensionOf(domain.name), tld));
-        const asked = Option.isNone(place)
-          ? []
-          : yield* RegistryFields.askedAt({ registrar: place.value.registrar, extension: place.value.tld });
+        const asked = Option.isNone(place) ? [] : yield* RegistryFields.askedAt(place.value);
         return {
           ...Struct.pick(domain, ["kind", "language", "name", "nameservers"]),
           hasTransferCode: domain.kind === "transfer" ? Predicate.isNotNull(domain.authCode) : null,

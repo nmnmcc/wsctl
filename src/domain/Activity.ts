@@ -40,7 +40,7 @@ import {
   TodoStepId,
   TransactionId,
 } from "./Ids.ts";
-import { LeftTitle, Task } from "./Job.ts";
+import { HandWork, LeftTitle, Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
 import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
@@ -279,6 +279,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceResent: Invoice,
   /** Empty if it may be paid in any way. */
   InvoiceWayChosen: { ...Invoice, gateway: Text },
+  /** A payment provider was left, and what the customer paid through it is paid through another one, or as they like. */
+  GatewayReplaced: { former: Text, gateway: Text },
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },
@@ -521,6 +523,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff send somebody of the account a link to the transfer code, or take it back. */
   CodeLinkSent: { ...Domain, to: Text, until: CalendarDate },
   CodeLinkWithdrawn: { ...Domain, to: Text },
+  /** Somebody outside is asked to do something for a domain, and what they said of it. */
+  DomainOrderSent: { ...Domain, work: HandWork, to: Text },
+  DomainOrderDone: { ...Domain, work: HandWork, by: Text },
+  DomainOrderDeclined: { ...Domain, work: HandWork, by: Text, reason: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },

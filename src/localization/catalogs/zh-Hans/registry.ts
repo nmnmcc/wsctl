@@ -56,12 +56,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `${domain} 下的域名服务器`,
   },
   contacts: {
-    role: {
-      registrant: "注册人",
-      admin: "管理联系人",
-      tech: "技术联系人",
-      billing: "付款联系人",
-    },
     roles: { role: "角色", source: "来源" },
     sources: { own: "单独指定", registrant: "注册人", settings: "设置" },
     others: "其他联系人",

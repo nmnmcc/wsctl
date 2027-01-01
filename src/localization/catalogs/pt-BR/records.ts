@@ -254,6 +254,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === ""
       ? `Provedor de pagamento da fatura ${number} retirado`
       : `Provedor de pagamento da fatura ${number} definido: ${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === ""
+      ? `Provedor de pagamento ${former} deixado, sem substituto`
+      : `Provedor de pagamento ${former} substituído por ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Fatura ${number} substituída por ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Fatura ${number} suspensa: ${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `Cobrança da fatura ${number} iniciada`,
@@ -530,6 +534,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Link para o código de transferência do domínio ${format.host(domain)} enviado a ${to}, válido até ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) =>
     `Link para o código de transferência do domínio ${format.host(domain)} enviado a ${to} cancelado`,
+  DomainOrderSent: ({ domain, to, work }) =>
+    `Pedido enviado a ${to}: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDone: ({ by, domain, work }) =>
+    `Pedido concluído por ${by}: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `Pedido recusado por ${by}: ${vocabulary.leftWork[work](format.host(domain))}, ${reason}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Domínio ${format.host(domain)} registrado`,

@@ -9,6 +9,7 @@ import { CodeLinksApi } from "./CodeLinks.ts";
 import { ContentApi } from "./Content.ts";
 import { OwnFilesApi } from "./CustomerFiles.ts";
 import { DocumentsApi, SharedInvoicesApi } from "./Documents.ts";
+import { DomainOrdersApi } from "./DomainOrders.ts";
 import { DomainsApi } from "./Domains.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { ForwardConsentsApi } from "./ForwardConsents.ts";
@@ -68,6 +69,7 @@ const customer = HttpApi.make("customer")
     PasswordLinksApi,
     DomainsApi,
     CodeLinksApi,
+    DomainOrdersApi,
     ElsewhereApi,
     SecondStepsApi,
     ConsentsApi,

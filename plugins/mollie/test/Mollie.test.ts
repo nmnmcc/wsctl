@@ -255,6 +255,31 @@ layer(database())("Mollie", (it) => {
     }),
   );
 
+  it.effect("tells all of a payment that somebody looks up, and says so if there is none", () =>
+    Effect.gen(function* () {
+      const missing = '{"status":404,"title":"Not Found","detail":"No payment exists with token tr_1."}';
+      const { gateway } = yield* play(mollie, settings, {
+        [`GET /v2/payments/${id}`]: [
+          payment({ status: "paid", _embedded: { refunds: [refund("refunded")] } }),
+          payment({ status: "open" }),
+          payment({ status: "paid", metadata: null }),
+        ],
+        "GET /v2/payments/tr_1": { status: 404, body: missing },
+      });
+      const known = { name: id, amount, isOurs: true };
+      const back = {
+        _tag: "Refunded",
+        payment: id,
+        reference: "re_4qqhO89gsT",
+        amount: money(10_00, "USD", 2),
+      } as const;
+      assert.deepStrictEqual(yield* gateway.lookUp(id), { ...known, events: [paid, back] });
+      assert.deepStrictEqual(yield* gateway.lookUp(id), { ...known, events: [] });
+      assert.deepStrictEqual(yield* gateway.lookUp(id), { ...known, isOurs: false, events: [] });
+      assert.strictEqual((yield* failureOf(gateway.lookUp("tr_1"))).detail, "No payment exists with token tr_1.");
+    }),
+  );
+
   it.effect("tells where the card is from", () =>
     Effect.gen(function* () {
       const { gateway } = yield* play(mollie, settings, {

@@ -746,6 +746,9 @@ export const sales: StaffTexts["sales"] = {
     turned: { on: "自動で反映します", off: "スタッフが判断します" },
   },
   domain: {
+    orderedFrom: "メールで依頼",
+    orderAgain: "依頼を再送信",
+    orderedAgain: "依頼を送信しました",
     look: {
       website: "ウェブサイト",
       mail: "メール",

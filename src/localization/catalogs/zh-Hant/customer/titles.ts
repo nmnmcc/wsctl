@@ -70,6 +70,7 @@ export const titles: CustomerTexts["titles"] = {
   SharedTransfer: "銀行轉帳",
   MethodLink: "新增付款方式",
   CodeLink: "轉移碼",
+  DomainOrder: "網域委託",
   Mandate: "SEPA 直接扣款",
   PayMethods: "付款方式",
   Quotes: "報價單",

@@ -8,7 +8,7 @@ import { Array, Option, pipe, Predicate, Record } from "effect";
 import type { RegistryField, RegistryValues } from "#domain/RegistryFields";
 import { extensionOf, type HostName } from "#domain/Text";
 
-import type { Asked } from "../Registrar.ts";
+import type { Answers, Asked } from "../Registrar.ts";
 
 /** A field, and the parameters that tell its value. */
 export interface Attribute {
@@ -23,6 +23,17 @@ export type Attributes = Readonly<Record<string, ReadonlyArray<Attribute>>>;
 export const text = (field: RegistryField, parameter: string): Attribute => ({
   field,
   told: (value) => (Predicate.isString(value) ? { [parameter]: value } : {}),
+});
+
+/** A choice, in the words that the registrar has for what there is to choose from. */
+export const coded = (field: RegistryField, parameter: string, codes: Readonly<Record<string, string>>): Attribute => ({
+  field,
+  told: (value) =>
+    pipe(
+      Option.liftPredicate(value, Predicate.isString),
+      Option.flatMap((chosen) => Record.get(codes, chosen)),
+      Option.match({ onNone: () => ({}), onSome: (code) => ({ [parameter]: code }) }),
+    ),
 });
 
 /** A tick, in the words that the registrar has for yes and no. */
@@ -54,3 +65,9 @@ export const toldOf = (attributes: Attributes, name: HostName, values: RegistryV
       }),
     ),
   );
+
+/** The same together with what only the operator asks, for a registrar that takes all of it in one place. */
+export const answersOf = (attributes: Attributes, name: HostName, { fields, parameters }: Answers) => ({
+  ...parameters,
+  ...toldOf(attributes, name, fields),
+});

@@ -39,6 +39,10 @@ export const registryFields: RegistryFieldWords = {
     name: "爭議語言",
     description: "處理此網域爭議時使用的語言",
   },
+  eu_citizenship: {
+    name: "國籍",
+    description: "適用於居住在歐盟、冰島、列支敦斯登和挪威以外的個人",
+  },
   ca_legal_type: {
     name: "註冊人法律類型",
     description: ".ca 的註冊局 CIRA 將註冊人歸入哪一類",
@@ -247,6 +251,14 @@ export const registryFields: RegistryFieldWords = {
   },
   fr_birth_date: { name: "出生日期", description: "適用於個人" },
   fr_birth_place: { name: "出生地", description: "適用於個人" },
+  fr_birth_country: {
+    name: "出生國家或地區",
+    description: "適用於個人",
+  },
+  fr_birth_postcode: {
+    name: "出生地郵遞區號",
+    description: "適用於在法國出生的個人",
+  },
   fr_legal_id: {
     name: "SIREN 或 SIRET 號碼",
     description: "適用於法國公司：9 位或 14 位數字",
@@ -278,6 +290,47 @@ export const registryFields: RegistryFieldWords = {
   fr_jo_page: {
     name: "Journal officiel 頁碼",
     description: "適用於協會：公告所在的頁碼",
+  },
+  it_entity_type: {
+    name: "註冊人類型",
+    description: "註冊人在 .it 註冊局的類別",
+    choices: {
+      "1": "個人",
+      "2": "義大利的公司或獨資企業",
+      "3": "義大利的自由業者",
+      "4": "義大利的非營利組織",
+      "5": "義大利的公共機構",
+      "6": "義大利的其他組織",
+      "7": "其他國家或地區的組織",
+    },
+  },
+  it_nationality: {
+    name: "國籍",
+    description: "個人的國籍；組織則為其所在國家或地區",
+  },
+  it_tax_code: {
+    name: "稅號",
+    description: "Codice fiscale 或增值稅號碼；兩者都沒有的個人填寫身分證件號碼",
+  },
+  it_publication: {
+    name: "同意在 WHOIS 中公開",
+    description: "僅個人可以不同意",
+  },
+  it_agreement: {
+    name: "同意 .it 註冊局的條款",
+    description: "對網域負責、為註冊和公開而處理個人資料，以及明確接受這些條款",
+  },
+  br_id: {
+    name: "CPF 或 CNPJ",
+    description: "巴西個人或組織的稅號",
+  },
+  registry_disclosure: {
+    name: "同意將聯絡資料提供給註冊局",
+    description: "該網域後綴的註冊局可以在 WHOIS 中公開這些資料",
+  },
+  registry_terms: {
+    name: "同意註冊局的條款",
+    description: "適用於該網域後綴下的網域",
   },
   nu_id: {
     name: "瑞典身分號碼",

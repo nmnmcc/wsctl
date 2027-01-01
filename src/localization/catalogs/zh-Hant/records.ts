@@ -241,6 +241,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   InvoiceResent: ({ invoice: number }) => `重新寄送帳單 ${number}`,
   InvoiceWayChosen: ({ invoice: number, gateway }) =>
     gateway === "" ? `取消帳單 ${number} 的付款平台` : `設定帳單 ${number} 的付款平台：${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === "" ? `停用付款平台 ${former}，未指定替代平台` : `付款平台 ${former} 已更換為 ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `以 ${by} 替換帳單 ${number}`,
   InvoiceHeld: ({ invoice: number, hold }) => `擱置帳單 ${number}：${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `發起帳單 ${number} 的扣款`,
@@ -454,6 +456,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CodeLinkSent: ({ domain, to, until }) =>
     `已將網域 ${format.host(domain)} 的轉移碼連結寄送至 ${to}，有效期限至 ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) => `撤銷了寄送至 ${to} 的網域 ${format.host(domain)} 轉移碼連結`,
+  DomainOrderSent: ({ domain, to, work }) => `向 ${to} 寄送了委託：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDone: ({ by, domain, work }) => `${by} 完成了委託：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `${by} 拒絕了委託：${vocabulary.leftWork[work](format.host(domain))}，${reason}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `註冊網域 ${format.host(domain)}`,

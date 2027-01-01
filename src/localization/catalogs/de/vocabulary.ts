@@ -432,6 +432,19 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Status",
     nameservers: "Nameserver",
   },
+  contactRole: {
+    registrant: "Domaininhaber/‑in",
+    admin: "Administrativer Kontakt",
+    tech: "Technischer Kontakt",
+    billing: "Kontakt für Rechnungen",
+  },
+  domainOrder: {
+    everyRole: "Domaininhaber/‑in und alle Kontakte",
+    domain: "Domain",
+    ascii: "ASCII-Schreibweise",
+    years: "Jahre",
+    expiresThen: "Ablaufdatum nach Erledigung",
+  },
   domainExtra: {
     idProtection: "Inhaberschutz",
     records: "DNS-Einträge",

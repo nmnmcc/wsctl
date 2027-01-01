@@ -305,6 +305,20 @@ export const billing: StaffTexts["billing"] = {
     sums: "Total",
     net: "Líquido",
   },
+  lookup: {
+    reference: "Referência no provedor",
+    standings: {
+      paid: "Pago",
+      pending: "Pendente",
+      failed: "Falhou",
+      unfinished: "Não concluído",
+      foreign: "Fora do wsctl",
+    },
+    foreign: "Não iniciado aqui; só pode ser registrado manualmente",
+    missing: "Não registrado",
+    record: "Registrar agora",
+    none: "Nenhum provedor permite consultar pagamentos",
+  },
   debits: {
     none: "Nenhum débito direto",
     states: {
@@ -667,9 +681,9 @@ export const billing: StaffTexts["billing"] = {
     stays: "O pagamento permanece nos registros",
     outcome: {
       won: "Pagamento mantido",
-      takenBack: "Pagamento fora dos registros; as faturas voltaram a ficar em aberto",
+      takenBack: "Valor contestado fora dos registros; as faturas voltaram a ficar em aberto",
       refunded: "Reembolso pelo provedor de pagamento registrado",
-      left: "Pagamento ainda nos registros, pois foi contestado ou reembolsado só em parte, ou já gasto como crédito",
+      left: "Pagamento ainda nos registros, pois resta pouco dele depois de reembolsos, ou já foi gasto como crédito",
     },
     files: "Arquivos",
     addFile: "Adicionar arquivo",

@@ -6,7 +6,7 @@ import { type CustomerTotals, InvoiceStanding } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import { LiveDomainStatus, LiveServiceStatus, QuoteStage } from "#domain/Vocabulary";
 
-import { dayIn } from "./Books.ts";
+import { cameIn, dayIn } from "./Books.ts";
 import { Database } from "./database/Database.ts";
 import {
   customers,
@@ -78,11 +78,9 @@ export const ofCustomer = Effect.gen(function* () {
   const going = (table: typeof services | typeof domains | typeof quotes, condition: SQL) =>
     sql`(select jsonb_build_object('going', count(*) filter (where ${condition}), 'all', count(*))
       from ${table} where ${table.customerId} = ${id})`;
-  // Money that stays: a struck payment and its strike are left out together, and so is what undoes a strike.
-  const kept = (aggregate: SQL) =>
-    sql`(select coalesce(${aggregate}, 0) from ${transactions}
-      where ${transactions.customerId} = ${id} and num_nonnulls(${transactions.strikeOf}, ${transactions.restoreOf}) = 0
-        and not ${transactions.isStruck})`;
+  // What strikes something out counts against what it was, so that only money that stays is counted.
+  const moved = (sum: SQL) =>
+    sql`(select coalesce(${sum}, 0) from ${transactions} where ${transactions.customerId} = ${id})`;
   // What a payment provider kept of a payment that a dispute took back stays a cost, with what it kept for the dispute.
   const fees = sql`(select coalesce(sum(${transactions.fee}), 0) from ${transactions}
     where ${transactions.customerId} = ${id} and (${transactions.strikeOf} is null and not ${transactions.isStruck}
@@ -102,8 +100,8 @@ export const ofCustomer = Effect.gen(function* () {
         from ${invoices} where ${invoices.customerId} = ${id} group by 1
       ) as standings
     ), '[]'::jsonb),
-    'received', ${kept(sql`sum(${transactions.amount}) filter (where ${transactions.amount} > 0)`)},
-    'refunded', ${kept(sql`-sum(${transactions.amount}) filter (where ${transactions.amount} < 0)`)},
+    'received', ${moved(sql`sum(${transactions.amount}) filter (where ${cameIn(transactions)})`)},
+    'refunded', ${moved(sql`-sum(${transactions.amount}) filter (where not (${cameIn(transactions)}))`)},
     'fees', ${fees},
     'quotes', ${going(quotes, inArray(quotes.stage, undecided))}
   ))`;

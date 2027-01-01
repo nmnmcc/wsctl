@@ -250,6 +250,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === ""
       ? `Zahlungsanbieter der Rechnung ${number} entfernt`
       : `Zahlungsanbieter der Rechnung ${number} gesetzt: ${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === ""
+      ? `Zahlungsanbieter ${former} aufgegeben, ohne Ersatz`
+      : `Zahlungsanbieter ${former} durch ${gateway} ersetzt`,
   InvoiceReplaced: ({ invoice: number, by }) => `Rechnung ${number} durch ${by} ersetzt`,
   InvoiceHeld: ({ invoice: number, hold }) => `Rechnung ${number} zurückgestellt: ${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `Einzug der Rechnung ${number} angestoßen`,
@@ -525,6 +529,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Link zum Transfercode der Domain ${format.host(domain)} an ${to} gesendet, gültig bis ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) =>
     `Link zum Transfercode der Domain ${format.host(domain)} an ${to} zurückgezogen`,
+  DomainOrderSent: ({ domain, to, work }) =>
+    `Auftrag an ${to} gesendet: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDone: ({ by, domain, work }) =>
+    `${by} hat einen Auftrag erledigt: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `${by} hat einen Auftrag abgelehnt: ${vocabulary.leftWork[work](format.host(domain))}, ${reason}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Domain ${format.host(domain)} registriert`,

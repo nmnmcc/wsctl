@@ -787,6 +787,9 @@ export const sales: StaffTexts["sales"] = {
     turned: { on: "Repris automatiquement", off: "Décidé par l’équipe" },
   },
   domain: {
+    orderedFrom: "Commandé par e-mail",
+    orderAgain: "Renvoyer la commande",
+    orderedAgain: "Commande envoyée",
     look: {
       website: "Site web",
       mail: "E-mail",

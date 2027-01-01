@@ -75,6 +75,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/quotes/0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708/token"),
           at("/invoice-files/token"),
           at("/transfer-code/token"),
+          at("/domain-order/token"),
           at("/payment-method/token"),
           at("/mandate/token"),
           at("/consent/stopped?why=address"),

@@ -44,7 +44,7 @@ export const OwnPaymentView = Schema.Struct({
   invoices: Schema.Array(Schema.Struct({ ...InvoiceName.fields, about: Purchases, amount: Money })),
   /** What of it became credit of the account, or was taken from that. */
   credit: Money,
-  /** What was paid back of it, or the payment that it pays back. */
+  /** What was paid back of it or taken out of the books as it was disputed, or the payment that it pays back. */
   related: Schema.Array(PaymentView),
   /** What it was for, as far as the customer still has it. Nothing for money that went back. */
   paidFor: Schema.Array(PaidFor),

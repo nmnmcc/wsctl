@@ -20,6 +20,7 @@ import { SignInPart } from "#domain/Credentials";
 import { CreditFilter, CreditHoldingFilter, CreditMoveFilter } from "#domain/Credit";
 import { DataQuery, DataWay } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
+import { FieldKey } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
 import { TaskTopic } from "#domain/DailyRules";
 import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
@@ -139,6 +140,7 @@ import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "
 import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
+import { PaymentSought } from "#domain/PaymentLookup";
 import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
@@ -660,6 +662,9 @@ export const StaffRoute = Route.union({
       do: Schema.optionalKey(Schema.Literal("upload")),
     },
   }),
+  PaymentLookup: Route.make("/admin/transactions/lookup", {
+    search: { gateway: Schema.optionalKey(GatewayName), reference: Schema.optionalKey(PaymentSought.fields.reference) },
+  }),
   Debits: Route.make("/admin/debits", {
     search: {
       state: DebitFilter.fields.state,
@@ -1064,6 +1069,16 @@ export const StaffRoute = Route.union({
   }),
   ExtensionCategories: Route.make("/admin/extensions/categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
+  ExtensionQuestions: Route.make("/admin/extensions/:extension/questions", {
+    params: { extension: Extension },
+    search: {
+      form: asked,
+      /** One of the questions of the operator, with its form in front of the page. */
+      question: Schema.optionalKey(FieldKey),
+      /** In which language the texts of a choice are. */
+      language: Schema.optionalKey(Language),
+    },
+  }),
 
   Setup: Route.make("/admin/setup", { search: { find: text } }),
   Settings: Route.make("/admin/setup/:section", { params: { section: RulesPage } }),
@@ -1104,6 +1119,8 @@ export const StaffRoute = Route.union({
       edit: Schema.optionalKey(Schema.Literal("yes")),
       /** Whether earlier documents are to be sent there. */
       earlier: Schema.optionalKey(Schema.Literal("yes")),
+      /** Whether another payment provider is to take its place. */
+      replace: Schema.optionalKey(Schema.Literal("yes")),
       /** The setting of which the secret is replaced. */
       secret: Schema.optionalKey(Schema.String),
     },
@@ -1479,6 +1496,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Dispute: "billing.disputes",
   Credits: "billing",
   Balances: "billing.balances",
+  PaymentLookup: "billing.change",
   PayoutRequest: "billing",
   Quotes: "billing",
   NewQuote: "billing.change",
@@ -1549,6 +1567,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ExtensionPrices: "catalog.change",
   ExtensionCategories: "catalog",
   Extension: "catalog",
+  ExtensionQuestions: "catalog",
   // This and the reports have the places that somebody may get to, and no others.
   Setup: "any",
   Settings: "settings",

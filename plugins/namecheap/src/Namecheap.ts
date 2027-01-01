@@ -746,6 +746,7 @@ export const namecheap = Registrar.make({
     "balance",
     "premium",
     "idn",
+    "parameters",
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA", "NS", "Redirect", "Frame"],
   fields: Registrar.Attributes.askedIn(attributes),
@@ -782,13 +783,14 @@ export const namecheap = Registrar.make({
             };
           });
         }),
-        register: ({ contacts, fields, idProtection, language, name, nameservers, premium, years }) =>
+        register: ({ contacts, idProtection, language, name, nameservers, premium, years, ...answers }) =>
           Effect.flatMap(priceOf(premium), (price) =>
             Registrar.orderOnce(
               find(name),
               ask(
                 "domains.create",
                 {
+                  ...Registrar.Attributes.answersOf(attributes, name, answers),
                   DomainName: name,
                   Years: years,
                   Nameservers: Array.isReadonlyArrayEmpty(nameservers) ? undefined : Array.join(nameservers, ","),
@@ -797,7 +799,6 @@ export const namecheap = Registrar.make({
                   IdnCode: language === null ? undefined : languageCodes[language],
                   ...price,
                   ...contactsIn(contacts),
-                  ...Registrar.Attributes.toldOf(attributes, name, fields),
                 },
                 ["DomainCreateResult"],
                 Creation,
@@ -868,15 +869,15 @@ export const namecheap = Registrar.make({
                 billing: recordedIn(told, "billing"),
               }),
             ),
-          set: Effect.fn("Namecheap.contacts.set")(function* (name, contacts, fields) {
+          set: Effect.fn("Namecheap.contacts.set")(function* (name, contacts, answers) {
             // Some registries want more than contacts, such as a reason to have the domain. What is not given stays.
             const { CurrentAttributes: more = {} } = yield* contactsOf(name);
             yield* order(
               "domains.setContacts",
               {
-                DomainName: name,
                 ...Record.filter(more, String.isNonEmpty),
-                ...Registrar.Attributes.toldOf(attributes, name, fields),
+                ...Registrar.Attributes.answersOf(attributes, name, answers),
+                DomainName: name,
                 ...contactsIn(contacts),
               },
               "DomainSetContactResult",

@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Ref, Struct } from "effect";
+import { Array, Effect, Redacted, Ref, Struct } from "effect";
 
 import { dollars } from "#demo/Registry";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -13,6 +13,7 @@ import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as ExtensionPrices from "#server/ExtensionPrices";
 import * as Health from "#server/Health";
+import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 
 import { addAdmin, addClerk, asAdmin } from "../support/desk.ts";
@@ -112,7 +113,12 @@ layer(World.layer, { buildPerTest: true })("What a registrar holds", (test) => {
 
   test.effect("is not asked of one that does not tell it", () =>
     Effect.gen(function* () {
-      yield* Connections.test({ ...namesilo, name: "resellerclub" });
+      yield* Modules.save("registrar", {
+        name: "centralnic",
+        enabled: true,
+        settings: { account: "ada", password: Redacted.make("secret"), sandbox: false },
+      });
+      yield* Connections.test({ ...namesilo, name: "centralnic" });
       assert.isNull(yield* isShort);
     }),
   );

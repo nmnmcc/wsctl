@@ -67,6 +67,7 @@ const shape: Readonly<Record<Shape, string>> = {
   site_path: "Path: /catalogue",
   language: "Language such as en or pt-BR",
   registry_tag: "Letters, digits and hyphens: EXAMPLE-TAG",
+  registrar_parameter: "Letters, digits and . _ : - [ ], starting with a letter or digit: X-IT-PIN",
   mail_read: "Incoming server missing",
   mail_sent: "Outgoing server missing",
   maximum_after_minimum: "Maximum below the minimum",

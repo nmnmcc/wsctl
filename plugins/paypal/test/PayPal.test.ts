@@ -777,6 +777,48 @@ const dispute = (status: string, outcome = "") =>
 
 const showDispute = "GET /v1/customer/disputes/PP-D-1";
 
+layer(database())("Payments that are looked up at PayPal", (it) => {
+  const disputes = "GET /v1/customer/disputes";
+  const ofOrder = `"supplementary_data":{"related_ids":{"order_id":"ORDER1"}},"custom_id":"${invoiceId}",`;
+
+  it.effect("are told with what was paid back of them, and their disputes", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* open({
+        [payment]: ok(capture("PARTIALLY_REFUNDED", sum("123.45"), ofOrder)),
+        [look]: ok(
+          `{"id":"ORDER1","status":"COMPLETED","purchase_units":[{"custom_id":"${invoiceId}",` +
+            `"payments":{"captures":[${capture("PARTIALLY_REFUNDED")}],"refunds":[${refund("COMPLETED")}]}}]}`,
+        ),
+        [disputes]: ok('{"items":[{"dispute_id":"PP-D-1","status":"RESOLVED"}]}'),
+        [showDispute]: ok(dispute("RESOLVED", "RESOLVED_SELLER_FAVOUR")),
+      });
+      const { events, ...known } = yield* gateway.lookUp("CAP1");
+      assert.deepStrictEqual(known, { name: "CAP1", amount: money(123_45, "USD", 2), isOurs: true });
+      assert.deepStrictEqual(Array.take(events, 2), [paid, refunded]);
+      assert.deepInclude(events[2], { _tag: "Disputed", reference: "PP-D-1", state: "won" });
+      assert.deepInclude(
+        Array.map(yield* calls, ([, parameters]) => parameters),
+        { disputed_transaction_id: "CAP1" },
+      );
+    }),
+  );
+
+  it.effect("are told without disputes to an app that may not see them, and not at all if they are of others", () =>
+    Effect.gen(function* () {
+      const { gateway } = yield* open({
+        [payment]: [ok(capture("COMPLETED")), ok(capture("COMPLETED", sum("123.45"), foreign))],
+        [disputes]: {
+          status: 403,
+          body: '{"name":"NOT_AUTHORIZED","message":"Authorization failed due to insufficient permissions."}',
+        },
+      });
+      const known = { name: "CAP1", amount: money(123_45, "USD", 2), isOurs: true, events: [paid] };
+      assert.deepStrictEqual(yield* gateway.lookUp("CAP1"), known);
+      assert.deepStrictEqual(yield* gateway.lookUp("CAP1"), { ...known, isOurs: false, events: [] });
+    }),
+  );
+});
+
 layer(database())("Disputes at PayPal", (it) => {
   it.effect("are reported as PayPal tells them when it is asked, and are answered at PayPal", () =>
     Effect.gen(function* () {

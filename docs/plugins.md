@@ -26,6 +26,10 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-gocardless`          | GoCardless                                    |
 | `@nmnmcc/wsctl-mollie`              | Mollie                                        |
 | `@nmnmcc/wsctl-authorize-net`       | Authorize.net                                 |
+| `@nmnmcc/wsctl-adyen`               | Adyen                                         |
+| `@nmnmcc/wsctl-square`              | Square                                        |
+| `@nmnmcc/wsctl-razorpay`            | Razorpay, for merchants in India              |
+| `@nmnmcc/wsctl-btcpay`              | Bitcoin through your own BTCPay Server        |
 | `@nmnmcc/wsctl-alipay`              | Alipay, for merchants in mainland China       |
 | `@nmnmcc/wsctl-alipay-global`       | Alipay through Antom, for merchants elsewhere |
 | `@nmnmcc/wsctl-wechat-pay`          | WeChat Pay, in mainland China and outside it  |
@@ -73,7 +77,12 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-pterodactyl`         | Pterodactyl                                   |
 | `@nmnmcc/wsctl-namecheap`           | Namecheap                                     |
 | `@nmnmcc/wsctl-namesilo`            | NameSilo                                      |
-| `@nmnmcc/wsctl-resellerclub`        | ResellerClub                                  |
+| `@nmnmcc/wsctl-logicboxes`          | ResellerClub and others on LogicBoxes         |
+| `@nmnmcc/wsctl-opensrs`             | OpenSRS                                       |
+| `@nmnmcc/wsctl-enom`                | Enom                                          |
+| `@nmnmcc/wsctl-centralnic`          | CentralNic Reseller                           |
+| `@nmnmcc/wsctl-openprovider`        | Openprovider                                  |
+| `@nmnmcc/wsctl-epp`                 | Registries at which you are a registrar       |
 | `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
 | `@nmnmcc/wsctl-volume-discounts`    | Discounts by number, and for large orders     |
 | `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |
@@ -486,6 +495,10 @@ an address of its own and the panel knows it by then, `create` returns that as w
 name servers and its lock. An ability is a function of the same name besides these: the types ask for just those that
 `abilities` names, and wsctl offers customers and staff nothing else.
 
+An operator asks [questions of their own](integrations.md#questions-of-your-own) for an extension, and says what your registrar
+calls the answers. A registrar with the ability `parameters` gets them by these names, as `parameters` beside the `fields` of a
+registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one.
+
 What the registry of an extension wants to know besides the contacts is data, not code:
 
 ```ts
@@ -545,6 +558,7 @@ through their own bank, it is nothing but `debits`: who takes the money, and how
 | `notified`                                   | reads a notification, checks that it came from the provider, and answers what it tells                                                                                                                                                                                                                                          |
 | `returned`                                   | finds out, when the customer comes back, what became of the payment, with what the provider has put into the address                                                                                                                                                                                                            |
 | `refund`                                     | pays back a part or the whole of a payment                                                                                                                                                                                                                                                                                      |
+| `lookUp`                                     | finds a payment by what staff know it by at the provider, for when a notification was lost: its name as the events have it, its amount, whether wsctl began it, and the same events that a notification would tell of it now, with its refunds and disputes as far as the provider knows them from the payment                  |
 | `currencies`                                 | the currencies that the account takes, if not every one                                                                                                                                                                                                                                                                         |
 | `merchant`                                   | tells whose account it is, so that a new key of another one is not taken in the place of the old one                                                                                                                                                                                                                            |
 | `trial`                                      | tries the settings before they are saved                                                                                                                                                                                                                                                                                        |
@@ -1158,6 +1172,11 @@ A module is given what its `open` asks for, and a plugin that hears of something
   each mail and the mails that lie in it as a whole. The servers speak TLS from the first byte, and wsctl goes only where it goes with
   `Http`. The name of a server is a setting made with `Setting.Host`. Whoever knows the address of a mailbox can write to it, so find out who has sent a mail before you
   believe it.
+- `Wires`, for a system that has a protocol of its own over TLS, such as the one of a registry. `open` connects to a
+  server for as long as a scope lasts, shows it a certificate of the operator if it wants to see one, and trusts the
+  authority that signs for it in place of all others, if the settings name one. A wire sends bytes, and receives as many as you
+  ask for, each within a minute. The certificate of the server always
+  has to be valid, and wsctl goes only where it goes with `Http`.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
 
@@ -1206,7 +1225,11 @@ opens a driver whose system answers as the test says, and tells what it was aske
 twice, as an answer can get lost, and one of a registrar orders and renews twice.
 
 `correspond` plays a mailbox: it keeps what the module sends, and has arrive there what the test says that each letter
-brings. `open` takes it as its last argument, and without one no mail server answers.
+brings. `open` takes it after the answers, and without one no mail server answers.
+
+`converse` plays the servers at the other end of `Wires`: what each says to whoever has connected, and what it answers to
+what the module sends. A server that has said all it had to say has closed the connection. `open` takes it as its last argument, and without
+it nobody answers there either.
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does. `hear` tells a plugin of an activity as wsctl does,
 and `heard` makes the entry with which a connector is told. Both take the customer whom it concerns: a plugin that keeps a row for

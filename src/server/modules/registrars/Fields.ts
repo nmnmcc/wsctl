@@ -135,6 +135,9 @@ export const euLanguage = field(
   "never",
 );
 
+/** Citizens may have a name below .eu wherever they live. */
+export const euCitizenship = field("eu_citizenship", { _tag: "Country" }, "never");
+
 export const caLegalType = field(
   "ca_legal_type",
   choice(
@@ -300,6 +303,8 @@ export const frLegalType = field(
 const ofIndividuals = when("fr_legal_type", ["Individual"]);
 export const frBirthDate = field("fr_birth_date", line(50), ofIndividuals);
 export const frBirthPlace = field("fr_birth_place", name, ofIndividuals);
+export const frBirthCountry = field("fr_birth_country", { _tag: "Country" }, ofIndividuals);
+export const frBirthPostcode = field("fr_birth_postcode", id, "never");
 // A company has one of these numbers, and the registrar says nothing of which.
 export const frLegalId = field("fr_legal_id", line(14, String.raw`\d{9}|\d{14}`), "never");
 export const frTrademark = field("fr_trademark", id, "never");
@@ -309,6 +314,28 @@ export const frJoDeclared = field("fr_jo_declared", day, "never");
 export const frJoPublished = field("fr_jo_published", day, "never");
 export const frJoNumber = field("fr_jo_number", id, "never");
 export const frJoPage = field("fr_jo_page", id, "never");
+
+export const itEntityType = field(
+  "it_entity_type",
+  choice(["1", "2", "3", "4", "5", "6", "7"], (words) => words.it_entity_type.choices),
+  "always",
+);
+export const itNationality = field("it_nationality", { _tag: "Country" }, "always");
+export const itTaxCode = field("it_tax_code", id, "always");
+/** Only individuals may keep their names to themselves. */
+export const itPublication = field("it_publication", tick, when("it_entity_type", ["2", "3", "4", "5", "6", "7"]));
+export const itAgreement = field("it_agreement", tick, "always");
+
+/** An individual has eleven digits, an organization fourteen, with the signs between them or without. */
+export const brId = field(
+  "br_id",
+  line(18, String.raw`\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}`),
+  "always",
+);
+
+/** What several registries want to have agreed to before they take a name. */
+export const registryDisclosure = field("registry_disclosure", tick, "always");
+export const registryTerms = field("registry_terms", tick, "always");
 
 export const nuId = field("nu_id", id, "always");
 export const nuVat = field("nu_vat", id, "never");

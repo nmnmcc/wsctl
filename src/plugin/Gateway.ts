@@ -43,6 +43,7 @@ export type {
   Kept,
   KeptKind,
   KeptNames,
+  Known,
   Means,
   Notification,
   Payable,

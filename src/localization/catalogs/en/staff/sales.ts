@@ -776,6 +776,9 @@ export const sales = {
     turned: { on: "Applied automatically", off: "Decided by staff" },
   },
   domain: {
+    orderedFrom: "Ordered by email",
+    orderAgain: "Send order again",
+    orderedAgain: "Order sent",
     /** What was seen of it when it was looked at. */
     look: {
       website: "Website",

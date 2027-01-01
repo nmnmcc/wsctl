@@ -290,6 +290,7 @@ const all: ReadonlyArray<Section> = [
         entry("Transactions", StaffRoute.Transactions),
         entry("BankEntries", StaffRoute.BankEntries),
         entry("Debits", StaffRoute.Debits),
+        entry("PaymentLookup", StaffRoute.PaymentLookup),
       ),
       pages(
         "balances",
@@ -717,8 +718,11 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
 const isListed = ({ page: one }: Here, path: string) =>
   Array.some([one, ...one.beside, ...one.views], ({ href }) => href() === path);
 
-/** The page of a customer above one that does not lead to the others itself. */
-const ofCustomer = ({ titles }: StaffTexts, route: StaffRoute): ReadonlyArray<Step> => {
+/** The page of a customer, or of an extension, above one that does not lead to the others itself. */
+const ofRecord = ({ titles }: StaffTexts, route: StaffRoute): ReadonlyArray<Step> => {
+  if (route._tag === "ExtensionQuestions") {
+    return [{ label: titles.Extension, href: StaffRoute.Extension.href({ params: route.params }) }];
+  }
   if (route._tag === "CustomerMail") {
     const { id } = route.params;
     return [{ label: titles.CustomerMails, href: StaffRoute.CustomerMails.href({ params: { id } }) }];
@@ -756,7 +760,7 @@ const wayTo = (
       { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
       ...(at.tag === route._tag && !hasItself ? [] : [{ label: placeName(texts, at), href: at.href() }]),
     ]),
-    ...ofCustomer(texts, route),
+    ...ofRecord(texts, route),
   ];
   // An area is often called like its first page.
   return Array.dedupeWith(steps, (first, second) => first.label === second.label);

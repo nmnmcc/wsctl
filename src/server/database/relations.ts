@@ -485,7 +485,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     strikes: r.many.transactions({ from: r.transactions.id, to: r.transactions.strikeOf }),
     struck: r.one.transactions({ from: r.transactions.strikeOf, to: r.transactions.id }),
-    restores: r.many.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
+    restore: r.one.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
     restored: r.one.transactions({ from: r.transactions.restoreOf, to: r.transactions.id }),
     takenIn: r.one.currencies({ from: r.transactions.takenCurrency, to: r.currencies.code }),
   },
@@ -695,6 +695,9 @@ export const relations = defineRelations(schema, (r) => ({
   },
   domainOffers: {
     domain: r.one.domains({ from: r.domainOffers.domainId, to: r.domains.id, optional: false }),
+  },
+  domainOrders: {
+    domain: r.one.domains({ from: r.domainOrders.domainId, to: r.domains.id, optional: false }),
   },
   codeLinks: {
     domain: r.one.domains({ from: r.codeLinks.domainId, to: r.domains.id, optional: false }),

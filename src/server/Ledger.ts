@@ -61,16 +61,19 @@ type Allocations = ReadonlyArray<typeof tables.allocations.$inferSelect>;
 export type Booked = Transaction & {
   readonly allocations: Allocations;
   readonly refunds: ReadonlyArray<Transaction & { readonly allocations: Allocations }>;
+  /** What took it, or a part of it, out of the books and was not undone. */
+  readonly strikes: ReadonlyArray<Transaction & { readonly allocations: Allocations }>;
 };
 export const withShares = {
   allocations: { orderBy: { invoiceId: "asc" } },
   refunds: { with: { allocations: true }, orderBy: { id: "asc" } },
+  strikes: { where: { isStruck: false }, with: { allocations: true }, orderBy: { id: "asc" } },
 } as const;
 
 /** What is left of money that moved: of each part that an invoice got, and of what none got. */
-export const leftOf = ({ allocations, amount, isStruck, refunds }: Booked) => {
-  if (isStruck) return { parts: [], rest: Amount.zero, total: Amount.zero };
-  const returned = Array.flatMap(refunds, Struct.get("allocations"));
+export const leftOf = ({ allocations, amount, refunds, strikes }: Booked) => {
+  const gone = [...refunds, ...strikes];
+  const returned = Array.flatMap(gone, Struct.get("allocations"));
   const parts = Array.map(allocations, ({ amount: got, invoiceId }) => ({
     invoiceId,
     amount: Amount.sum(
@@ -83,7 +86,7 @@ export const leftOf = ({ allocations, amount, isStruck, refunds }: Booked) => {
       ),
     ),
   }));
-  const total = Amount.sum(amount, Amount.sumAll(Array.map(refunds, Struct.get("amount"))));
+  const total = Amount.sum(amount, Amount.sumAll(Array.map(gone, Struct.get("amount"))));
   return { parts, total, rest: Amount.subtract(total, Amount.sumAll(Array.map(parts, Struct.get("amount")))) };
 };
 
@@ -692,7 +695,7 @@ export const sourcesOf = Effect.fnUntraced(function* (
     return [Amount.subtract(wanted, taken), { ...source, amount: taken }];
   });
   if (left > 0) return yield* refuse("transactions_refund_limit");
-  return Array.filter(sources, (source) => source.amount > 0);
+  return Array.filter(sources, (source) => source.amount !== 0);
 });
 
 /**
@@ -908,38 +911,43 @@ const retakeRest = Effect.fnUntraced(function* (payment: Transaction, strike: Tr
 
 /**
  * Takes money out of the books that never moved, such as a transfer that staff
- * noted at the wrong invoice, or that the payer took back. What the processor
- * kept for taking it back is the `fee`. Answers the entry that does it.
+ * noted at the wrong invoice, or that the payer took back: all that is left of
+ * it, or an amount of that. What the processor kept for taking it back is the
+ * `fee`. Answers the entry that does it.
  */
-export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked, fee: Amount.Amount = Amount.zero) {
-  const { parts, rest, total } = leftOf(payment);
-  if (total === 0) return yield* refuse("amount_exceeds_balance");
+export const strike = Effect.fn("Ledger.strike")(function* (
+  payment: Booked,
+  amount: Amount.Amount = leftOf(payment).total,
+  fee: Amount.Amount = Amount.zero,
+) {
+  if (amount === 0) return yield* refuse("amount_exceeds_balance");
+  const sources = yield* sourcesOf(payment, amount, undefined);
   const struck = yield* enter({
     ...Struct.pick(payment, ["gateway", "method", "reference"]),
-    amount: Amount.negate(total),
-    taken: takingOf(payment, Amount.negate(total)),
+    amount: Amount.negate(amount),
+    taken: takingOf(payment, Amount.negate(amount)),
     fee,
     // What staff noted by mistake never moved. What a processor told of did, and has gone today.
     paidOn: payment.adminId === null ? undefined : payment.paidOn,
     strikeOf: payment.id,
   });
-  for (const { amount, invoiceId } of parts) {
-    if (amount > 0) yield* retake(yield* invoiceOf(invoiceId), payment, struck, amount);
+  for (const { amount: part, invoiceId } of sources) {
+    if (invoiceId === null) yield* retakeRest(payment, struck, part);
+    else yield* retake(yield* invoiceOf(invoiceId), payment, struck, part);
   }
-  if (rest !== 0) yield* retakeRest(payment, struck, rest);
   return struck;
 });
 
 /**
- * Puts a payment back into the books that was taken out of them, as its money
- * has come back today. Each invoice gets again what it gave, whatever has
- * become of it since, and what was credit is credit again.
+ * Undoes that something took a payment, or a part of it, out of the books, as
+ * that money has come back today. Each invoice gets again what it gave,
+ * whatever has become of it since, and what was credit is credit again.
  */
-export const restore = Effect.fn("Ledger.restore")(function* (payment: Transaction) {
+export const restore = Effect.fn("Ledger.restore")(function* (payment: Transaction, strikeId: TransactionId) {
   const writer = yield* Writer;
   const struck = yield* known(
     writer.query.transactions.findFirst({
-      where: { strikeOf: payment.id, isStruck: false },
+      where: { id: strikeId },
       with: { allocations: { orderBy: { invoiceId: "asc" } }, credit: { columns: { id: true } } },
     }),
   );
@@ -948,7 +956,7 @@ export const restore = Effect.fn("Ledger.restore")(function* (payment: Transacti
     ...Struct.pick(payment, ["gateway", "method", "reference"]),
     amount,
     taken: takingOf(payment, amount),
-    restoreOf: payment.id,
+    restoreOf: struck.id,
   });
   for (const { amount: part, invoiceId } of struck.allocations) {
     yield* give(back, yield* invoiceOf(invoiceId), Amount.negate(part));

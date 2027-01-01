@@ -420,6 +420,19 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "状态",
     nameservers: "域名服务器",
   },
+  contactRole: {
+    registrant: "注册人",
+    admin: "管理联系人",
+    tech: "技术联系人",
+    billing: "付款联系人",
+  },
+  domainOrder: {
+    everyRole: "注册人及所有联系人",
+    domain: "域名",
+    ascii: "ASCII 形式",
+    years: "年数",
+    expiresThen: "完成后的到期日",
+  },
   domainExtra: {
     idProtection: "注册信息保护",
     records: "DNS 记录",

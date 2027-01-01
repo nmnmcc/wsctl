@@ -109,6 +109,8 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     startExtensions: ({ payload }) => operation(ExtensionPrices.start(payload)),
     extension: ({ params }) => inquiry(Extensions.view(params.extension)),
     editExtension: ({ params, payload }) => operation(Extensions.edit(params.extension, payload)),
+    extensionQuestions: ({ params }) => inquiry(Extensions.questionsOf(params.extension)),
+    askForExtension: ({ params, payload }) => operation(Extensions.ask(params.extension, payload)),
     removeExtension: ({ params }) => operation(Extensions.remove(params.extension)),
     changeExtensions: ({ payload }) => operation(Extensions.change(payload)),
 

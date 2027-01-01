@@ -214,6 +214,16 @@ export const domains: CustomerTexts["domains"] = {
     provider: "Proveedor actual",
     mailed: "Enviado por el registrador a la dirección de correo electrónico del titular del dominio",
   },
+  /** Where somebody outside carries out an order for the operator. */
+  order: {
+    from: "Encargado por",
+    outcome: "Resultado",
+    done: "Completado",
+    declined: "No es posible",
+    reason: "Motivo",
+    saved: "Resultado registrado",
+    over: "Encargo ya completado o enlace caducado",
+  },
   offered: {
     title: "Dominios ofrecidos",
     giver: "Ofrecido por",

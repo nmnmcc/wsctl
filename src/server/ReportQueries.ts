@@ -3,6 +3,7 @@
  * are quick however much there is. Days and months are those of the operator.
  */
 import { and, type AnyColumn, eq, inArray, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, Option, Result, Struct } from "effect";
 
 import type { Defence } from "#domain/Blocks";
@@ -14,7 +15,7 @@ import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
 import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
-import { isOwnCredit } from "./Books.ts";
+import { cameIn, isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
 import { priceOn } from "./IncludedDomains.ts";
@@ -147,19 +148,26 @@ const theWriter = named("Customer", customers.id, sql`coalesce(${customers.name}
  * The payments of the period, and what was paid back, as negative amounts.
  * Those that an earlier system has booked are in its reports.
  * What takes a payment out of the books makes less of what came in, and is
- * none that went back.
+ * none that went back. There is one payment less only if it takes out all of it.
  */
-const movements = (question: Question) =>
-  sql`movements as (
+const movements = (question: Question) => {
+  const struck = alias(transactions, "struck");
+  const undone = alias(transactions, "undone");
+  return sql`movements as (
     select date_trunc('month', ${transactions.paidOn})::date as month, ${customers.currency} as currency,
       ${customers.id} as customer_id, ${transactions.gateway} as gateway,
       ${transactions.amount} as amount, ${transactions.fee} as fee, ${transactions.paidOn} as day,
-      (${transactions.amount} > 0) = (${transactions.strikeOf} is null) as is_income,
-      case when ${transactions.strikeOf} is null then 1 else -1 end as count
+      ${cameIn(transactions)} as is_income,
+      case when ${struck.id} is null then 1
+        when abs(${transactions.amount}) < abs(${struck.amount}) then 0
+        when ${undone.id} is null then -1 else 1 end as count
     from ${transactions}
     join ${customers} on ${customers.id} = ${transactions.customerId}
+    left join ${transactions} as ${undone} on ${undone.id} = ${transactions.restoreOf}
+    left join ${transactions} as ${struck} on ${struck.id} = coalesce(${transactions.strikeOf}, ${undone.strikeOf})
     where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}
   )`;
+};
 
 const flows = {
   payments: sql`coalesce(sum(movements.count) filter (where movements.is_income), 0)`,

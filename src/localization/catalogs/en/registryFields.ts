@@ -44,6 +44,10 @@ export const registryFields = {
     name: "Language of disputes",
     description: "The language in which a dispute about the domain is held",
   },
+  eu_citizenship: {
+    name: "Country of citizenship",
+    description: "Of an individual who lives outside the European Union, Iceland, Liechtenstein and Norway",
+  },
   ca_legal_type: {
     name: "Legal type of the registrant",
     description: "Who the registrant is for CIRA, the registry of .ca",
@@ -253,6 +257,14 @@ export const registryFields = {
   },
   fr_birth_date: { name: "Date of birth", description: "Of an individual" },
   fr_birth_place: { name: "Place of birth", description: "Of an individual" },
+  fr_birth_country: {
+    name: "Country of birth",
+    description: "Of an individual",
+  },
+  fr_birth_postcode: {
+    name: "Postcode of the place of birth",
+    description: "Of an individual born in France",
+  },
   fr_legal_id: {
     name: "SIREN or SIRET number",
     description: "Of a French company: 9 digits, or 14",
@@ -284,6 +296,48 @@ export const registryFields = {
   fr_jo_page: {
     name: "Page in the Journal officiel",
     description: "For an association: the page of the announcement",
+  },
+  it_entity_type: {
+    name: "Type of the registrant",
+    description: "Who the registrant is for the registry of .it",
+    choices: {
+      "1": "Individual",
+      "2": "Company or sole proprietorship in Italy",
+      "3": "Freelancer or professional in Italy",
+      "4": "Non-profit organisation in Italy",
+      "5": "Public body in Italy",
+      "6": "Other organisation in Italy",
+      "7": "Organisation in another country",
+    },
+  },
+  it_nationality: {
+    name: "Nationality",
+    description: "Of an individual; of an organisation, the country of its seat",
+  },
+  it_tax_code: {
+    name: "Tax code",
+    description: "Codice fiscale or VAT number; of an individual without one, the number of an identity document",
+  },
+  it_publication: {
+    name: "Agrees to publication in the WHOIS",
+    description: "Optional for individuals only",
+  },
+  it_agreement: {
+    name: "Agrees to the terms of the registry of .it",
+    description:
+      "Responsibility for the name, processing of personal data for registration and publication, and explicit acceptance of these clauses",
+  },
+  br_id: {
+    name: "CPF or CNPJ",
+    description: "The tax number of an individual or of an organisation in Brazil",
+  },
+  registry_disclosure: {
+    name: "Agrees that the registry gets the contact details",
+    description: "The registry of the extension may publish them in the WHOIS",
+  },
+  registry_terms: {
+    name: "Agrees to the terms of the registry",
+    description: "For names below this extension",
   },
   nu_id: {
     name: "Swedish ID number",

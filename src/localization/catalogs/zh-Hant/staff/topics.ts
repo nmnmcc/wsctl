@@ -20,6 +20,7 @@ export const topics: StaffTexts["topics"] = {
   Invoices: "欠款, 逾期, 未付",
   SupplierInvoices: "採購, 收到的電子帳單, 應付",
   Transactions: "收款, 退款, 流水",
+  PaymentLookup: "Stripe, PayPal, 遺漏的付款",
   BankEntries: "銀行流水, 轉帳, CSV",
   Credits: "餘額, 預付",
   Balances: "提領, 手續費",

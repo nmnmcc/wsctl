@@ -740,6 +740,9 @@ export const sales: StaffTexts["sales"] = {
     turned: { on: "自動採用", off: "由員工決定" },
   },
   domain: {
+    orderedFrom: "已郵件委託",
+    orderAgain: "重新寄送委託",
+    orderedAgain: "委託已寄送",
     look: {
       website: "網站",
       mail: "郵件",

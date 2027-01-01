@@ -326,6 +326,10 @@ export type ForwardingView = typeof ForwardingView.Type;
 export const forwardedBy = (forwards: ReadonlyArray<Forward>): ReadonlyArray<string> =>
   Array.dedupe(Array.map(forwards, ({ mailbox }) => mailbox));
 
+/** Where the mail of an address goes. */
+export const targetsOf = (forwards: ReadonlyArray<Forward>, address: string): ReadonlyArray<string> =>
+  Array.flatMap(forwards, ({ mailbox, target }) => (mailbox === address ? [target] : []));
+
 const addresses = Schema.Array(Schema.Union([Ipv4, Ipv6])).check(Schema.isMinLength(1), Schema.isMaxLength(10));
 
 /** A name server below the domain itself, whose addresses the registry has to tell. */

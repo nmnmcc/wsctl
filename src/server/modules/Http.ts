@@ -106,7 +106,7 @@ const isKnown = Schema.is(Schema.Literals(Struct.keys(meanings)));
 const hostOf = (url: string): string => URL.parse(url)?.host ?? "";
 
 /** Why a host was not reached, in words, with the code by which one finds more. The message of the cause may hold a secret. */
-const failureAt = (host: string, cause: unknown): string => {
+export const failureAt = (host: string, cause: unknown): string => {
   const known = Option.getOrNull(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause));
   if (known === null) return unanswered("disconnected", { host });
   const { code } = known;

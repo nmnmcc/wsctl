@@ -185,7 +185,7 @@ export const Contacts = Html.component({
                   .children(
                     fields.group(
                       "who",
-                      { label: own.role.registrant },
+                      { label: words.messages.vocabulary.contactRole.registrant },
                       RegistrantFields(h, words, fields, Form.at(wanted, "registrant")),
                     ),
                   ),
@@ -198,7 +198,7 @@ export const Contacts = Html.component({
                       key: (role) => role,
                       empty: { add: null },
                       columns: [
-                        { name: own.roles.role, cell: (role) => own.role[role] },
+                        { name: own.roles.role, cell: (role) => words.messages.vocabulary.contactRole[role] },
                         {
                           name: registry.hosts.name,
                           cell: (role) => writtenName(Form.at(wanted, role).value ?? usual ?? registrant),
@@ -218,7 +218,7 @@ export const Contacts = Html.component({
                             return form.changes(
                               Button(h, { label, look: "text" }).attr(
                                 "aria-label",
-                                common.about(label, own.role[role]),
+                                common.about(label, words.messages.vocabulary.contactRole[role]),
                               ),
                               cell.set(cell.value === null ? (usual ?? registrant) : null),
                             );
@@ -238,7 +238,7 @@ export const Contacts = Html.component({
                       .children(
                         fields.group(
                           `${role}.who`,
-                          { label: own.role[role] },
+                          { label: words.messages.vocabulary.contactRole[role] },
                           RegistrantFields(h, words, fields, { ...cell, value: contact }),
                         ),
                       )

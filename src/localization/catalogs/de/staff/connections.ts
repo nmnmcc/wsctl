@@ -34,6 +34,21 @@ export const connections: StaffTexts["connections"] = {
     cost: "Kosten",
     yearly: "Kosten pro Jahr",
   },
+  use: {
+    title: "Zahlungen über diesen Anbieter",
+    invoices: "Offene Rechnungen",
+    customers: "Bevorzugt von Kundenkonten",
+    keeping: "Kundenkonten mit hinterlegtem Zahlungsmittel",
+    replace: "Anbieter ersetzen",
+    by: "Ersatz",
+    any: "Wahl der Kundschaft",
+    asks: (count) =>
+      plural(count, {
+        one: `${count.text} Kundenkonto ohne anderes hinterlegtes Zahlungsmittel um ein neues bitten`,
+        other: `${count.text} Kundenkonten ohne anderes hinterlegtes Zahlungsmittel um ein neues bitten`,
+      }),
+    effect: "Der Anbieter wird abgeschaltet; laufende Zahlungen kommen noch an, und frühere bleiben erstattbar",
+  },
   carried: {
     delivered: "Diesen Monat zugestellt",
     failed: "Diesen Monat fehlgeschlagen",

@@ -9,7 +9,7 @@ import { RegistrarName } from "./Modules.ts";
 import { OwnAmount } from "./OwnAmount.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Taxable } from "./Tax.ts";
-import { CurrencyCode, Extension, HostName, Line, SecureAddress } from "./Text.ts";
+import { CurrencyCode, Email, Extension, HostName, Line, SecureAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { normalized } from "./Unicode.ts";
 import { DomainExtra, DomainStatus, ExtensionLabel } from "./Vocabulary.ts";
@@ -199,6 +199,11 @@ const lengths = fitting<{ readonly shortest: number; readonly longest: number }>
 export const ExtensionEdit = Schema.Struct({
   /** The registrar that its domains are registered at; staff register them if there is none. */
   registrar: Schema.NullOr(RegistrarName),
+  /**
+   * Who gets a mail with everything that is to be done for its domains that have no registrar here, and records by the link in it
+   * what has come of that. Nobody if the staff do it.
+   */
+  ordersTo: Schema.NullOr(Email),
   /** Whether a transfer needs a code from the registrar before. */
   authCodeRequired: Schema.Boolean,
   /** Whether a domain is ordered at its registrar only once its order is accepted, beside being paid for. */

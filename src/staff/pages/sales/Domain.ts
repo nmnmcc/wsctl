@@ -10,7 +10,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part, PartLink } from "#components/Record";
-import { Breaking, Day, Facts, Notice, Recent, Status } from "#components/Show";
+import { Breaking, Day, Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
@@ -196,6 +196,15 @@ export const Domain = Html.component({
                       domain.priceGuaranteedUntil === null ? null : Day(h, words, domain.priceGuaranteedUntil),
                     ],
                     [domains.registrar, registrar === null ? null : moduleName(registrar, words.naming)],
+                    [
+                      own.orderedFrom,
+                      domain.ordered === null
+                        ? null
+                        : h.div(
+                            domain.ordered.recipient,
+                            h.div.class("faint small").children(Moment(h, words, domain.ordered.sentAt)),
+                          ),
+                    ],
                   ]),
                   timeline: Timeline(h, words, isLive ? vocabulary.domainStatus[domain.status] : null, [
                     [sales.orderedOn, domain.registeredOn],
