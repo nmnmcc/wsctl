@@ -5,8 +5,8 @@ import { type Browser, given, open, signIn } from "#demo/Browser";
 import * as Company from "#demo/Company";
 import { staffEmail } from "#demo/Sample";
 import { NewCustomer } from "#domain/Accounts";
+import { Composition } from "#domain/Composing";
 import type { CustomerId } from "#domain/Ids";
-import { InvoiceInput } from "#domain/Invoices";
 
 import { Installation } from "./installation.ts";
 
@@ -18,13 +18,17 @@ export const invoiced = (staff: Browser["staff"], id: CustomerId, amounts: Reado
       Effect.fnUntraced(function* (amount) {
         const invoiceId = yield* staff.staffBilling.addInvoice({
           params: { id },
-          payload: yield* given(InvoiceInput, {
+          payload: yield* given(Composition, {
+            services: [],
+            domains: [],
+            billables: [],
+            lines: [{ description: "Beratung", amount, taxable: false, taxClassId: null }],
             due: today,
             notes: "",
-            lines: [{ description: "Beratung", amount, taxable: false, taxClassId: null }],
+            isDraft: false,
+            notify: false,
           }),
         });
-        yield* staff.staffBilling.issueInvoice({ params: { id: invoiceId }, payload: { announce: false } });
         return yield* staff.staffBilling.invoice({ params: { id: invoiceId } });
       }),
     ),

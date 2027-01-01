@@ -48,7 +48,7 @@ what is late for long on the day after. wsctl can only know of mails that come b
 
 ## What an invoice is
 
-An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is
+An invoice begins with staff as a [**Draft**](#drafts), which only staff see and can edit, or wsctl issues it at once. When it is
 issued it gets its number, and from then on **nothing on it changes**: not the number, the lines and the amounts, not
 your name and address or those of the customer, not the custom fields, the tax rates, the notes, the language or the day
 when it is due. It can never be deleted either. The database refuses all of that.
@@ -361,22 +361,26 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
 ### Orders that staff place
 
-**New order** places one for a customer, such as on the phone. It is on the page of the customer, and in the menu that makes
-something new and above the list of orders, where you first choose the customer. It works like the store, and goes further:
+**New order** places one for a customer, such as on the phone. It is on the page of the customer, in the menu that makes
+something new and above the list of orders. Its first field is the customer. Below that stand their country, their currency, the
+taxes that they pay and what they have to pay already. It works like the store, and goes further:
 
 - **Add product** finds one by its name or its group, hidden ones too, and `Enter` takes it.
 - **Custom price** stands in the place of the one of the catalogue, with its own setup fee, and makes it possible to sell
   a product in a billing cycle that the catalogue has no price for. It includes the options that are chosen, and the
   discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
 - The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
-  payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
+  payment only or for renewals as well. It is for the whole order, or for one of its products or its domains alone. It is
+  listed with the promotions afterwards, as used up.
 - The order is accepted at once, or waits like any other.
 - A payment method that is kept for the customer can be charged at once, by whoever may change billing. If its bank declines
   that, the order stands all the same, and its invoice is there to be paid.
 - Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
+- An **Internal note** stands on the page of the order, where staff alone read it.
+- **Save as quote** orders nothing, and makes a [quote](#a-quote-of-an-order) of it instead.
 
-Above the form is what the customer has to pay already. Beside it you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
+Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
 a product that needs one. Under **Renewals** is what the customer pays after that: how often, from which day on and how
 much. You read all of it in your language, and it says in which one the invoice is written. What the stock or the limit
 of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.
@@ -420,16 +424,22 @@ There are two ways to plan one:
 - **New price change** on the page **Products → Price changes** is about what customers have, and leaves the store as it is. You choose
   services or domains by product or extension, billing cycle or years, status, currency and present price, and raise or lower their
   prices by a percentage or an amount, set them to one, or have them pay what the store asks for the same **As in the store**. What
-  the store does not have any more keeps its price.
+  the store does not have any more keeps its price. **Rounding** makes the prices end with .90 or with a whole amount: up where
+  they rise, down where they fall.
 
 Beside the form stands what it would do: how many prices of how many customers change, what that brings in more or less by
-the month, when the first and the last of them renew, and what keeps its price for which reason. If any of this has changed by the
-time you press **Schedule**, wsctl plans nothing, and you look at it again.
+the month, when the first invoice asks for a new price, when the first and the last of them renew, and what keeps its price for which
+reason. A number of services or domains is a button that names them, up to 100. If any of this has changed by the time you press
+**Schedule**, wsctl plans nothing, and you look at it again.
+
+**Save draft** keeps the form for another time. A draft tells nobody and changes nothing, and what it would do is reckoned anew
+whenever somebody looks at it.
 
 - **Exclude prices that differ from the store** spares what was agreed with a customer. **Exclude prices lowered by a promotion** spares those as well. Otherwise the promotion ends with the new price.
 - **Email to customers** tells each of them, once, which of their services and domains cost what from when on, in their language and with
   your **Reason**. The day of the change is so many days later as **Notice of new prices** in **Settings → Orders and services** says,
-  which is 30 at first. Your contracts or the law may ask for more. Without a mail, a change can begin today.
+  which is 30 at first. Your contracts or the law may ask for more. Without a mail, a change can begin today. The mail has the words
+  of **New prices**, or those of a [custom template](mail.md#custom-templates) about the customer, if you choose one.
 - The prices are those before the discount of a customer's group, with the options and the quantity of the service in them.
   The mail names what the customer pays, with the discount.
 - What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says, and
@@ -463,6 +473,9 @@ The customer sees the day on the page of the service or domain. The store, anoth
 bound by it: whoever changes the plan pays what the new one costs, and that is guaranteed until the same day. You can still set any
 price in the form of the one service. If a new price is planned already and you guarantee the present one afterwards, the new
 one moves behind that day; nobody is told that by mail.
+
+All of them stand below the price changes on **Products → Price changes**, where **Add** guarantees the price of another service
+or domain.
 
 ### Services of all customers
 
@@ -658,10 +671,41 @@ Without **One unpaid invoice per service**, each period is invoiced at its time,
 service, an add-on or a domain gets no further invoice while one for it is unpaid. As soon as that is paid, the periods that
 were missed follow, one with each daily work.
 
-Staff can invoice earlier: **Renewals** on the page of a customer lists all services, add-ons and domains that go on, with the
-next period and its price. Those that you choose are invoiced at once, for that one period, and are due on the day that it
-begins. What has an unpaid invoice cannot be chosen, so nobody owes two periods because a button was pressed twice. The same
-page has a button for what the daily work would invoice today, for example after you have changed a setting.
+Staff can invoice earlier, with [a new invoice](#a-new-invoice). **Invoice due items** in the menu of a customer does at once what
+the daily work would invoice today, for example after you have changed a setting.
+
+### A new invoice
+
+**Invoice** under **New** in the bar at the top makes one from whatever you want to be paid for. You choose the customer and the due date, and then what is
+on it:
+
+- **Billable items** lists what waits to be invoiced, with its quantity and its plan. What you tick is invoiced now and
+  once, whatever the plan says.
+- **Renewals** lists all services, add-ons and domains that go on, with the next period and its price. What you tick is
+  invoiced for that one period. What is on an unpaid invoice or a draft already cannot be ticked, and the row leads there. So nobody
+  owes two periods because a button was pressed twice.
+- **Other** has lines in words of your own, or with the name and price of a product.
+
+Beside it stands the invoice as the customer would get it, with the taxes, and it follows what you change. **Issue** gives it its
+number and sends it, unless you take away the tick at the address. **Save draft** keeps it for later.
+
+### Drafts
+
+Nobody but staff sees a draft, and what is on it is not invoiced elsewhere. You write on its page, which saves itself as soon as
+you pause: below the title stands when that was last done, or what is not saved yet because something of it is still missing. The
+lines show at once what they come to with the taxes.
+
+You can choose another customer, as long as all lines were written by hand and the customer pays in the same currency. They get
+a new draft with their own taxes and in their language, and the old one is deleted. A draft with a service, a domain or a
+billable item stays with the customer whom that belongs to.
+
+**Issue** gives the draft its number, with all that you have written until then. Beside it you say how:
+
+- **Use credit** pays what the credit of the customer covers. It is on if the customer uses credit for all new invoices. If you turn
+  it off, the credit stays there until you give more of it or somebody pays this invoice with it.
+- **Send email to** … mails the invoice.
+
+If you delete the draft, all that is on it waits to be invoiced again.
 
 ### Work by the hour, and whatever else you are paid for
 
@@ -689,7 +733,7 @@ invoiced. Below stands what all of it comes to, for each currency.
 Tick several items to deal with all of them:
 
 - **Invoice now** gives each customer one invoice for what you chose, at once and once, whatever the plan says. The page of an
-  item has the same button, and **Renewals** on the page of the customer does it together with services and domains.
+  item has the same button. [A new invoice](#a-new-invoice) takes them together with services, domains and other lines.
 - **With the next invoice** and **On a day** plan them. What repeats keeps its days, so these are not there as long as such an item
   is ticked.
 - **Delete** removes what was never on an invoice.
@@ -915,8 +959,10 @@ total, less credit notes, plus debit notes. Only then are services extended, set
 A payment has a reference, and the same reference of the same payment provider is booked only once, however often it is
 told. For money that comes without a payment provider, staff use **Record payment** on the page of the invoice. The
 amount is what is still open, and what is more than that becomes credit. The same rule protects you from entering one
-transfer twice: as soon as you type a reference that a payment has already, that payment is shown below it. Cash and
-cheques have no number: choose **Other**, say which, and leave the reference empty, and wsctl gives the payment a number. A
+transfer twice: as soon as you type a reference that a payment has already, that payment is shown below it. Without a
+reference it is one of the same customer, day, way and amount. A transfer can be entered without one, and wsctl gives it a number.
+So it does with cash and cheques: choose **Other** for them, and say which. Only for a provider that tells of its payments by
+itself, such as Stripe, the reference is needed, or the payment would be booked once more when it does. A
 program writes `{ "other": "Cash" }` as the `gateway`, where the name of a provider would stand.
 The day of the payment is the day on which the money arrived, which may be before today, and reports count it there.
 Above the button stands what will come of it: whether the invoice is paid, which automatic charge is called off, what
@@ -1082,8 +1128,8 @@ and wsctl forgets the address once the receipt is sent, when the payment fails o
 Staff can ask for it as well. **One payment with other invoices** on the page of an invoice lists what else the customer has not paid,
 with a sum of what is ticked, and money at your bank that is probably from them. From there staff mail a
 [link](#when-somebody-else-pays) to the customer, who finds the payment in their account as well, or to anybody else who
-pays. They say for how long it is good and whether the invoices are attached, and without a recipient they get the link to pass
-it on. You can switch this off for customers under **Joint payment of several invoices** in the settings. Staff can always do it.
+pays. They say for how long it is good and whether the invoices are attached. **Copy link** makes the link without a mail, for
+staff to pass on. You can switch this off for customers under **Joint payment of several invoices** in the settings. Staff can always do it.
 
 ### When somebody else pays
 
@@ -1398,7 +1444,8 @@ All others wait under **Unmatched**:
    their drafts and their credit. Each invoice gets what it needs as long as there is money left, and you can change how much.
 3. If there is too little, choose what becomes of the difference: **Waive** takes it back with a credit note, and **Leave unpaid**
    leaves the invoice open. What no invoice gets becomes credit of the customer.
-4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets the receipt as for any payment.
+4. Look at the effects, such as a service that runs again, and choose **Match**. The customer gets one mail for each payment that
+   you match, and one for an invoice that is issued by it and not paid in full. Without the tick at **Send email** they get none.
 
 So that nobody is reminded of what they have paid, unmatched money is on the page of an unpaid invoice and beside its customer
 under **Overdue** if it is probably from them: its payer was remembered for them, or else its text names one of their unpaid
@@ -1464,7 +1511,39 @@ The page of an invoice says at its head how many days it is late, and with what 
 there, as it cannot be charged. The line below leads from the last reminder, the last overdue notice and the last charge that
 failed to what comes next if nobody pays: a charge, a notice, a late fee, the suspension of what it is for.
 
-**Failed payments** has each attempt with its reason. **Activity log** has who did what, and which mails went to whom.
+**Failed payments** has each attempt with its provider, its payment method and its reason, and below that the code and the words
+of the provider, which only staff see. **Activity log** has who did what, and which mails went to whom.
+
+The course of an unpaid invoice also says when the customer last opened it on its page. That counts once a day for each person of
+the account, and not for staff who look at the account. Whoever only reads the mail or the PDF is not seen, so an invoice without
+that line may well have been read.
+
+**Related** leads to up to five other unpaid invoices of the customer with what is left to pay of each, and says in which format
+the invoice goes out as an e-invoice, if its recipient gets one. **New project** in the menu begins a
+[project](projects.md) that is linked to the invoice.
+
+### Invoices as a file
+
+**Export** above the list of **Billing → Invoices** makes one file of the invoices of some days. The form begins with what the
+list shows, and can be narrowed down by status, payment method and customer. It says how many documents there are, and about how
+large the file would be in each format:
+
+- one PDF with all of them, of up to 500 documents
+- a ZIP archive with a PDF for each
+- a ZIP archive with the e-invoices alone, of those invoices that have one. What is delivered as Factur-X is a PDF, and
+  everything else is XML in the syntax UBL.
+- a CSV file with a line for each
+
+Archives and CSV files have up to 10,000 documents. Drafts are never in a file, and pro forma invoices neither, as they are
+issued again as an invoice once they are paid. With **Include credit notes and debit notes**, those that were issued on
+these days are in it as well, whichever day their invoice is from. In a CSV file the amounts of credit notes are negative, so
+that all amounts of a currency add up.
+
+**Export automatically on the 1st of each month** has the invoices of the month before go to whoever files them, such as your
+tax adviser, under the same conditions and in the same format. It needs the permission to change billing. Recipients who work for you
+come to the form with their link. All others get a link to a page with this one file, for which they need no account. It is
+valid for 60 days, and no longer than they are among the recipients. **Save** changes conditions, format and recipients without a download. The
+mail is among those that go out regularly in **Reports**, where it can be paused or sent at once.
 
 ### Reminders of your own
 
@@ -1474,7 +1553,8 @@ them, up to the 20 invoices that have been due for longest, and press **Send rem
 
 A customer gets one mail about all of their invoices that you have chosen, whatever the automatic reminders do. With **Payment
 link** it leads to one page where all of them are paid at once, and with **Invoices as PDF** they go along as files, which is
-ticked at first if other mails have them too. If the customer has named a day on which they pay, enter it as **Agreed payment date**. Until that day has passed
+ticked at first if other mails have them too. **Template** has the usual text and those of your own templates about invoices that
+need no more than a reminder tells. If the customer has named a day on which they pay, enter it as **Agreed payment date**. Until that day has passed
 
 - they get no reminders, are not charged and pay no late fee,
 - what the invoices are for is neither suspended nor deleted, and
@@ -1482,7 +1562,7 @@ ticked at first if other mails have them too. If the customer has named a day on
 
 If the money is not there by then, everything goes on the next day, and the log says so.
 
-Before you send it, the form shows the **Effects**: how many mails go out, and which services are suspended on another day than
+Before you send it, the form shows who gets it, with their addresses, and the **Effects**: how many mails go out, and which services are suspended on another day than
 before. wsctl finds them out by doing all of it and taking it back again, so they are what will happen, as long as nothing else
 changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of, and neither can one that the
 customer objects to or whose charge they have postponed.
@@ -1778,7 +1858,12 @@ the name is not watched any more then. What an account watches stands above the 
 extensions that are on sale, and people who have [not confirmed their address](security.md#whose-an-address-is) cannot add one.
 
 The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
-server](integrations.md#domains-without-a-registrar). Staff look up any name in **Sales → Domains → Look up a domain**.
+server](integrations.md#domains-without-a-registrar).
+
+Staff look up names in **Sales → Domains → Look up a domain**, several at once with commas between them. A name without an
+extension is tried with those in **Extensions**, or with the first ones of the store. Each line says whether the name is
+free, what the registrar asks for the first year and what customers pay for it. **Register** opens a new order with the
+name, and **WHOIS** shows what the registry says of one that somebody has.
 
 ## Extras of domains
 
@@ -1817,6 +1902,14 @@ A renewal that was invoiced already is withdrawn when the customer orders anothe
 order is withdrawn, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
 its invoice is charged to a [kept payment method](#kept-payment-methods) like that of any renewal.
 
+Staff do it with **Renew** on the page of a domain. Its form has the years with their prices, and says before what comes of
+it: the fee of an expired domain, which unpaid invoice goes, and when the registrar is asked. The customer gets the invoice by
+mail or without one, or whoever may bill has it charged at once to a payment method that is kept. The registrar is asked as soon as the
+invoice is paid. Prices of the list hold there too, so give the domain another price with **Edit domain** if it is to have one.
+
+**Costs** on the page of a domain has what its next renewal costs, line by line with the taxes, and names the extras that it
+could still have.
+
 ## Domains that expire
 
 A domain that is not renewed goes through two periods at its registry, which can be as long as nothing. wsctl knows how
@@ -1837,6 +1930,13 @@ fee. Where there is no invoice, because the domain does not renew automatically,
 it](#domains-paid-ahead). Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the
 domain. When the last day is over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is
 on it, the domain is **Expired**, and the customer gets a mail.
+
+**Expiry notices** on the page of a domain has every mail that wsctl sent about it: to whom, when, and whether it came back.
+Once the domain has expired, those that are still to come are there too, down to the one that says that it is lost.
+**Download** makes a file of it, as registries may ask for the proof.
+
+Most registrars put name servers of their own in place of those of an expired domain. wsctl notices that when it looks [where
+domains lead](integrations.md#where-domains-lead), and the page of the domain says that its website and its mail have stopped.
 
 **Settings → Domains → Renewal of expired domains** switches all of that off. The store shows until when and for which
 fee a domain can still be renewed beside the prices of its extension, as ICANN demands.
@@ -1908,8 +2008,12 @@ the disputes were opened, searched for a reference, a customer or the number of 
 - A dispute at Stripe is answered on its page. wsctl fills in what the account says, such as the name,
   the address and what the invoices were for, and staff add the rest: when the service was given, that it was used, and
   your terms for cancelling and refunds. **Save** keeps it at Stripe as a draft. With **Send to the bank** it goes to
-  the bank, after which it can change no more. Files cannot be attached here; add them at Stripe if you need them.
-- **Give up** ends the dispute at Stripe at once: the customer keeps the money.
+  the bank, after which it can change no more.
+- **Add file** keeps a file that proves something, such as the invoice, your messages with the customer or a signed
+  contract. Stripe takes PDF, JPEG and PNG files, one for each thing that they show, 4 MB in total, and a PDF should have fewer
+  than 50 pages. They stay at wsctl until you send the evidence, and go to the bank together with it.
+- **Give up** ends the dispute at Stripe at once: the customer keeps the money. Before you confirm, the form shows what that
+  does to the invoices, and the fee that Stripe keeps.
 - A dispute at PayPal is answered at PayPal. Its page leads there.
 
 As long as a dispute is open, the payment, its invoices and its order are marked as **Disputed** and say until when you can answer.
@@ -1994,7 +2098,7 @@ credit once it is paid.
 
 ## Correcting an invoice
 
-A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
+A [draft](#drafts) or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
 documents correct it, with numbers, a reason, lines, taxes and a PDF, and they are as final as the invoice itself:
 
 - A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid
@@ -2022,6 +2126,7 @@ wsctl issues them by itself where something changes an invoice:
 | Money for a paid invoice goes back                                 | A credit note over the amount             |
 | A service is ended, a domain is not renewed or expires             | A credit note over its unpaid lines       |
 | A service ends, and staff give back what is paid for longer        | A credit note over that part, as credit   |
+| A cheaper plan gives back what it does not need of the paid time   | A credit note over that part, as credit   |
 | An order is cancelled or marked as fraud, or a plan is not changed | A credit note over what was unpaid for it |
 | An account is closed                                               | A credit note over each unpaid invoice    |
 | A late fee                                                         | A debit note                              |
@@ -2292,9 +2397,9 @@ made as soon as it is paid, or at once if nothing is due, and nobody has to acce
 **Plan** say that the change waits, with the ways to pay for it and to cancel it, and no other one can be ordered there. If a renewal is
 invoiced before that, the order is cancelled, as its price no longer fits.
 
-If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit, but
-never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and
-nothing is paid back. A change of cycle that would leave something over is refused then.
+If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit with
+its taxes, but never more than was really paid for the time that is left. A credit note over the invoice that was paid says so,
+and goes to the customer by email. Without it, which is how it is at first, the plan changes and nothing is paid back. A change of cycle that would leave something over is refused then.
 
 The quantity of a service can be changed too, if its product has several in one service. It is priced like any other change.
 
@@ -2308,6 +2413,13 @@ now, less so many days of the price so far. **Takes effect** says when the servi
   first day of that period. This also works for a change that would leave something over that is paid already. If
   the due date moves until then, the change moves with it.
 - **Immediately, without charge**: the service has it now, and the customer pays the new price from the next renewal on.
+
+Under **Options** the add-ons of the chosen plan stand too, each with its price. What you choose there comes with the change,
+in the same order and on the same invoice, or alone if you leave the rest as it is. Add-ons follow the term that the service
+gets, and cost their share of it until it is due. If the change itself costs nothing or gives something back, it is made at
+once, and only the add-ons wait for the invoice. With **Immediately, without charge** they cost nothing before the renewal
+either. They cannot come with the renewal, and no quote offers them together with a change. If the change is taken back or
+another one takes its place before it is paid, the add-ons go with it.
 
 A change that costs something once it is paid can also be offered first: **Save as quote** writes [a quote](#quotes) for it and
 opens that. See [what holds for it](#a-quote-for-a-change-of-a-service).
@@ -3109,16 +3221,28 @@ Some reports look ahead or compare:
 ## Quotes
 
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
-Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
+The first field takes both: a part of a name finds the customer, and an email address that is of none stands for somebody
+without an account, whose name, currency and language are asked for then. Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
 product** fills in a line with the name, the description and the price of a product, which is then [ordered with the
 quote](#a-quote-that-sells-products). **Internal notes** are seen by nobody else, and can be changed on the page of the quote
-also once it is accepted. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
-**Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
+also once it is accepted. Beside the lines you read what they come to with the taxes of the recipient, what is due when, and
+what each further period of a product costs.
+
+Until it is sent a quote is a draft, which only staff see. Its page saves itself while you write, says when it did that last, and
+has **Preview**, which opens the PDF, and **Send quote**. The quote goes out as a mail with the PDF.
+
+If nobody has answered it, mails remind of it. **Reminder** says how many days before the end the first one goes out and
+how many there are, which are spread evenly over these days. So with 10 days and 2 reminders they go out 10 and 5 days before
+the end. A new quote has one, so many days before as **Remind about open quotes** in **Settings → Invoices** says, or none.
+Whoever gets a quote only then is not reminded of it on the same day. After its last day nobody can accept it.
+
+**Close quote** notes that a quote waits, that nobody wanted it or that you have withdrawn it, and why. Nobody can accept it
+then until you send it again. The customer gets no email and reads no reason.
 
 **Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
 recipient. The list says how often the customer has opened a quote and when last, until when it can be accepted, and when the
-mail reminds of it. You narrow it down to who has sent the quotes and to the days on which they end. **Export** makes a file of
-those that the list has. The page of a quote says when it was sent and opened, what comes next, and what was done with it since.
+mail reminds of it. You narrow it down to who has sent the quotes, to the days on which they end, and to what they come to in
+one of your currencies. **Save current view** keeps such a list under a name. **Export** makes a file of those that the list has. The page of a quote says when it was sent and opened, what comes next, and what was done with it since.
 
 A quote counts as opened once somebody of the account sees its page in a browser, once an hour for each person. Staff who look
 at the account do not count, and neither does the PDF in the mail, of which wsctl does not know whether anybody reads it: its mails
@@ -3189,6 +3313,16 @@ before you send it. Nothing is ordered before the quote is accepted, and the ser
   the same reason nobody can accept it once the service has another plan, quantity, price or due date than on the day of the
   quote. Write a new one then.
 - It stays with the customer of the service, has no deposit, and cannot be duplicated.
+
+### A quote of an order
+
+**Save as quote** on the page of a [new order](#orders-that-staff-place) writes a draft of all that is filled in there, with
+your prices and your discount. The customer sees it once you send it. When it is accepted, the order is placed as it was
+written, and needs nobody to accept it once more.
+
+What is said below of quotes that customers make holds for it as well: its prices stay, nothing is reserved, and it has neither
+passwords nor what costs something else on another day. Its lines cannot be changed, as they stand for the order. Make a new
+one for that.
 
 ### A quote that a customer makes
 

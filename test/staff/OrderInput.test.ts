@@ -36,6 +36,7 @@ const nothing: Written = {
   registrant: null,
   gateway: null,
   notes: "",
+  remark: "",
   isAccepted: true,
   isConfirmed: true,
   beginsAtOnce: false,

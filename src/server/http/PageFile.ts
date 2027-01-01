@@ -1,5 +1,5 @@
 /** The list of a page for staff as a file, with the words of that page. */
-import { Array, DateTime, Effect, Option, pipe, Stream, String } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, Stream, String } from "effect";
 
 import type { StaffSession } from "#domain/Access";
 import type { Cell } from "#domain/Reports";
@@ -13,7 +13,8 @@ import { wordingFor } from "../Wording.ts";
 
 export type FileReader = Pick<StaffSession, "language" | "timeZone">;
 
-const cellOf = (value: string | null): Cell => (value === null ? { _tag: "Nothing" } : { _tag: "Text", value });
+const cellOf = (value: number | string | null): Cell =>
+  value === null ? { _tag: "Nothing" } : Predicate.isNumber(value) ? { _tag: "Count", value } : { _tag: "Text", value };
 
 /** How whoever asks reads: their language, the names of things, and the time where they are. */
 const readsOf = Effect.fnUntraced(function* ({ language, timeZone }: FileReader) {
@@ -40,7 +41,7 @@ export const pageFile = Effect.fn("PageFile.pageFile")(function* <A, E, R>(
   reader: FileReader,
   name: string,
   rows: Stream.Stream<A, E, R>,
-  columnsIn: (reads: FileReads) => ReadonlyArray<readonly [name: string, cell: (row: A) => string | null]>,
+  columnsIn: (reads: FileReads) => ReadonlyArray<readonly [name: string, cell: (row: A) => number | string | null]>,
 ) {
   const { today } = yield* Office;
   const reads = yield* readsOf(reader);

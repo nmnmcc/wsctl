@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 
 import { AdminId, DepartmentId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
+import { ZoneName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import type { Priority } from "./Vocabulary.ts";
 import { RestDays, WorkWeek } from "./WorkTime.ts";
@@ -46,6 +47,8 @@ export const ReplyReminder = Schema.Struct({
 export type ReplyReminder = typeof ReplyReminder.Type;
 
 const rules = {
+  /** On whose clocks the hours are, or null for those of the company. */
+  timeZone: Schema.NullOr(ZoneName),
   week: WorkWeek,
   restDays: RestDays,
   /** What holds where a department says nothing else. */
@@ -80,8 +83,6 @@ export type Kept = typeof Kept.Type;
 
 export const ReplyTimesView = Schema.Struct({
   ...rules,
-  /** On whose clocks the hours are. It is the time zone of the operator. */
-  timeZone: Schema.String,
   kept: Kept,
   departments: Schema.Array(
     Schema.Struct({ id: DepartmentId, name: TranslatedLine, targets: ReplyTargets, kept: Kept }),

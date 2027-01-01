@@ -125,7 +125,7 @@ export const TransactionForm = Html.component({
                   fee: fields.cell("fee"),
                   note: fields.cell("note"),
                 },
-                { currency, direction: isPayout ? "out" : "in", itself: id },
+                { currency, customerId: customer.id, direction: isPayout ? "out" : "in", itself: id },
               ),
               fields.finish(common.save, back, undefined, striking()),
             );
@@ -184,6 +184,7 @@ export const TransactionForm = Html.component({
                         },
                         {
                           currency,
+                          customerId: customer.id,
                           direction: isPayout ? "out" : "in",
                           hint:
                             whole.value.amount === was

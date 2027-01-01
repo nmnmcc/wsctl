@@ -141,17 +141,19 @@ say, and with `reduction` something is taken off the whole.
 
 ### Write an invoice
 
-Write an invoice for this customer, and issue it. The amounts of the lines are without tax, unless your [prices contain
-it](billing.md#taxes): wsctl adds the tax to every line that is `taxable`.
+Issue an invoice for this customer, who gets it by mail. The amounts of the lines are without tax, unless your [prices contain
+it](billing.md#taxes): wsctl adds the tax to every line that is `taxable`. `services` and `domains` take the IDs of what is to be
+renewed now, and `billables` those of [what waits to be invoiced](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for).
 
 ```bash
 INVOICE=$(curl --silent "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" --json '{
-  "due": "2030-01-31", "notes": "",
+  "due": "2030-01-31", "notes": "", "isDraft": false, "notify": true,
+  "services": [], "domains": [], "billables": [],
   "lines": [{ "description": "Consulting, 2 hours", "amount": 18000, "taxable": true, "taxClassId": null }]
 }' | jq --raw-output .)
-
-curl "$WSCTL/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer $KEY" --json '{ "announce": true }'
 ```
+
+With `"isDraft": true` it can still change, and only staff see it until you call `POST /api/staff/invoices/$INVOICE/issue`.
 
 Read it, and save it as PDF:
 
@@ -358,7 +360,8 @@ does it once and answers both alike:
 ```bash
 curl "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" \
   --header "Idempotency-Key: order-1024" --json '{
-    "due": "2030-01-31", "notes": "",
+    "due": "2030-01-31", "notes": "", "isDraft": false, "notify": true,
+    "services": [], "domains": [], "billables": [],
     "lines": [{ "description": "Order 1024 in the shop", "amount": 2500, "taxable": true, "taxClassId": null }]
   }'
 ```
@@ -441,12 +444,18 @@ import { Config, Effect } from "effect";
 /** Writes the invoice for an order in your shop. */
 export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
   const wsctl = yield* Client.make({ url: yield* Config.URL("WSCTL_URL"), key: yield* Config.Redacted("WSCTL_KEY") });
-  const line = { description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true, taxClassId: null };
+  const payload = {
+    lines: [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true, taxClassId: null }],
+    services: [],
+    domains: [],
+    billables: [],
+    due: CalendarDate.make("2027-01-31"),
+    notes: "",
+    isDraft: false,
+    notify: true,
+  };
   return yield* wsctl.staffBilling
-    .addInvoice({
-      params: { id: customer },
-      payload: { due: CalendarDate.make("2027-01-31"), notes: "", lines: [line] },
-    })
+    .addInvoice({ params: { id: customer }, payload })
     .pipe(Client.once(`order-${order}`));
 });
 ```
@@ -553,8 +562,9 @@ $customer = wsctl('POST', '/api/staff/customers', [
 ], once: 'customer-1024');
 
 wsctl('POST', "/api/staff/customers/$customer/invoices", [
-    'due' => '2030-01-31', 'notes' => '',
-    'lines' => [['description' => 'Order 1024 in the shop', 'amount' => 2500, 'taxable' => true]],
+    'due' => '2030-01-31', 'notes' => '', 'isDraft' => false, 'notify' => true,
+    'services' => [], 'domains' => [], 'billables' => [],
+    'lines' => [['description' => 'Order 1024 in the shop', 'amount' => 2500, 'taxable' => true, 'taxClassId' => null]],
 ], once: 'order-1024');
 ```
 

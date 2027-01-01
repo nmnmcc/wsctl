@@ -86,6 +86,11 @@ export const sales = {
     missing: { domain: "Domain missing", rest: "Incomplete" },
     written: (language: string) => `Language of the invoice: ${language}`,
     submit: "Place order",
+    submitFor: (amount: string) => `Place order ${amount}`,
+    asQuote: "Save as quote",
+    remark: "Internal note",
+    range: "Applies to",
+    wholeOrder: "Whole order",
   },
   enter: {
     groups: {
@@ -110,7 +115,6 @@ export const sales = {
     entered: (count: Count) => plural(count, { one: `${count.text} item added`, other: `${count.text} items added` }),
     left: "Not added",
     none: "Nothing left to add",
-    listed: "As listed",
     aligns: "Set the package again",
     mails: "Notify customers by email",
     hides: "Hide the others",
@@ -295,6 +299,8 @@ export const sales = {
   service: {
     awaitsUser: "In the panel, the account still belongs to the previous customer’s user",
     /** Its account goes to another server of its panel. */
+    /** What a panel has of a service. */
+    mailboxes: (n: Count) => plural(n, { one: `${n.text} mailbox`, other: `${n.text} mailboxes` }),
     relocation: {
       link: "Change server",
       from: (server: string, hostname: string): string => `Now on ${server}, ${hostname}`,
@@ -308,6 +314,9 @@ export const sales = {
       value: "Value",
       result: "Result",
       check: { Plan: "Package", Space: "Disk space", Username: "Username", Key: "SSH key" },
+      zone: "DNS",
+      byItself: "Automatic",
+      byHand: "Manual",
       met: "Available",
       missing: "Missing",
       unknown: "unknown",
@@ -354,6 +363,15 @@ export const sales = {
       nextTry: "Next attempt",
       answer: "Response",
       took: "Duration",
+      number: "No.",
+      outage: "Last outage",
+      awaySince: (moment: string) => `Since ${moment}`,
+      answered: "Last response",
+      access: "Access",
+      isLettingIn: "Valid",
+      packageNamed: (name: string) => `Package ${name}`,
+      isThere: "On the server",
+      isNotThere: "Not on the server",
       next: "Next server with room",
       usernameHint: "Empty: a new one is generated",
       byHand: "Mark as set up",
@@ -366,6 +384,7 @@ export const sales = {
     /** The parts of the menu. */
     groups: { account: "Account", terms: "Terms", state: "Status" },
     contents: "Contents",
+    specification: "Specification",
     totalWithTaxes: (taxes: string) => `Total, including ${taxes} in taxes`,
     unpaid: "Unpaid invoices",
     suspendedOn: "Suspended on",
@@ -403,7 +422,6 @@ export const sales = {
       renewal: "Renewal",
     },
     since: "Since",
-    options: "Options",
     noPanel: "No panel; only the status changes and the customer is emailed",
     activate: "Activate",
     endConsequence: "No more billing; data on servers stays; cannot be undone",
@@ -586,6 +604,9 @@ export const sales = {
     },
     rate: "Percentage",
     amount: "Amount",
+    rounding: "Rounding",
+    /** A price that ends as all of them shall. */
+    like: (price: string) => `As in ${price}`,
     nothing: "No prices to change",
     now: "Current price",
     next: "New price",
@@ -618,6 +639,16 @@ export const sales = {
     withdrawing: "Withdraw price change",
     again: "Schedule again",
     kept: "Prices stay as they are; no email about it",
+    /** What goes out on a day. */
+    mailed: (languages: Count, day: string) =>
+      plural(languages, {
+        one: `Emails in ${languages.text} language, ${day}`,
+        other: `Emails in ${languages.text} languages, ${day}`,
+      }),
+    /** What is shown of many. */
+    first: (count: string) => `The first ${count}`,
+    /** Prices that stay as they are until a day. */
+    guarantees: { title: "Fixed prices", add: "Add fixed price", until: "Until" },
     unreached: "Not reached",
     told: "Emails",
     admin: "Staff",
@@ -640,6 +671,7 @@ export const sales = {
       services: "Existing services",
     },
     state: {
+      draft: "Draft",
       planned: "Scheduled",
       running: "In progress",
       done: "Done",
@@ -653,6 +685,8 @@ export const sales = {
     steps: {
       made: "Created",
       told: "Customers emailed",
+      withdrawable: "Last day to withdraw",
+      invoiced: "First invoice",
       listed: "New orders",
       first: "First renewal",
       last: "Last renewal",
@@ -678,16 +712,31 @@ export const sales = {
     registrar: "Registrar",
   },
   whois: {
-    name: "Domain name",
+    names: "Domains",
+    extensions: "Extensions",
+    cost: "Cost",
+    firstYear: "First year",
+    register: "Register",
+    states: { available: "Available", premium: "Premium", taken: "Registered", unknown: "Unknown" },
+    noNames: (what: string) => `Not a domain name: ${what}`,
     record: "Registry data (WHOIS)",
   },
   findings: {
     none: "No differences",
-    difference: "Difference",
-    onlyOpen: "Undecided",
-    state: "Record",
-    isTaken: "Applied",
-    take: "Apply",
+    open: "Open",
+    settled: "Done",
+    found: "Found",
+    decided: "Decided",
+    toBill: "Next invoice",
+    apply: "Apply",
+    applyAll: (count: string) => `Apply ${count}`,
+    sync: "Sync",
+    synced: "Sync started",
+    lastSync: "Last sync",
+    domains: "Domains",
+    differences: "Differences",
+    follows: "Apply the registrar’s data automatically",
+    turned: { on: "Applied automatically", off: "Decided by staff" },
   },
   domain: {
     /** What was seen of it when it was looked at. */
@@ -696,6 +745,10 @@ export const sales = {
       mail: "Email",
       again: "Check again",
       checked: "Checked",
+      /** What an expired domain had and has no more. */
+      stopped: "Stopped",
+      /** Its name servers, by others of the registrar. */
+      takenOver: "Replaced after expiry",
       /** How many of all its name servers do. */
       answering: (count: Count, all: string) =>
         plural(count, { one: `${count.text} of ${all} answers`, other: `${count.text} of ${all} answer` }),
@@ -705,6 +758,12 @@ export const sales = {
     tabs: { dns: "DNS and email", leaving: "Transfer" },
     comparison: { field: "Field", here: "In wsctl", same: "Same" },
     costs: { title: "Costs", term: "Period" },
+    /** Which servers take the mail of a domain. */
+    receiving: {
+      title: "Incoming email",
+      here: (server: string) => `Mailboxes on ${server}`,
+      other: "Other mail servers",
+    },
     /** The records at the registrar, and what becomes of each once it is published. */
     records: {
       value: "Value",
@@ -736,6 +795,8 @@ export const sales = {
       none: "No notices",
       message: "Notice",
       days: "Days from expiry",
+      /** Of one that is still to come. */
+      planned: "Scheduled",
       about: { DomainExpiring: "Expires soon", DomainExpired: "Expired", DomainEnded: "No longer renewable" },
     },
     noRegistrar: "No registrar; manual registration and renewal",
@@ -756,6 +817,15 @@ export const sales = {
     unlockConsequence: "Anyone with the transfer code can move the domain",
     authCode: "Transfer code",
     showAuthCode: "Show transfer code",
+    leaving: {
+      title: "Transfer out",
+      states: { idle: "Not started", sent: "Code sent", going: "In progress" },
+      restriction: "60-day restriction",
+      until: (day: string) => `Until ${day}`,
+      none: "None",
+      last: "Last transfer",
+      send: "Send transfer code",
+    },
     mailed: "Emailed to the registrant",
     editHint: "At the registrar, only the extras change",
     byHand: "None (manual)",

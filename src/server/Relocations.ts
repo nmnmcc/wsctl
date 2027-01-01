@@ -7,10 +7,11 @@
  * its account there goes on. The old account is deleted some days later, and only if nothing is in doubt.
  */
 import { and, eq, isNotNull, lte } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Predicate, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Schema, Struct } from "effect";
 
 import type { ServerId, ServiceId } from "#domain/Ids";
 import {
+  type Arrival,
   type ArrivalCheck,
   isOver,
   type LeavingDoubt,
@@ -21,8 +22,10 @@ import {
 import { isLiveService, isRunningService } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
+import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { relocations, services } from "./database/schema/index.ts";
+import * as Hosted from "./Hosted.ts";
 import { Jobs, mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
@@ -41,6 +44,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
 import * as Registry from "./plugins/Registry.ts";
 import { about, accountOf, panelNow, panelOf, type Subject } from "./Provisioning.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
@@ -178,8 +182,8 @@ type Place = Effect.Success<ReturnType<typeof placeAt>>;
 
 const lackingOf = Array.filter<ArrivalCheck>(({ isMet }) => !isMet);
 
-/** What a server lacks to get the account of a service. Changes nothing. */
-export const arrival = Effect.fn("Relocations.arrival")(function* (subject: Subject, toId: ServerId) {
+/** What a server needs to get the account of a service, and whether it has that. Changes nothing. */
+const arrival = Effect.fn("Relocations.arrival")(function* (subject: Subject, toId: ServerId) {
   const { from, service, to } = yield* inquiry(
     ofAccount(subject.customerId)(
       Effect.gen(function* () {
@@ -192,6 +196,39 @@ export const arrival = Effect.fn("Relocations.arrival")(function* (subject: Subj
   const targets = yield* inquiry(targetsOf(service));
   if (!Array.some(targets, ({ id }) => id === toId)) return yield* refuse("module_unavailable");
   return yield* checked(from, to);
+});
+
+/**
+ * Who answers for the domain of a service. Its present server changes the records in the zone that it has itself, so they
+ * lead to the new one without anybody's help if the domain is led to the name servers of that server.
+ */
+const zoneOf = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
+  const { domain, own } = yield* inquiry(
+    ofAccount(customerId)(
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        const service = yield* Services.serviceOf(id);
+        const found = yield* read.query.services.findFirst({
+          columns: {},
+          where: { id },
+          with: { product: { columns: { nameservers: true } }, server: { columns: { nameservers: true } } },
+        });
+        return { domain: service.domain, own: OwnNameservers.ofAccount(found?.product, found?.server) };
+      }),
+    ),
+  );
+  if (domain === null) return null;
+  yield* beyond;
+  const nameservers = Option.getOrElse(yield* Hosted.nameserversOf(domain), () => []);
+  return Array.isReadonlyArrayNonEmpty(nameservers)
+    ? { nameservers, isAutomatic: Array.some(nameservers, (host) => Array.contains(own, host)) }
+    : null;
+});
+
+/** What is known of a server before somebody orders a move to it. */
+export const arrivalAt = Effect.fn("Relocations.arrivalAt")(function* (subject: Subject, toId: ServerId) {
+  const checks = yield* arrival(subject, toId);
+  return { checks, zone: yield* zoneOf(subject) } satisfies Arrival;
 });
 
 const nameOf = Effect.fnUntraced(function* (id: ServerId) {

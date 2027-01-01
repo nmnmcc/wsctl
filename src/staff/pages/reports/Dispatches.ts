@@ -92,12 +92,20 @@ export const Dispatches = Html.component({
       const zone = visit.site.timeZone;
       const isElsewhere = DateTime.zoneToString(format.here(words.openedAt).zone) !== zone;
 
-      const contents = ({ exports, reports: names }: DispatchView) => [
+      const contents = ({ exports, invoices, reports: names }: DispatchView) => [
         ...Array.map(names, (name) => ({
           title: described(name).title,
           href: StaffRoute.Report.href({ params: { name } }),
         })),
         ...Array.map(exports, ({ id, name }) => ({ title: name, href: StaffRoute.Export.href({ params: { id } }) })),
+        ...(invoices === null
+          ? []
+          : [
+              {
+                title: `${texts.titles.Invoices} · ${messages.document.invoiceFiles[invoices.format]}`,
+                href: StaffRoute.Invoices.href({ search: { form: "export" } }),
+              },
+            ]),
       ];
 
       return Rights(h, {

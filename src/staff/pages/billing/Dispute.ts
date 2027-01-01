@@ -1,12 +1,14 @@
 /** A disputed payment: where it stands, what was answered, and what staff can still do. */
 import { Array, Schema, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Button, LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
+import { enclosing, Files, SomeEnclosures } from "#components/Files";
 import * as Form from "#components/Form";
+import { Lines } from "#components/Lines";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
@@ -17,18 +19,21 @@ import { Rows } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import { Evidence, missingIn, neededEvidence } from "#domain/Disputes";
+import { Evidence, EvidenceKind, missingIn, neededEvidence } from "#domain/Disputes";
+import type { FileLimits } from "#domain/Files";
 import { DisputeId } from "#domain/Ids";
+import { addressIn } from "#domain/Site";
 import { moduleName } from "#localization/Cells";
 import { disputeReason } from "#localization/Disputed";
 
-import { commands, queries } from "../../Client.ts";
-import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
+import { addresses, commands, queries } from "../../Client.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { AcceptanceEffects } from "./MoneyEffects.ts";
 
 class GetDispute extends UiHttpApi.QueryService<GetDispute>()("staff/GetDispute", {
   ...queries,
@@ -45,6 +50,18 @@ class AcceptDispute extends UiHttpApi.CommandService<AcceptDispute>()("staff/Acc
   group: "staffBilling",
   endpoint: "acceptDispute",
 }) {}
+class KeepEvidenceFile extends UiHttpApi.CommandService<KeepEvidenceFile>()("staff/KeepEvidenceFile", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "keepEvidenceFile",
+  args: { params: Schema.Struct({ id: DisputeId, kind: EvidenceKind }), files: Files },
+  request: ({ files, params }) => ({ params, payload: enclosing(files) }),
+}) {}
+class RemoveEvidenceFile extends UiHttpApi.CommandService<RemoveEvidenceFile>()("staff/RemoveEvidenceFile", {
+  ...commands,
+  group: "staffBilling",
+  endpoint: "removeEvidenceFile",
+}) {}
 
 /** Enter keeps the draft. It goes to the bank by a button of its own, as it does so only once. */
 const EvidenceForm = Form.about("DisputeEvidenceForm", DisputeId, {
@@ -60,6 +77,22 @@ const AcceptButton = Action.make("AcceptDisputeButton", DisputeId, {
   needs: "billing.disputes.close",
   args: (id) => ({ params: { id } }),
 });
+
+const FileForm = Form.about("EvidenceFileForm", DisputeId, {
+  input: Schema.Struct({ kind: EvidenceKind, enclosures: SomeEnclosures }),
+  command: KeepEvidenceFile,
+  needs: "billing.disputes.answer",
+  args: ({ enclosures: { files }, kind }, id) => ({ params: { id, kind }, files }),
+});
+const RemoveFileButton = Action.make("RemoveEvidenceFileButton", Schema.Struct({ id: DisputeId, kind: EvidenceKind }), {
+  command: RemoveEvidenceFile,
+  needs: "billing.disputes.answer",
+  args: (params) => ({ params }),
+});
+
+const Message = UiSchema.TaggedEnum({ Finished: {} });
+
+const { Dispute: address } = Router.navigable(StaffRoute);
 
 /** First what only staff know, and then what the records have filled in for them. */
 const order = [
@@ -95,25 +128,53 @@ export const Dispute = Html.component({
   name: "Dispute",
   props: Schema.Struct({ route: StaffRoute.subset(["Dispute"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { dispute: { query: GetDispute, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, document } = messages;
       const { billing, titles } = texts;
       const own = billing.disputes;
+      const { params, search } = h.props.route;
+      const back = StaffRoute.Dispute.href({ params });
 
       return LoadedPage(h, words, h.queries.dispute, (dispute) => {
         const { amount, customer, evidence, gateway, id, invoices, outcome, payment, reference, state } = dispute;
         const canAnswer = dispute.isAnsweredHere && state === "answer" && dispute.submittedAt === null;
         const mayAnswer = canAnswer && visit.may("billing.disputes.answer");
         const mayAccept = dispute.isAnsweredHere && state === "answer" && visit.may("billing.disputes.close");
+
+        const { accepts, files } = dispute;
+        // The bank takes one file for each thing that it can show.
+        const free = Array.difference(EvidenceKind.literals, Array.map(files, Struct.get("kind")));
+        const roomIn = ({ megabytes, types }: FileLimits) =>
+          own.filesHint(format.list(types ?? []), format.fileSize(megabytes * 2 ** 20));
+        const fileLines = (isOpen: boolean) =>
+          Lines(
+            h,
+            own.files,
+            Array.map(files, ({ kind, name, size }) => ({
+              key: kind,
+              name,
+              href: addressIn(visit.site, addresses.staffBilling.evidenceFile({ params: { id, kind } })),
+              link: h.a.attrs({ rel: "external", download: name }),
+              about: own.fileKinds[kind],
+              end: h.div.class("row row-end").children(
+                h.span.class("faint small").children(format.fileSize(size)),
+                isOpen &&
+                  RemoveFileButton(h, {
+                    key: kind,
+                    props: { subject: { id, kind }, label: common.remove, object: name, icon: "delete", isBare: true },
+                  }),
+              ),
+            })),
+          );
 
         const evidenceForm = () =>
           EvidenceForm(h, {
@@ -147,6 +208,23 @@ export const Dispute = Html.component({
                       ),
                     ),
                 ),
+                accepts !== null &&
+                  Part(
+                    h,
+                    {
+                      title: own.files,
+                      more:
+                        Array.isReadonlyArrayNonEmpty(free) &&
+                        LinkButton(h, {
+                          label: own.addFile,
+                          look: "text",
+                          href: StaffRoute.Dispute.href({ params, search: { form: "file" } }),
+                        }),
+                    },
+                    Array.isReadonlyArrayNonEmpty(files)
+                      ? fileLines(true)
+                      : h.p.class("faint").children(roomIn(accepts)),
+                  ),
                 h.div.class("stack").children(
                   Outcome(h, words, form.submission),
                   h.div.class("row").children(
@@ -165,6 +243,55 @@ export const Dispute = Html.component({
               );
             },
           });
+
+        const fileForm = (kind: EvidenceKind, limits: FileLimits) =>
+          FileForm(h, {
+            key: "file",
+            props: { subject: id, initial: { kind, enclosures: { files: [], limits } } },
+            onEmit: { Sent: () => Message.Finished() },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.select(fields.cell("kind"), {
+                  label: own.fileKind,
+                  options: Array.map(free, (value) => ({ value, label: own.fileKinds[value] })),
+                }),
+                fields.files(fields.cell("enclosures"), { label: own.files, hint: roomIn(limits) }),
+                fields.finish(own.addFile, back),
+              );
+            },
+          });
+
+        const giveUp = () =>
+          h.div.class("stack").children(
+            Facts(h, [
+              [titles.Customer, customer.name],
+              [
+                titles.Invoices,
+                Array.isReadonlyArrayNonEmpty(invoices)
+                  ? format.list(Array.map(invoices, ({ number }) => number ?? billing.invoices.draft))
+                  : null,
+              ],
+              [document.amount, format.money(amount)],
+              [own.feeKept, dispute.fee === null ? null : format.money(dispute.fee)],
+            ]),
+            AcceptanceEffects(h, { props: { id } }),
+            h.div.class("row").children(
+              AcceptButton(h, {
+                props: { subject: id, label: own.accept, look: "bad" },
+                onEmit: { Done: () => Message.Finished() },
+              }),
+              LinkButton(h, { label: common.cancel, look: "text", href: back }),
+            ),
+          );
+
+        const [firstFree] = free;
+        const front =
+          search.form === "accept" && mayAccept
+            ? { title: own.acceptTitle(reference), form: giveUp() }
+            : search.form === "file" && mayAnswer && accepts !== null && firstFree !== undefined
+              ? { title: own.addFile, form: fileForm(firstFree, accepts) }
+              : { title: null, form: null };
 
         const isOver = state === "won" || state === "lost";
         const money = (part: Amount.Amount) => format.money({ amount: part, currency: amount.currency });
@@ -196,16 +323,9 @@ export const Dispute = Html.component({
                         icon: "external",
                       }),
                     mayAccept &&
-                      AcceptButton(h, {
-                        props: {
-                          subject: id,
-                          label: own.accept,
-                          look: "bad",
-                          doubt: {
-                            question: own.acceptQuestion(format.money(amount)),
-                            consequence: own.acceptConsequence,
-                          },
-                        },
+                      LinkButton(h, {
+                        label: own.accept,
+                        href: StaffRoute.Dispute.href({ params, search: { form: "accept" } }),
                       }),
                   ],
                   notices: [Sticking(h, customer.id), outcome !== null && Notice(h, "info", own.outcome[outcome])],
@@ -232,6 +352,7 @@ export const Dispute = Html.component({
                     ],
                     [own.dueBy, dispute.dueBy === null ? null : Moment(h, words, dispute.dueBy)],
                     [document.amount, format.money(amount)],
+                    [billing.fee, dispute.fee === null ? null : format.money(dispute.fee)],
                   ]),
                   timeline: Timeline(h, words, null, [
                     [own.payment, payment.paidOn],
@@ -285,11 +406,24 @@ export const Dispute = Html.component({
                       Array.map(written, (key) => [own.evidence[key], h.div.class("written").children(evidence[key])]),
                     ),
                   ),
+                !mayAnswer && Array.isReadonlyArrayNonEmpty(files) && Part(h, { title: own.files }, fileLines(false)),
                 History(h, { props: { kind: "Payment", id: payment.id } }),
               ),
+              CustomerFront(h, customer.id, {
+                props: { name: "form", title: front.title },
+                slots: { form: front.form },
+              }),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetDispute.layer, AnswerDispute.layer, AcceptDispute.layer]));
+  .pipe(
+    Component.provide([
+      GetDispute.layer,
+      AnswerDispute.layer,
+      AcceptDispute.layer,
+      KeepEvidenceFile.layer,
+      RemoveEvidenceFile.layer,
+    ]),
+  );

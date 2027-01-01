@@ -99,6 +99,8 @@ export const projects = {
     unbilled: "Not billed",
     free: "Free of charge",
     removeQuestion: "Delete time",
+    removeMany: (count: Count): string =>
+      plural(count, { one: `Delete ${count.text} entry`, other: `Delete ${count.text} entries` }),
     removeConsequence: "Cannot be undone",
   },
   talk: {

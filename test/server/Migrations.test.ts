@@ -5,8 +5,11 @@ import { Array, Effect, FileSystem, Layer, Path, Record, Schema, String, Struct 
 import { SqlClient } from "effect/sql";
 
 import { Activity } from "#domain/Activity";
+import { DomainFact } from "#domain/DomainFindings";
 import { type MailingKind, Message } from "#domain/Message";
+import { PlanConditions } from "#domain/TicketConditions";
 import * as Postgres from "#server/database/Postgres";
+import { KeptSettings } from "#server/Operation";
 
 import * as TestDatabase from "../support/database.ts";
 
@@ -33,6 +36,10 @@ const before = Effect.fnUntraced(function* (name: string) {
   yield* Effect.forEach(names, (one) => files.copy(path.join(all, one), path.join(folder, one)));
   return folder;
 });
+
+/** A change of what a customer pays for a product, to a price. */
+const held = (price: object) => ({ _tag: "Held", of: { _tag: "Product" }, currency: "EUR", present: null, price });
+const unless = (_tag: "Changed" | "Replied") => ({ needs: "all", of: [{ _tag, isNot: true }] });
 
 layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test) => {
   test.effect("change a table after they have changed what it holds", () =>
@@ -192,6 +199,105 @@ layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test
         ]);
         const isRead = Schema.is(Schema.toEncoded(Schema.toCodecJson(Activity)));
         assert.isTrue(Array.every(logged, ({ activity }) => isRead(activity)));
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
+      }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+    }),
+  );
+
+  test.effect(
+    "leave the rules of the operator, their versions and the mails of the log as something that can be read",
+    () =>
+      Effect.gen(function* () {
+        const former = yield* before("20261230061355_invoice_links");
+        const database = yield* TestDatabase.empty;
+
+        yield* Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: former }));
+          yield* sql`insert into settings (key, value) values ('settings', '{ "followRegistrars": true }')`;
+          yield* sql`insert into setting_versions (number, value, rules, note, published_at) values
+          (1, '{ "followRegistrars": true }', '{}', '', now()),
+          (2, '{ "followRegistrars": false }', '{followRegistrars}', '', now()),
+          (3, '{}', '{}', '', now())`;
+          yield* sql`insert into setting_drafts (rule, value, changed_at) values ('followRegistrars', 'false', now())`;
+          const id = "019b0000-0000-7000-8000-000000000001";
+          const reminder = { _tag: "PaymentReminder", invoices: [id], payableId: null, isEnclosed: false };
+          const reports = { _tag: "StaffReports", dispatchId: id, day: "2026-12-01" };
+          yield* Effect.forEach([reminder, reports], (content) =>
+            Effect.flatMap(
+              Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(content),
+              (
+                json,
+              ) => sql`insert into email_logs (is_own, mail_id, message, kind, names, recipient, language, subject, body, content)
+              values (true, uuidv7(), ${content._tag}, 'other', '[]', 'ada@example.org', 'en', ${content._tag}, 'Hello', ${json}::jsonb)`,
+            ),
+          );
+
+          yield* sql.withTransaction(Postgres.migrations);
+          const all = DomainFact.literals;
+          const kept = yield* sql<{ readonly value: unknown }>`select value from settings where key = 'settings'
+          union all (select value from setting_versions order by number)`;
+          const rules = yield* Effect.forEach(kept, ({ value }) => Schema.decodeUnknownEffect(KeptSettings)(value));
+          assert.deepStrictEqual(Array.map(rules, Struct.get("followRegistrars")), [all, all, [], all]);
+          assert.deepStrictEqual(yield* sql`select value from setting_drafts`, [{ value: [] }]);
+          assert.deepStrictEqual(yield* sql`select content from email_logs order by subject`, [
+            { content: { ...reminder, templateId: null } },
+            { content: { ...reports, invoices: null } },
+          ]);
+          // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
+        }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+      }),
+  );
+
+  test.effect("keep what filters of mails leave out, when tickets are followed up and by how much prices rise", () =>
+    Effect.gen(function* () {
+      const former = yield* before("20261230155137_drafts_of_price_changes");
+      const database = yield* TestDatabase.empty;
+
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: former }));
+        yield* sql`insert into mail_filters (kind, value, spares_customers) values
+          ('sender', 'a@example.org', true), ('sender', '@example.org', true), ('subject_start', '[SPAM]', true),
+          ('subject', 'Offer', false), ('text', 'Cheap', false)`;
+        yield* sql`with one as (insert into departments (name) values ('{ "en": "Support" }') returning id),
+          ticket as (insert into tickets
+            (number, department_id, guest_name, guest_email, access_key, copies, language, subject, source, last_reply_at)
+            select 'T-1', id, 'Ada', 'ada@example.org', '', '[]', 'en', 'Help', 'web', now() from one returning id)
+          insert into ticket_plans (ticket_id, due_at, "limit", since, note, answer)
+            select id, now(), said::plan_limit, uuidv7(), said, ''
+            from ticket, unnest(array['always', 'until_change', 'until_reply']) as said`;
+        yield* Effect.forEach([{ _tag: "Raised", amount: 100 }, { _tag: "Listed" }], (price) =>
+          Effect.flatMap(
+            Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(held(price)),
+            (json) => sql`insert into price_changes (change, day, spares_unlisted, spares_promoted, monthly, created_at)
+              values (${json}::jsonb, '2027-01-01', false, false, '[]', now())`,
+          ),
+        );
+
+        yield* sql.withTransaction(Postgres.migrations);
+        assert.deepStrictEqual(
+          yield* sql`select field, operator, value from mail_filters order by field, operator, value`,
+          [
+            { field: "sender", operator: "is", value: "a@example.org" },
+            { field: "sender", operator: "domain", value: "example.org" },
+            { field: "subject", operator: "contains", value: "Offer" },
+            { field: "subject", operator: "begins", value: "[SPAM]" },
+            { field: "text", operator: "contains", value: "Cheap" },
+          ],
+        );
+        const plans = yield* sql<{ readonly conditions: unknown }>`select conditions from ticket_plans order by note`;
+        assert.deepStrictEqual(Array.map(plans, Struct.get("conditions")), [
+          { needs: "all", of: [] },
+          unless("Changed"),
+          unless("Replied"),
+        ]);
+        const isRead = Schema.is(Schema.toEncoded(Schema.toCodecJson(PlanConditions)));
+        assert.isTrue(Array.every(plans, ({ conditions }) => isRead(conditions)));
+        assert.deepStrictEqual(yield* sql`select change -> 'price' as price from price_changes order by id`, [
+          { price: { _tag: "Raised", amount: 100, ending: null } },
+          { price: { _tag: "Listed" } },
+        ]);
         // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
       }).pipe(Effect.provide(TestDatabase.layerOf(database)));
     }),

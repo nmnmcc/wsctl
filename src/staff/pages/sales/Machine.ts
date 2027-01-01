@@ -1,9 +1,9 @@
 /**
  * The virtual machine of a service: whether it is on, what it is, how much of it is in use, and what can be done to it
  * now. While its service is suspended it is off, and can only be made anew. That deletes everything on it, so it is asked
- * for once more.
+ * for once more. Where its provider can do that, staff stop some of its connections, such as after a break-in.
  */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,10 +11,11 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Part } from "#components/Record";
 import { Facts, Status } from "#components/Show";
+import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { isUseful } from "#domain/Machines";
-import { MachineAction } from "#domain/Modules";
+import { MachineAction, MachineConnection } from "#domain/Modules";
 import { PanelAbilities, StaffServiceView } from "#domain/Services";
 
 import { commands, outside } from "../../Client.ts";
@@ -36,6 +37,19 @@ class ActOnMachine extends UiHttpApi.CommandService<ActOnMachine>()("staff/ActOn
   group: "staffServices",
   endpoint: "act",
 }) {}
+
+class LetThrough extends UiHttpApi.CommandService<LetThrough>()("staff/LetThrough", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "letThrough",
+}) {}
+
+const ConnectionSwitch = Toggle.make(
+  "ConnectionSwitch",
+  Schema.Struct({ id: ServiceId, connection: MachineConnection }),
+  (params, isOpen) => LetThrough.make({ params, payload: { isOpen } }),
+  "services.commands",
+);
 
 const ActButton = Action.make("ActButton", Schema.Struct({ id: ServiceId, action: MachineAction }), {
   command: ActOnMachine,
@@ -93,7 +107,7 @@ export const Machine = Html.component({
       const addresses = Array.map(machine?.addresses ?? [], ({ address }) => address);
       const known = Array.isReadonlyArrayEmpty(addresses) && ip !== "" ? [ip] : addresses;
 
-      return Part(
+      const itself = Part(
         h,
         {
           title: own.title,
@@ -148,6 +162,29 @@ export const Machine = Html.component({
             ]),
           ),
       );
+      return machine === null || machine.connections === null
+        ? itself
+        : h.div.class("stack").children(
+            itself,
+            Part(
+              h,
+              { title: own.network },
+              h.div.class("stack").children(
+                ...Array.map(Record.toEntries(machine.connections), ([connection, isOpen]) =>
+                  ConnectionSwitch(h, {
+                    key: connection,
+                    props: {
+                      subject: { id, connection },
+                      id: `${connection}-${id}`,
+                      isOn: isOpen,
+                      label: vocabulary.machineConnection[connection],
+                      told: { on: own.allowed, off: own.blocked },
+                    },
+                  }),
+                ),
+              ),
+            ),
+          );
     },
   })
-  .pipe(Component.provide([GetMachine.layer, GetUsage.layer, ActOnMachine.layer]));
+  .pipe(Component.provide([GetMachine.layer, GetUsage.layer, ActOnMachine.layer, LetThrough.layer]));

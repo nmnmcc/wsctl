@@ -10,11 +10,11 @@ import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServerId, ServiceId, TransitionId } from "../Ids.ts";
 import { MachineRead } from "../Machines.ts";
 import { UsageLimit } from "../Metering.ts";
-import { MachineAction } from "../Modules.ts";
+import { MachineAction, MachineConnection } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
-import { ArrivalCheck, RelocationInput, RelocationView } from "../Relocations.ts";
+import { Arrival, RelocationInput, RelocationView } from "../Relocations.ts";
 import { DueDayMove, DueDayQuote, Movable } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
 import {
@@ -48,7 +48,7 @@ import {
   TransitionOrder,
   TransitionView,
 } from "../Transitions.ts";
-import { ChangeQuote, DecidedChange, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
+import { DecidedChange, StaffChangeQuote, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -150,13 +150,22 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       NeedsOfStaff,
       "services.commands",
     ),
+    /**
+     * Lets connections of the machine through or stops them, which its provider does outside of it, also while its service
+     * is suspended. So its owner can repair a machine that somebody has broken into, while it does nobody any harm.
+     */
+    HttpApiEndpoint.put("letThrough", "/services/:id/machine/connections/:connection", {
+      params: { ...params, connection: MachineConnection },
+      payload: Schema.Struct({ isOpen: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "services.commands"),
     /** The last move of the service to another server of its panel, and to which servers it could go. */
     HttpApiEndpoint.get("relocation", "/services/:id/relocation", { params, success: RelocationView, error }),
     /** Whether a server has all that it needs to get the account of the service. It asks both servers, and changes nothing. */
     HttpApiEndpoint.get("arrival", "/services/:id/relocation/arrival", {
       params,
       query: Schema.Struct({ serverId: ServerId }),
-      success: Schema.NonEmptyArray(ArrivalCheck),
+      success: Arrival,
       error,
     }).annotate(NeedsOfStaff, "services.commands"),
     /**
@@ -320,16 +329,17 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
 
     /** What the service can be changed to, with the options of each plan in each cycle, its own plan first. */
     HttpApiEndpoint.get("plans", "/services/:id/plans", { params, success: StaffPlans, error }),
-    /** Works out what a change of the service costs. Nothing is changed. */
+    /** Works out what a change of the service and the add-ons that come with it cost. Nothing is changed. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
       payload: StaffServiceChange,
-      success: ChangeQuote,
+      success: StaffChangeQuote,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
     /**
-     * Gives the service another plan, cycle, quantity or other options. Answers with the invoice after whose payment it is
-     * made, or with nothing if it is made already or comes with the renewal. It takes the place of one that waits.
+     * Gives the service another plan, cycle, quantity or other options, or add-ons. Answers with the invoice after whose
+     * payment it is made, or with nothing if it is made already or comes with the renewal. It takes the place of one that
+     * waits. A change that costs nothing is made at once, even if the add-ons are to be paid.
      */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,

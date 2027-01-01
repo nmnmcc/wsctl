@@ -4,9 +4,11 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
+import { phaseOf } from "#components/domain/Late";
 import { Verification } from "#components/domain/Verification";
 import * as More from "#components/More";
-import { Views, Within } from "#components/Views";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
@@ -52,7 +54,16 @@ const ordered = ["register", "transfer", "renew"] as const;
 export const DomainActions = Html.component({
   name: "DomainActions",
   props: Schema.Struct({
-    ...Struct.pick(StaffDomainView.fields, ["actions", "id", "left", "name", "status"]),
+    ...Struct.pick(StaffDomainView.fields, [
+      "actions",
+      "expiresOn",
+      "id",
+      "isRenewable",
+      "late",
+      "left",
+      "name",
+      "status",
+    ]),
     /** Whether one of them stands out. Where the page has a form, that is what it is there for. */
     isMain: Schema.Boolean,
   }),
@@ -72,20 +83,30 @@ export const DomainActions = Html.component({
       const name = words.format.host(h.props.name);
       const params = { id };
       const isLive = isLiveDomain(status);
-      const asking = (form: "done" | "handover" | "recall") => StaffRoute.Domain.href({ params, search: { form } });
+      const asking = (form: "done" | "handover" | "recall" | "renew") =>
+        StaffRoute.Domain.href({ params, search: { form } });
+      const waiting = Array.filter(ordered, (work) => Array.contains(actions, work));
+      const phase = phaseOf(h.props);
       return h.div.class("actions").children(
-        ...Array.map(
-          Array.filter(ordered, (work) => Array.contains(actions, work)),
-          (work) =>
-            WorkButton(h, {
-              key: work,
-              props: {
-                subject: { id, work },
-                label: own[work],
-                look: h.props.isMain ? "main" : "side",
-                doubt: { question: own.workQuestion[work](name), consequence: own.charged },
-              },
-            }),
+        // What is paid already comes before what can be sold.
+        h.props.isRenewable &&
+          Array.isReadonlyArrayEmpty(waiting) &&
+          visit.may("services.change") &&
+          LinkButton(h, {
+            href: asking("renew"),
+            label: phase === null ? own.renew : words.messages.registry.late.renewFor(words.format.money(phase.total)),
+            look: h.props.isMain ? "main" : "side",
+          }),
+        ...Array.map(waiting, (work) =>
+          WorkButton(h, {
+            key: work,
+            props: {
+              subject: { id, work },
+              label: own[work],
+              look: h.props.isMain ? "main" : "side",
+              doubt: { question: own.workQuestion[work](name), consequence: own.charged },
+            },
+          }),
         ),
         Array.contains(actions, "sync") &&
           WorkButton(h, {
@@ -147,15 +168,13 @@ export const DomainActions = Html.component({
 export const HostLines = <M>(h: Html.H<M>, hosts: Array.NonEmptyReadonlyArray<string>) =>
   h.ul.class("lines").children(...Array.map(hosts, (host) => h.li.key(host).children(h.code(host))));
 
-/** The pages below each tab, with what the registrar has to do for a domain so that they are there. */
-const tabs = {
-  dns: { records: ["records"], forwards: ["forwards"] },
-  servers: { servers: ["nameservers", "hosts"] },
-  contacts: { contacts: ["contacts"] },
-  leaving: { leaving: ["lock", "unlock", "authCode", "release", "removal"] },
-} as const satisfies Readonly<
-  Record<string, Partial<Readonly<Record<StaffDomainPart, ReadonlyArray<StaffDomainView["actions"][number]>>>>>
->;
+/** What the registrar has to do for a domain so that each of its pages is there. */
+const pages = {
+  records: ["records", "forwards"],
+  servers: ["nameservers", "hosts"],
+  contacts: ["contacts"],
+  leaving: ["lock", "unlock", "authCode", "release", "removal"],
+} as const satisfies Readonly<Record<StaffDomainPart, ReadonlyArray<StaffDomainView["actions"][number]>>>;
 
 /** The ways between the pages of a domain. A domain without a registrar has only one. */
 export const DomainViews = Html.component({
@@ -176,42 +195,24 @@ export const DomainViews = Html.component({
     const { part: parts } = words.messages.registry;
     const { nameservers, tabs: own } = texts.sales.domain;
     const params = { id };
-    const names = { dns: own.dns, servers: nameservers, contacts: parts.contacts, leaving: own.leaving };
-    const label = words.format.host(name);
-    const hrefOf = (part: StaffDomainPart) => StaffRoute.DomainPart.href({ params: { id, part } });
-    const there = Array.flatMap(Struct.keys(tabs), (tab) => {
-      const pages: Partial<Readonly<Record<StaffDomainPart, ReadonlyArray<string>>>> = tabs[tab];
-      const open = Array.filter(StaffDomainPart.literals, (part) =>
-        Array.some(pages[part] ?? [], (action) => Array.some(actions, (one) => one === action)),
-      );
-      return Array.isReadonlyArrayNonEmpty(open) ? [{ tab, open }] : [];
-    });
-    const isIn = (open: ReadonlyArray<StaffDomainPart>) => current !== null && Array.contains(open, current);
-    const beside = Array.flatMap(there, ({ open }) => (isIn(open) ? open : []));
-    return h.div.class("stack").children(
+    const names = { records: own.dns, servers: nameservers, contacts: parts.contacts, leaving: own.leaving };
+    const there = Array.filter(StaffDomainPart.literals, (part) =>
+      Array.some(pages[part], (action) => Array.contains(actions, action)),
+    );
+    return h.div.children(
       Array.isReadonlyArrayNonEmpty(there) &&
-        Views(h, label, [
+        Views(h, words.format.host(name), [
           {
             label: texts.customers.views.overview,
             href: StaffRoute.Domain.href({ params }),
             isCurrent: current === null,
           },
-          ...Array.map(there, ({ open, tab }) => ({
-            label: names[tab],
-            href: hrefOf(open[0]),
-            isCurrent: isIn(open),
-          })),
-        ]),
-      beside.length > 1 &&
-        Within(
-          h,
-          label,
-          Array.map(beside, (part) => ({
-            label: part === "forwards" ? parts.forwards : parts.records,
-            href: hrefOf(part),
+          ...Array.map(there, (part) => ({
+            label: names[part],
+            href: StaffRoute.DomainPart.href({ params: { id, part } }),
             isCurrent: part === current,
           })),
-        ),
+        ]),
     );
   },
 });
@@ -220,7 +221,10 @@ export const DomainViews = Html.component({
 export const headOf = <M>(h: Html.H<M>, domain: StaffDomainView, current: StaffDomainPart | null) => ({
   actions: [
     DomainActions(h, {
-      props: { ...Struct.pick(domain, ["actions", "id", "left", "name", "status"]), isMain: current === null },
+      props: {
+        ...Struct.pick(domain, ["actions", "expiresOn", "id", "isRenewable", "late", "left", "name", "status"]),
+        isMain: current === null,
+      },
     }),
   ],
   views: DomainViews(h, { props: { ...Struct.pick(domain, ["actions", "id", "name"]), current } }),

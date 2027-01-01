@@ -4,22 +4,24 @@ import { Array, Match, Number, Option, pipe, Result, Schema, String } from "effe
 import type { HostName } from "./Text.ts";
 import { certificateRule, flagOf, ZoneRecord } from "./Zone.ts";
 
-/** A text is written in parts of no more than 255 bytes. */
 const partBytes = 255;
 
-const quoted = (text: string): string => {
+/** A text in parts of no more than 255 bytes, as name servers keep it. */
+export const textParts = (text: string): Array.NonEmptyReadonlyArray<string> => {
   const encoder = new TextEncoder();
-  const parts = Array.reduce(Array.fromIterable(text), Array.of(""), (all, character) => {
+  return Array.reduce(Array.fromIterable(text), Array.of(""), (all, character) => {
     const last = Array.lastNonEmpty(all);
     return encoder.encode(`${last}${character}`).length > partBytes
       ? Array.append(all, character)
       : Array.setLastNonEmpty(all, `${last}${character}`);
   });
-  return Array.join(
-    Array.map(parts, (part) => `"${String.replaceAll(/["\\]/g, "\\$&")(part)}"`),
+};
+
+const quoted = (text: string): string =>
+  Array.join(
+    Array.map(textParts(text), (part) => `"${String.replaceAll(/["\\]/g, "\\$&")(part)}"`),
     " ",
   );
-};
 
 /** Whatever a line holds, it stays one, so that nothing in it is taken for a record. */
 const commented = (line: string) => `; ${String.replaceAll(/\s+/gu, " ")(line)}`;

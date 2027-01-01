@@ -15,8 +15,10 @@ export const vocabulary: Messages["vocabulary"] = {
     commissions: "推廣佣金",
     services: "服務",
     transactions: "付款與退款",
+    disputes: "爭議",
     transfers: "佣金轉帳",
     recipients: "郵件活動的收件人",
+    notices: "到期通知",
     queue: "待處理",
     log: "紀錄",
     books: "分錄",
@@ -406,6 +408,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "僅首個期限",
     always: "服務存續期間的每個期限",
   },
+  domainFact: {
+    expiresOn: "到期日",
+    status: "狀態",
+    nameservers: "名稱伺服器",
+  },
   domainExtra: {
     idProtection: "註冊資訊保護",
     records: "DNS 紀錄",
@@ -456,15 +463,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "隨下一張帳單",
     held: "暫不出帳",
   },
-  planLimit: {
-    always: "一律執行",
-    until_reply: "客戶在此之前未回覆",
-    until_change: "工單在此之前無變動",
-  },
   planState: {
     planned: "已排定",
     done: "已執行",
     dropped: "已取消",
+    unmet: "條件不成立",
     failed: "失敗",
   },
   closers: { requester: "提出者和員工", staff: "僅員工" },
@@ -821,6 +824,11 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "機器已關機",
     reboot: "機器已重新啟動",
     reinstall: "機器已重新安裝",
+  },
+  machineConnection: {
+    outgoing: "連出連線",
+    ssh: "連入連線，連接埠 22",
+    incoming: "連入連線，其他連接埠",
   },
   stepAudience: { label: "適用於", choices: { everyone: "所有人", staff: "員工", customers: "客戶" } },
   signInWay: {

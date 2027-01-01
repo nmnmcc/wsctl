@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { MethodField } from "#components/PayMethods";
-import { Head, Part } from "#components/Record";
+import { Part } from "#components/Record";
 import { Notice } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
@@ -88,172 +88,172 @@ export const EditService = Html.component({
         const account = said?._tag === "Found" ? said : null;
         const isListed = said !== null && said._tag !== "Unlisted";
 
-        const form = EditForm(h, {
-          key: id,
-          props: { subject: { id, billing }, initial: filled({ ...service, firstAmount: first.amount }) },
-          onEmit: { Sent: () => Message.Saved() },
-          view: (within) => {
-            const fields = Fields.of(h, words, within);
-            const { set, value } = within.whole;
-            const shared = ServiceFields(
-              words,
-              texts,
-              fields,
-              { path: "", value, set: (next) => set({ ...value, ...next }) },
-              {
-                places,
-                currency: first.currency,
-                isAddon: service.parent !== null,
-                mayLink: visit.may("services.passwords"),
-                stored: service,
-                visit,
-              },
-            );
-            const cells = {
-              status: fields.cell("status"),
-              domain: fields.cell("domain"),
-              server: fields.cell("serverId"),
-              username: fields.cell("username"),
-              ip: fields.cell("ip"),
-              exempt: fields.cell("overdueExempt"),
-            };
-            /** What the panel says that the record can say too. */
-            const beside = <A extends string | null, There extends A & string>(
-              cell: Form.Cell<A, typeof value>,
-              there: There | null | undefined,
-              text: (there: There) => string = String,
-            ) => {
-              const isSame = cell.value === there;
-              return Predicate.isNullish(there) || there === ""
-                ? {}
-                : { there: text(there), isSame, adopting: fields.changes(records.adopt, cell.set(there)) };
-            };
-            const { item } = shared;
-            const plan =
-              account === null || account.plan === ""
-                ? {}
-                : {
-                    there: account.plan,
-                    isSame: item.value._tag === "Product" && item.value.productId === account.product?.id,
-                    // A plan that no product has cannot be on record.
-                    adopting:
-                      account.product !== null &&
-                      fields.changes(records.adopt, item.set({ _tag: "Product", productId: account.product.id })),
-                  };
-            return fields.sections(
-              Part(
-                h,
-                {
-                  title: own.account,
-                  more: isListed && Button(h, { label: records.again, look: "text", onPress: Message.AskedAgain() }),
-                },
-                said?._tag === "Missing" && Notice(h, "bad", records.missing),
-                said?._tag === "Unanswered" &&
-                  Trouble(h, { texts, words }, server === null ? "" : format.host(server.hostname), said.trouble),
-                RecordTable(
-                  h,
-                  words,
-                  texts,
-                  titles.Server,
-                  { name: titles.Product, field: h.div.class("stack").children(...shared.what), ...plan },
-                  shared.domain !== false && {
-                    name: titles.Domain,
-                    field: shared.domain,
-                    ...beside(cells.domain, account?.domain, format.host),
-                  },
-                  shared.server !== false && {
-                    name: titles.Server,
-                    field: shared.server,
-                    ...beside(cells.server, account === null ? null : service.serverId, (there) =>
-                      pipe(
-                        Array.findFirst(places.servers, (one) => one.id === there),
-                        Option.match({ onNone: () => "", onSome: ({ name }) => name }),
-                      ),
-                    ),
-                  },
-                  shared.username !== false && {
-                    name: sales.username,
-                    field: shared.username,
-                    ...beside(cells.username, account?.username),
-                  },
-                  shared.ip !== false && {
-                    name: sales.ip,
-                    field: shared.ip,
-                    ...beside(cells.ip, account?.ip),
-                    // An account without an address of its own has that of its server, and nothing on record.
-                    ...(cells.ip.value === "" && account?.isServerIp === true ? { fitting: records.shared } : {}),
-                  },
-                  shared.password !== false && { name: own.storedPassword, field: shared.password },
-                  {
-                    name: sales.state,
-                    field: fields.select(cells.status, {
-                      label: sales.state,
-                      options: Array.map(
-                        // Only what is paid again and again can be paid in full one day.
-                        Array.filter(
-                          ServiceStatus.literals,
-                          (each) => each !== "completed" || fields.cell("billing").value?._tag === "Recurring",
-                        ),
-                        (each) => ({ value: each, label: vocabulary.serviceStatus[each] }),
-                      ),
-                    }),
-                    ...beside(cells.status, account?.status, (there) => vocabulary.serviceStatus[there]),
-                  },
-                ),
-              ),
-              h.div
-                .class("parts")
-                .children(
-                  Part(
-                    h,
-                    { title: frame.areas.billing },
-                    h.div
-                      .class("columns columns-s")
-                      .children(
-                        shared.cycle,
-                        shared.price,
-                        shared.guaranteedUntil,
-                        shared.quantity,
-                        shared.nextDue,
-                        shared.first,
-                        MethodField(
-                          fields,
-                          words,
-                          { path: "", value, set: (next) => set({ ...value, ...next }) },
-                          service.payMethods,
-                        ),
-                      ),
-                    shared.subscription,
-                  ),
-                  Part(
-                    h,
-                    { title: own.groups.terms },
-                    h.div.class("columns columns-s").children(shared.endsOn, shared.completesOn),
-                    fields.checkbox(
-                      { ...cells.exempt, value: !cells.exempt.value, set: (suspends) => cells.exempt.set(!suspends) },
-                      { label: own.suspendsByItself },
-                    ),
-                    !cells.exempt.value && shared.spareUntil,
-                    shared.notes,
-                  ),
-                ),
-              fields.save(),
-            );
-          },
-        });
-
         return Page(h, {
           props: { title: titles.EditService },
           view: (page) =>
-            h.article.class("stack stack-l").children(
-              Head(h, {
-                title: page.title(h.h1),
-                state: ServiceBadge(h, words, status),
-                about: ServiceLink(h, words, visit, service),
-              }),
-              Notice(h, "info", own.editHint),
-              form,
-            ),
+            EditForm(h, {
+              key: id,
+              props: { subject: { id, billing }, initial: filled({ ...service, firstAmount: first.amount }) },
+              onEmit: { Sent: () => Message.Saved() },
+              view: (within) => {
+                const fields = Fields.of(h, words, within);
+                const { set, value } = within.whole;
+                const shared = ServiceFields(
+                  words,
+                  texts,
+                  fields,
+                  { path: "", value, set: (next) => set({ ...value, ...next }) },
+                  {
+                    places,
+                    currency: first.currency,
+                    isAddon: service.parent !== null,
+                    mayLink: visit.may("services.passwords"),
+                    stored: service,
+                    visit,
+                  },
+                );
+                const cells = {
+                  status: fields.cell("status"),
+                  domain: fields.cell("domain"),
+                  server: fields.cell("serverId"),
+                  username: fields.cell("username"),
+                  ip: fields.cell("ip"),
+                  exempt: fields.cell("overdueExempt"),
+                };
+                /** What the panel says that the record can say too. */
+                const beside = <A extends string | null, There extends A & string>(
+                  cell: Form.Cell<A, typeof value>,
+                  there: There | null | undefined,
+                  text: (there: There) => string = String,
+                ) => {
+                  const isSame = cell.value === there;
+                  return Predicate.isNullish(there) || there === ""
+                    ? {}
+                    : { there: text(there), isSame, adopting: fields.changes(records.adopt, cell.set(there)) };
+                };
+                const { item } = shared;
+                const plan =
+                  account === null || account.plan === ""
+                    ? {}
+                    : {
+                        there: account.plan,
+                        isSame: item.value._tag === "Product" && item.value.productId === account.product?.id,
+                        // A plan that no product has cannot be on record.
+                        adopting:
+                          account.product !== null &&
+                          fields.changes(records.adopt, item.set({ _tag: "Product", productId: account.product.id })),
+                      };
+                return fields.page(
+                  fields.head({
+                    title: page.title(h.h1),
+                    state: ServiceBadge(h, words, status),
+                    about: ServiceLink(h, words, visit, service),
+                    label: words.messages.common.save,
+                    back: address.href({ params: { id } }),
+                  }),
+                  Notice(h, "info", own.editHint),
+                  Part(
+                    h,
+                    {
+                      title: own.account,
+                      more:
+                        isListed && Button(h, { label: records.again, look: "text", onPress: Message.AskedAgain() }),
+                    },
+                    said?._tag === "Missing" && Notice(h, "bad", records.missing),
+                    said?._tag === "Unanswered" &&
+                      Trouble(h, { texts, words }, server === null ? "" : format.host(server.hostname), said.trouble),
+                    RecordTable(
+                      h,
+                      words,
+                      texts,
+                      titles.Server,
+                      { name: titles.Product, field: h.div.class("stack").children(...shared.what), ...plan },
+                      shared.domain !== false && {
+                        name: titles.Domain,
+                        field: shared.domain,
+                        ...beside(cells.domain, account?.domain, format.host),
+                      },
+                      shared.server !== false && {
+                        name: titles.Server,
+                        field: shared.server,
+                        ...beside(cells.server, account === null ? null : service.serverId, (there) =>
+                          pipe(
+                            Array.findFirst(places.servers, (one) => one.id === there),
+                            Option.match({ onNone: () => "", onSome: ({ name }) => name }),
+                          ),
+                        ),
+                      },
+                      shared.username !== false && {
+                        name: sales.username,
+                        field: shared.username,
+                        ...beside(cells.username, account?.username),
+                      },
+                      shared.ip !== false && {
+                        name: sales.ip,
+                        field: shared.ip,
+                        ...beside(cells.ip, account?.ip),
+                        // An account without an address of its own has that of its server, and nothing on record.
+                        ...(cells.ip.value === "" && account?.isServerIp === true ? { fitting: records.shared } : {}),
+                      },
+                      shared.password !== false && { name: own.storedPassword, field: shared.password },
+                      {
+                        name: sales.state,
+                        field: fields.select(cells.status, {
+                          label: sales.state,
+                          options: Array.map(
+                            // Only what is paid again and again can be paid in full one day.
+                            Array.filter(
+                              ServiceStatus.literals,
+                              (each) => each !== "completed" || fields.cell("billing").value?._tag === "Recurring",
+                            ),
+                            (each) => ({ value: each, label: vocabulary.serviceStatus[each] }),
+                          ),
+                        }),
+                        ...beside(cells.status, account?.status, (there) => vocabulary.serviceStatus[there]),
+                      },
+                    ),
+                  ),
+                  h.div.class("parts").children(
+                    Part(
+                      h,
+                      { title: frame.areas.billing },
+                      h.div
+                        .class("columns columns-s")
+                        .children(
+                          shared.cycle,
+                          shared.price,
+                          shared.guaranteedUntil,
+                          shared.quantity,
+                          shared.nextDue,
+                          shared.first,
+                          MethodField(
+                            fields,
+                            words,
+                            { path: "", value, set: (next) => set({ ...value, ...next }) },
+                            service.payMethods,
+                          ),
+                        ),
+                      shared.subscription,
+                    ),
+                    Part(
+                      h,
+                      { title: own.groups.terms },
+                      h.div.class("columns columns-s").children(shared.endsOn, shared.completesOn),
+                      fields.checkbox(
+                        {
+                          ...cells.exempt,
+                          value: !cells.exempt.value,
+                          set: (suspends) => cells.exempt.set(!suspends),
+                        },
+                        { label: own.suspendsByItself },
+                      ),
+                      !cells.exempt.value && shared.spareUntil,
+                      shared.notes,
+                    ),
+                  ),
+                );
+              },
+            }),
         });
       });
     },

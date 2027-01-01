@@ -1,7 +1,7 @@
 /** The account of a service goes to another server of its panel, or stays where it is. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Predicate, Redacted, Ref, String } from "effect";
+import { Array, DateTime, Effect, Predicate, Redacted, Ref, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AdminId, ServerId, ServiceId } from "#domain/Ids";
@@ -200,6 +200,35 @@ layer(World.layer, { buildPerTest: true })("A service", (test) => {
       assert.strictEqual(Array.takeRight(yield* told, 1)[0], `leave ${username} example.com at ${one}`);
       assert.strictEqual((yield* lastOf(subject))?.step, "done");
       assert.deepStrictEqual(yield* noted, ["RelocationOrdered", "ServiceRelocated", "FormerAccountDeleted"]);
+    }),
+  );
+
+  test.effect("tells beforehand who answers for its domain, and whether that follows by itself", () =>
+    Effect.gen(function* () {
+      const { here, subject, there } = yield* setting;
+      assert(here !== null);
+      const { websites } = yield* World.Outside;
+      const answering = (...nameservers: ReadonlyArray<string>) =>
+        Effect.andThen(
+          Ref.set(websites, { "example.com": { addresses: ["203.0.113.10"], nameservers, shows: null } }),
+          Effect.map(Relocations.arrivalAt(subject, there), Struct.get("zone")),
+        );
+      const ours = ["ns1.aoi.example", "ns2.aoi.example"];
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.servers)
+            .set({ nameservers: Array.map(ours, (host) => HostName.make(host)) })
+            .where(eq(tables.servers.id, here)),
+        ),
+      );
+      assert.deepStrictEqual(yield* answering(...ours), { nameservers: ours, isAutomatic: true });
+      assert.deepStrictEqual(yield* answering("ns1.other.example"), {
+        nameservers: ["ns1.other.example"],
+        isAutomatic: false,
+      });
+      // Nobody answers for it, such as for a name that was never registered.
+      assert.isNull(yield* answering());
     }),
   );
 

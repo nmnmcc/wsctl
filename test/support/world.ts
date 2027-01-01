@@ -47,6 +47,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Closure } from "#domain/Closing";
+import type { Composition } from "#domain/Composing";
 import { allRights, type Rights } from "#domain/ContactRights";
 import type { Cost } from "#domain/Costs";
 import type { SignIn } from "#domain/Credentials";
@@ -99,11 +100,13 @@ import { type Policy, taxesOf, type Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
+import { shortly } from "#domain/Zone";
 import type { Plugin } from "#plugin/Plugin";
 import * as Accounts from "#server/Accounts";
 import { Actor, inPerson, system } from "#server/Actor";
 import { Arrival } from "#server/Arrivals";
 import * as Blocks from "#server/Blocks";
+import * as Composing from "#server/Composing";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
@@ -467,7 +470,7 @@ const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount
 const changeAccount = Effect.fnUntraced(function* (
   outside: Outer,
   call: string,
-  account: Panel.Account,
+  account: Pick<Panel.Account, "domain" | "username">,
   values: Partial<PanelAccount>,
 ) {
   yield* called(outside, `${call} ${account.domain}`);
@@ -608,6 +611,11 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         Ref.update(outside.redirects, (all) => Array.filter(all, (one) => !Equal.equals(one, redirect))),
       ),
   },
+  zone: {
+    takes: ({ _tag }) => _tag !== "CAA",
+    add: ({ domain }, records) =>
+      called(outside, `records ${domain}: ${Array.join(Array.map(records, shortly), ", ")}`),
+  },
   mail: {
     mailboxes: (account) => Effect.map(mailAt(outside, account), ({ mailboxes }) => mailboxes),
     forwards: (account) => Effect.map(mailAt(outside, account), ({ forwards }) => forwards),
@@ -685,6 +693,7 @@ export const idle: MachineState = {
     { address: "203.0.113.24", reverse: null },
     { address: "2001:db8::24", reverse: null },
   ],
+  connections: null,
 };
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
@@ -704,6 +713,8 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
           asked(outside, `machine ${account.domain}`),
           telling(outside, ({ machine }) => machine, idle)(account),
         ),
+      letThrough: (account, connections) =>
+        changeAccount(outside, "let through", account, { machine: { ...idle, connections } }),
       act: actingAt(outside),
     });
   },
@@ -1858,6 +1869,10 @@ export const stripeAs =
 
 /** The same with some of it changed, such as the currencies that it takes. */
 export const stripeWith = (changes: Partial<Gateway.Gateway>) => stripeAs((opened) => ({ ...opened, ...changes }));
+
+/** An invoice of the account that staff write by hand, and that is still a draft. */
+export const draft = (written: Pick<Composition, "due" | "lines" | "notes">) =>
+  Composing.compose({ ...written, services: [], domains: [], billables: [], isDraft: true, notify: false });
 
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) =>

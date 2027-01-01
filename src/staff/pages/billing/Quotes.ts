@@ -5,7 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton } from "#components/Button";
-import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
+import { Filter, FilterAmount, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -13,14 +13,15 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Moment } from "#components/Show";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
+import type { ViewConditions } from "#domain/SavedViews";
 
 import { addresses, queries } from "../../Client.ts";
-import { countOf, Pager } from "../../Pager.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
-import { isOver, QuoteState, stateViews } from "../../States.ts";
+import { isOver, QuoteState, stateCondition, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { QuoteRecipient } from "./QuoteRecipient.ts";
@@ -50,11 +51,11 @@ export const Quotes = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    quotes: { query: ListQuotes, args: ({ props: { route } }) => ({ query: route.search }) },
+    quotes: { query: ListQuotes, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["saving"]) }) },
     senders: { query: ListSenders, args: () => ({}) },
     counts: {
       query: CountQuotes,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "stage"]) }),
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["before", "saving", "stage"]) }),
     },
   },
 })
@@ -66,30 +67,48 @@ export const Quotes = Html.component({
       const { common, document, vocabulary } = words.messages;
       const { billing, sales, titles } = texts;
       const own = billing.quotes;
-      const { search } = h.props.route;
-      const { before, ...filter } = search;
+      const { before, saving, ...filter } = h.props.route.search;
       const { customerId } = filter;
       const counts = AsyncResult.value(h.queries.counts);
       const stages = vocabulary.quoteStage;
       const senders = Option.getOrElse(AsyncResult.value(h.queries.senders), Array.empty);
 
-      const tabs = stateViews(words, {
-        names: {
-          delivered: stages.delivered,
-          draft: stages.draft,
-          accepted: stages.accepted,
-          lost: stages.lost,
-          on_hold: stages.on_hold,
-          withdrawn: stages.withdrawn,
-        },
-        counts: Option.getOrElse(counts, () => ({})),
-        all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
-        now: search.stage,
-        href: (stage) =>
-          StaffRoute.Quotes.href({
-            search: { ...Struct.omit(filter, ["stage"]), ...(stage === undefined ? {} : { stage }) },
-          }),
-      });
+      const names = {
+        delivered: stages.delivered,
+        draft: stages.draft,
+        accepted: stages.accepted,
+        lost: stages.lost,
+        on_hold: stages.on_hold,
+        withdrawn: stages.withdrawn,
+      };
+      const parts = [
+        FilterText({ label: own.search, name: "search", value: filter.search }),
+        // Whoever is the only one who sends quotes has nothing to choose.
+        ...(senders.length > 1
+          ? [
+              FilterChoice({
+                label: billing.quote.contact,
+                name: "senderId",
+                value: filter.senderId,
+                options: Array.map(senders, ({ id, name }) => ({ value: id, label: name })),
+              }),
+            ]
+          : []),
+        FilterSpan({
+          label: document.validUntil,
+          from: { name: "endsFrom", value: filter.endsFrom },
+          until: { name: "endsUntil", value: filter.endsUntil },
+        }),
+        FilterAmount({
+          label: document.total,
+          name: "currency",
+          value: filter.currency,
+          from: { name: "totalFrom", value: filter.totalFrom },
+          until: { name: "totalUntil", value: filter.totalUntil },
+          currencies: visit.site.currencies,
+        }),
+      ];
+      const listed: ViewConditions = { _tag: "Quotes", filter };
 
       return Page(h, {
         props: { title: titles.Quotes },
@@ -114,24 +133,26 @@ export const Quotes = Html.component({
                 }),
               ],
             }),
-            Views(h, sales.state, tabs),
-            Filter(
-              h,
-              FilterText({ label: own.search, name: "search", value: search.search }),
-              // Whoever is the only one who sends quotes has nothing to choose.
-              senders.length > 1 &&
-                FilterChoice({
-                  label: billing.quote.contact,
-                  name: "senderId",
-                  value: search.senderId,
-                  options: Array.map(senders, ({ id, name }) => ({ value: id, label: name })),
+            SavedViews(h, {
+              props: {
+                label: sales.state,
+                tabs: stateViews(words, {
+                  names,
+                  counts: Option.getOrElse(counts, () => ({})),
+                  all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+                  now: filter.stage,
+                  href: (stage) =>
+                    StaffRoute.Quotes.href({
+                      search: { ...Struct.pick(filter, ["customerId"]), ...(stage === undefined ? {} : { stage }) },
+                    }),
                 }),
-              FilterSpan({
-                label: document.validUntil,
-                from: { name: "endsFrom", value: search.endsFrom },
-                until: { name: "endsUntil", value: search.endsUntil },
-              }),
-            ),
+                list: "Quotes",
+                asked: listed,
+                parts: [stateCondition("stage", sales.state, names), ...parts],
+                saving,
+              },
+            }),
+            Filter(h, ...parts),
             Selection(h, { props: { customerId, whole: StaffRoute.Quotes.href() } }),
             Loaded(h, words, h.queries.quotes, (quotes) =>
               h.div.class("stack").children(
@@ -184,7 +205,7 @@ export const Quotes = Html.component({
                   }),
                 ),
                 Pager(h, before, quotes, (more) => StaffRoute.Quotes.href({ search: { ...filter, ...more } }), {
-                  all: countOf(tabs),
+                  asked: listed,
                 }),
               ),
             ),

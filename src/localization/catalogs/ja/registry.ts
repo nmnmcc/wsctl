@@ -33,6 +33,7 @@ export const registry: RegistryWords = {
     prices: "時期ごとの料金",
     renewal: "更新料金",
     fee: "手数料",
+    renewFor: (amount: string) => `${amount} で更新`,
   },
   person: {
     givenName: "名",
@@ -61,11 +62,8 @@ export const registry: RegistryWords = {
       tech: "技術担当者",
       billing: "経理担当者",
     },
-    other: {
-      admin: "別の管理担当者",
-      tech: "別の技術担当者",
-      billing: "別の請求担当者",
-    },
+    roles: { role: "役割", source: "設定元" },
+    sources: { own: "個別に指定", registrant: "登録者", settings: "設定" },
     others: "その他の連絡先",
     also: "同じ連絡先にするドメイン",
     changes: { title: "変更内容", field: "項目", before: "変更前", after: "変更後" },
@@ -112,6 +110,8 @@ export const registry: RegistryWords = {
     missing: "なし",
     silent: "応答なし",
     result: "結果",
+    copyMissing: "不足しているレコードをコピー",
+    copyCount: (count) => `不足しているレコード ${count.text} 件をコピー`,
   },
   ownServers: {
     missing: "無効：ドメインは別のネームサーバーを使用しています",
@@ -221,6 +221,10 @@ export const registry: RegistryWords = {
     remove: "ドメインを削除",
     question: (domain) => `${domain} を削除`,
     consequence: "サイトとメールは直ちに停止します。返金はなく、元に戻せません",
+    affected: "サイトとメール",
+    stops: "直ちに停止",
+    refund: "返金",
+    final: "元に戻せません",
   },
   asked: {
     title: "レジストリに伝える情報",

@@ -12,6 +12,7 @@ export const views: StaffTexts["views"] = {
     is: { yes: "一致", no: "不一致" },
     holds: { yes: "含む", no: "含まない" },
     days: { from: "以降", until: "以前" },
+    amounts: { from: "以上", until: "以下" },
   },
   value: "値",
   more: "条件を追加",

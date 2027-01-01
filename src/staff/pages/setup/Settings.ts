@@ -17,6 +17,7 @@ import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
 import { bookCharts } from "#domain/BookCharts";
 import { DomainRules } from "#domain/DomainDays";
+import { DomainFact } from "#domain/DomainFindings";
 import { Format, Untaxed } from "#domain/Electronic";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import { MachineAction } from "#domain/Modules";
@@ -579,7 +580,10 @@ export const Settings = Html.component({
               "registrars",
               counted(cell("syncDomainsEvery"), "hours", said("syncDomainsEvery")),
               counted(cell("syncComingEvery"), "hours", said("syncComingEvery")),
-              fields.checkbox(cell("followRegistrars"), said("followRegistrars")),
+              fields.checks(cell("followRegistrars"), {
+                ...said("followRegistrars"),
+                options: Array.map(DomainFact.literals, (value) => ({ value, label: vocabulary.domainFact[value] })),
+              }),
               fields.lines(cell("nameservers"), { ...said("nameservers"), rows: 3 }),
               fields.switched(
                 cell("domainContact"),

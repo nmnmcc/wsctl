@@ -12,6 +12,7 @@ import { workers } from "../ProjectStaff.ts";
 import * as ProjectStatuses from "../ProjectStatuses.ts";
 import * as ProjectTime from "../ProjectTime.ts";
 import * as ReplyTimes from "../ReplyTimes.ts";
+import * as Several from "../Several.ts";
 import * as TaskLists from "../TaskLists.ts";
 import { changeOwn, readOwn, withOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
@@ -53,6 +54,10 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
     enterTime: ({ params, payload }) => change((who) => ProjectTime.enter(params.id, payload, who)),
     editTime: ({ params, payload }) => change((who) => ProjectTime.edit(params.id, params.entryId, payload, who)),
     removeTime: ({ params }) => change((who) => ProjectTime.remove(params.id, params.entryId, who)),
+    removeSomeTime: ({ params, payload }) =>
+      Effect.flatMap(member, (who) =>
+        Several.each(payload.entries, (id) => operation(ProjectTime.remove(params.id, id, who))),
+      ),
     bill: ({ params, payload }) => change((who) => ProjectTime.bill(params.id, payload, who)),
     post: ({ params, payload }) =>
       Effect.flatMap(member, (who) =>

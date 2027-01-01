@@ -12,6 +12,7 @@ export const views: StaffTexts["views"] = {
     is: { yes: "是", no: "不是" },
     holds: { yes: "包含", no: "不包含" },
     days: { from: "不早於", until: "不晚於" },
+    amounts: { from: "不少於", until: "不超過" },
   },
   value: "值",
   more: "新增條件",

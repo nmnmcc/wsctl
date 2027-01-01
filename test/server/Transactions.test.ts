@@ -205,13 +205,13 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
     }),
   );
 
-  test.effect("that a bank or a processor knows by a number is not entered without it", () =>
+  test.effect("that a provider will tell of by a number is not entered without it", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const missing = "payment_without_reference";
-      assert.strictEqual(yield* answerOf(receive(customerId, "", 1000, [])), missing);
       assert.strictEqual(yield* answerOf(receive(customerId, "", 1000, [], { gateway: "stripe" })), missing);
-      assert.strictEqual(yield* answerOf(payOut(customerId, "", 1000, { fromCredit: false })), missing);
+      const nameless = yield* viewOf(yield* receive(customerId, "", 1000, []));
+      assert.match(nameless.reference, /^\d{10}$/, "a transfer without one gets a number, as cash does");
 
       const cash = yield* viewOf(yield* receive(customerId, "", 1000, [], { gateway: { other: "Cash" } }));
       const wrong = { paidOn: cash.paidOn, gateway: "stripe", fee: Amount.zero, reference: "", note: "" };

@@ -383,11 +383,8 @@ export type ProjectTermsKind = typeof ProjectTermsKind.Type;
 export const PriceInvoicing = Schema.Literals(["done", ...Invoicing.literals]);
 export type PriceInvoicing = typeof PriceInvoicing.Type;
 
-/** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */
-export const PlanLimit = Schema.Literals(["always", "until_reply", "until_change"]);
-export type PlanLimit = typeof PlanLimit.Type;
-
-export const PlanState = Schema.Literals(["planned", "done", "dropped", "failed"]);
+/** Unmet is what was due when the ticket was not as the plan asks. */
+export const PlanState = Schema.Literals(["planned", "done", "dropped", "unmet", "failed"]);
 export type PlanState = typeof PlanState.Type;
 
 export const Priority = Schema.Literals(["low", "medium", "high"]);
@@ -622,9 +619,13 @@ export const RefusedMail = Schema.Literals([
 ]);
 export type RefusedMail = typeof RefusedMail.Type;
 
-/** What tells that a mail is not wanted: who sends it, or words in it. The marks of programs against spam begin a subject. */
-export const MailFilterKind = Schema.Literals(["sender", "subject_start", "subject", "text"]);
-export type MailFilterKind = typeof MailFilterKind.Type;
+/** What of a mail tells that it is not wanted. */
+export const MailFilterField = Schema.Literals(["sender", "subject", "text"]);
+export type MailFilterField = typeof MailFilterField.Type;
+
+/** How that is compared. An address can be of a domain, and the marks of programs against spam begin a subject. */
+export const MailFilterOperator = Schema.Literals(["is", "domain", "contains", "begins"]);
+export type MailFilterOperator = typeof MailFilterOperator.Type;
 
 /** How administrators have mails about something: each at once, or all of a day in one. */
 export const NoticeWay = Schema.Literals(["now", "digest"]);

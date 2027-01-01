@@ -55,7 +55,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* go(page, "/admin/connections");
       yield* asked(() => page.getByRole("link", { name: "New connection", exact: true }).click());
       yield* asked(() => page.getByRole("searchbox", { name: "Name or service" }).fill("moll"));
-      yield* asked(() => page.getByRole("row").filter({ hasText: "Stripe" }).waitFor({ state: "detached" }));
+      yield* asked(() =>
+        page.getByRole("link", { name: "Set up: Stripe", exact: true }).waitFor({ state: "detached" }),
+      );
       yield* asked(() => page.getByRole("link", { name: "Set up: Mollie", exact: true }).click());
       yield* asked(() => page.getByLabel("API key").first().waitFor());
       assert.include(page.url(), "/admin/connections/gateway/mollie");

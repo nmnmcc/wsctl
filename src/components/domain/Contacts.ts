@@ -7,10 +7,11 @@ import { ToastProvider } from "effect/ui/kit";
 import { Address } from "#domain/Address";
 import { DomainOutcome } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
-import { ContactsInput, type Registrant, Role } from "#domain/Registrant";
+import { ContactsInput, nameOf, type Registrant, Role } from "#domain/Registrant";
 import { HostName } from "#domain/Text";
 
 import { WrittenAddress } from "../Address.ts";
+import { Button } from "../Button.ts";
 import { type Effect, Effects } from "../Effects.ts";
 import * as Fields from "../Fields.ts";
 import * as Form from "../Form.ts";
@@ -67,6 +68,13 @@ const identity = ["givenName", "familyName", "organization", "email"] as const;
 const parts = [...identity, "phone", "address"] as const;
 
 const addressOf = Schema.decodeUnknownOption(Address);
+
+/** What somebody is called whose name may not be written to the end yet. */
+const writtenName = ({ address, familyName, givenName }: Written): string =>
+  Option.match(addressOf(address), {
+    onNone: () => `${givenName} ${familyName}`,
+    onSome: (known) => nameOf({ address: known, familyName, givenName }),
+  });
 
 /** What will be different, as it was and as it shall be. */
 const Differences = <M>(h: Html.H<M>, words: Wording, before: Written, after: Written) => {
@@ -138,9 +146,9 @@ export const Contacts = Html.component({
     view: (h, { outcomes }) => {
       const { words } = h.reads;
       const { beside, id } = h.props;
-      const { registry } = words.messages;
+      const { common, registry } = words.messages;
       const own = registry.contacts;
-      return Loaded(h, words, h.queries.contacts, ({ contacts, hasOthers }) =>
+      return Loaded(h, words, h.queries.contacts, ({ contacts, hasOthers, usual }) =>
         ContactsForm(h, {
           props: { subject: id, initial: { contacts, also: [] }, success: null },
           onEmit: { Sent: ({ result }) => Message.Sent({ outcomes: result ?? [] }) },
@@ -151,26 +159,52 @@ export const Contacts = Html.component({
             const before = form.known.contacts.registrant;
             const effects = consequencesOf(words, before, registrant);
             return fields.beside(
-              h.div.class("form form-sheet form-pairs").children(
-                fields.group(
-                  "who",
-                  { label: own.role.registrant },
-                  RegistrantFields(h, words, fields, Form.at(wanted, "registrant")),
-                ),
+              h.div.class("stack").children(
+                h.div
+                  .class("form form-sheet form-pairs")
+                  .children(
+                    fields.group(
+                      "who",
+                      { label: own.role.registrant },
+                      RegistrantFields(h, words, fields, Form.at(wanted, "registrant")),
+                    ),
+                  ),
                 hasOthers &&
-                  fields.group(
-                    "others",
-                    { label: own.others },
-                    ...Array.map(others, (role) => {
-                      const cell = Form.at(wanted, role);
-                      return fields.checkbox(
+                  Part(
+                    h,
+                    { title: own.others },
+                    Table(h, words, {
+                      rows: others,
+                      key: (role) => role,
+                      empty: { add: null },
+                      columns: [
+                        { name: own.roles.role, cell: (role) => own.role[role] },
                         {
-                          path: `${cell.path}.isOther`,
-                          value: cell.value !== null,
-                          set: (isOther) => cell.set(isOther ? registrant : null),
+                          name: registry.hosts.name,
+                          cell: (role) => writtenName(Form.at(wanted, role).value ?? usual ?? registrant),
                         },
-                        { label: own.other[role] },
-                      );
+                        {
+                          name: own.roles.source,
+                          cell: (role) =>
+                            Form.at(wanted, role).value === null
+                              ? own.sources[usual === null ? "registrant" : "settings"]
+                              : own.sources.own,
+                        },
+                        {
+                          name: null,
+                          cell: (role) => {
+                            const cell = Form.at(wanted, role);
+                            const label = cell.value === null ? common.edit : common.takeOut;
+                            return form.changes(
+                              Button(h, { label, look: "text" }).attr(
+                                "aria-label",
+                                common.about(label, own.role[role]),
+                              ),
+                              cell.set(cell.value === null ? (usual ?? registrant) : null),
+                            );
+                          },
+                        },
+                      ],
                     }),
                   ),
                 ...Array.map(others, (role) => {
@@ -178,11 +212,16 @@ export const Contacts = Html.component({
                   const contact = cell.value;
                   return (
                     contact !== null &&
-                    fields.group(
-                      `${role}.who`,
-                      { label: own.role[role] },
-                      RegistrantFields(h, words, fields, { ...cell, value: contact }),
-                    )
+                    h.div
+                      .key(role)
+                      .class("form form-sheet form-pairs")
+                      .children(
+                        fields.group(
+                          `${role}.who`,
+                          { label: own.role[role] },
+                          RegistrantFields(h, words, fields, { ...cell, value: contact }),
+                        ),
+                      )
                   );
                 }),
               ),

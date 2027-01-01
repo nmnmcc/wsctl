@@ -13,6 +13,7 @@ import { BankLive } from "./Bank.ts";
 import { BillingLive, StaffBillingLive } from "./Billing.ts";
 import { CampaignsLive, FollowUpsLive } from "./Campaigns.ts";
 import { CatalogLive } from "./Catalog.ts";
+import { CodeLinksLive } from "./CodeLinks.ts";
 import { ComparisonLive } from "./Comparison.ts";
 import { ConnectionsLive } from "./Connections.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
@@ -22,7 +23,7 @@ import { CustomerNotesLive } from "./CustomerNotes.ts";
 import { CustomersLive } from "./Customers.ts";
 import { DebitsLive, MandatesLive } from "./Debits.ts";
 import { DecisionsLive } from "./Decisions.ts";
-import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
+import { DocumentsLive, SharedInvoicesLive, StaffDocumentsLive } from "./Documents.ts";
 import { DomainsLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import { FieldsLive } from "./Fields.ts";
@@ -98,6 +99,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     BillingLive,
     PaymentLinksLive,
     MethodLinksLive,
+    SharedInvoicesLive,
     MandatesLive,
     StaffBillingLive,
     AffiliateLive,
@@ -120,6 +122,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     PasswordLinksLive,
     StaffServicesLive,
     DomainsLive,
+    CodeLinksLive,
     StaffDomainsLive,
     PriceChangesLive,
     ConnectionsLive,

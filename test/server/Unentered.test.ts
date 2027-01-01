@@ -5,10 +5,10 @@ import { Array, Effect, HashMap, Option, Ref, Result } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, HostName } from "#domain/Text";
-import type { Entries, Entry, Unentered } from "#domain/Unentered";
+import type { Entries, Entry, Unentered, UsualQuestion } from "#domain/Unentered";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { known, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Things from "#server/Unentered";
 
 import * as World from "../support/world.ts";
@@ -69,6 +69,8 @@ const accountIn = (found: ReadonlyArray<Unentered>, username: string) =>
     ),
   );
 
+const usual = (question: UsualQuestion) => inquiry(Things.usual(question));
+
 layer(World.layer, { buildPerTest: true })("What only servers and registrars know", (test) => {
   test.effect("is told of all of them at once, with the product that has the plan", () =>
     Effect.gen(function* () {
@@ -97,6 +99,44 @@ layer(World.layer, { buildPerTest: true })("What only servers and registrars kno
         ["Server"],
       );
       assert.deepStrictEqual(namesOf(found), ["choir.com"]);
+    }),
+  );
+
+  test.effect("tells what is taken when nobody says until when it is paid for and what it costs", () =>
+    Effect.gen(function* () {
+      const since = CalendarDate.make("2024-06-20");
+      yield* putAccount("singers", { since });
+      const { customerId, productId, serverId } = yield* setUp;
+      const account = { _tag: "Service", customerId, productId, since } as const;
+      const yearly = yield* usual({ ...account, cycle: "annually" });
+      assert.deepStrictEqual(yearly, { nextDue: CalendarDate.make("2025-06-20"), price: World.dollars(9000) });
+      World.isWith(yield* usual({ ...account, cycle: "monthly" }), { nextDue: "2025-01-20" });
+      World.isWith(yield* usual({ ...account, cycle: "monthly", since: null }), { nextDue: "2025-02-15" });
+      const name = HostName.make("choir.com");
+      const renewed = yield* usual({
+        _tag: "Domain",
+        customerId,
+        name,
+        expiresOn: CalendarDate.make("2025-08-19"),
+      });
+      World.isWith(renewed, { nextDue: "2025-08-19" });
+      assert.isNotNull(renewed.price);
+      assert.deepStrictEqual(
+        yield* usual({ _tag: "Domain", customerId, name: HostName.make("choir.nowhere"), expiresOn: null }),
+        { nextDue: CalendarDate.make("2026-01-15"), price: null },
+      );
+      // It is what they are entered with if nobody says either.
+      const neither = { customerId, nextDue: null, price: null };
+      const outcome = yield* enter([
+        { _tag: "Account", serverId, account: "singers", productId, cycle: "annually", ...neither },
+        { _tag: "Domain", registrar: "namesilo", name, ...neither },
+      ]);
+      assert.deepStrictEqual(outcome, { entered: 2, left: [] });
+      const { read } = yield* Database;
+      const service = yield* known(read.query.services.findFirst({ where: { customerId } }));
+      World.isWith(service, { nextDue: yearly.nextDue, recurringAmount: yearly.price?.amount });
+      const domain = yield* known(read.query.domains.findFirst({ where: { customerId } }));
+      World.isWith(domain, { nextDue: renewed.nextDue, recurringAmount: renewed.price?.amount });
     }),
   );
 

@@ -60,7 +60,7 @@ const RedactionEffects = Html.component({
 
 const Message = UiSchema.TaggedEnum({
   Turned: { to: TicketReplyId },
-  /** Some of the text is selected, which is not to be blacked out before one says so. */
+  /** Some of the text is selected. Without a mouse it is blacked out once somebody says so. */
   Selected: { words: Schema.Array(Schema.String) },
   Sent: {},
 });
@@ -119,14 +119,17 @@ export const Redacting = Html.component({
               cell,
               { label: own.text, hint: own.hint },
               h.div.class("stack").children(
-                h.textarea
-                  .attrs({ readonly: "", rows: "8", "aria-label": own.text })
-                  .value(text)
-                  .on("selectionchange", ({ selectionEnd, selectionStart }) =>
-                    selectionStart === null || selectionEnd === null
-                      ? undefined
-                      : Message.Selected({ words: wordsIn(String.slice(selectionStart, selectionEnd)(text)) }),
-                  ),
+                form.picks(
+                  h.textarea
+                    .attrs({ readonly: "", rows: "8", "aria-label": own.text })
+                    .value(text)
+                    .on("selectionchange", ({ selectionEnd, selectionStart }) =>
+                      selectionStart === null || selectionEnd === null
+                        ? undefined
+                        : Message.Selected({ words: wordsIn(String.slice(selectionStart, selectionEnd)(text)) }),
+                    ),
+                  (picked) => cell.set(Array.union(chosen, wordsIn(picked))),
+                ),
                 h.div.class("row").children(
                   form.changes(
                     Button(h, {

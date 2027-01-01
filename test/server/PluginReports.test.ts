@@ -166,6 +166,7 @@ const add = (admin: AdminId, values: Partial<typeof DispatchInput.Encoded> = {})
     Schema.decodeEffect(DispatchInput)({
       reports: [name, "our-bank:terminals"],
       exports: [],
+      invoices: null,
       rhythm: { _tag: "Daily" },
       hour: 13,
       period: "this_month",

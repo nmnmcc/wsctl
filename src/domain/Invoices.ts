@@ -147,6 +147,10 @@ export const FailedPayment = Schema.Struct({
   cause: Schema.NullOr(FailureCause),
 });
 
+/** The same for staff, in the words of the provider, which have its own code for the reason where it tells one. */
+export const StaffFailedPayment = Schema.Struct({ ...FailedPayment.fields, said: Schema.String });
+export type StaffFailedPayment = typeof StaffFailedPayment.Type;
+
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
 export const InvoiceView = Schema.Struct({
   ...InvoiceEntry.fields,
@@ -337,6 +341,19 @@ export const StaffInvoiceView = Schema.Struct({
   hold: Schema.NullOr(Hold),
   /** How it is to be paid, which decides who is charged. */
   gateway: Schema.NullOr(GatewayName),
+  /** What is to be known of it before it is issued. Nothing once it is. */
+  draft: Schema.NullOr(
+    Schema.Struct({
+      /** When it was written last. */
+      writtenAt: Schema.DateTimeUtc,
+      /** The credit that is there for it. */
+      credit: Money,
+      /** Whether that is used unless somebody says otherwise. */
+      usesCredit: Schema.Boolean,
+      /** Whether another customer can get it, as nothing on it belongs to this one. */
+      isForOthers: Schema.Boolean,
+    }),
+  ),
 });
 export type StaffInvoiceView = typeof StaffInvoiceView.Type;
 
@@ -485,7 +502,7 @@ export const InvoiceSums = Schema.Struct({
 });
 export type InvoiceSums = typeof InvoiceSums.Type;
 
-const WrittenLine = Schema.Struct({ description: Description, amount: Amount, ...Taxable.fields });
+export const WrittenLine = Schema.Struct({ description: Description, amount: Amount, ...Taxable.fields });
 
 const linesOf = <S extends Schema.Constraint>(line: S) =>
   Schema.Array(line).check(Schema.isMinLength(1), Schema.isMaxLength(200));
@@ -493,22 +510,40 @@ const linesOf = <S extends Schema.Constraint>(line: S) =>
 /** For how many days staff let a customer wait with the payment if they say nothing else. */
 export const usualDays = 14;
 
-/** An invoice that staff write. It is a draft until it is issued. */
-export const InvoiceInput = Schema.Struct({
+/** An invoice without a number as it shall be. */
+export const InvoiceEdit = Schema.Struct({
   due: CalendarDate,
   /** Are printed on the invoice. */
   notes: Notes,
-  lines: linesOf(WrittenLine),
-});
-export type InvoiceInput = typeof InvoiceInput.Type;
-
-/** An invoice without a number as it shall be. */
-export const InvoiceEdit = Schema.Struct({
-  ...InvoiceInput.fields,
   /** One with an ID is a line that the invoice has. Lines that are left out are taken off. */
   lines: linesOf(Schema.Struct({ ...WrittenLine.fields, id: Schema.optionalKey(InvoiceItemId) })),
 });
 export type InvoiceEdit = typeof InvoiceEdit.Type;
+
+/** The same of a draft, which can also be for somebody else than at first. */
+export const DraftEdit = Schema.Struct({
+  ...InvoiceEdit.fields,
+  /**
+   * Whom it is for. Another customer gets it as a new draft, with their own taxes. That one has to pay in the same currency,
+   * and all lines have to be written by hand. Without this, it stays with whoever has it.
+   */
+  customer: Schema.optionalKey(CustomerId),
+});
+export type DraftEdit = typeof DraftEdit.Type;
+
+/** How a draft is issued. */
+export const Issuance = Schema.Struct({
+  /** Whether the customer gets it by mail. */
+  announce: Schema.Boolean,
+  /**
+   * Whether the credit of the customer pays what it can of it. Without this, it does so if the customer or the operator has
+   * chosen that for all new invoices.
+   */
+  usesCredit: Schema.optionalKey(Schema.Boolean),
+  /** What it says from now on, if it changes first. */
+  edit: Schema.optionalKey(DraftEdit),
+});
+export type Issuance = typeof Issuance.Type;
 
 /** An invoice as it should have been, and why it was not. */
 export const InvoiceReplacement = Schema.Struct({

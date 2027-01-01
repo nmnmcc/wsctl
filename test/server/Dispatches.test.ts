@@ -26,6 +26,7 @@ import * as World from "../support/world.ts";
 const usual = {
   reports: ["income"],
   exports: [],
+  invoices: null,
   rhythm: { _tag: "Daily" },
   hour: 13,
   period: "this_month",

@@ -12,7 +12,7 @@ import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementName } from "./Settlements.ts";
 import { some } from "./Several.ts";
-import { CurrencyCode, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Email, OptionalLine } from "./Text.ts";
 import { usually } from "./Usual.ts";
 
 /**
@@ -215,19 +215,22 @@ export type BankEntryView = typeof BankEntryView.Type;
 export const BankEntryCounts = Schema.Struct({ open: Schema.Int, matched: Schema.Int, ignored: Schema.Int });
 export type BankEntryCounts = typeof BankEntryCounts.Type;
 
+/** The customer whose money it can be, with the address of the account, if it has one. */
+const Payer = Schema.Struct({ ...CustomerName.fields, email: Schema.NullOr(Email) });
+
 /** For what money that came can be. */
 export const BankTarget = Schema.TaggedUnion({
   /** An invoice that is not paid, or a draft, which is issued once it gets some of the money. */
   Invoice: {
     ...InvoiceName.fields,
-    customer: CustomerName,
+    customer: Payer,
     /** What is left to pay. */
     balance: Money,
     /** Whether the text of the money has its number. */
     isNamed: Schema.Boolean,
   },
   /** The credit of a customer. */
-  Credit: { customer: CustomerName, credit: Money },
+  Credit: { customer: Payer, credit: Money },
 });
 export type BankTarget = typeof BankTarget.Type;
 
@@ -249,6 +252,8 @@ export const BankMatch = Schema.Struct({
   waives: Schema.Boolean,
   /** Whether whoever paid is known to be this customer from now on. */
   remembers: Schema.Boolean,
+  /** Whether the customer gets a mail about each payment that has arrived, and an invoice that is issued for it. */
+  notify: Schema.Boolean,
 });
 export type BankMatch = typeof BankMatch.Type;
 

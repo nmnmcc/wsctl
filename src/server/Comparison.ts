@@ -407,7 +407,7 @@ const anew = <A, E, R>(
   }).pipe(exclusively(`server:${id}`));
 
 /** The first day that is not paid for, of something billed in a cycle that began on a day. */
-const dueOf = (
+export const dueOf = (
   cycle: Cycle.Cycle,
   since: CalendarDate.CalendarDate,
   due: FirstDue,

@@ -9,6 +9,7 @@ const at = (text: string) => DateTime.makeZonedUnsafe(text, { timeZone: "Europe/
 const input = {
   reports: ["income"],
   exports: [],
+  invoices: null,
   rhythm: { _tag: "Daily" },
   hour: 8,
   period: "yesterday",

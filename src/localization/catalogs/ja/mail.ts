@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "ドメインを表示",
     order_domain: "ドメインを登録",
     see_offer: "申し出を表示",
+    show_code: "認証コードを表示",
     order_product: "注文する",
     see_failures: "失敗した処理を表示",
     see_invoice: "請求書を表示",
@@ -99,6 +100,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "件数",
+    invoices: "請求書",
     gone: "プラグインが無効か削除済みのため、表示できません",
     faulty: "プラグインの不具合のため、表示できません。詳細はプログラムのログ",
     tooLarge: "ファイルはメールで送れる大きさを超えるため、添付していません",

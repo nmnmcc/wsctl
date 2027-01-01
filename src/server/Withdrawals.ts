@@ -154,8 +154,8 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (id: OrderId
     // A change that was made stays, and is owed for.
     ...Array.filter(leaving, ({ upgradeId }) => upgradeId === null || order.upgrade?.appliedOn === null),
     // An order that came back has invoices besides its own.
-    ...Array.flatten(yield* Effect.forEach(ended, ({ id: service }) => Services.unpaidLines(service))),
-    ...Array.flatten(yield* Effect.forEach(unregistered, ({ id: domain }) => Domains.unpaidLines(domain))),
+    ...Array.flatten(yield* Effect.forEach(ended, ({ id: service }) => Services.openLines(service))),
+    ...Array.flatten(yield* Effect.forEach(unregistered, ({ id: domain }) => Domains.openLines(domain))),
   ];
   const { messages } = yield* accountWording;
   yield* Invoices.unbill(dropped, messages.invoice.orderWithdrawn);

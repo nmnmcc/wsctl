@@ -11,7 +11,7 @@ import { folded, matching } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 
-const { customers, services, ticketReplies, tickets, ticketStatuses, ticketWatchers } = tables;
+const { activities, customers, services, ticketPlans, ticketReplies, tickets, ticketStatuses, ticketWatchers } = tables;
 
 /** The tickets among which one is counted. */
 const other = alias(tickets, "other");
@@ -76,16 +76,23 @@ const asking = Effect.gen(function* () {
     });
 });
 
-/** Tells whether a ticket is one of those that are meant. Without any condition, all are. */
-export const ofTickets = Effect.fnUntraced(function* ({ needs, of }: TicketConditions) {
-  const ask = yield* asking;
-  return (ticket: Tickets): SQL => {
+/** Whether some conditions are so. Without any, they are. */
+const joined =
+  <Condition extends { readonly isNot: boolean }>(
+    { needs, of }: { readonly needs: TicketConditions["needs"]; readonly of: ReadonlyArray<Condition> },
+    ask: (condition: Condition, ticket: Tickets) => SQL,
+  ) =>
+  (ticket: Tickets): SQL => {
     // What nobody knows of a ticket is not so.
     const asked = Array.map(of, (condition) =>
       condition.isNot ? sql`not coalesce(${ask(condition, ticket)}, false)` : ask(condition, ticket),
     );
     return (needs === "all" ? and(...asked) : or(...asked)) ?? sql`true`;
   };
+
+/** Tells whether a ticket is one of those that are meant. Without any condition, all are. */
+export const ofTickets = Effect.fnUntraced(function* (conditions: TicketConditions) {
+  return joined(conditions, yield* asking);
 });
 
 /** The same for what is still to be done: tickets that are not done, unless something is said about their status. */
@@ -93,4 +100,24 @@ export const ofOpenTickets = Effect.fnUntraced(function* (conditions: TicketCond
   const isMeant = yield* ofTickets(conditions);
   const isAskedFor = Array.some(conditions.of, ({ _tag }) => _tag === "Status" || _tag === "Meaning");
   return (ticket: Tickets): SQL => (isAskedFor ? isMeant(ticket) : sql`(${isPending(ticket)} and ${isMeant(ticket)})`);
+});
+
+/** Tells whether a ticket is as something that was planned for it asks. */
+export const ofPlan = Effect.fnUntraced(function* ({
+  conditions,
+  id,
+  since: planned,
+}: Pick<typeof ticketPlans.$inferSelect, "conditions" | "id" | "since">) {
+  const ask = yield* asking;
+  return joined(conditions, (condition, ticket) => {
+    if (condition._tag === "Replied") {
+      return sql`exists (select from ${ticketReplies} where ${ticketReplies.ticketId} = ${ticket.id}
+        and ${ticketReplies.author} <> 'staff' and ${ticketReplies.id} > ${id})`;
+    }
+    if (condition._tag === "Changed") {
+      return sql`exists (select from ${activities} where ${activities.names} ? ${ticket.id}::text and ${activities.id} > ${planned}
+        and ${activities.actor} <> 'system' and ${activities.activity} ->> '_tag' not in ('TicketPlanned', 'TicketPlanSettled'))`;
+    }
+    return ask(condition, ticket);
+  });
 });

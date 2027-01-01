@@ -15,7 +15,8 @@ import type { Holdings } from "#domain/Balances";
 import type { Payee } from "#domain/BankTransfers";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Creditor } from "#domain/Debits";
-import type { Evidence } from "#domain/Disputes";
+import type { Evidence, EvidenceKind } from "#domain/Disputes";
+import type { FileLimits } from "#domain/Files";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Means, Merchant, Told, Words } from "#domain/Modules";
@@ -93,6 +94,15 @@ export interface Keeping {
   readonly notifyUrl: URL;
   /** The kinds of which it is to be one, of those that `kinds` told. Left out if any will do. */
   readonly kinds?: ReadonlyArray<KeptKind>;
+}
+
+/** A file that goes to the bank with the evidence for a dispute. */
+export interface EvidenceFile {
+  readonly kind: EvidenceKind;
+  readonly name: string;
+  /** Its media type, such as `application/pdf`. */
+  readonly type: string;
+  readonly content: Uint8Array<ArrayBuffer>;
 }
 
 /** What the holder of a kept payment method tells the processor. */
@@ -332,12 +342,18 @@ export interface Abilities {
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /** Tells the processor what the holder changed of a kept payment method. */
   readonly change?: (token: Redacted.Redacted, change: Change) => Effect.Effect<void, ModuleError>;
-  /** Gives the processor evidence for a dispute, which goes to the bank if `submit` is set. */
+  /**
+   * Gives the processor evidence for a dispute, which goes to the bank if `submit` is set. Only then there are files with it,
+   * at most one of each kind.
+   */
   readonly answer?: (
     dispute: string,
     evidence: Evidence,
     submit: boolean,
+    files: ReadonlyArray<EvidenceFile>,
   ) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
+  /** Which files can go along with evidence, and how large all of them can be together. Without it, there are none. */
+  readonly evidenceFiles?: Pick<FileLimits, "megabytes" | "types">;
   /** Gives up a dispute, so that the payer keeps the money. */
   readonly accept?: (dispute: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /** Where staff answer disputes at the processor, if they do so there. */

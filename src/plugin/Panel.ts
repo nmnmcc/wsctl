@@ -25,8 +25,8 @@ import type { Account, Panel, PanelDriver, Reached, Server } from "#server/modul
 
 import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 
-export type { MachineAddress, MachineState } from "#domain/Machines";
-export { addonPrefix, type Limit, limits, type MachineAction, type Shortcut } from "#domain/Modules";
+export type { MachineAddress, MachineConnections, MachineState } from "#domain/Machines";
+export { addonPrefix, type Limit, limits, type MachineAction, MachineConnection, type Shortcut } from "#domain/Modules";
 export type { PanelPackage as Package } from "#domain/Packages";
 export type { ArrivalCheck } from "#domain/Relocations";
 export type { Usage } from "#domain/Services";
@@ -42,6 +42,8 @@ export {
   Unmatched,
 } from "#domain/SiteMail";
 export { SiteRedirect } from "#domain/SiteRedirects";
+export { flagOf, ZoneRecord } from "#domain/Zone";
+export { textParts } from "#domain/ZoneFile";
 export type {
   Account,
   Created,
@@ -59,6 +61,7 @@ export type {
   PanelDriver,
   PanelMail,
   PanelRedirects,
+  PanelZone,
   PanelRelocation,
   PanelRestoring,
   AccountKey,

@@ -77,7 +77,7 @@ const leavingService = Effect.fnUntraced(function* (id: ServiceId) {
   const bound = yield* Effect.forEach(leaving, Provisioning.staysWithUser);
   if (Array.some(bound, (isBound) => isBound)) return yield* refuse("handover_one_user");
   const unpaid = yield* Effect.forEach([service, ...(yield* Services.addonsOf(id))], (one) =>
-    Effect.map(Services.unpaidLines(one.id), (lines) => ({ one, lines })),
+    Effect.map(Services.openLines(one.id), (lines) => ({ one, lines })),
   );
   const isOwed = Array.some(unpaid, ({ lines, one }) =>
     Array.some(lines, (line) => Services.isFirstPayment(line, one) || line.kind === "usage" || Services.isMade(line)),
@@ -122,7 +122,7 @@ const giveService = Effect.fnUntraced(function* (
 export const leavingDomain = Effect.fnUntraced(function* (id: DomainId) {
   const domain = yield* Domains.domainOf(id);
   if (!isLiveDomain(domain.status)) return yield* refuse("domain_not_in_state");
-  const unpaid = yield* Domains.unpaidLines(id);
+  const unpaid = yield* Domains.openLines(id);
   if (Array.some(unpaid, ({ kind }) => kind !== "domain_renew")) return yield* refuse("first_invoice_unpaid");
   return { domain, lines: yield* Domains.unpaidRenewals(domain, "any") };
 });

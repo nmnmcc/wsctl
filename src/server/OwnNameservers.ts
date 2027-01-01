@@ -37,13 +37,13 @@ export const ofNextAccount = (product: Named, servers: ReadonlyArray<Named>, usu
     ? firstOf([product.nameservers, usual])
     : shared(Array.map(servers, (server) => firstOf([ofAccount(product, server), usual])));
 
-type Domain = Pick<typeof domains.$inferSelect, "customerId" | "extension" | "name">;
+export type Domain = Pick<typeof domains.$inferSelect, "customerId" | "extension" | "name">;
 
 /** The services that a customer has below the name of a domain, the latest first. */
-const hostingsOf = Effect.fnUntraced(function* ({ customerId, name }: Domain) {
+export const hostingsOf = Effect.fnUntraced(function* ({ customerId, name }: Domain) {
   const { read } = yield* Database;
   return yield* read.query.services.findMany({
-    columns: { status: true },
+    columns: { id: true, status: true },
     where: { customerId, domain: name, status: { in: ["pending", ...LiveServiceStatus.literals] } },
     with: {
       product: { columns: { module: true, nameservers: true, serverGroup: true } },

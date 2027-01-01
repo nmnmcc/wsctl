@@ -14,6 +14,7 @@ export const blank: ProjectInput = {
   draft: null,
   costs: null,
   ticketId: null,
+  invoiceId: null,
   taskListId: null,
   tasks: [],
 };

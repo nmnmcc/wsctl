@@ -29,6 +29,7 @@ const {
   billables,
   cancelRequests,
   carts,
+  codeLinks,
   contacts,
   contractWithdrawals,
   corrections,
@@ -38,6 +39,7 @@ const {
   customers,
   dataRequests,
   debits,
+  disputeFiles,
   disputes,
   domains,
   errands,
@@ -298,6 +300,7 @@ const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSe
     domains: {
       domains: suspects.domains.shown,
       watchedNames: own(watchedNames, watchedNames.customerId),
+      codeLinks: own(codeLinks, codeLinks.customerId),
       // Who was asked whether mail may be forwarded to them. What is in the links is not kept.
       forwardConsents: own(forwardConsents, forwardConsents.customerId),
     },
@@ -401,6 +404,11 @@ const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSe
       transactions: remarksOn(transactions, transactions.customerId, id),
       creditEntries: remarksOn(creditEntries, creditEntries.customerId, id),
       disputes: remarksOn(disputes, disputes.customerId, id),
+      disputeFiles: of(
+        disputeFiles,
+        disputeFiles.disputeId,
+        sql`select ${disputes.id} from ${disputes} where ${disputes.customerId} = ${id}`,
+      ),
       // How likely a service took a fraud to be.
       orderAssessments: of(orderAssessments, orderAssessments.orderId, ordersOf),
     },

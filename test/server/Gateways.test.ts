@@ -13,7 +13,6 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { type CustomerId, InvoiceId, type PayableId } from "#domain/Ids";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
-import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
@@ -74,7 +73,7 @@ const invoiced = Effect.gen(function* () {
     customerId,
     Effect.gen(function* () {
       const line = { description: "Work", amount: Amount.make(1000), taxable: false, taxClassId: null };
-      const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+      const draft = yield* World.draft({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
       yield* Invoices.publish(draft, false);
       return draft;
     }),

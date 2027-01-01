@@ -3,12 +3,14 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Doer } from "./History.ts";
-import { TicketId } from "./Ids.ts";
+import { ServiceId, TicketId } from "./Ids.ts";
 import { InvoiceWay } from "./Invoices.ts";
 import { Money } from "./Money.ts";
-import { InvoiceName } from "./Reference.ts";
+import { InvoiceName, QuoteName } from "./Reference.ts";
+import { HeldData } from "./Services.ts";
 import { TicketNumber } from "./Support.ts";
 import { Email } from "./Text.ts";
+import { MaybeLine, TranslatedLine } from "./Translated.ts";
 
 /** What was done about an invoice for a service, or will be. */
 export const ServiceStepKind = Schema.Literals([
@@ -57,6 +59,18 @@ export const ServiceCourse = Schema.Struct({
   readers: Schema.NullOr(Schema.Struct({ all: Schema.Array(Email), owner: Email })),
   /** When the password of its account was changed last, as far as the log knows, and how long a new one is. */
   password: Schema.Struct({ changedAt: Schema.NullOr(Schema.DateTimeUtc), length: Schema.Int }),
+  /** What its product has of what its section compares products by, and the same of each add-on. */
+  included: Schema.Array(
+    Schema.Struct({
+      id: ServiceId,
+      /** An empty value says that it has it. */
+      traits: Schema.Array(Schema.Struct({ name: TranslatedLine, value: MaybeLine })),
+    }),
+  ),
+  /** The quote of which its order came, if the reader may see that. */
+  quote: Schema.NullOr(QuoteName),
+  /** What its panel has of it. */
+  holds: HeldData,
   /** How many invoices have a line for it. */
   invoices: Schema.Int,
   /** The tickets about it that are not done, as far as the reader sees them, the latest first. */

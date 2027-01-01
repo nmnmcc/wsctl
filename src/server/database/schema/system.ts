@@ -24,6 +24,7 @@ import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
 import { BlockedArea, type Defence } from "#domain/Blocks";
 import type { CaptchaPlace } from "#domain/Captcha";
 import { type Period, Rhythm } from "#domain/Dispatches";
+import { InvoiceSelection } from "#domain/Documents";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { JobAttempt } from "#domain/Failures";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
@@ -34,6 +35,7 @@ import {
   type BlockId,
   type SiteClosingId,
   type DispatchId,
+  type InvoiceLinkId,
   type ExportId,
   type FailureId,
   type HookDeliveryId,
@@ -864,6 +866,8 @@ export const exports = snakeCase.table("exports", {
 export const dispatches = snakeCase.table("dispatches", {
   id: id<DispatchId>(),
   reports: json(Schema.Array(AnyReport)).notNull(),
+  /** Which invoices go out with it as a file, if any. */
+  invoices: json(InvoiceSelection),
   rhythm: json(Rhythm).notNull(),
   /** The hour of the day where the operator is. */
   hour: integer().notNull(),
@@ -898,6 +902,28 @@ export const deliveryServer = snakeCase.table(
     check("delivery_server_one", sql`${t.id}`),
     check("delivery_server_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
   ],
+);
+
+/**
+ * A link to the invoices that went out with one, for whoever does not work here. It says itself which they are, so that it
+ * leads to the same ones when others go out from then on.
+ */
+export const invoiceLinks = snakeCase.table(
+  "invoice_links",
+  {
+    id: id<InvoiceLinkId>(),
+    dispatchId: uuid()
+      .$type<DispatchId>()
+      .notNull()
+      .references(() => dispatches.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    invoices: json(InvoiceSelection).notNull(),
+    from: day().notNull(),
+    until: day().notNull(),
+    /** The last day on which it is good. */
+    goodUntil: day().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest), index().on(t.dispatchId)],
 );
 
 /** The exports that go out with one. As long as there is such a one, an export cannot be deleted. */

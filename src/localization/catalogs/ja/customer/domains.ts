@@ -25,7 +25,6 @@ export const domains: CustomerTexts["domains"] = {
     expires: "登録期限",
     order: "ご注文",
     expiredFor: (n: Count) => `期限切れから ${n.text} 日`,
-    renewFor: (amount) => `${amount} で更新`,
     onceRenewed: "更新後の登録期限",
     renewal: (amount) => `${amount} で更新`,
   },
@@ -188,6 +187,11 @@ export const domains: CustomerTexts["domains"] = {
       until: "承諾期限",
       withdraw: "申し出を取り消す",
     },
+  },
+  codeLink: {
+    show: "認証コードを表示",
+    provider: "現在の事業者",
+    mailed: "レジストラから登録者のメールアドレスに送信しました",
   },
   offered: {
     title: "譲渡の申し出があるドメイン",

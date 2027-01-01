@@ -91,7 +91,7 @@ export const CustomerActions = Html.component({
           group: sell,
         }),
         page({
-          href: StaffRoute.NewInvoice.href({ params }),
+          href: StaffRoute.NewInvoice.href({ search }),
           label: titles.NewInvoice,
           icon: "invoice",
           group: bill,
@@ -106,12 +106,6 @@ export const CustomerActions = Html.component({
           href: StaffRoute.NewTransaction.href({ params }),
           label: titles.NewTransaction,
           icon: "payment",
-          group: bill,
-        }),
-        page({
-          href: StaffRoute.Renewals.href({ params }),
-          label: titles.Renewals,
-          icon: "renew",
           group: bill,
         }),
         bills && {
@@ -207,7 +201,11 @@ export const CustomerActions = Html.component({
       return h.div.class("actions").children(
         isOpen &&
           visit.sees("NewOrder") &&
-          LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look }),
+          LinkButton(h, {
+            label: titles.NewOrder,
+            href: StaffRoute.NewOrder.href({ search: { customer: params.id } }),
+            look,
+          }),
         !isOpen && ReturnButton(h, { props: { subject: id, label: state.open, look } }),
         !isOpen &&
           visit.may("customers.close") &&

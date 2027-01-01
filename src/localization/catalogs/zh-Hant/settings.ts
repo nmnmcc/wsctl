@@ -297,8 +297,8 @@ export const settings: Messages["settings"] = {
     syncDomainsEvery: { label: "核對網域的間隔" },
     syncComingEvery: { label: "核對辦理中網域的間隔" },
     followRegistrars: {
-      label: "採用註冊商的資料",
-      help: "停用時，差異在「銷售 → 網域」中等待員工處理",
+      label: "自動採用的註冊商資料",
+      help: "其他差異在「銷售 → 網域 → 與註冊商的差異」中等待處理",
     },
     internationalNames: {
       label: "銷售其他文字的名稱",

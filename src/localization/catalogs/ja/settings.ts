@@ -306,8 +306,8 @@ export const settings: Messages["settings"] = {
     syncDomainsEvery: { label: "ドメインを照合する間隔" },
     syncComingEvery: { label: "手続き中のドメインを照合する間隔" },
     followRegistrars: {
-      label: "レジストラの情報を反映する",
-      help: "無効の場合、差異は「販売 → ドメイン」でスタッフの確認を待ちます",
+      label: "レジストラから自動で反映する情報",
+      help: "その他の差異は「販売 → ドメイン → レジストラとの差異」で確認を待ちます",
     },
     internationalNames: {
       label: "他の文字の名前を販売する",

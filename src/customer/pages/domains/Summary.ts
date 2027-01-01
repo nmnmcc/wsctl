@@ -102,7 +102,7 @@ export const Summary = Html.component({
               })
             : outlook.isAhead &&
               LinkButton(h, {
-                label: phase === null ? texts.products.renew : own.renewFor(format.money(phase.total)),
+                label: phase === null ? texts.products.renew : lateness.renewFor(format.money(phase.total)),
                 href: CustomerRoute.Renewals.href({ search: { renew: [id] } }),
                 look: "main",
               });

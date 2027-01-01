@@ -3,12 +3,12 @@ import { Array, DateTime, Effect, Option, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
-import { noAction, type TicketPlanInput } from "#domain/Automation";
+import { noAction, noTelling, type TicketPlanInput } from "#domain/Automation";
 import type { AdminId, TicketId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { noTargets } from "#domain/ReplyTimes";
 import { Tag } from "#domain/Text";
-import type { TicketCondition, TicketConditions } from "#domain/TicketConditions";
+import type { PlanConditions, TicketCondition, TicketConditions } from "#domain/TicketConditions";
 import type { TicketRuleInput, TicketRuleTrial } from "#domain/TicketRules";
 import { always } from "#domain/WorkTime";
 import * as Automation from "#server/Automation";
@@ -58,7 +58,7 @@ const alone = (...of: ReadonlyArray<TicketCondition>): TicketConditions => ({
 const isNot = false;
 
 /** What a rule does that is only tried for the tickets that it finds. */
-const idle = { does: noAction, tells: { adminIds: [], department: false } };
+const idle = { does: noAction, tells: noTelling };
 
 const inverse = (condition: TicketCondition) => ({ ...condition, isNot: true });
 
@@ -84,23 +84,39 @@ const ruleWith = ({
   enabled,
   conditions,
   does: { ...noAction, ...does },
-  tells: { adminIds: [], department: false, ...tells },
+  tells: { ...noTelling, ...tells },
 });
 
 /** Adds a rule before anything else happens, as it is only about the tickets that come after it. */
 const addRule = (rule: Parameters<typeof ruleWith>[0]) =>
   operation(Automation.addRule(ruleWith(rule))).pipe(Effect.tap(TestClock.adjust("1 minute")));
 
-const plan = (admin: AdminId, ticket: TicketId, { does, ...values }: Partial<TicketPlanInput>) =>
-  operation(
+const inHours = (hours: number) => Effect.map(DateTime.now, DateTime.add({ hours }));
+
+const plan = Effect.fnUntraced(function* (
+  admin: AdminId,
+  ticket: TicketId,
+  { does, ...values }: Partial<TicketPlanInput>,
+) {
+  yield* operation(
     Automation.plan(ticket, {
-      due: { _tag: "After", hours: 2 },
+      dueAt: yield* inHours(2),
       skipsRestDays: false,
-      limit: "always",
+      conditions: anyway,
+      tells: noTelling,
       ...values,
       does: { ...noAction, ...does },
     }),
   ).pipe(asAdmin(admin));
+});
+
+/** What something planned can ask of what has happened since. */
+const anyway: PlanConditions = { needs: "all", of: [] };
+const limits: ReadonlyArray<PlanConditions> = [
+  anyway,
+  { needs: "all", of: [{ _tag: "Replied", isNot: true }] },
+  { needs: "all", of: [{ _tag: "Changed", isNot: true }] },
+];
 
 const statesOf = (admin: AdminId, ticket: TicketId) =>
   Effect.map(staffView(admin, ticket), ({ plans }) => Array.map(plans, Struct.get("state")));
@@ -159,6 +175,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       const { id: ticket } = yield* open(id, desk);
       yield* operation(
         ReplyTimes.save({
+          timeZone: null,
           week: { ...always, monday: null },
           restDays: [],
           targets: noTargets,
@@ -170,7 +187,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       ).pipe(asAdmin(admin));
       const at = DateTime.makeUnsafe("2025-01-06T09:00:00Z");
       yield* Effect.forEach([true, false], (skipsRestDays) =>
-        plan(admin, ticket, { due: { _tag: "At", at }, skipsRestDays, does: { ...noAction, pinned: true } }),
+        plan(admin, ticket, { dueAt: at, skipsRestDays, does: { ...noAction, pinned: true } }),
       );
       const { plans } = yield* staffView(admin, ticket);
       assert.sameMembers(
@@ -194,7 +211,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
           note: "Nobody **cares**.",
           answer: "Dear {{name}}, we are at it.",
         },
-        tells: { adminIds: [boss], department: true },
+        tells: { ...noTelling, adminIds: [boss], department: true },
       });
       const { id: ticket, number } = yield* open(id, desk);
       yield* TestClock.adjust("59 minutes");
@@ -318,40 +335,41 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
     }),
   );
 
-  test.effect("drops what is planned when the customer writes or somebody changes the ticket, as was said", () =>
-    Effect.gen(function* () {
-      const { admin, desk, id } = yield* office;
-      const limits = ["always", "until_reply", "until_change"] as const;
-      const planned = Effect.fnUntraced(function* () {
-        const ticket = yield* open(id, desk);
-        yield* Effect.forEach(limits, (limit) =>
-          plan(admin, ticket.id, { limit, does: { ...noAction, pinned: true } }),
-        );
-        return ticket;
-      });
-      const [written, changed, untouched] = [yield* planned(), yield* planned(), yield* planned()];
-      const owner = yield* World.ownerOf(id);
-      yield* reply(id, written.number).pipe(as({ ...owner, contactId: null, ip }));
-      yield* answer(admin, changed.id, { message: "Only for us", internal: true });
-      yield* TestClock.adjust("2 hours");
-      yield* Automation.run;
-      const states = yield* Effect.forEach([written, changed, untouched], (ticket) => statesOf(admin, ticket.id));
-      assert.deepStrictEqual(states, [
-        ["done", "dropped", "dropped"],
-        ["done", "done", "dropped"],
-        ["done", "done", "done"],
-      ]);
-    }),
+  test.effect(
+    "does nothing of what is planned once the customer has written or somebody has changed the ticket, as was said",
+    () =>
+      Effect.gen(function* () {
+        const { admin, desk, id } = yield* office;
+        const planned = Effect.fnUntraced(function* () {
+          const ticket = yield* open(id, desk);
+          yield* Effect.forEach(limits, (conditions) =>
+            plan(admin, ticket.id, { conditions, does: { ...noAction, pinned: true } }),
+          );
+          return ticket;
+        });
+        const [written, changed, untouched] = [yield* planned(), yield* planned(), yield* planned()];
+        const owner = yield* World.ownerOf(id);
+        yield* reply(id, written.number).pipe(as({ ...owner, contactId: null, ip }));
+        yield* answer(admin, changed.id, { message: "Only for us", internal: true });
+        yield* TestClock.adjust("2 hours");
+        yield* Automation.run;
+        const states = yield* Effect.forEach([written, changed, untouched], (ticket) => statesOf(admin, ticket.id));
+        assert.deepStrictEqual(states, [
+          ["done", "unmet", "unmet"],
+          ["done", "done", "unmet"],
+          ["done", "done", "done"],
+        ]);
+      }),
   );
 
-  test.effect("drops what is planned when a guest writes or closes their ticket as well, as was said", () =>
+  test.effect("does nothing of it once a guest has written or closed their ticket as well, as was said", () =>
     Effect.gen(function* () {
       const { admin, desk } = yield* office;
       const visiting = as({ _tag: "Guest", ip });
       const planned = Effect.fnUntraced(function* () {
         const { id, key, number } = yield* openAsGuest(desk).pipe(visiting);
-        yield* Effect.forEach(["always", "until_reply", "until_change"] as const, (limit) =>
-          plan(admin, id, { limit, does: { ...noAction, pinned: true } }),
+        yield* Effect.forEach(limits, (conditions) =>
+          plan(admin, id, { conditions, does: { ...noAction, pinned: true } }),
         );
         return { id, number, asThem: Support.asGuest(yield* Effect.fromNullishOr(key)) };
       });
@@ -362,11 +380,68 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* Automation.run;
       const states = yield* Effect.forEach([written, closed, untouched], ({ id }) => statesOf(admin, id));
       assert.deepStrictEqual(states, [
-        ["done", "dropped", "dropped"],
-        ["done", "done", "dropped"],
+        ["done", "unmet", "unmet"],
+        ["done", "done", "unmet"],
         ["done", "done", "done"],
       ]);
     }),
+  );
+
+  test.effect("does what is planned only if the ticket is as somebody has said when it is due", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const { id: ticket } = yield* open(id, desk);
+      const isIn = (ticketStatuses: readonly ["closed"] | readonly ["open"]) =>
+        ({ _tag: "Status", isNot, ticketStatuses }) as const;
+      const replied = { _tag: "Replied", isNot } as const;
+      const does = { ...noAction, tags: [Tag.make("seen")] };
+      yield* plan(admin, ticket, { conditions: { needs: "all", of: [isIn(["closed"])] }, does });
+      yield* plan(admin, ticket, { conditions: { needs: "all", of: [isIn(["open"]), replied] }, does });
+      yield* plan(admin, ticket, { conditions: { needs: "any", of: [isIn(["open"]), replied] }, does });
+      // A plan counts for a ticket that is done as well, unless it asks for another status.
+      yield* plan(admin, ticket, { does: { ...noAction, status: "closed" } });
+      yield* plan(admin, ticket, { does: { ...noAction, note: "The end" } });
+      yield* TestClock.adjust("2 hours");
+      yield* Automation.run;
+      assert.deepStrictEqual(yield* statesOf(admin, ticket), ["unmet", "unmet", "done", "done", "done"]);
+      const { events, tags } = yield* staffView(admin, ticket);
+      assert.deepStrictEqual(tags, does.tags);
+      const settled = Array.flatMap(events, ({ activity }) =>
+        activity._tag === "TicketPlanSettled" ? [activity.state] : [],
+      );
+      assert.strictEqual(
+        Array.countBy(settled, (state) => state === "unmet"),
+        2,
+      );
+    }),
+  );
+
+  test.effect(
+    "tells whoever takes care of the ticket when what is planned is done, or the department if nobody does",
+    () =>
+      Effect.gen(function* () {
+        const { admin, desk, id } = yield* office;
+        const other = yield* addAdmin("Edsger");
+        const { id: ticket } = yield* open(id, desk);
+        const tells = { ...noTelling, assignee: true };
+        yield* plan(admin, ticket, { tells });
+        yield* TestClock.adjust("2 hours");
+        assert.deepStrictEqual(yield* telling(Automation.run), ["StaffTicketPlan to Staff"]);
+        const given = { ...noAction, assignment: { _tag: "Person", adminId: admin } } as const;
+        yield* plan(admin, ticket, { does: given, tells: { ...tells, adminIds: [other] } });
+        yield* TestClock.adjust("2 hours");
+        assert.sameMembers(yield* telling(Automation.run), [
+          "StaffAssignment to Colleague",
+          "StaffTicketPlan to Person",
+          "StaffTicketPlan to Person",
+        ]);
+        // Nobody hears of what was not done.
+        yield* plan(admin, ticket, { conditions: { needs: "all", of: [{ _tag: "Unassigned", isNot }] }, tells });
+        yield* TestClock.adjust("2 hours");
+        assert.deepStrictEqual(yield* telling(Automation.run), []);
+        const { plans } = yield* staffView(admin, ticket);
+        assert.deepStrictEqual(Array.map(plans, Struct.get("tells")), [tells, { ...tells, adminIds: [other] }, tells]);
+      }),
   );
 
   test.effect("gives up a plan when somebody says so, but none of another ticket", () =>
@@ -418,7 +493,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       yield* operation(Filing.edit(ticket, { assigneeId: clerk })).pipe(asAdmin(yield* addAdmin("Barbara")));
       yield* operation(Staff.editRole(roleId, { ...role, permissions: ["billing"] }));
       yield* Effect.forEach([true, false], (department) =>
-        addRule({ name: `Left alone ${department}`, tells: { adminIds: [clerk], department } }),
+        addRule({ name: `Left alone ${department}`, tells: { ...noTelling, adminIds: [clerk], department } }),
       );
       yield* TestClock.adjust("1 hour");
       yield* Automation.run;
@@ -757,12 +832,12 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       );
 
       const answered = { ...noAction, answer: "We are at it." };
-      const tells = { adminIds: [admin, seller], department: false };
+      const tells = { ...noTelling, adminIds: [admin, seller] };
       // Sam does not see the tickets of the other department, unless the rule brings them to his own.
       assert.strictEqual((yield* attempt({ does: answered, tells })).mails, 4);
       assert.strictEqual((yield* attempt({ does: { ...answered, departmentId: sales }, tells })).mails, 6);
       // Those who are told in any case are not counted twice, and nobody else wants such mails.
-      assert.strictEqual((yield* attempt({ tells: { adminIds: [admin], department: true } })).mails, 2);
+      assert.strictEqual((yield* attempt({ tells: { ...noTelling, adminIds: [admin], department: true } })).mails, 2);
     }),
   );
 

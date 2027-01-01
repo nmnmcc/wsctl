@@ -6,11 +6,13 @@ import type { Recurring } from "#domain/Cycle";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { DomainsInPromotion } from "#domain/Promotions";
 import { Assortment, Choosable, type Sale, type Sold, SoldCart, type SoldProduct } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
 import { Slug } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Notes from "#server/Notes";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
@@ -19,6 +21,7 @@ import * as Selling from "#server/Selling";
 import * as ServiceList from "#server/ServiceList";
 import * as Store from "#server/Store";
 
+import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const exact = { onExcessProperty: "error" } as const;
@@ -40,6 +43,7 @@ const sell = (id: CustomerId, wanted: Wanted, values: Partial<Sale> = {}) =>
       registrant: World.registrant,
       gateway: null,
       notes: "",
+      remark: "",
       isAccepted: false,
       isConfirmed: true,
       invoicing: { _tag: "Sent" },
@@ -218,6 +222,56 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       yield* refusal(sell(bob.id, again), "promotion_not_valid");
       const yen = { ...reduction, discount: { _tag: "Fixed" as const, amounts: { JPY: 5 } } };
       yield* refusal(sell(bob.id, { products, reduction: yen }), "promotion_not_valid");
+    }),
+  );
+
+  test.effect("can have a discount for one of its products, or for its domains alone", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const other = yield* World.addProduct({ prices: { monthly: 3000 } });
+      const order = { products: [sold(plan), sold(other)], domains: [World.cartDomain("ada.com")] };
+      const costing = (range: {
+        readonly products?: ReadonlyArray<ProductId>;
+        readonly domains?: DomainsInPromotion;
+      }) =>
+        Effect.gen(function* () {
+          const reduction = {
+            _tag: "Own" as const,
+            discount: { _tag: "Percent" as const, rate: 50_000 },
+            recurring: false,
+            renewals: null,
+            ...range,
+          };
+          const cart = yield* cartWith({ ...order, reduction });
+          const { promotion } = yield* reading(id, Selling.quote(cart, "en"));
+          return { off: promotion?.off, reduction };
+        });
+      const { off: ofPlan, reduction } = yield* costing({ products: [plan] });
+      assert.strictEqual(ofPlan, 500);
+      const { total } = yield* reading(id, Selling.quote(yield* cartWith({ domains: order.domains }), "en"));
+      const { off: ofDomain } = yield* costing({ domains: { extensions: [], kinds: [], years: [] } });
+      assert.strictEqual(ofDomain, total / 2);
+
+      // What is said of it before is what the invoice then has.
+      const quote = yield* reading(id, Selling.quote(yield* cartWith({ ...order, reduction }), "en"));
+      yield* sell(id, { ...order, reduction });
+      const [invoice] = yield* World.unpaid(id);
+      assert.strictEqual(invoice?.total, quote.total);
+    }),
+  );
+
+  test.effect("comes with what staff write down for each other", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const clerk = asAdmin(yield* addAdmin("Clara"));
+      const products = [sold(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+      const { id: orderId } = yield* clerk(sell(id, { products }, { remark: "Agreed on the phone" }));
+      const { entries } = yield* clerk(inquiry(Notes.list({ about: orderId })));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ about, title }) => [about?._tag, title]),
+        [["Order", "Agreed on the phone"]],
+      );
     }),
   );
 

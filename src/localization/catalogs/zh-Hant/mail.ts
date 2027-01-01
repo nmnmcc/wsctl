@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "查看網域",
     order_domain: "註冊網域",
     see_offer: "查看移交",
+    show_code: "顯示轉移碼",
     order_product: "立即訂購",
     see_failures: "查看失敗的工作",
     see_invoice: "查看帳單",
@@ -98,6 +99,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "筆數",
+    invoices: "帳單",
     gone: "擴充功能已停用或移除，此報表無法提供",
     faulty: "擴充功能發生錯誤，此報表無法提供；詳情見程式紀錄",
     tooLarge: "檔案過大，無法隨郵件寄送",

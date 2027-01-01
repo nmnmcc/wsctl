@@ -5,9 +5,10 @@ import { AccountApi, OwnDataApi, OwnershipApi } from "./Account.ts";
 import { AffiliateApi, AffiliateLinksApi } from "./Affiliates.ts";
 import { ArrivalsApi, ConsentsApi, PartingsApi } from "./Applications.ts";
 import { BillingApi } from "./Billing.ts";
+import { CodeLinksApi } from "./CodeLinks.ts";
 import { ContentApi } from "./Content.ts";
 import { OwnFilesApi } from "./CustomerFiles.ts";
-import { DocumentsApi } from "./Documents.ts";
+import { DocumentsApi, SharedInvoicesApi } from "./Documents.ts";
 import { DomainsApi } from "./Domains.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { ForwardConsentsApi } from "./ForwardConsents.ts";
@@ -49,6 +50,7 @@ const customer = HttpApi.make("customer")
     BillingApi,
     PaymentLinksApi,
     MethodLinksApi,
+    SharedInvoicesApi,
     MandatesApi,
     AffiliateApi,
     AffiliateLinksApi,
@@ -62,6 +64,7 @@ const customer = HttpApi.make("customer")
     ForwardConsentsApi,
     PasswordLinksApi,
     DomainsApi,
+    CodeLinksApi,
     ElsewhereApi,
     SecondStepsApi,
     ConsentsApi,

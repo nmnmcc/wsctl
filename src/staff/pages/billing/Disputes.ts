@@ -4,9 +4,11 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { DownloadButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Day } from "#components/Show";
 import { DisputeBadge } from "#components/Status";
 import { Table } from "#components/Table";
@@ -16,7 +18,7 @@ import type { ViewConditions } from "#domain/SavedViews";
 import { gatewayChoices, moduleName } from "#localization/Cells";
 import { disputeReason } from "#localization/Disputed";
 
-import { queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -93,7 +95,16 @@ export const Disputes = Html.component({
         props: { title: titles.Disputes },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                DownloadButton(h, visit.site, {
+                  label: texts.reports.exports.export,
+                  look: "side",
+                  path: addresses.staffBilling.disputeFile({ query: Struct.omit(filter, ["order"]) }),
+                }),
+              ],
+            }),
             SavedViews(h, {
               props: {
                 label: own.state,

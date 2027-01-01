@@ -2,6 +2,8 @@
 import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { Consequences } from "./Consequences.ts";
+import { CustomerId, TemplateId } from "./Ids.ts";
 import { InvoiceContent } from "./InvoiceContents.ts";
 import { InvoiceSumsFilter, InvoiceWay, StaffInvoiceEntry } from "./Invoices.ts";
 import { Money } from "./Money.ts";
@@ -55,5 +57,14 @@ export const Reminder = Schema.Struct({
   hasLink: Schema.Boolean,
   /** Whether the invoices go along as files. */
   isEnclosed: Schema.Boolean,
+  /** A template of the operator's own about invoices whose words the mail has, instead of those of a payment reminder. */
+  templateId: Schema.NullOr(TemplateId),
 });
 export type Reminder = typeof Reminder.Type;
+
+/** What reminders would bring with them, and the addresses that they would go to. */
+export const ReminderPreview = Schema.Struct({
+  readers: Schema.Array(Schema.Struct({ customerId: CustomerId, addresses: Schema.Array(Email) })),
+  consequences: Consequences,
+});
+export type ReminderPreview = typeof ReminderPreview.Type;

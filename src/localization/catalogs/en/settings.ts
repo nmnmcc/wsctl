@@ -288,8 +288,8 @@ export const settings: Messages["settings"] = {
     syncDomainsEvery: { label: "Check domains every" },
     syncComingEvery: { label: "Check domains in progress every" },
     followRegistrars: {
-      label: "Apply changes found at registrars",
-      help: "Otherwise differences wait for staff under Sales → Domains",
+      label: "Data applied from registrars automatically",
+      help: "Other differences wait under Sales → Domains → Differences at registrars",
     },
     internationalNames: {
       label: "Sell names in other scripts",

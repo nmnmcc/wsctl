@@ -47,6 +47,7 @@ layer(World.layer, { buildPerTest: true })("The desk", (test) => {
       const { id } = yield* World.addCustomer();
       yield* operation(
         ReplyTimes.save({
+          timeZone: null,
           week: always,
           restDays: [],
           targets: { ...noTargets, medium: 60 },
