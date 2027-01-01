@@ -6,6 +6,7 @@ import { inUse } from "#domain/OwnWords";
 import { pricesOf } from "#domain/Products";
 import type { Look } from "#domain/Store";
 
+import { Database } from "./database/Database.ts";
 import { asked, Office } from "./Operation.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as Products from "./Products.ts";
@@ -17,8 +18,27 @@ export const view = Effect.fn("ProductPreview.view")(function* (id: ProductId, l
   // An add-on has no place of its own.
   const place = yield* asked(Effect.succeed(product.place ?? undefined));
   const { payType, periods } = Products.paymentColumns(product.payment);
+  const { read } = yield* Database;
   const entry = {
-    ...Struct.pick(product, ["id", "name", "description", "quantities", "stock", "taxable", "taxClassId", "termDays"]),
+    ...Struct.pick(product, [
+      "id",
+      "name",
+      "tagline",
+      "label",
+      "description",
+      "quantities",
+      "stock",
+      "taxable",
+      "taxClassId",
+      "termDays",
+    ]),
+    picture:
+      product.pictureId === null
+        ? null
+        : ((yield* read.query.pictures.findFirst({
+            columns: { id: true, name: true, width: true, height: true, since: true },
+            where: { id: product.pictureId },
+          })) ?? null),
     slug: place.slug,
     payType,
     periods,

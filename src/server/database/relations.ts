@@ -189,6 +189,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.mailTemplates.id,
       alias: "farewell",
     }),
+    picture: r.one.pictures({ from: r.products.pictureId, to: r.pictures.id }),
     prices: r.many.prices(),
     usageTerms: r.many.usageTerms(),
     exchanges: r.many.productUpgrades({ from: r.products.id, to: r.productUpgrades.productId }),

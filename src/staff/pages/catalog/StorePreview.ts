@@ -13,7 +13,7 @@ import { type Catalog, load, reworded } from "#customer/Texts";
 import { ProductId } from "#domain/Ids";
 import { isOwn, Language } from "#domain/Language";
 import { addressIn } from "#domain/Site";
-import { ProductPreview } from "#domain/Store";
+import { ProductPreview, StorePicture } from "#domain/Store";
 import { CurrencyCode } from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
 
@@ -28,13 +28,19 @@ class GetProductPreview extends UiHttpApi.QueryService<GetProductPreview>()("sta
 }) {}
 
 /** What is written in the form beside it, saved or not. */
-const typed = { name: TranslatedNotes, description: TranslatedNotes };
+const Typed = Schema.Struct({
+  name: TranslatedNotes,
+  tagline: TranslatedNotes,
+  label: TranslatedNotes,
+  description: TranslatedNotes,
+  picture: Schema.NullOr(Schema.toType(StorePicture)),
+});
 
 /** The product in the store of a language, with what the pages for customers say in it. */
 const storeIn = (language: Language, catalog: Catalog) =>
   Html.component({
     name: "StoreCard",
-    props: Schema.Struct({ ...typed, preview: Schema.toType(ProductPreview) }),
+    props: Schema.Struct({ typed: Typed, preview: Schema.toType(ProductPreview) }),
     model: Schema.Null,
     message: Schema.Never,
     reads: { words: Words, texts: Texts, visit: Visit },
@@ -43,7 +49,10 @@ const storeIn = (language: Language, catalog: Catalog) =>
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { description, name, preview } = h.props;
+      const {
+        preview,
+        typed: { description, label, name, picture, tagline },
+      } = h.props;
       const reading = { ...visit.reading, language };
       const said = reworded({ reading, words: preview.words }, catalog);
       const wording = wordingOf({ site: visit.site, reading, openedAt: words.openedAt, messages: said.shared });
@@ -60,7 +69,18 @@ const storeIn = (language: Language, catalog: Catalog) =>
             currency,
             cycle: undefined,
             extras,
-            group: { ...group, products: [{ ...product, name: found(name) }] },
+            group: {
+              ...group,
+              products: [
+                {
+                  ...product,
+                  name: found(name),
+                  tagline: wording.find(tagline) ?? null,
+                  label: wording.find(label) ?? null,
+                  picture,
+                },
+              ],
+            },
           }),
           told !== "" && Prose(h, told),
         );
@@ -86,10 +106,10 @@ const broughtStore = (language: Language, address: string, isWhole: boolean) =>
 export const StorePreview = Html.component({
   name: "StorePreview",
   props: Schema.Struct({
-    ...typed,
+    typed: Typed,
     id: ProductId,
     language: Language,
-    /** The default one of the operator if there is none. */
+    /** That of the country of the operator if there is none. */
     currency: Schema.NullOr(CurrencyCode),
   }),
   model: Schema.Null,
@@ -109,10 +129,10 @@ export const StorePreview = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { description, language, name } = h.props;
+      const { language, typed } = h.props;
       const { visit, words } = h.reads;
       return Loaded(h, words, h.queries.preview, (preview) => {
-        const shown = { key: language, props: { preview, name, description } };
+        const shown = { key: language, props: { preview, typed } };
         const { catalog } = preview;
         if (isOwn(language) || catalog === null) return stores[isOwn(language) ? language : "en"](h, shown);
         // Only a browser can load them from where they are.

@@ -6,6 +6,7 @@ import type { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { CalledByHeading } from "#components/Called";
 import { Icon } from "#components/Icon";
+import { PictureBeside } from "#components/Pictures";
 import { foreign } from "#components/Prose";
 import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
@@ -21,6 +22,10 @@ export type StoreTexts = CustomerTexts["store"];
 /** What something on sale costs, and how often. */
 export const priceOf = (words: Wording, currency: Currency, { cycle, price }: Pick<Offer, "cycle" | "price">): string =>
   priceWithTerm(words, { amount: price, currency }, cycle);
+
+/** The words that set a product apart from the others of its section. */
+export const Label = <M>(h: Html.H<M>, words: Wording, label: StoreProduct["label"]) =>
+  label !== null && h.span.class("tag").attr("lang", foreign(words, label)).children(label.text);
 
 /** How long it is to be paid for, and how long it lasts, where that has an end. */
 export const Limits = <M>(
@@ -109,15 +114,23 @@ export const Compared = <M>(
         h.thead(
           h.tr(
             h.td(),
-            ...Array.map(products, ({ id, name }) =>
+            ...Array.map(products, ({ id, label, name, picture }) =>
               h.th
                 .key(id)
-                .attrs({ scope: "col", lang: foreign(words, name) })
-                .children(name.text),
+                .attr("scope", "col")
+                .children(
+                  picture !== null && PictureBeside(h, picture),
+                  h.span.attr("lang", foreign(words, name)).children(name.text),
+                  Label(h, words, label),
+                ),
             ),
           ),
         ),
         h.tbody(
+          Array.some(products, ({ tagline }) => tagline !== null) &&
+            Line("tagline", null, ({ tagline }) =>
+              h.span.attr("lang", tagline === null ? undefined : foreign(words, tagline)).children(tagline?.text ?? ""),
+            ),
           Line("price", { text: texts.domain.price }, ({ offers }) => {
             const { price, setupFee } = offerOf(offers);
             return h.div(

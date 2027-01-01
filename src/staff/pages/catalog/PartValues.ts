@@ -7,6 +7,7 @@ import type { CurrencyView } from "#domain/Currencies";
 import { Recurring } from "#domain/Cycle";
 import type { ModuleSettings } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
+import type { PictureView } from "#domain/Pictures";
 import { PaidCycle } from "#domain/Prices";
 import {
   type Extra,
@@ -31,6 +32,7 @@ export interface Around extends Shelves {
   readonly currencies: ReadonlyArray<CurrencyView>;
   readonly choices: CatalogChoices;
   readonly taxClasses: ReadonlyArray<TaxClassName>;
+  readonly pictures: ReadonlyArray<PictureView>;
 }
 
 type Telling = {
@@ -41,7 +43,7 @@ const isTranslated = (setting: ModuleSettings[string]): setting is typeof Transl
   Predicate.isObject(setting) && !Redacted.isRedacted(setting);
 
 const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling => {
-  const { choices, currencies, groups, optionGroups, products } = around;
+  const { choices, currencies, groups, optionGroups, pictures, products } = around;
   const { format, messages, naming, translate } = words;
   const { vocabulary } = messages;
   const { catalog: common, setup, titles } = texts;
@@ -128,7 +130,15 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
 
   return {
     name: translated,
+    tagline: translated,
+    label: translated,
     description: translated,
+    pictureId: perhaps((id: string) =>
+      Option.match(
+        Array.findFirst(pictures, (one) => one.id === id),
+        { onNone: () => own.picture, onSome: ({ name }) => name },
+      ),
+    ),
     searchTexts: ({ description, title }) => [...translated(title), ...translated(description)],
     place: (place) =>
       place === null

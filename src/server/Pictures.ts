@@ -1,4 +1,4 @@
-/** Pictures that the texts of the operator show. */
+/** Pictures that the texts and the products of the operator show. */
 import { and, eq, exists, not, type SQL } from "drizzle-orm";
 import { Array, Effect, Option, Stream, Struct } from "effect";
 
@@ -109,6 +109,14 @@ export const list = Effect.fn("Pictures.list")(function* (filter: PictureFilter)
   const { entries, next } = order.partOf(found);
   const usesOf = yield* PictureUses.usesOf(Array.map(entries, Struct.get("id")));
   return { entries: Array.map(entries, (entry): PictureView => ({ ...entry, uses: usesOf(entry.id) })), next };
+});
+
+/** One of them. */
+export const view = Effect.fn("Pictures.view")(function* (id: PictureId) {
+  const { read } = yield* Database;
+  const found = yield* asked(first(read.select(shown).from(pictures).where(eq(pictures.id, id))));
+  const usesOf = yield* PictureUses.usesOf([id]);
+  return { ...found, uses: usesOf(id) } satisfies PictureView;
 });
 
 /** How many pictures there are, and how many of them no text shows. */

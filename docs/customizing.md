@@ -145,6 +145,19 @@ product shows what the table says of it.
 
 The order is that of **Products → Products**; from small to large is the easiest to read.
 
+### What stands out
+
+The page **Content** of a product has what sets it apart at first sight:
+
+- **Line below the name** says in a few words for whom it is. It stands in the comparison, in the lists of products, at the
+  top of its own page, and where it is [recommended](billing.md#recommended-products) without a reason.
+- **Label** is a word or two beside the name, such as **Most popular**. Give it to one product of a group; where each has one, none
+  stands out.
+- **Picture** stands above the name. Choose one that is under **Support → Files → Pictures**, or upload it right there. Nobody
+  who cannot see it is told of it, as it stands beside the name.
+
+Each can be left empty. The preview shows all of them as you type, and customers see them once the change is published.
+
 The page of a product begins with what it has. Below that customers choose, part by part: the domain, what the product offers,
 how often they pay, and the add-ons. A new domain is looked for right there, and one is taken from the results. Domains that
 somebody has already can be transferred in the same step, or stay where they are.

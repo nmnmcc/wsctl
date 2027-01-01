@@ -1293,6 +1293,24 @@ fieldset:has([value="sharp"]) > .radios {
     vertical-align: middle;
   }
 }
+/* What there is above and below the names is not the same for all of them, so the names stand at one height from below. */
+.compared thead th {
+  vertical-align: bottom;
+
+  & > .picture-beside {
+    max-block-size: 4rem;
+    margin-block-end: 0.5rem;
+  }
+  & > .tag {
+    display: flex;
+    block-size: auto;
+    margin-block-start: 0.25rem;
+    padding-block: 0.125rem;
+    background: var(--ink);
+    color: var(--surface);
+    white-space: normal;
+  }
+}
 .compared-price {
   font: 700 var(--size-32) var(--face);
 }
@@ -1320,6 +1338,7 @@ fieldset:has([value="sharp"]) > .radios {
       padding-inline-start: 1rem;
     }
     & thead th {
+      align-self: end;
       font: 700 var(--size-16) var(--face);
     }
     & :is(thead, tbody) td:first-child {
@@ -1937,6 +1956,16 @@ fieldset:has([value="sharp"]) > .radios {
 /* Without the head of a table there is a button for all of them. */
 .several:has(> .gallery) .chosen-all {
   display: block;
+}
+
+/* A picture of what is on sale, which never pushes its name off the screen. */
+.picture-beside {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: auto;
+  max-block-size: 12rem;
+  object-fit: contain;
 }
 
 /* A picture is seen as a whole, whatever its shape, and one that is clear shows the ground behind it. */

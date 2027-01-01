@@ -2723,7 +2723,7 @@ that are in one state.
 
 **Recommended products**, below **Extras and changes** of a product, are those that the store shows beside it: on its own page, in the
 cart of whoever has put it there, and on the page of the order for the rest of the day on which it was placed. Each has its
-price, and a sentence of yours that says why it goes well with it. Without such a sentence it has the beginning of its description.
+price, and a sentence of yours that says why it goes well with it. Without such a sentence it has the [line below its name](customizing.md#what-stands-out), or the beginning of its description.
 
 - Three are shown at most, in your order. With several products in the cart, the first of each comes before the second of any.
 - What is in the cart, what is sold out or not for sale, and what the customer has already, also if it is only ordered, is left out.

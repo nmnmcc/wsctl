@@ -150,6 +150,7 @@ export const findProducts = Effect.fn("Pricing.findProducts")(function* (
     where: { id: { in: [...ids] } },
     with: {
       group: { columns: { slug: true, name: true } },
+      picture: { columns: { id: true, name: true, width: true, height: true, since: true } },
       prices: { where: { currency } },
       addons: {
         columns: {

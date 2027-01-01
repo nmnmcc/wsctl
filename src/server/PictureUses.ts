@@ -1,9 +1,9 @@
 /**
  * Where the pictures of the operator are shown. A text names a picture by its
- * mark and nothing else does, so whoever asks looks for the marks in every
- * text that staff write and that is drawn with pictures. Nobody has to say
- * when a text changes. What was sent as a mail, and earlier versions of what
- * is there, do not count.
+ * mark, so whoever asks looks for the marks in every text that staff write and
+ * that is drawn with pictures. Nobody has to say when a text changes. Only a
+ * product has one that is no part of a text. What was sent as a mail, and
+ * earlier versions of what is there, do not count.
  */
 import { countDistinct, eq, inArray, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
@@ -11,6 +11,7 @@ import { Array, Effect, Struct } from "effect";
 
 import type { PictureId } from "#domain/Ids";
 import type { PictureUse, PictureView } from "#domain/Pictures";
+import type { ProductPart } from "#domain/Products";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -132,15 +133,25 @@ const showing = Array.map(
     from ${table} where ${text}::text like '%](pictures/%' and ${where}`,
 );
 
-/** Every picture that a text shows, with what has the text. */
+const ofProduct = sql`${"product" satisfies PictureUse}::text`;
+
+/** The pictures that stand beside the names of products, or are to. */
+const beside = [
+  sql`select ${ofProduct}, ${products.id}::text, ${products.pictureId} from ${products} where ${products.pictureId} is not null`,
+  sql`
+    select ${ofProduct}, ${productDrafts.productId}::text, (${productDrafts.value} #>> '{}')::uuid
+    from ${productDrafts} where ${productDrafts.part} = ${"pictureId" satisfies ProductPart} and ${productDrafts.value} <> 'null'`,
+];
+
+/** Every picture that is shown, with what shows it. */
 export const uses = {
-  all: sql`(${sql.join(showing, sql` union all `)}) as uses`,
+  all: sql`(${sql.join([...showing, ...beside], sql` union all `)}) as uses`,
   of: sql<PictureUse>`uses.kind`,
   record: sql<string>`uses.record`,
   pictureId: sql<PictureId>`uses.picture_id`,
 };
 
-/** What has some pictures in its texts, by how many of each kind. */
+/** What shows some pictures, by how many of each kind. */
 export const usesOf = Effect.fn("PictureUses.usesOf")(function* (pictures: ReadonlyArray<PictureId>) {
   const { read } = yield* Database;
   const { all, of, pictureId, record } = uses;

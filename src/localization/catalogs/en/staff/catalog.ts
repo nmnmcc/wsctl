@@ -170,6 +170,10 @@ export const catalog = {
     publish: (count: Count) =>
       plural(count, { one: `Publish ${count.text} change`, other: `Publish ${count.text} changes` }),
     published: "Published",
+    tagline: "Line below the name",
+    labelHint: "Such as Most popular",
+    picture: "Picture",
+    uploadPicture: "Upload picture",
     preview: "Preview",
     notInCurrency: "Not for sale in this currency",
     publishAt: "Publish at",

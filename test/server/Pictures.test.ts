@@ -16,6 +16,8 @@ import * as Notes from "#server/Notes";
 import { inquiry, operation } from "#server/Operation";
 import * as Pictures from "#server/Pictures";
 import { sources } from "#server/PictureUses";
+import * as Products from "#server/Products";
+import * as Store from "#server/Store";
 
 import { addAdmin, answerOf, asAdmin, upload } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -53,6 +55,8 @@ const only = Effect.map(inquiry(Pictures.list({})), ({ entries }) => {
   assert.isDefined(picture);
   return picture;
 });
+
+const uses = (id: PictureId) => Effect.map(inquiry(Pictures.view(id)), Struct.get("uses"));
 
 /** What a browser gets for a picture that it has as this, or not yet. */
 const sent = (id: PictureId, known?: string) =>
@@ -177,6 +181,42 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
       assert.strictEqual(yield* answerOf(operation(Pictures.removeUnused(shown))), "picture_used");
       yield* operation(Notes.edit(id, { ...note, text: "Gone." })).pipe(asAdmin(author));
       assert.deepStrictEqual((yield* only).uses, []);
+    }),
+  );
+
+  test.effect("stand beside the names of products, and are used there from the draft on", () =>
+    Effect.gen(function* () {
+      const [old, next] = [yield* add(png(640, 480, "Old.png")), yield* add(png(64, 64, "New.png"))];
+      const id = yield* World.addProduct({ prices: { monthly: 1000 }, values: { pictureId: old } });
+      const inStore = Effect.gen(function* () {
+        const { groups } = yield* inquiry(Store.front({ customerId: null, language: "en" }));
+        return Array.map(
+          Array.flatMap(groups, ({ products }) => products),
+          ({ label, picture, tagline }) => [tagline?.text, label?.text, picture?.name],
+        );
+      });
+      assert.deepStrictEqual(yield* uses(old), [{ of: "product", count: 1 }]);
+      assert.deepStrictEqual(yield* uses(next), []);
+
+      yield* operation(Products.draft(id, { tagline: { en: "For one site" }, label: { en: "New" }, pictureId: next }));
+      assert.deepStrictEqual(yield* inStore, [[undefined, undefined, "Old.png"]]);
+      assert.deepStrictEqual(yield* uses(next), [{ of: "product", count: 1 }]);
+      assert.strictEqual(yield* answerOf(operation(Pictures.removeUnused(next))), "picture_used");
+
+      yield* operation(Products.publish(id, { parts: ["tagline", "label", "pictureId"], at: null }));
+      assert.deepStrictEqual(yield* inStore, [["For one site", "New", "New.png"]]);
+      assert.deepStrictEqual(yield* uses(old), []);
+
+      // One that waits may be gone by the time that somebody publishes it.
+      yield* operation(Products.draft(id, { pictureId: old }));
+      yield* operation(Pictures.remove(old));
+      assert.strictEqual(
+        yield* answerOf(operation(Products.publish(id, { parts: ["pictureId"], at: null }))),
+        "reference_missing",
+      );
+      // Without its picture a product is for sale all the same.
+      yield* operation(Pictures.remove(next));
+      assert.deepStrictEqual(yield* inStore, [["For one site", "New", undefined]]);
     }),
   );
 

@@ -42,6 +42,7 @@ import {
   type HookId,
   type LookFileId,
   type MailId,
+  type PictureId,
   type PortraitId,
   type RoleId,
   type SettingsPlanId,
@@ -686,6 +687,30 @@ export const digestEntries = snakeCase.table(
     toldAt: instant(),
   },
   (t) => [unique().on(t.adminId, t.mailId), index().on(t.adminId, t.toldAt)],
+);
+
+/** Pictures that the texts and the products of the operator show. */
+export const pictures = snakeCase.table(
+  "pictures",
+  {
+    id: id<PictureId>(),
+    name: text().notNull(),
+    type: text().$type<PictureType>().notNull(),
+    /** In pixels, as it is looked at. */
+    width: integer().notNull(),
+    height: integer().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    /** Since when it is this file. Another one can take its place at the same address. */
+    since: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** The picture of an administrator. Each one that is put up has an ID of its own, so that its address never shows another. */

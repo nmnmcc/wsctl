@@ -32,6 +32,7 @@ import { Currency, type Money, perhaps } from "./Money.ts";
 import { Range } from "./Options.ts";
 import { WordsInUse } from "./OwnWords.ts";
 import { WayToOrder } from "./Payments.ts";
+import { PictureView } from "./Pictures.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Rate } from "./Rate.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
@@ -109,11 +110,20 @@ export type QuoteRequest = typeof QuoteRequest.Type;
 export const Offer = Schema.Struct({ cycle: Cycle, price: Price, setupFee: Price });
 export type Offer = typeof Offer.Type;
 
+/** A picture of something on sale, which is at `/api/pictures/` and its ID. */
+export const StorePicture = PictureView.mapFields(Struct.pick(["id", "name", "width", "height", "since"]));
+export type StorePicture = typeof StorePicture.Type;
+
 const product = {
   id: ProductId,
   slug: Slug,
   name: FoundText,
+  /** What it is in one line. */
+  tagline: Schema.NullOr(FoundText),
+  /** A few words that set it apart from the others of its section. */
+  label: Schema.NullOr(FoundText),
   description: FoundText,
+  picture: Schema.NullOr(StorePicture),
   payType: PayType,
   /** The cycles in which it can be ordered, the shortest first. */
   offers: Schema.NonEmptyArray(Offer),

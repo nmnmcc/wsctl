@@ -117,9 +117,10 @@ one that says what it shows, under **Edit**. Texts that show it already keep the
 taken, with up to 10 MB each.
 
 The page says of each picture how large it is and where it is **used**: in how many articles, news, tickets and other texts that
-staff write, drafts included. Mails that were sent and earlier versions of a text do not count. **Replace** puts another file in
-the place of a picture, and every text shows that one from then on. The view **Unused** has those that no text shows, and several
-of them can be deleted together. If a text shows one of them by then, it stays.
+staff write, and beside the names of how many [products](customizing.md#what-stands-out), drafts included. Mails that were sent
+and earlier versions of a text do not count. **Replace** puts another file in the place of a picture, which shows everywhere
+from then on. The view **Unused** has those that nothing shows, and several of them can be deleted together. If something shows
+one of them by then, it stays.
 
 A picture can be seen by everybody who has its address, also if only customers can read the text around it. In mails there is a
 link in its place. Pictures at other sites become links too, as those sites would learn who reads your texts.

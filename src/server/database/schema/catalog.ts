@@ -35,6 +35,7 @@ import type {
   OptionGroupId,
   OptionId,
   OptionValueId,
+  PictureId,
   PriceId,
   ProductGroupId,
   ProductId,
@@ -81,7 +82,7 @@ import {
 import type { KnownArea, KnownCountry } from "../../Places.ts";
 import { address, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { panels, registrars } from "./drivers.ts";
-import { admins, mailTemplates } from "./system.ts";
+import { admins, mailTemplates, pictures } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
 export const metric = pgEnum("metric", Metric.literals);
@@ -321,7 +322,13 @@ export const products = snakeCase.table(
       .references(() => productGroups.id),
     slug: text().$type<Slug>(),
     name: json(TranslatedLine).notNull(),
+    /** What it is in one line, and what sets it apart from the others of its section. */
+    tagline: json(MaybeLine).notNull().default({}),
+    label: json(MaybeLine).notNull().default({}),
     description: json(TranslatedNotes).notNull().default({}),
+    pictureId: uuid()
+      .$type<PictureId>()
+      .references(() => pictures.id, { onDelete: "set null" }),
     /** What search engines show. */
     searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     kind: productKind().notNull(),

@@ -124,19 +124,34 @@ const offersOf = (
 const entryOf = (
   product: Pick<
     Pricing.Product,
-    "description" | "id" | "name" | "periods" | "quantities" | "slug" | "stock" | "taxClassId" | "taxable" | "termDays"
+    | "label"
+    | "description"
+    | "id"
+    | "name"
+    | "periods"
+    | "picture"
+    | "quantities"
+    | "slug"
+    | "stock"
+    | "tagline"
+    | "taxClassId"
+    | "taxable"
+    | "termDays"
   > &
     Pricing.Sold,
   buyer: Viewer,
 ) => {
   const textOf = textsFor(buyer);
+  const maybeTextOf = maybeTextFor(buyer);
   const offers = offersOf(product, buyer);
   const { slug } = product;
   return Array.isReadonlyArrayNonEmpty(offers) && Predicate.isNotNull(slug)
     ? Option.some({
-        ...Struct.pick(product, ["id", "payType", "quantities", "periods", "termDays"]),
+        ...Struct.pick(product, ["id", "picture", "payType", "quantities", "periods", "termDays"]),
         slug,
         name: textOf(product.name),
+        tagline: maybeTextOf(product.tagline),
+        label: maybeTextOf(product.label),
         description: textOf(product.description),
         offers,
         isSoldOut: Predicate.isNotNull(product.stock) && product.stock <= 0,

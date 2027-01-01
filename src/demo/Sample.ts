@@ -674,6 +674,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const product = {
     // Nobody has to set up anything here, as no panel answers.
     delivery: { _tag: "Nothing" },
+    tagline: {},
+    label: {},
+    pictureId: null,
     suspendsParent: false,
     quantities: "one",
     setup: "payment",
@@ -707,7 +710,17 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...product,
       place: { groupId: hosting.id, slug: "business" },
       name: { en: "Business", ja: "ビジネス", "zh-Hans": "企业版", "zh-Hant": "企業版" },
-      description: {
+      label: {
+        en: "Most popular",
+        de: "Beliebt",
+        ja: "人気",
+        fr: "Le plus choisi",
+        "pt-BR": "Mais vendido",
+        "zh-Hans": "最受欢迎",
+        "zh-Hant": "最受歡迎",
+      },
+      description: {},
+      tagline: {
         en: "For companies with more than one site",
         de: "Für Unternehmen mit mehreren Websites",
         ja: "複数のサイトを持つ会社に",
@@ -727,7 +740,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...product,
       place: { groupId: hosting.id, slug: "starter" },
       name: { en: "Starter", ja: "スターター", "zh-Hans": "入门版", "zh-Hant": "入門版" },
-      description: {
+      description: {},
+      tagline: {
         en: "For one site that simply runs",
         de: "Für eine Website, die einfach läuft",
         ja: "はじめてのサイトや小さなお店に",

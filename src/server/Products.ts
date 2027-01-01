@@ -300,7 +300,10 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
     ...Struct.pick(product, [
       "id",
       "name",
+      "tagline",
+      "label",
       "description",
+      "pictureId",
       "searchTexts",
       "kind",
       "suspendsParent",
@@ -426,7 +429,10 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
     ...said,
     place:
       groupId === null ? null : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])) },
+    tagline: {},
+    label: {},
     description,
+    pictureId: null,
     suspendsParent: false,
     quantities: "one",
     setup: "payment",

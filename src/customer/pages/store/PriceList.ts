@@ -129,6 +129,8 @@ export const PriceList = <M>(
         cell: (row) =>
           h.div.children(
             h.a.attrs({ href: to(row), lang: foreign(words, row.name) }).children(row.name.text),
+            row.tagline !== null &&
+              h.p.class("faint small").attr("lang", foreign(words, row.tagline)).children(row.tagline.text),
             // A price without an end is another one than that of something that is over after some days.
             ...Limits(h, words, store, row),
           ),

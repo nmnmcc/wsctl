@@ -36,7 +36,7 @@ export class UndoProductDraft extends UiHttpApi.CommandService<UndoProductDraft>
 
 /** The pages on which a product is changed, and what of it is changed on each. */
 export const partsOn = {
-  ProductContent: ["name", "description", "place", "searchTexts"],
+  ProductContent: ["name", "tagline", "label", "description", "pictureId", "place", "searchTexts"],
   ProductPrices: ["payment", "quantities", "taxable", "taxClassId", "withdrawable"],
   ProductDelivery: [
     "kind",
@@ -92,7 +92,10 @@ export const partNames = ({
   const own = catalog.products;
   return {
     name: catalog.name,
+    tagline: own.tagline,
+    label: catalog.extensions.label,
     description: catalog.description,
+    pictureId: own.picture,
     place: own.place,
     searchTexts: catalog.searchTexts.about,
     payment: own.payment,

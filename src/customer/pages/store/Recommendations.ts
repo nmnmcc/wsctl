@@ -55,11 +55,11 @@ export const Recommendations = Html.component({
             Lines(
               h,
               null,
-              Array.map(products, ({ description, group, id, name, offers, reason, slug }) => ({
+              Array.map(products, ({ description, group, id, name, offers, reason, slug, tagline }) => ({
                 key: id,
                 name: name.text,
                 lang: foreign(words, name),
-                about: reason?.text ?? beginningOf(description.text),
+                about: (reason ?? tagline)?.text ?? beginningOf(description.text),
                 href: CustomerRoute.Product.href({ params: { group, product: slug } }),
                 end: priceOf(words, currency, offers[0]),
               })),

@@ -6,7 +6,7 @@ import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
-import { OptionGroupId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
+import { OptionGroupId, PictureId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
 import { IncludedDomain } from "./IncludedDomains.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -116,7 +116,13 @@ const parts = {
   /** What has no place in the store is an add-on: it is sold with other products only. */
   place: Schema.NullOr(Place),
   name: TranslatedLine,
+  /** What it is in one line, which stands below its name. */
+  tagline: MaybeLine,
+  /** A few words that set it apart from the others of its group, such as "Most popular". */
+  label: MaybeLine,
   description: TranslatedNotes,
+  /** What the store shows beside its name. */
+  pictureId: Schema.NullOr(PictureId),
   kind: ProductKind,
   delivery: Delivery,
   /** Whether the service that it is for is suspended as well as long as the add-on is not paid. */
