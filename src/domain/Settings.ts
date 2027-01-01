@@ -305,7 +305,10 @@ const usual = {
   companyName: setting(Line, "wsctl"),
   /** Where answers of customers go, and what concerns the staff. */
   companyEmail: setting(Schema.NullOr(Email), null),
-  /** Where the company is. Addresses in its country are written without its name, and it has the taxes of home. */
+  /**
+   * Where the company is. Addresses in its country are written without its name, and it has the taxes of home. A country
+   * whose law asks of software for invoices what wsctl does not have is refused with `company_country_refused`.
+   */
   companyAddress: setting(Schema.NullOr(Address), null),
   /** The same place in Latin letters, for whoever reads another language than people there. */
   companyAddressAbroad: setting(Schema.NullOr(Address), null),

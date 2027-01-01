@@ -115,7 +115,7 @@ export const Mandate = Html.component({
                           words,
                           fields,
                           { ...address, value: address.value ?? blankAddress(visit.reading.country) },
-                          true,
+                          { isWanted: true },
                         ),
                       h.div
                         .class("stack small")

@@ -107,8 +107,9 @@ It comes with ABSOLUTELY NO WARRANTY, not even that it is fit for a particular p
 license say. Whoever runs it is responsible for what it issues, charges and sends, and for meeting the law where they and
 their customers are.
 
-Some countries allow invoicing only with certified or declared software, and wsctl is neither. Read
-[where you must not use it as it is](docs/index.md#where-you-must-not-use-it-as-it-is) before you install it.
+Some countries allow invoicing only with certified or declared software, and wsctl is neither. It refuses companies in
+some of them. Read [where you must not use it as it is](docs/index.md#where-you-must-not-use-it-as-it-is) before you
+install it.
 
 A plugin runs in wsctl and forms one program with it, so it is under the same license or one compatible with it, as
 [Writing a plugin](docs/plugins.md#the-license) says.

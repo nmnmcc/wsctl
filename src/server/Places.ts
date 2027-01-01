@@ -6,6 +6,7 @@ import countryToCurrency from "country-to-currency";
 import { Array, Brand, Effect, Equal, Function, Option, pipe, Record, Result, Schema, String } from "effect";
 
 import { Address, addressIn, type Whereabouts } from "#domain/Address";
+import { closedCountry } from "#domain/CompanyCountries";
 import { Refused } from "#domain/Errors";
 import type { Language } from "#domain/Language";
 import {
@@ -184,11 +185,18 @@ const knownArea = Brand.nominal<KnownArea>();
 export type KnownCountry = Brand.Branded<CountryCode, "KnownCountry">;
 const knownCountry = Brand.nominal<KnownCountry>();
 
+/** A country in which the company can be. Only `verifyCompany` makes one of what somebody sends. */
+export type OpenCountry = Brand.Branded<KnownCountry, "OpenCountry">;
+const openCountry = Brand.nominal<OpenCountry>();
+
 /** An area as it was saved. The database gives it back as `verifyPlace` made it, so it is not checked again. */
 export const KeptArea = OptionalLine.pipe(Schema.brand("KnownArea"));
 
 /** A country as it was saved, beside its area. */
 export const KeptCountry = CountryCode.pipe(Schema.brand("KnownCountry"));
+
+/** The country of the company as it was saved. */
+export const KeptOpenCountry = KeptCountry.pipe(Schema.brand("OpenCountry"));
 
 /** Something whose area is one of its country, as whatever keeps an address or hands it on takes it. */
 export type Placed<A extends Located> = A & { readonly country: KnownCountry; readonly area: KnownArea };
@@ -214,6 +222,15 @@ export function verifyPlace<A extends Located>(place: A | null): Effect.Effect<P
     ? Effect.succeed({ ...place, country: knownCountry(place.country), area: knownArea(place.area) })
     : Effect.fail(new Refused({ rule: "address_area_unknown" }));
 }
+
+/** The same for the address of the company, which is refused where no company can use wsctl. */
+export const verifyCompany = (
+  address: Address,
+): Effect.Effect<Placed<Address> & { readonly country: OpenCountry }, Refused> =>
+  Option.match(closedCountry(address.country), {
+    onSome: (country) => Effect.fail(new Refused({ rule: "company_country_refused", country })),
+    onNone: () => Effect.map(verifyPlace(address), (place) => ({ ...place, country: openCountry(place.country) })),
+  });
 
 /**
  * The same for what takes the place of an address. The one that was there before stays if nobody has changed it, also if
