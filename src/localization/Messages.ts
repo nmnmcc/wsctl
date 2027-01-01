@@ -824,6 +824,8 @@ export interface Messages {
     readonly elsewhere: Readonly<
       Record<"module_refused" | "module_unavailable" | "module_unreachable", (system: string) => string>
     >;
+    /** Why a company in a country cannot use wsctl, and the address at which the manual says more. */
+    readonly companyCountry: (country: string, manual: string) => string;
     /** What wsctl says by itself of another system that does not answer as it should, with the same places as in English. */
     readonly unanswered: Readonly<Record<Unanswered, string>>;
     /** Nothing can be shown or done before the database is back. */

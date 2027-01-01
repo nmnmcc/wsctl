@@ -5,6 +5,7 @@
 import { and, desc, eq, inArray, lt, notExists, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Equal, flow, Option, Predicate, Record, Schema, Struct } from "effect";
 
+import type { Address } from "#domain/Address";
 import type { AdminId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
 import { oneMore, pageOf } from "#domain/Page";
@@ -39,7 +40,7 @@ import {
   storedSettings,
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
-import { verifyPlace, verifyRegistrant } from "./Places.ts";
+import { verifyCompany, verifyRegistrant } from "./Places.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Themes from "./Themes.ts";
 
@@ -153,7 +154,14 @@ const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSet
   return yield* Array.isReadonlyArrayEmpty(gone) ? Effect.void : refuse("reference_missing");
 });
 
-/** A change of the rules, with areas of their countries in its addresses, and with a theme and files of the look that are there. */
+/** Where the company is, by a rule that says so, or nowhere yet. */
+const settled = (rule: "companyAddress" | "companyAddressAbroad", address: Address | null) =>
+  address === null ? Effect.succeed(null) : inPart(rule)(verifyCompany(address));
+
+/**
+ * A change of the rules, with the company where it can be, with areas of their countries in its addresses, and with a theme
+ * and files of the look that are there.
+ */
 const placed = Effect.fnUntraced(function* ({
   companyAddress,
   companyAddressAbroad,
@@ -164,12 +172,10 @@ const placed = Effect.fnUntraced(function* ({
   return {
     ...given,
     ...(yield* Look.named(given)),
-    ...(companyAddress === undefined
-      ? {}
-      : { companyAddress: yield* inPart("companyAddress")(verifyPlace(companyAddress)) }),
+    ...(companyAddress === undefined ? {} : { companyAddress: yield* settled("companyAddress", companyAddress) }),
     ...(companyAddressAbroad === undefined
       ? {}
-      : { companyAddressAbroad: yield* inPart("companyAddressAbroad")(verifyPlace(companyAddressAbroad)) }),
+      : { companyAddressAbroad: yield* settled("companyAddressAbroad", companyAddressAbroad) }),
     ...(domainContact === undefined
       ? {}
       : {

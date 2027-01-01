@@ -20,6 +20,7 @@ import * as Sessions from "#server/Sessions";
 
 import { jsonOf, origin, send } from "../support/calls.ts";
 import * as Device from "../support/device.ts";
+import { closedCountries } from "../support/places.ts";
 import { only } from "../support/program.ts";
 import * as World from "../support/world.ts";
 
@@ -110,6 +111,11 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
         company: { ...company, companyAddress: { ...home, postcode: "100" } },
       });
       World.isWith(yield* jsonOf(cut), { _tag: "Refused", rule: "address_postcode_unknown" });
+      for (const country of closedCountries) {
+        const elsewhere = { ...home, country, area: "", postcode: "" };
+        const closed = yield* follow(token, { ...given, company: { ...company, companyAddress: elsewhere } });
+        World.isWith(yield* jsonOf(closed), { _tag: "Refused", rule: "company_country_refused", country });
+      }
       assert.strictEqual(
         (yield* follow(token, { ...given, company: { ...company, companyTaxId: "DE12" } })).status,
         400,

@@ -45,17 +45,20 @@ import { Database, explain, type Failure, Writer } from "./database/Database.ts"
 import * as tables from "./database/schema/index.ts";
 import type { Assessed, Question } from "./modules/TaxService.ts";
 import { following, Occasion } from "./Occasion.ts";
-import { KeptArea, KeptCountry } from "./Places.ts";
+import { KeptArea, KeptCountry, KeptOpenCountry } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** An address as it was saved, with an area of its country. */
 const KeptAddress = Address.mapFields(Struct.assign({ country: KeptCountry, area: KeptArea }));
 
-/** The rules as they are kept, which `Settings` saves only with the areas of their addresses known. */
+/** The address of the company, in a country where it can be. */
+const KeptCompanyAddress = KeptAddress.mapFields(Struct.assign({ country: KeptOpenCountry }));
+
+/** The rules as they are kept, which `Settings` saves only with addresses that it has looked at. */
 export const KeptSettings = Settings.mapFields(
   Struct.assign({
-    companyAddress: setting(Schema.NullOr(KeptAddress), null),
-    companyAddressAbroad: setting(Schema.NullOr(KeptAddress), null),
+    companyAddress: setting(Schema.NullOr(KeptCompanyAddress), null),
+    companyAddressAbroad: setting(Schema.NullOr(KeptCompanyAddress), null),
     domainContact: setting(Schema.NullOr(Registrant.to.mapFields(Struct.assign({ address: KeptAddress }))), null),
   }),
 );
