@@ -762,6 +762,7 @@ export const vocabulary: Messages["vocabulary"] = {
     agreedForwards: "Reenviar el correo de un dominio a quien ha dado su consentimiento",
     charge: "Cobrar una factura",
     book: "Registrar un pago comunicado por un proveedor",
+    adopt: "Traer un método de pago guardado en el proveedor",
     forget: "Eliminar un método de pago en el proveedor",
     tell: "Enviar una notificación",
     hear: "Avisar a un plugin",

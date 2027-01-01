@@ -211,7 +211,45 @@ A code that is here already stays as it is. What customers have agreed with a pr
 
 `contacts.csv` has **`id`**, **`customer`**, **`email`** and **`name`**, the columns of an address, `company`, `phone`, `language`,
 and `copies` with the kinds of mail that are copied to the contact, separated by spaces: `general`, `invoice`, `product`,
-`domain` and `support`. A contact cannot sign in until you invite them.
+`domain` and `support`.
+
+A contact who signed in to the account there goes on with that if `permissions` says what they may do, separated by spaces. Name a
+[set](security.md#how-far-a-member-gets): `everything`, `billing`, `technical` or `look`. Or name each permission: `services`,
+`services.change`, `services.access`, `domains`, `domains.change`, `domains.transfer`, `billing`, `quotes`, `orders`, `support`,
+`projects`, `affiliate`, `mails`, `profile` and `contacts`. They sign in with [their old password](#passwords) if `passwordHash` has
+it, and `verified` says whether they have shown that the address is theirs. Nobody is invited and nobody gets a mail. A contact
+without permissions cannot sign in until you invite them.
+
+### Kept payment methods
+
+Whoever pays automatically goes on with that, without entering a card again, as long as you keep your account at the payment
+provider. Set the provider [up here](integrations.md#payment-providers) before the import.
+
+`methods.csv` has the cards, accounts and mandates that a payment provider keeps: **`id`**, **`customer`**, **`gateway`** with the
+name of the provider here, and **`token`** with what it calls the payment method. If the provider knows customers, name the one
+there first, with a space between both. They are charged in the order in which they stand in the file.
+
+| Payment provider | `token`                                                       | If only the customer is known     |
+| ---------------- | ------------------------------------------------------------- | --------------------------------- |
+| `stripe`         | `cus_…` and `pm_…`, or an older `card_…` or `src_…`           | The one that is the default there |
+| `gocardless`     | The mandate, `MD…`                                            | Not possible                      |
+| `mollie`         | `cst_…` and `mdt_…`                                           | The newest mandate that is good   |
+| `paypal`         | The ID of a payment token of the vault. No billing agreements | Not possible                      |
+| `authorizenet`   | The ID of the customer profile and of the payment profile     | The only one there is             |
+
+wsctl asks the provider about each of them once the import is done, notes there whose it is now if the provider can keep that, and
+only then shows it on the page of the customer. That takes some minutes for some thousand. What the provider does not know, or
+what nobody can be charged with any more, is among the [failed jobs](operating.md#work-in-the-background), and the customer pays by hand
+until they enter another one. A trial says nothing of that, as it asks nobody. Stop the automatic payments of the other system
+first, so that nobody is charged twice.
+
+If you collect [SEPA debits through your own bank](integrations.md#sepa-debits-through-your-own-bank), `mandates.csv` has the
+mandates: **`id`**, **`customer`**, **`gateway`**, which is `sepadebit`, **`reference`** as the banks know it, **`holder`** of the
+account, **`number`** with its IBAN, **`signedOn`**, `lastUsedOn`, and the columns of an address for an account outside the
+European Economic Area. They hold for you as long as your creditor identifier stays the same. One that nobody has used for 36
+months ends, as the banks have it. Keep the papers that were signed: wsctl has only what the file says of them.
+
+No report ever says the names and the numbers in these two files, and both are encrypted before they are kept.
 
 ### Services and domains
 
@@ -439,8 +477,10 @@ These come:
 - **what you sell**: products with their groups, prices, configurable options and the custom fields that are asked for with an
   order, add-ons, domain extensions with their prices in each currency, and promotions that can still be used,
 - currencies, client groups, departments and statuses of tickets,
-- customers with their terms, the owner of each account and their password, and contacts. Further people who sign in to an account come as
-  contacts too,
+- customers with their terms, the owner of each account and their password, and contacts. Further people who sign in to an account come with
+  what they may do in it, and choose a [new password](#passwords), as the API only tells that of the owner,
+- cards, accounts and mandates that a payment provider keeps, as `methods.csv`. If the provider goes by another name there, the
+  plan has to say [which one here](#the-plan) it means,
 - services and add-ons with what was chosen and filled in for each, tied to the products that came with them, and domains with
   their extras. A service that its customer has cancelled ends once what is paid is over, also if it was to end at once,
 - invoices with their lines, transactions, and tickets with all replies and notes. An invoice without a number of its own goes by its
@@ -471,19 +511,19 @@ take them over, or here afterwards.
 
 ### What stays there
 
-| What                                                                                                               | What to do instead                                                                                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Cards and bank accounts that are kept** for renewals. wsctl counts them                                          | They are with the payment provider, and only you can speak with it about them. Customers keep a new one when they pay their next invoice, or by [a link that you send them](billing.md#kept-payment-methods). Until then they pay each invoice by hand |
-| The access to servers, registrars and payment providers                                                            | Enter it here, before the import. No API gives such secrets away                                                                                                                                                                                       |
-| The access of further people who sign in to an account. wsctl counts them                                          | [Invite](security.md#how-far-a-member-gets) those who still need it. They are among the contacts of the account                                                                                                                                        |
-| Files attached to tickets. wsctl counts them                                                                       | Save those that you still need                                                                                                                                                                                                                         |
-| Custom fields of tickets                                                                                           | They are told by nobody. Read them there                                                                                                                                                                                                               |
-| Drafts of invoices. wsctl counts them                                                                              | Issue or delete them there before                                                                                                                                                                                                                      |
-| Promotions that are over, used up or for what is gone. wsctl counts them                                           | Nothing                                                                                                                                                                                                                                                |
-| The end of a promotion that a service has for some renewals only. wsctl counts these services                      | They keep the price that they have. Raise it when the last of these renewals is over                                                                                                                                                                   |
-| Quotes, orders and affiliates                                                                                      | Enter those that still hold                                                                                                                                                                                                                            |
-| Bundles, upgrade paths, tax rules, texts of mails, translations of announcements, the knowledge base and downloads | Set them up here                                                                                                                                                                                                                                       |
-| Logs                                                                                                               | Keep the other system for as long as you need them                                                                                                                                                                                                     |
+| What                                                                                                               | What to do instead                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cards and bank accounts that it keeps itself**, and not a payment provider. wsctl counts them                    | Nobody may hand out such numbers. Customers keep a new one when they pay their next invoice, or by [a link that you send them](billing.md#kept-payment-methods). Until then they pay each invoice by hand |
+| The access to servers, registrars and payment providers                                                            | Enter it here, before the import. No API gives such secrets away                                                                                                                                          |
+| The access of people of whom the API does not tell what they may do. wsctl counts them                             | [Invite](security.md#how-far-a-member-gets) those who still need it. They are among the contacts of the account                                                                                           |
+| Files attached to tickets. wsctl counts them                                                                       | Save those that you still need                                                                                                                                                                            |
+| Custom fields of tickets                                                                                           | They are told by nobody. Read them there                                                                                                                                                                  |
+| Drafts of invoices. wsctl counts them                                                                              | Issue or delete them there before                                                                                                                                                                         |
+| Promotions that are over, used up or for what is gone. wsctl counts them                                           | Nothing                                                                                                                                                                                                   |
+| The end of a promotion that a service has for some renewals only. wsctl counts these services                      | They keep the price that they have. Raise it when the last of these renewals is over                                                                                                                      |
+| Quotes, orders and affiliates                                                                                      | Enter those that still hold                                                                                                                                                                               |
+| Bundles, upgrade paths, tax rules, texts of mails, translations of announcements, the knowledge base and downloads | Set them up here                                                                                                                                                                                          |
+| Logs                                                                                                               | Keep the other system for as long as you need them                                                                                                                                                        |
 
 > **This was never tried with a real WHMCS.** It is written from the public reference of its API alone, and tested against a
 > system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
@@ -491,7 +531,7 @@ take them over, or here afterwards.
 > the settings for several pieces of a product mean, how grace periods of domains are told, in which time zone times are, whether the total of an invoice is before
 > or after credit, for what a line of an invoice is unless it is for hosting, what the price of a service is when there are several of it,
 > whether the next due date moves when an invoice is written or when it is paid, what else than products a promotion names,
-> which words but `[NAME]` stand in canned replies for something else, and whether special characters in
+> which words but `[NAME]` stand in canned replies for something else, how the permissions of somebody are written, and whether special characters in
 > passwords were changed before they were hashed. If something is not as wsctl expects it, [tell
 > us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
 
@@ -522,7 +562,8 @@ wsctl counts what does not come: drafts of invoices, files attached to tickets, 
 the owners of domains. It also counts accounts that HostBill does not renew by itself, as they go on here. One whose customer has cancelled it ends once
 what is paid is over.
 Products, prices, estimates, affiliates and kept payment methods do not come, and neither do VAT numbers, of which the reference
-says nothing.
+says nothing. Nor does it say what a contact may do in the account, so [invite](security.md#how-far-a-member-gets) those who signed in
+there.
 
 > **This was never tried with a real HostBill.** It is written from the public reference of its API alone, and tested against a
 > system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
@@ -594,9 +635,9 @@ permissions, as an import can bring anything.
 
 ## What it does not do
 
-- It brings no payment methods. Ask Stripe or your other provider whether they move cards and mandates to your new account, or
-  ask your customers to enter them again.
-- It brings no custom fields and no files.
+- It brings no cards that the other system keeps itself, and none from another account at a payment provider. Ask Stripe or
+  your other provider whether they move cards and mandates to your new account, or ask your customers to enter them again.
+- It brings no files that were attached to tickets.
 - Credit and debit notes come as what they left of their invoice, not as documents of their own.
 - When somebody agreed to get news, and how, does not come along: only whether they did.
 - Addresses of the other system, such as those in bookmarks and old mails, lead nowhere here.

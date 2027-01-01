@@ -1,8 +1,12 @@
 /** Files of another system as tests write them, and what an import says of them. */
-import { Array, Record, Schema, String, Struct } from "effect";
+import { Array, Effect, Record, Schema, String, Struct } from "effect";
 
 import { type ImportFault, ImportFile, type ImportMode, ImportPlan, type ImportReport } from "#domain/Imports";
+import { CurrencyCode } from "#domain/Text";
+import * as Currencies from "#server/Currencies";
 import * as Imports from "#server/Imports";
+import { operation } from "#server/Operation";
+import * as Payments from "#server/Payments";
 
 export type Lines = ReadonlyArray<Readonly<Record<string, string>>>;
 export type Records = Readonly<Partial<Record<ImportFile, Lines>>>;
@@ -41,6 +45,22 @@ export const partly: ImportMode = { isTrial: false, isPartial: true };
 
 export const run = (records: Records, mode = inEarnest, values: Partial<typeof ImportPlan.Encoded> = {}) =>
   Imports.perform(written(records), plan(values), mode);
+
+/** Has the operator take debits in euros through their own bank. */
+export const takingDebits = Effect.gen(function* () {
+  yield* operation(Currencies.add({ code: CurrencyCode.make("EUR"), decimals: 2, rate: 1 }));
+  yield* Payments.saveGateway({
+    name: "sepadebit",
+    enabled: true,
+    settings: {
+      creditor: "Hosting",
+      identifier: "DE98ZZZ09999999999",
+      account: "DE89370400440532013000",
+      bic: "",
+      noticeDays: 3,
+    },
+  });
+});
 
 /** What became of each record, by its kind and its ID there. */
 export const outcomes = ({ entries }: ImportReport) =>

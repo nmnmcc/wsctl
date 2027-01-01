@@ -87,17 +87,15 @@ const locales: Record<Domain.Language, Gateway.StripeLocale> = {
 const IntentId = Schema.String.check(Schema.isPattern(/^pi_\w+$/));
 const SetupId = Schema.String.check(Schema.isPattern(/^seti_\w+$/));
 const SessionId = Schema.String.check(Schema.isPattern(/^cs_\w+$/));
-const MethodId = Schema.String.check(Schema.isPattern(/^pm_\w+$/));
+/** Cards that were kept before Stripe had methods begin with `card_` or `src_`, and are charged like these. */
+const MethodId = Schema.String.check(Schema.isPattern(/^(pm|card|src)_\w+$/));
+const CustomerId = Schema.String.check(Schema.isPattern(/^cus_\w+$/));
 const DisputeId = Schema.String.check(Schema.isPattern(/^du_\w+$/));
 /** Refunds to cards begin with `re_`, those of some other ways to pay with `pyr_`. */
 const RefundId = Schema.String.check(Schema.isPattern(/^(re|pyr)_\w+$/));
 const MandateId = Schema.String.check(Schema.isPattern(/^mandate_\w+$/));
 
-const Token = Schema.TemplateLiteralParser([
-  Schema.String.check(Schema.isPattern(/^cus_\w+$/)),
-  "|",
-  Schema.String.check(Schema.isPattern(/^pm_\w+$/)),
-]);
+const Token = Schema.TemplateLiteralParser([CustomerId, "|", MethodId]);
 
 const Metadata = Schema.Record(Schema.String, Schema.String);
 
@@ -106,6 +104,12 @@ const Endpoint = Schema.Struct({ id: Schema.String.check(Schema.isPattern(/^we_\
 const MadeEndpoint = Schema.Struct({ ...Endpoint.fields, secret: Schema.RedactedFromValue(Schema.NonEmptyString) });
 
 const Customer = Schema.Struct({ id: Schema.String, metadata: Metadata });
+
+/** What is charged of a customer if nothing else is said. */
+const Usual = Schema.Struct({
+  default_source: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  invoice_settings: Schema.Struct({ default_payment_method: Schema.NullOr(Schema.String) }),
+});
 
 const Session = Schema.Struct({
   client_reference_id: Schema.NullOr(Schema.String),
@@ -1197,6 +1201,27 @@ export const stripe = Gateway.make({
         return refund.status === "pending" || refund.status === "requires_action"
           ? []
           : yield* Failure.refused(`The refund is ${refund.status}.`);
+      }),
+
+      adopt: Effect.fn("Stripe.adopt")(function* (holder, names) {
+        const [customers, [named]] = Array.partition(Redacted.value(names), (name) =>
+          String.startsWith("cus_")(name) ? Result.succeed(name) : Result.fail(name),
+        );
+        const usual = Effect.fnUntraced(function* () {
+          const payer = yield* Gateway.named(CustomerId, customers[0]);
+          const { default_source: source, invoice_settings: invoices } = yield* get(Usual, `/customers/${payer}`);
+          return invoices.default_payment_method ?? source ?? "";
+        });
+        const id = yield* Gateway.named(MethodId, named ?? (yield* usual()));
+        const method = yield* get(Method, `/payment_methods/${id}`);
+        const kept = keptOf(method.customer, method);
+        if (kept === null) return yield* Failure.refused("Nobody can be charged with it any more.", "closed");
+        const { metadata } = yield* get(Customer, `/customers/${method.customer}`);
+        const owner = metadata["wsctl"] ?? holder.id;
+        if (owner !== holder.id) return yield* Failure.refused("It belongs to another customer.");
+        // What this customer pays and keeps later belongs to the same one at Stripe.
+        yield* post(Customer, `/customers/${method.customer}`, { email: holder.email, metadata: { wsctl: holder.id } });
+        return kept;
       }),
 
       forget: Effect.fn("Stripe.forget")(function* (token) {

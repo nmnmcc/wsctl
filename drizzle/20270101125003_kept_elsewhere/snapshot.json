@@ -1,0 +1,130 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dae14a6b-9adf-43a9-b8c0-da70fcb5ca22",
+  "prevIds": [
+    "7bc345b9-b4ea-49f6-8b4f-a5d5d867f9da",
+    "378aca3b-d380-4cb7-bdf7-4cf446d8eff6"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "import_kind"
+      ],
+      "writes": [
+        "s|enum|public.import_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mandates",
+        "ip"
+      ],
+      "writes": [
+        "s|colprop|public.mandates.ip.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.mandates",
+        "n|sch|public",
+        "n|col|public.mandates.ip"
+      ],
+      "sqlHash": "bcacbaa41409d643"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mandates",
+        "agreement"
+      ],
+      "writes": [
+        "s|colprop|public.mandates.agreement.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.mandates",
+        "n|sch|public",
+        "n|col|public.mandates.agreement"
+      ],
+      "sqlHash": "9b4cb1d82da10fed"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "mandates"
+      ],
+      "writes": [
+        "s|ck|public.mandates.mandates_given_with_words",
+        "n|ck|public.mandates.mandates_given_with_words",
+        "e|ck|public.mandates.mandates_given_with_words",
+        "n|con|public.mandates.mandates_given_with_words"
+      ],
+      "reads": [
+        "n|tbl|public.mandates",
+        "n|sch|public",
+        "n|col|public.mandates.ip",
+        "n|col|public.mandates.agreement"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mandates",
+        "name": "mandates_given_with_words",
+        "value": "(\"ip\" is null) = (\"agreement\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"import_kind\"]",
+      "set": {
+        "values": [
+          "products",
+          "options",
+          "fields",
+          "announcements",
+          "customers",
+          "contacts",
+          "methods",
+          "mandates",
+          "services",
+          "domains",
+          "invoices",
+          "payments",
+          "tickets",
+          "messages"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"mandates\",\"ip\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"mandates\",\"agreement\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}
