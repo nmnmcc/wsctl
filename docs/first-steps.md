@@ -24,6 +24,9 @@ The pages for customers are not open yet: whoever comes reads that, and your ema
 signed in see them as they will be. As soon as the four steps are done, press **Open the store**. Until then **Workbench**
 begins with these steps, and those that are left stand at the top of **Settings**.
 
+On a phone, **Workbench**, **Customers**, **Support** and **Sales** are at the bottom of every page, each with what waits there,
+and **Menu** beside them opens everything else. Whoever may not see one of them has another area in its place.
+
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
 

@@ -61,7 +61,7 @@ export const PriceHistory = Html.component({
         currencies.length > 1 &&
           Within(
             h,
-            texts.catalog.options.pricesIn,
+            own.priceHistory.title,
             Array.map(currencies, ({ code }, index) => ({
               label: code,
               isCurrent: search.currency === undefined ? index === 0 : code === search.currency,

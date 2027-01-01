@@ -232,9 +232,10 @@ layer(services, {
         }),
       );
       yield* asked(() => page.goto(at(`/admin/tickets?open=${id}`), { waitUntil: "networkidle" }));
+      const counter = (name: string) => page.locator("main nav").getByRole("link", { name }).locator(".views-count");
       const view = (name: string) =>
         Effect.map(
-          asked(() => page.locator("main nav").getByRole("link", { name }).locator(".views-count").textContent()),
+          asked(() => counter(name).textContent()),
           Number,
         );
       const seenIn = Effect.all([view("Needs reply"), view("All open")]);
@@ -247,6 +248,7 @@ layer(services, {
       assert.deepStrictEqual(yield* seenIn, [waiting - 1, all - 1]);
       yield* asked(() => undo.click());
       yield* asked(() => write.getByRole("textbox").first().waitFor());
+      yield* asked(() => counter("Needs reply").getByText(`${waiting}`, { exact: true }).waitFor());
       assert.deepStrictEqual(yield* seenIn, [waiting, all]);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -1060,7 +1062,7 @@ layer(services, {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/mail-filters?edit=new"), { waitUntil: "networkidle" }));
-      const front = page.getByRole("dialog");
+      const front = page.locator("dialog[open]");
       const value = front.getByRole("textbox", { name: "Value" });
       const choose = (name: string, label: string) =>
         asked(() => front.getByRole("combobox", { name }).selectOption({ label }));

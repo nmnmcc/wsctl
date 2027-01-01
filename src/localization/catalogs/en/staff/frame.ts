@@ -39,6 +39,8 @@ export const frame = {
     reports: "Reports",
     setup: "Settings",
   },
+  /** The areas at the end of a small window, beside the button that opens the whole menu. */
+  dock: "Main areas",
   /** What pages that share a place in the menu are called there. */
   groups: {
     payments: "Payments",

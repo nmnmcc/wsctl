@@ -39,6 +39,7 @@ export const frame: StaffTexts["frame"] = {
     reports: "报表",
     setup: "设置",
   },
+  dock: "常用菜单",
   groups: {
     payments: "收款",
     balances: "余额与更正",

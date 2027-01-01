@@ -2232,7 +2232,7 @@ a > :has(> .breaking) {
 .chosen {
   container: chosen / inline-size;
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: var(--dock);
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
@@ -2347,7 +2347,7 @@ a > :has(> .breaking) {
 /* Stays in view as long as something on the page is not kept. */
 .unsaved {
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: var(--dock);
   z-index: 2;
   margin-inline: calc(-1 * var(--bleed));
   padding: 0.75rem var(--bleed);
@@ -3425,7 +3425,7 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
 }
 @media (width < 37.5rem) {
   .toasts {
-    inset-block-end: 1rem;
+    inset-block-end: calc(1rem + var(--dock));
     inset-inline: 1rem;
     inline-size: auto;
   }

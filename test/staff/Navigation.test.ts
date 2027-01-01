@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Option } from "effect";
+import { Array, Option, Struct } from "effect";
 
 import { RulesPage } from "#domain/Settings";
 import { texts } from "#localization/catalogs/en/staff/index";
@@ -23,7 +23,16 @@ const sharedAt = (address: string) =>
 
 const above = (page: string) => aboveAt(`/admin/customers/01981b6c-0000-7000-8000-000000000001/${page}`);
 
+/** The areas at the end of a small window. */
+const shown = (session: Navigation.Session) =>
+  Array.map(Navigation.dockOf(Navigation.sectionsFor(session, { projects: true })), Struct.get("area"));
+
 describe("The menu of staff", () => {
+  it("has four areas at the end of a small window, those that one opens on the way first", () => {
+    assert.deepStrictEqual(shown(ada), ["overview", "customers", "support", "sales"]);
+    assert.deepStrictEqual(shown({ ...ada, permissions: ["billing"] }), ["overview", "customers", "sales", "billing"]);
+  });
+
   it("has what is made for a customer below the list that it will be in", () => {
     assert.deepStrictEqual(aboveAt("/admin/orders/new"), Option.some(["Sales", "Orders"]));
     assert.deepStrictEqual(aboveAt("/admin/invoices/new"), Option.some(["Billing", "Invoices"]));

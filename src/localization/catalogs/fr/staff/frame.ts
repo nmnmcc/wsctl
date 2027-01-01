@@ -39,6 +39,7 @@ export const frame: StaffTexts["frame"] = {
     reports: "Rapports",
     setup: "Paramètres",
   },
+  dock: "Rubriques principales",
   groups: {
     payments: "Paiements",
     balances: "Crédits et avoirs",
