@@ -150,6 +150,7 @@ import { Scanner } from "#server/modules/Scanner";
 import type { ByCode, ByVisit } from "#server/modules/SecondStep";
 import { StandardRates } from "#server/modules/StandardRates";
 import type { Sale, TaxService } from "#server/modules/TaxService";
+import * as Wires from "#server/modules/Wires";
 import { Occasion } from "#server/Occasion";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
@@ -1278,7 +1279,7 @@ const plugins = Loader.playing(
       secondStep: { yubikey: codesOfKeys(outside), duo: approvals(outside) },
     };
   }),
-).pipe(Layer.provideMerge(reaching), Layer.provide(Mailbox.none));
+).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.merge(Mailbox.none, Wires.none)));
 
 const outer = Layer.mergeAll(
   Layer.effect(

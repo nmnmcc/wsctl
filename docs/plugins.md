@@ -1160,6 +1160,11 @@ A module is given what its `open` asks for, and a plugin that hears of something
   each mail and the mails that lie in it as a whole. The servers speak TLS from the first byte, and wsctl goes only where it goes with
   `Http`. The name of a server is a setting made with `Setting.Host`. Whoever knows the address of a mailbox can write to it, so find out who has sent a mail before you
   believe it.
+- `Wires`, for a system that has a protocol of its own over TLS, such as the one of a registry. `open` connects to a
+  server for as long as a scope lasts, shows it a certificate of the operator if it wants to see one, and trusts the
+  authority that signs for it in place of all others, if the settings name one. A wire sends bytes, and receives as many as you
+  ask for, each within a minute. The certificate of the server always
+  has to be valid, and wsctl goes only where it goes with `Http`.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
 
@@ -1208,7 +1213,11 @@ opens a driver whose system answers as the test says, and tells what it was aske
 twice, as an answer can get lost, and one of a registrar orders and renews twice.
 
 `correspond` plays a mailbox: it keeps what the module sends, and has arrive there what the test says that each letter
-brings. `open` takes it as its last argument, and without one no mail server answers.
+brings. `open` takes it after the answers, and without one no mail server answers.
+
+`converse` plays the servers at the other end of `Wires`: what each says to whoever has connected, and what it answers to
+what the module sends. A server that has said all it had to say has closed the connection. `open` takes it as its last argument, and without
+it nobody answers there either.
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does. `hear` tells a plugin of an activity as wsctl does,
 and `heard` makes the entry with which a connector is told. Both take the customer whom it concerns: a plugin that keeps a row for
