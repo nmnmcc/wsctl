@@ -432,6 +432,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Revoked the link sent to ${to} to the transfer code of ${format.host(domain)}`,
   DomainOrderSent: ({ domain, to, work }) =>
     `Sent an order to ${to}: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `${to} read the transfer code of ${format.host(domain)} with the link of an order`,
   DomainOrderDone: ({ by, domain, work }) =>
     `${by} completed an order: ${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>

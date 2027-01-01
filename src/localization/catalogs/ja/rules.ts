@@ -217,6 +217,7 @@ export const rule: Messages["rule"] = {
   certificate_unpaid: "サービスの更新後に申請できます",
   certificate_wildcard: "この証明書ではワイルドカードを使えません",
   certificate_wildcard_only: "この証明書に使えるのは *.example.com のような名前だけです",
+  domain_order_day: "依頼された期間を大幅に超える日付は、依頼元でのみ登録できます",
   domain_not_in_state: "ドメインの現在の状態では操作できません",
   todo_ends_with_domain: "ドメインの完了が記録されるまで終了できません",
   undo_overtaken: "その後に変更されたため、元に戻せません",

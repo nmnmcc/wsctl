@@ -1477,14 +1477,19 @@ ticked nor deleted before, since the customer has paid for it. If the domain can
 If somebody outside does this for you, such as a registry or a partner whose system no program can ask, enter their address as **Orders
 by email to** on the page of the extension. They get a mail for each domain that is to be registered, transferred or renewed, in
 the language of your company, with everything that is needed: the name, the years, the contacts with their addresses, the name
-servers, and the [answers to your questions](#questions-of-your-own). The code of a transfer is not in the mail, but on the page behind its
-link, where whoever has the mail asks for it. There they also say what came of the order. **Completed**, with the day on which the
-domain expires, does the same as your own press of **Registered**. **Not possible**, with the reason, puts the order among the
+servers, and the [answers to your questions](#questions-of-your-own). Only the mail says for whom the domain is. The page behind its
+link has the name, the years and the day, and the code of a transfer for whoever asks for it there. The activity log says who has
+read the code.
+
+On that page they also say what came of the order. **Completed**, with the day on which the
+domain expires, does the same as your own press of **Registered**. wsctl takes their word for a day that is about what you have
+ordered: up to a month later, and for a transfer a year more, as the domain brings along what was paid for it elsewhere. If it
+really expires later than that, enter the day yourself. **Not possible**, with the reason, puts the order among the
 [failed jobs](operating.md#work-in-the-background), and the staff are told.
 
 Until then the page of the domain says who has the order and since when, and the to-do is in the list without a mail about it. It is due after three days, so that an order that nobody has answered
-stands out there. You can still do the work yourself, and then the link in the mail is over. **Send order again** makes a new link, and the former one is
-over. Changes of the registrant and the name servers stay with
+stands out there. The link works for 14 days, and no longer than its recipient is the one who gets the orders of the extension. It is over as well once you have done the
+work yourself, and **Send order again** makes a new one in its place. Changes of the registrant and the name servers stay with
 the staff.
 
 What a registrar has refused is in the same list, as somebody has to look after it in any case.

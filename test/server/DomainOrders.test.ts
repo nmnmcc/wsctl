@@ -1,5 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Redacted, Ref, String } from "effect";
+import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, HostName } from "#domain/Text";
@@ -47,6 +48,14 @@ const ordered = (values: Parameters<typeof World.cartDomain>[1] = {}) =>
     return yield* World.onlyDomain;
   });
 
+/** Who has read the code of a transfer. */
+const readings = Database.use(({ read: { query } }) =>
+  Effect.map(
+    query.activities.findMany(),
+    Array.flatMap(({ activity }) => (activity._tag === "DomainOrderCodeShown" ? [activity.to] : [])),
+  ),
+);
+
 /** What the staff are left with and when it is due. */
 const open = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -66,16 +75,12 @@ layer(World.layer, { buildPerTest: true })("Orders of domains by mail", (test) =
       assert.deepStrictEqual(yield* open, [["register", CalendarDate.make("2025-01-18")]]);
       World.isWith(yield* inquiry(Domains.staffView(domain.id)), {
         left: "register",
-        ordered: { recipient, sentAt: yield* DateTime.now },
+        ordered: { recipient, sentAt: yield* DateTime.now, isOpen: true },
       });
 
       const token = yield* latest;
       const order = yield* view(token);
       World.isWith(order ?? {}, { work: "register", name: "example.com", years: 1, hasCode: false });
-      assert.deepStrictEqual(
-        Array.map(order?.setup?.contacts ?? [], ({ roles }) => roles),
-        [["registrant", "admin", "tech", "billing"]],
-      );
 
       yield* settle(token, { _tag: "Done", expiresOn: until });
       yield* World.work;
@@ -92,9 +97,74 @@ layer(World.layer, { buildPerTest: true })("Orders of domains by mail", (test) =
       yield* ordered({ kind: "transfer", authCode: "made-up code" });
       const token = yield* latest;
       World.isWith((yield* view(token)) ?? {}, { work: "transfer", hasCode: true });
-      const code = yield* inquiry(DomainOrders.code(token));
+      const code = yield* operation(DomainOrders.code(token));
       assert.strictEqual(code === null ? null : Redacted.value(code), "made-up code");
-      World.isWith(yield* Effect.flip(inquiry(DomainOrders.code(Redacted.make("another")))), over);
+      assert.deepStrictEqual(yield* readings, [recipient]);
+      World.isWith(yield* Effect.flip(operation(DomainOrders.code(Redacted.make("another")))), over);
+      assert.lengthOf(yield* readings, 1);
+    }),
+  );
+
+  test.effect("say nothing of whom a domain is for, but in the mail", () =>
+    Effect.gen(function* () {
+      yield* ordered();
+      assert.hasAllKeys(yield* view(yield* latest), ["work", "name", "years", "expiresOn", "expiresThen", "hasCode"]);
+    }),
+  );
+
+  for (const [name, ends] of [
+    ["some time", TestClock.adjust("15 days")],
+    [
+      "somebody else gets those of the extension",
+      operation(
+        Writer.use((writer) => writer.update(tables.tlds).set({ ordersTo: Email.make("new@registry.example") })),
+      ),
+    ],
+    [
+      "nobody gets those of the extension any more",
+      operation(Writer.use((writer) => writer.update(tables.tlds).set({ ordersTo: null }))),
+    ],
+  ] as const) {
+    test.effect(`are good no more after ${name}`, () =>
+      Effect.gen(function* () {
+        const domain = yield* ordered({ kind: "transfer", authCode: "made-up code" });
+        const token = yield* latest;
+        const sentAt = yield* DateTime.now;
+        assert.isNotNull(yield* view(token));
+        yield* ends;
+        assert.isNull(yield* view(token));
+        World.isWith(yield* Effect.flip(operation(DomainOrders.code(token))), over);
+        World.isWith(yield* Effect.flip(settle(token, { _tag: "Done", expiresOn: until })), over);
+        World.isWith(yield* World.domainNow(domain.id), { status: "pending" });
+        World.isWith(yield* inquiry(Domains.staffView(domain.id)), {
+          left: "transfer",
+          ordered: { recipient, sentAt, isOpen: false },
+        });
+      }),
+    );
+  }
+
+  test.effect("are taken at their word only for about the time that was ordered", () =>
+    Effect.gen(function* () {
+      const domain = yield* ordered();
+      const token = yield* latest;
+      const through = (day: string) => settle(token, { _tag: "Done", expiresOn: CalendarDate.make(day) });
+      World.isWith(yield* Effect.flip(through("2025-01-15")), { _tag: "Refused", rule: "day_not_ahead" });
+      World.isWith(yield* Effect.flip(through("2027-01-15")), { _tag: "Refused", rule: "domain_order_day" });
+      World.isWith(yield* World.domainNow(domain.id), { status: "pending" });
+      yield* through("2026-02-01");
+      World.isWith(yield* World.domainNow(domain.id), { status: "active" });
+    }),
+  );
+
+  test.effect("may bring along what was left of a domain that is transferred", () =>
+    Effect.gen(function* () {
+      const domain = yield* ordered({ kind: "transfer", authCode: "made-up code" });
+      const token = yield* latest;
+      const through = (day: string) => settle(token, { _tag: "Done", expiresOn: CalendarDate.make(day) });
+      World.isWith(yield* Effect.flip(through("2029-01-15")), { _tag: "Refused", rule: "domain_order_day" });
+      yield* through("2026-12-20");
+      World.isWith(yield* World.domainNow(domain.id), { status: "active", expiresOn: "2026-12-20" });
     }),
   );
 
@@ -156,7 +226,9 @@ layer(Post.layer, { buildPerTest: true })("The mail with an order", (test) => {
       const { subject, text } = yield* Post.letterTo(recipient);
       assert.strictEqual(subject, "Order: Transfer example.com");
       const { email, givenName, phone } = domain.registrant;
-      for (const part of [email, givenName, phone, ...nameservers, "/domain-order/"]) assert.include(text, part);
+      for (const part of [email, givenName, phone, ...nameservers, "/domain-order/", "Link valid until: 29 Jan 2025"]) {
+        assert.include(text, part);
+      }
       assert.notInclude(text, "made-up code");
     }),
   );

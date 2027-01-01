@@ -216,6 +216,7 @@ export const rule: Messages["rule"] = {
   certificate_unpaid: "服務續費後才可申請",
   certificate_wildcard: "此憑證不支援萬用字元網域",
   certificate_wildcard_only: "此憑證僅支援 *.example.com 這樣的網域",
+  domain_order_day: "日期遠晚於委託的年限；只有委託方可以登錄",
   domain_not_in_state: "網域目前狀態不允許此操作",
   todo_ends_with_domain: "需先在網域處登記完成",
   undo_overtaken: "之後又有新的變更，無法復原",

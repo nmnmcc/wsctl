@@ -251,6 +251,7 @@ export const hooks = {
     CodeLinkSent: "Link to a transfer code sent",
     CodeLinkWithdrawn: "Link to a transfer code revoked",
     DomainOrderSent: "Domain order sent by email",
+    DomainOrderCodeShown: "Transfer code of a domain order shown",
     DomainOrderDone: "Domain order completed",
     DomainOrderDeclined: "Domain order declined",
     AutoRenewChanged: "Auto-renewal turned on or off",

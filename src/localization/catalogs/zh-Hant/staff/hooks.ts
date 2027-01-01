@@ -244,6 +244,7 @@ export const hooks: StaffTexts["hooks"] = {
     CodeLinkSent: "已寄送轉移碼連結",
     CodeLinkWithdrawn: "已撤銷轉移碼連結",
     DomainOrderSent: "已透過郵件寄送網域委託",
+    DomainOrderCodeShown: "已查看網域委託的轉移碼",
     DomainOrderDone: "網域委託已完成",
     DomainOrderDeclined: "網域委託遭拒絕",
     AutoRenewChanged: "已開啟或關閉自動續費",

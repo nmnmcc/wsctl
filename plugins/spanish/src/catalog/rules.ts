@@ -220,6 +220,7 @@ export const rule: Messages["rule"] = {
   certificate_unpaid: "Solo después de renovar el servicio",
   certificate_wildcard: "Sin nombres comodín en este certificado",
   certificate_wildcard_only: "Solo nombres como *.example.com en este certificado",
+  domain_order_day: "Fecha muy posterior a lo encargado; solo puede registrarla quien envió el encargo",
   domain_not_in_state: "No es posible con el estado actual del dominio",
   todo_ends_with_domain: "Solo termina cuando el dominio consta como hecho",
   undo_overtaken: "No se puede deshacer, porque hay un cambio más reciente",

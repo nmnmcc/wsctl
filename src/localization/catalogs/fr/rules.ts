@@ -219,6 +219,7 @@ export const rule: Messages["rule"] = {
   certificate_unpaid: "Seulement après le renouvellement du service",
   certificate_wildcard: "Pas de nom générique dans ce certificat",
   certificate_wildcard_only: "Uniquement des noms comme *.example.com dans ce certificat",
+  domain_order_day: "Jour bien au-delà de la durée commandée ; seul l’expéditeur de la commande peut l’enregistrer",
   domain_not_in_state: "Impossible dans l’état du domaine",
   todo_ends_with_domain: "Se termine seulement quand le domaine est noté comme traité",
   undo_overtaken: "Annulation impossible : une modification plus récente a eu lieu",

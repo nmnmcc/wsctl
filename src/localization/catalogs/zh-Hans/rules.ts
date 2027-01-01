@@ -216,6 +216,7 @@ export const rule: Messages["rule"] = {
   certificate_unpaid: "服务续费后才可申请",
   certificate_wildcard: "此证书不支持通配符域名",
   certificate_wildcard_only: "此证书仅支持 *.example.com 这样的域名",
+  domain_order_day: "日期远晚于委托的年限；只有委托方可以录入",
   domain_not_in_state: "域名当前状态不允许此操作",
   todo_ends_with_domain: "需先在域名处登记完成",
   undo_overtaken: "之后又有新的更改，无法撤销",

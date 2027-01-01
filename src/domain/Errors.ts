@@ -211,6 +211,7 @@ export const ProgramRule = Schema.Literals([
   "certificate_wildcard",
   "certificate_wildcard_only",
   "domain_not_in_state",
+  "domain_order_day",
   "todo_ends_with_domain",
   /** Something newer was done with the same thing, so nobody knows any more what would be so again. */
   "undo_overtaken",
