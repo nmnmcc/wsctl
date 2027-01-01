@@ -1,5 +1,6 @@
 /** What a payment provider says of a payment, and what of it is missing in the books. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -60,9 +61,18 @@ const moods = {
   foreign: "quiet",
 } as const satisfies Readonly<Record<PaymentStanding, Mood>>;
 
+const Here = StaffRoute.subset(["PaymentLookup"]);
+
+/** The provider that is asked: the one in the address, or else the first that can be. */
+const chosenIn = (
+  { search: { gateway } }: typeof Here.Type,
+  providers: AsyncResult.AsyncResult<ReadonlyArray<GatewayName>, unknown>,
+): GatewayName | undefined =>
+  gateway ?? Option.getOrUndefined(Option.flatMap(AsyncResult.value(providers), Array.head));
+
 export const PaymentLookup = Html.component({
   name: "PaymentLookup",
-  props: Schema.Struct({ route: StaffRoute.subset(["PaymentLookup"]) }),
+  props: Schema.Struct({ route: Here }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -70,14 +80,13 @@ export const PaymentLookup = Html.component({
     providers: { query: ListProviders, args: () => ({}) },
     found: {
       query: LookUpPayment,
-      args: ({
-        props: {
-          route: {
-            search: { gateway, reference },
-          },
-        },
-      }) =>
-        gateway === undefined || reference === undefined ? undefined : { params: { gateway }, query: { reference } },
+      args: ({ props, queries: { providers } }) => {
+        const { reference } = props.route.search;
+        const gateway = chosenIn(props.route, providers);
+        return gateway === undefined || reference === undefined
+          ? undefined
+          : { params: { gateway }, query: { reference } };
+      },
     },
   },
 })
@@ -91,6 +100,7 @@ export const PaymentLookup = Html.component({
       const { billing, titles } = texts;
       const own = billing.lookup;
       const { gateway, reference } = h.props.route.search;
+      const chosen = chosenIn(h.props.route, h.queries.providers);
 
       const nameOf = ({ kind, reference: name }: FoundMovement) =>
         kind === "Disputed"
@@ -159,25 +169,25 @@ export const PaymentLookup = Html.component({
           h.section.class("stack").children(
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.providers, (providers) =>
-              Array.isReadonlyArrayEmpty(providers)
-                ? Empty(h, { text: own.none })
-                : Filter(
+              Array.isReadonlyArrayNonEmpty(providers)
+                ? Filter(
                     h,
                     FilterChoice({
                       label: billing.balances.provider,
                       name: "gateway",
                       value: gateway,
-                      none: "–",
+                      usual: providers[0],
                       options: Array.map(providers, (value) => ({ value, label: moduleName(value, naming) })),
                     }),
                     FilterText({ label: own.reference, name: "reference", value: reference }),
-                  ),
+                  )
+                : Empty(h, { text: own.none }),
             ),
-            gateway !== undefined &&
+            chosen !== undefined &&
               reference !== undefined &&
               h.div
                 .attr("aria-live", "polite")
-                .children(Loaded(h, words, h.queries.found, answered({ gateway, reference }))),
+                .children(Loaded(h, words, h.queries.found, answered({ gateway: chosen, reference }))),
           ),
       });
     },
