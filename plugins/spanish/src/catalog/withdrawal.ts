@@ -29,11 +29,13 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   waits:
     "La prestación comienza después del plazo de desistimiento, porque no solicitó que empezara antes. Puede solicitarlo en la página del pedido.",
   unreserved: (names) => `Sin registrar ni reservar hasta entonces: ${names}`,
+  setup:
+    "La cuota de alta corresponde a la puesta en marcha, que se ejecuta por completo al inicio. No se reembolsa tras el desistimiento.",
   subject: "Desistimiento de",
   refund: "Reembolso",
   provider: "Al método de pago original",
   credit: "Como saldo",
   toBank: "Reembolso a una cuenta bancaria",
-  toBankLater: "Después puede enviarse a una cuenta bancaria",
+  toBankLater: "Una transferencia no indica la cuenta para el reembolso. Se pide tras el desistimiento.",
   ends: "Los servicios terminan de inmediato",
 };

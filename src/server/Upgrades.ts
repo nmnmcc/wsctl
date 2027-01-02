@@ -380,7 +380,7 @@ export const noticeOf = Effect.fn("Upgrades.noticeOf")(function* ({
   return WithdrawalRights.noticeOf(
     WithdrawalRights.ruleOf(settings, customer),
     { canWait: false, isExempt, isFree: false },
-    { domains: [], exempt: isExempt ? [translate(product.name)] : [], today },
+    { domains: [], exempt: isExempt ? [translate(product.name)] : [], keepsSetup: false, today },
   );
 });
 

@@ -88,7 +88,8 @@ const serviceEntry = (
       : format.span({ from: today, until: CalendarDate.addDays(today, product.termDays) });
   return {
     lines: Array.flatMap(lines, ({ amount, kind }) =>
-      kind === "promo"
+      // What is off is told of by itself.
+      kind === "promo" || amount < 0
         ? []
         : kind === "setup"
           ? [
@@ -554,6 +555,12 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
           ...Array.map(exempt.products, ({ name }) => buyer.wording.translate(name)),
           ...Array.map(exempt.domains, buyer.wording.format.host),
         ]),
+        keepsSetup: WithdrawalRights.keepsSetup(
+          Array.map(
+            Array.flatMap(found.products, (item) => [item, ...item.addons]),
+            WithdrawalRights.sold,
+          ),
+        ),
         today,
       },
     ),

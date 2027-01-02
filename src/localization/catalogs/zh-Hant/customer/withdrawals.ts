@@ -11,6 +11,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   madeAt: "提交時間",
   signIn: "登入後可撤回合約",
   used: "已使用",
+  setup: "開通費（不退還）",
   paid: "已付",
   receipt: "收訖確認傳送至",
   by: "姓名",

@@ -11,6 +11,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   madeAt: "送信日時",
   signIn: "ログインして契約を撤回",
   used: "利用済み",
+  setup: "初期費用（返金対象外）",
   paid: "支払い済み",
   receipt: "受領確認の送信先",
   by: "氏名",

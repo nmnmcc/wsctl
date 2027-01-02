@@ -48,7 +48,10 @@ const Body = Form.about("WithdrawalForm", OrderId, {
   isOnceOnly: true,
 });
 
-const Message = UiSchema.TaggedEnum({ Withdrawn: {} });
+const Message = UiSchema.TaggedEnum({
+  /** Of what was paid with a transfer, nobody here knows to which account it is to go. */
+  Withdrawn: { isAccountWanted: Schema.Boolean },
+});
 const here = Router.navigable(CustomerRoute);
 
 /** What comes back for the parts that are chosen at the moment. */
@@ -79,11 +82,12 @@ export const Withdrawal = Html.component({
   .make({
     init: () => null,
     update: {
-      Withdrawn: ($) =>
-        $.run(here.Withdrawals.replace({}).pipe(Command.asNoop)).send(
-          ToastProvider,
-          told($.reads.texts.withdrawals.received),
-        ),
+      Withdrawn: ($, { isAccountWanted }) =>
+        $.run(
+          (isAccountWanted ? here.Credit.replace({ search: { form: "payout" } }) : here.Withdrawals.replace({})).pipe(
+            Command.asNoop,
+          ),
+        ).send(ToastProvider, told($.reads.texts.withdrawals.received)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -109,7 +113,10 @@ export const Withdrawal = Html.component({
               cell: ({ standing }) => Status(h, standing === "open" ? "good" : "quiet", own.standing[standing]),
             },
             { name: own.paid, isNumber: true, cell: ({ paid }) => format.money(paid) },
-            { name: own.used, isNumber: true, cell: ({ kept }) => format.money(kept) },
+            ...(Array.some(parts, ({ setup }) => setup.amount > 0)
+              ? [{ name: own.setup, isNumber: true, cell: ({ setup }: ContractPart) => format.money(setup) }]
+              : []),
+            { name: own.used, isNumber: true, cell: ({ used }) => format.money(used) },
             { name: messages.document.withdrawal.refund, isNumber: true, cell: ({ refund }) => format.money(refund) },
           ],
         });
@@ -126,7 +133,10 @@ export const Withdrawal = Html.component({
               subject: id,
               initial: { parts: Array.map(chosen, Struct.get("id")) },
             },
-            onEmit: { Sent: () => Message.Withdrawn() },
+            onEmit: {
+              Sent: ({ result }) =>
+                Message.Withdrawn({ isAccountWanted: result.transfer.amount > 0 && may("billing") }),
+            },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               const { value } = form.whole;
