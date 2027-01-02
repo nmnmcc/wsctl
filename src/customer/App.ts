@@ -1,5 +1,5 @@
 /** The pages for customers and visitors, with what stands around each of them. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Layer, Option, pipe, Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 import { ToasterRelay } from "effect/ui/kit";
@@ -499,8 +499,7 @@ export const App = Component.provide(Frame, [
   Unsent.layer,
   Address.layer,
   TellPaid.layer,
-  Undo.layer,
+  Undo.layer.pipe(Layer.provideMerge(framing)),
   Choose.layer,
-  framing,
   stepping,
 ]);

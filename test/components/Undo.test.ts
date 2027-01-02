@@ -37,10 +37,41 @@ const Deeds = Html.component({
     ),
 });
 
+/** One thing after the other, of which only the last can be taken back, and nothing before there is one. */
+const Last = Html.component({
+  name: "Last",
+  model: Schema.Struct({ last: Schema.NullOr(Deed), returned: Schema.NullOr(Deed) }),
+  message: UiSchema.TaggedEnum({
+    Did: { deed: Deed },
+    /** Somebody is as quick as one can be. */
+    DidAndRepented: { deed: Deed },
+    TookBack: { deed: Deed },
+  }),
+  reads: { words: Words },
+}).make({
+  init: () => ({ last: null, returned: null }),
+  update: {
+    Did: ($, { deed }) => $.set({ ...$.model, last: deed }).send(ToastProvider, undoable($.reads.words, "last", deed)),
+    DidAndRepented: ($, { deed }) =>
+      $.set({ ...$.model, last: deed }).run(Undo.make({ id: "last" }).pipe(Command.asNoop)),
+    TookBack: (_, { deed }) => ({ last: null, returned: deed }),
+  },
+  subscriptions: ({ model: { last } }) => [
+    last !== null && undone("last", () => ({ _tag: "TookBack", deed: last }) as const),
+  ],
+  view: (h, { returned }) =>
+    h.main(
+      ToasterRelay(h, {}),
+      ...Array.map(Deed.literals, (deed) => h.button.on("click", { _tag: "Did", deed }).children(`${deed} beginnen`)),
+      h.button.on("click", { _tag: "DidAndRepented", deed: "Heizen" }).children("Heizen und gleich zurück"),
+      h.output(returned),
+    ),
+});
+
 const Page = Component.provide(
   Html.component({
     name: "Page",
-    props: Schema.Struct({ hasKey: Schema.Boolean }),
+    props: Schema.Struct({ hasKey: Schema.Boolean, isOfLast: Schema.optionalKey(Schema.Boolean) }),
     model: Schema.Null,
     message: UiSchema.TaggedEnum({ Pressed: { id: Schema.String } }),
     reads: { words: Words },
@@ -49,10 +80,10 @@ const Page = Component.provide(
     update: { Pressed: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)) },
     view: (h) =>
       Telling(h, h.reads.words, { pressed: (id) => ({ _tag: "Pressed", id }) as const, hasKey: h.props.hasKey }, () =>
-        Deeds(h, {}),
+        h.props.isOfLast === true ? Last(h, {}) : Deeds(h, {}),
       ),
   }),
-  [{ provider: Words, props: () => reader }, Rights, framing, Undo.layer],
+  [{ provider: Words, props: () => reader }, Rights, Undo.layer.pipe(Layer.provideMerge(framing))],
 );
 
 const returned = Locator.tag("output");
@@ -80,6 +111,24 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
       assert.isTrue(Exit.isFailure(yield* Effect.exit(play.press("z"))));
       yield* play.click(HtmlLocator.role("button", { name: "Rückgängig" }));
       yield* play.expect(returned).toHaveText("Heizen");
+    }),
+  );
+
+  test.effect("is taken back by whoever presses at once, also if nothing was to be taken back before", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Page, { hasKey: false, isOfLast: true });
+      yield* play.click(HtmlLocator.role("button", { name: "Heizen und gleich zurück" }));
+      yield* play.expect(returned).toHaveText("Heizen");
+    }),
+  );
+
+  test.effect("is what was done last, and not what was done before under the same name", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Page, { hasKey: false, isOfLast: true });
+      yield* play.click(begin("Heizen"));
+      yield* play.click(begin("Lüften"));
+      yield* play.click(HtmlLocator.role("button", { name: "Rückgängig" }));
+      yield* play.expect(returned).toHaveText("Lüften");
     }),
   );
 });

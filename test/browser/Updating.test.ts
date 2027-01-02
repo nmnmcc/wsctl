@@ -1,37 +1,39 @@
 /** What whoever runs wsctl sees of it in a browser: how it is set up, and what becomes of an open page after an update. */
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Deferred, Effect, FileSystem, Layer, Number, Option, Path, Ref, Stream, String } from "effect";
+import { Array, Effect, Fiber, FileSystem, Layer, Number, Path, Ref, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { buildHeader } from "#domain/Build";
 
 import * as TestDatabase from "../support/database.ts";
-import { administrator, build, type Environment, release, run, serving, start, untouched } from "../support/program.ts";
+import {
+  administrator,
+  attended,
+  awaited,
+  build,
+  type Environment,
+  eventually,
+  release,
+  run,
+  serving,
+  start,
+  untouched,
+} from "../support/program.ts";
 import * as Smtp from "../support/smtp.ts";
 import { asked, browsers, giveDevice, listenTo, obstacles, opened, visitor, wide } from "./person.ts";
 
 const settled = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerFetch, TestDatabase.copying);
 
-/** Serves what nobody has set up yet, and comes back with the link that it writes for that, and with its log. */
+/** Serves what nobody has set up yet, and comes back with the link that it writes for that into its log. */
 const servingNew = Effect.fnUntraced(function* (env: Environment, directory: string) {
-  const running = yield* start(["serve"], env, directory);
-  const link = yield* Deferred.make<string>();
-  const log = Array.empty<string>();
-  yield* Effect.forkScoped(
-    running.stdout.pipe(
-      Stream.decodeText,
-      Stream.splitLines,
-      Stream.runForEach((line) => {
-        log.push(line);
-        return Option.match(Array.findFirst(String.split(line, " "), String.includes("/admin/installation/")), {
-          onNone: () => Effect.void,
-          onSome: (found) => Deferred.succeed(link, found),
-        });
-      }),
+  const server = yield* Effect.flatMap(start(["serve"], env, directory), attended);
+  const found = Effect.suspend(() =>
+    Effect.fromOption(
+      Array.findFirst(Array.flatMap(server.log, String.split(" ")), String.includes("/admin/installation/")),
     ),
   );
-  return { link: yield* Deferred.await(link), end: running.exitCode, log };
+  return { ...server, link: yield* awaited(server, eventually(found)) };
 });
 
 /**
@@ -209,7 +211,7 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
         const first = yield* version;
 
         assert.strictEqual((yield* run(["migrate"], env, next)).code, 0);
-        assert.strictEqual(yield* end, 78);
+        assert.strictEqual((yield* Fiber.join(end)).code, 78);
         // The log has the pages, and not the hundreds of scripts and styles that they have loaded.
         assert.isNotEmpty(Array.filter(log, String.includes("http.url=/admin/first-steps")));
         assert.deepStrictEqual(Array.filter(log, String.includes("http.url=/assets/")), []);

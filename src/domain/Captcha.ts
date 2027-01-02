@@ -22,6 +22,12 @@ export const CaptchaPlace = Schema.Literals([
 ]);
 export type CaptchaPlace = typeof CaptchaPlace.Type;
 
+/**
+ * The places where whoever comes is nobody yet: they sign in, make an account, or write without one. What they are
+ * elsewhere says nothing there.
+ */
+export const beforeAccount: ReadonlyArray<CaptchaPlace> = ["registration", "contact", "signIn"];
+
 /** Only whoever is not signed in, or everybody. */
 export const CaptchaWho = Schema.Literals(["visitors", "everybody"]);
 export type CaptchaWho = typeof CaptchaWho.Type;

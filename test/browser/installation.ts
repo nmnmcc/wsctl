@@ -3,19 +3,7 @@
  * it.
  */
 import { NodeServices } from "@effect/platform-node";
-import {
-  Array,
-  Cause,
-  Config,
-  Context,
-  Effect,
-  FileSystem,
-  Layer,
-  Redacted,
-  Schedule,
-  type Scope,
-  Stream,
-} from "effect";
+import { Array, Cause, Config, Context, Effect, FileSystem, Layer, Redacted, type Scope, Stream } from "effect";
 import type { Digest } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { FetchHttpClient, HttpClient } from "effect/http";
@@ -31,7 +19,7 @@ import { HostName } from "#domain/Text";
 import packageJson from "../../package.json" with { type: "json" };
 import * as TestDatabase from "../support/database.ts";
 import { leash } from "../support/leash.ts";
-import { build, freePort, release } from "../support/program.ts";
+import { attended, awaited, build, eventually, freePort, release } from "../support/program.ts";
 import { Whm } from "../support/whm.ts";
 
 /**
@@ -83,15 +71,17 @@ const program = (
   args: ReadonlyArray<string>,
   env: Readonly<Record<string, string | undefined>>,
   options: Pick<ChildProcess.CommandOptions, "stdin"> = {},
-) =>
-  ChildProcess.make("node", [...(args[0] === "serve" ? leash : []), "src/main.ts", ...args], {
+) => {
+  const isServer = args[0] === "serve";
+  return ChildProcess.make("node", [...(isServer ? leash : []), "src/main.ts", ...args], {
     ...options,
     cwd: directory,
     env,
     extendEnv: true,
-    stdout: "ignore",
+    stdout: isServer ? "pipe" : "ignore",
     stderr: "inherit",
   });
+};
 
 /**
  * Has the installation ask nobody by itself, before it runs: no test reaches GitHub or the European Central Bank,
@@ -299,10 +289,11 @@ export class Installation extends Context.Service<
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
       const serve = (address: string, at: number) =>
         Effect.gen(function* () {
-          yield* spawner.spawn(program(directory, ["serve"], { ...env, WSCTL_URL: address, WSCTL_PORT: `${at}` }));
-          yield* client
-            .get(`http://localhost:${at}${path}/healthz`)
-            .pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 600 }));
+          const server = yield* Effect.flatMap(
+            spawner.spawn(program(directory, ["serve"], { ...env, WSCTL_URL: address, WSCTL_PORT: `${at}` })),
+            attended,
+          );
+          yield* awaited(server, eventually(client.get(`http://localhost:${at}${path}/healthz`)));
         }).pipe(Effect.orDie);
       yield* finished(
         program(
