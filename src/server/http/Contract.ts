@@ -46,7 +46,7 @@ import { Site } from "../Site.ts";
 import * as CallRules from "./CallRules.ts";
 import { exampleOf, singular } from "./Examples.ts";
 import { wordsOfPart, wordsOfQuery } from "./Filters.ts";
-import { modulesIn, remarks } from "./Remarks.ts";
+import { type Comments, modulesIn, remarks } from "./Remarks.ts";
 import { readAt } from "./Unchanged.ts";
 
 const named = (needs: string): string => `\`${needs}\``;
@@ -176,34 +176,21 @@ const labelled =
 /** What the source calls its schemas, and what it says of their fields. */
 export interface Dictionary {
   readonly labelled: SchemaRepresentation.ReferencePolicy;
-  /** The words beside the fields of what has such a label. */
-  readonly fieldsOf: (label: string) => Readonly<Record<string, string>>;
+  /** What is said of the fields of what has such a label. */
+  readonly fieldsOf: (label: string) => Comments;
 }
 
 export const dictionary = Effect.map(Effect.all([remarks, names]), ([said, known]): Dictionary => {
   const places = Record.fromEntries(Array.map(known, ({ label, place }) => [label, place]));
   return {
     labelled: labelled(new Map(Array.map(known, ({ ast, label }) => [ast, label] as const))),
-    fieldsOf: (label) => said.fields[places[label] ?? `Errors.${label}`] ?? {},
+    fieldsOf: (label) => said.fieldsOf(places[label] ?? `Errors.${label}`),
   };
 });
 
 /** Something with what is said of it, if anything is. */
-const saying = <A extends object>(value: A, words: string | undefined): A | (A & { readonly description: string }) =>
-  words === undefined || words === "" ? value : { ...value, description: words };
-
-/** A schema with what is said of its fields. */
-const explained = (schema: Readonly<Record<string, unknown>>, words: Readonly<Record<string, string>>) => {
-  const { properties } = schema;
-  return Predicate.isObject(properties)
-    ? {
-        ...schema,
-        properties: Record.map(properties, (field, name) =>
-          Predicate.isObject(field) ? saying(field, words[name]) : field,
-        ),
-      }
-    : schema;
-};
+const saying = <A>(value: A, words: string | undefined): A | (A & { readonly description: string }) =>
+  words === undefined || words === "" || !Predicate.isObject(value) ? value : { ...value, description: words };
 
 const methods = ["get", "post", "put", "patch", "delete"] as const;
 
@@ -376,6 +363,28 @@ const tagOf = (schema: unknown): string | undefined => {
   const tag = Predicate.hasProperty(properties, "_tag") ? properties._tag : undefined;
   const values = Predicate.hasProperty(tag, "enum") && Array.isArray(tag.enum) ? tag.enum : [];
   return values.length === 1 && Predicate.isString(values[0]) ? values[0] : undefined;
+};
+
+/** A schema with what is said of its fields, of those within them, and of its alternatives. */
+const explained = (schema: unknown, comments: Comments): unknown => {
+  if (Array.isArray(schema)) return Array.map(schema, (one) => explained(one, comments));
+  if (!Predicate.isObject(schema)) return schema;
+  const tag = tagOf(schema);
+  const { properties, ...others } = schema;
+  const own = comments.tagged(tag);
+  return saying(
+    {
+      ...Record.map(others, (part) => explained(part, comments)),
+      ...(Predicate.isObject(properties)
+        ? {
+            properties: Record.map({ ...properties }, (field: unknown, name) =>
+              saying(explained(field, own.within(name)), own.of(name)),
+            ),
+          }
+        : {}),
+    },
+    tag === undefined ? undefined : comments.of(tag),
+  );
 };
 
 /** A tag, and where the schema is that has it. */
@@ -563,18 +572,26 @@ export const contract = Effect.fnUntraced(function* (
           ],
           ...(requestBody === undefined
             ? {}
-            : { requestBody: within(shown(requestBody, bodies, about), `${called}Input`) }),
+            : {
+                requestBody: within(
+                  explained(shown(requestBody, bodies, about), said.ofBody(group.identifier, call, "payload")),
+                  `${called}Input`,
+                ),
+              }),
           responses: Record.map(responses, (response, status) =>
             within(
-              shown(
-                {
-                  ...response,
-                  description: answered(status, response, rules),
-                  ...(response.content === undefined ? {} : { content: contentOf(response.content) }),
-                  ...(method === "get" && status === "200" && isWhole(response) ? { headers: version } : {}),
-                },
-                successes.get(Number(status)) ?? [],
-                about,
+              explained(
+                shown(
+                  {
+                    ...response,
+                    description: answered(status, response, rules),
+                    ...(response.content === undefined ? {} : { content: contentOf(response.content) }),
+                    ...(method === "get" && status === "200" && isWhole(response) ? { headers: version } : {}),
+                  },
+                  successes.get(Number(status)) ?? [],
+                  about,
+                ),
+                said.ofBody(group.identifier, call, "success"),
               ),
               `${called}${status}`,
             ),
@@ -586,7 +603,7 @@ export const contract = Effect.fnUntraced(function* (
 
   const schemas = Record.map(components.schemas, (schema, label) => {
     const at = places[label] ?? `Errors.${label}`;
-    return within(saying(explained(schema, said.fields[at] ?? {}), said.schemas[at]), label);
+    return within(saying(explained(schema, said.fieldsOf(at)), said.schemas[at]), label);
   });
   const webhooks = { event: { post: within(event(), "Sent") } };
   const all = [...Record.toEntries(schemas), ...made];

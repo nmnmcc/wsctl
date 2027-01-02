@@ -62,6 +62,10 @@ const isForPeople = ({ description }: Operation) => String.includes("A program c
 /** What there is in a part of the document, if it has parts. */
 const partsOf = (value: unknown): Readonly<Record<string, unknown>> => (Predicate.isObject(value) ? { ...value } : {});
 
+/** What is at a place in something. */
+const at = (value: unknown, ...path: ReadonlyArray<string>): unknown =>
+  Array.reduce(path, value, (within, name) => partsOf(within)[name]);
+
 /** What a call takes and answers as JSON, if it does well. A file of JSON is none of it. */
 const mediaOf = ({ requestBody, responses }: Operation) =>
   Array.filter(
@@ -110,10 +114,10 @@ layer(NodeServices.layer)("The description of the API", (it) => {
   it.effect("shows for each text what stands there, such as an address or the end of a key", () =>
     Effect.gen(function* () {
       const untold = Array.empty<string>();
-      const look = (value: unknown, at: string): void => {
-        if (Predicate.isString(value) && String.includes(filler)(value)) untold.push(at);
+      const look = (value: unknown, place: string): void => {
+        if (Predicate.isString(value) && String.includes(filler)(value)) untold.push(place);
         Array.forEach(Record.toEntries(partsOf(value)), ([name, one]) => {
-          look(one, `${at}.${name}`);
+          look(one, `${place}.${name}`);
         });
       };
       Array.forEach(operationsOf(yield* described), (operation) => {
@@ -330,6 +334,33 @@ layer(NodeServices.layer)("The description of the API", (it) => {
     }),
   );
 
+  it.effect(
+    "says what a field is for wherever it is: in a schema, in another field, in an alternative, or in a call",
+    () =>
+      Effect.gen(function* () {
+        const { components, paths } = yield* described;
+        const { NewCustomer, PanelWorkSuspend, PromotionBatchPromotionSubjectProducts, SignInConnection } =
+          components.schemas;
+        const pay = paths["/api/payables/{id}/checkouts"]?.["post"]?.requestBody?.content?.["application/json"]?.schema;
+        assert.deepStrictEqual(
+          [
+            at(NewCustomer, "properties", "isKnown", "description"),
+            at(SignInConnection, "properties", "standing", "properties", "days", "description"),
+            at(PromotionBatchPromotionSubjectProducts, "description"),
+            at(PanelWorkSuspend, "properties", "resumesOn", "description"),
+            at(pay, "properties", "inFields", "description"),
+          ],
+          [
+            "Whether it may belong to somebody who signs in with this address already. Without this it is refused then.",
+            "How the last days went, the oldest first.",
+            "New services.",
+            "The day on which it runs again by itself. Without one, staff let it run again.",
+            "Whether what they pay with stands in the `fields` of the way already, which finish the payment that this begins.",
+          ],
+        );
+      }),
+  );
+
   it.effect("says which calls can be sent again with a key, and only what they can answer", () =>
     Effect.gen(function* () {
       const { paths } = yield* described;
@@ -396,15 +427,15 @@ layer(NodeServices.layer)("The description of the API", (it) => {
       };
       const lost = Array.empty<string>();
       const untold = Array.empty<string>();
-      const look = (value: unknown, at: string): void => {
+      const look = (value: unknown, place: string): void => {
         const { anyOf, discriminator } = partsOf(value);
         const alternatives: ReadonlyArray<unknown> = Array.isArray(anyOf) ? anyOf : [];
         const tagged = Array.filter(alternatives, (one) => Record.has(partsOf(meant(one)["properties"]), "_tag"));
-        if (!Array.every(tagged, (one) => Record.has(partsOf(one), "$ref"))) lost.push(at);
+        if (!Array.every(tagged, (one) => Record.has(partsOf(one), "$ref"))) lost.push(place);
         const isTold = discriminator !== undefined;
-        if (isTold !== (tagged.length > 1 && tagged.length === alternatives.length)) untold.push(at);
+        if (isTold !== (tagged.length > 1 && tagged.length === alternatives.length)) untold.push(place);
         Array.forEach(Record.toEntries(partsOf(value)), ([name, one]) => {
-          look(one, `${at}.${name}`);
+          look(one, `${place}.${name}`);
         });
       };
       look([components, paths, webhooks], "");

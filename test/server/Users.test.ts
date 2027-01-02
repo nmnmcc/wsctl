@@ -478,7 +478,10 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const ada = yield* World.addCustomer();
       const values = { ...opening, name: "Ada’s other firm", email: ada.email };
       // Whoever makes it has to know that, as Ada reads all that is meant for the new customer.
-      World.isWith(yield* Effect.flip(operation(Accounts.create(values))), { rule: "address_known" });
+      World.isWith(yield* Effect.flip(operation(Accounts.create(values))), {
+        rule: "address_known",
+        unless: "isKnown",
+      });
       const id = yield* operation(Accounts.create({ ...values, isKnown: true }));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("Invitation"), 0);

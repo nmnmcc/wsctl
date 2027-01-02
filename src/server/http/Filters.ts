@@ -130,13 +130,13 @@ const usual: Words = {
 export const wordsOfQuery = (
   call: string,
   filters: ReadonlyArray<readonly [name: string, type: string | undefined]>,
-  beside: Words,
+  beside: (name: string) => string | undefined,
   ofType: (type: string) => string | undefined,
 ): Words =>
   Record.fromEntries(
     Array.map(filters, ([name, type]) => [
       name,
-      beside[name] ?? usual[`${call}.${name}`] ?? usual[name] ?? (type === undefined ? undefined : ofType(type)) ?? "",
+      beside(name) ?? usual[`${call}.${name}`] ?? usual[name] ?? (type === undefined ? undefined : ofType(type)) ?? "",
     ]),
   );
 

@@ -11,6 +11,7 @@ import {
   Record,
   Result,
   Schema,
+  SchemaAST,
   String,
 } from "effect";
 import { HttpApi, type HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
@@ -28,7 +29,8 @@ import { permissions } from "#localization/catalogs/en/staff/permissions";
 import type { RulesOf } from "#server/http/CallRules";
 import { accessOf, dictionary, nounOf, phraseOf, summaryOf, takesKey, versionFor } from "#server/http/Contract";
 import { exampleOf, singular } from "#server/http/Examples";
-import { remarks } from "#server/http/Remarks";
+import { wordsOfQuery } from "#server/http/Filters";
+import { type Comments, remarks, silent } from "#server/http/Remarks";
 
 import { code, heading, island, link, name, paragraph, strong, table, text } from "./Blocks.ts";
 import * as Notation from "./Notation.ts";
@@ -188,7 +190,21 @@ const endpoints = Effect.fnUntraced(function* (rulesOf: RulesOf) {
       });
       const title = titleOf(group.identifier, identifier);
       const example = exemplified(singular(nounOf(group.identifier)));
-      const about = said.ofCall(group.identifier, { name: identifier, method: String.toLowerCase(method), path });
+      const call = { name: identifier, method: String.toLowerCase(method), path };
+      const about = said.ofCall(group.identifier, call);
+      const taken = said.ofBody(group.identifier, call, "payload");
+      const ofQuery = ({ ast }: Schema.Constraint): Comments => {
+        const names = SchemaAST.isObjects(ast)
+          ? Array.map(ast.propertySignatures, ({ name: one }) => globalThis.String(one))
+          : [];
+        const words = wordsOfQuery(
+          `${group.identifier}.${identifier}`,
+          Array.map(names, (one) => [one, undefined]),
+          said.ofQuery(group.identifier, call),
+          () => undefined,
+        );
+        return { ...silent, of: (one) => words[one] };
+      };
       found.push(
         Result.map(Result.all([saidIn(about), saidIn(access), saidIn(version)]), ([description, holder, condition]) => {
           const blocks = [
@@ -198,12 +214,16 @@ const endpoints = Effect.fnUntraced(function* (rulesOf: RulesOf) {
             island("Access", { to: isOpen ? "all" : "some" }, ...holder),
             ...condition,
             ...calledBy(`${group.identifier}.${identifier}`, endpoint, mergedAnnotations),
-            ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), typeOf), "in the address"),
+            ...shown(
+              "Query",
+              Option.flatMap(Option.fromUndefinedOr(query), (asked) => typeOf(asked, ofQuery(asked))),
+              "in the address",
+            ),
             ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
               Array.flatMap(Array.fromIterable(schemas), (schema) =>
                 type === "application/json"
-                  ? [...shown("Body", typeOf(schema)), ...example("Body", schema)]
-                  : shown("Body", typeOf(schema), type),
+                  ? [...shown("Body", typeOf(schema, taken)), ...example("Body", schema)]
+                  : shown("Body", typeOf(schema, taken), type),
               ),
             ),
             ...Array.flatMap(Array.fromIterable(successes), ([status, answers]) =>
@@ -212,7 +232,7 @@ const endpoints = Effect.fnUntraced(function* (rulesOf: RulesOf) {
                   ? [paragraph(strong("Answer"), text(", the status "), name(`${status}`), text(" without a body"))]
                   : Predicate.hasProperty(answer, "contentType") && Predicate.isString(answer.contentType)
                     ? [paragraph(strong("Answer"), text(", a file of the type "), name(answer.contentType))]
-                    : Option.match(typeOf(answer), {
+                    : Option.match(typeOf(answer, said.ofBody(group.identifier, call, "success")), {
                         onNone: () => [],
                         onSome: (written) => [...shown("Answer", Option.some(written)), ...example("Answer", answer)],
                       }),

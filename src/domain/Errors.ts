@@ -594,6 +594,8 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
     ...Reason.fields,
     /** The path to the part of what was sent that it is about, such as `products.1`, if there are several. */
     part: Schema.optionalKey(Schema.String),
+    /** The field with which the same is done all the same: send it as `true` if that is meant. */
+    unless: Schema.optionalKey(Schema.String),
     /** How often it can be tried again, if that is counted. */
     triesLeft: Schema.optionalKey(Schema.Int),
     ...spoken,

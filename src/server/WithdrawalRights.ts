@@ -12,6 +12,7 @@ import {
   type WithdrawalRule,
   type WithdrawalTerms,
 } from "#domain/ContractWithdrawals";
+import { Refused } from "#domain/Errors";
 import type { OrderId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import * as Markdown from "#domain/Markdown";
@@ -23,7 +24,6 @@ import type { DomainStatus, ServiceStatus, Withdrawable } from "#domain/Vocabula
 import { Actor, asCustomer } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
-import { refuse } from "./Ledger.ts";
 import { Account, known, Office } from "./Operation.ts";
 import * as OrderReview from "./OrderReview.ts";
 import { companyLines } from "./Places.ts";
@@ -119,7 +119,7 @@ export const grant = Effect.fn("WithdrawalRights.grant")(function* ({
   });
   if (beginsAtOnce) return right("asked");
   if (isFree || !asCustomer(yield* Actor)) return right("unasked");
-  return canWait ? right("later") : yield* refuse("begin_not_requested");
+  return canWait ? right("later") : yield* new Refused({ rule: "begin_not_requested", unless: "beginsAtOnce" });
 });
 
 /** The day on which an order was accepted, where the operator is. */

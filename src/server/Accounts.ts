@@ -52,6 +52,7 @@ import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import { isOver } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
+import { Refused } from "#domain/Errors";
 import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { oneMore, size } from "#domain/Page";
@@ -293,7 +294,7 @@ export const create = Effect.fn("Accounts.create")(function* ({
   const before = yield* read.query.users.findFirst({ ...proof, where: { email: values.email } });
   if (before !== undefined && !isProven(before)) return yield* refuse("address_unproven");
   // Somebody else would read all that is meant for the new customer.
-  if (before !== undefined && !isKnown) return yield* refuse("address_known");
+  if (before !== undefined && !isKnown) return yield* new Refused({ rule: "address_known", unless: "isKnown" });
   const owner = before === undefined ? yield* Users.add(Struct.pick(values, ["email", "language", "name"])) : before;
   const id = yield* insert({ ...values, ownerId: owner.id }, "staff");
   if (!hears) return id;

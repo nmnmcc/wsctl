@@ -7,6 +7,7 @@ import { Array, Option, pipe, Predicate, Schema, SchemaAST, SchemaRepresentation
 import { Multipart } from "effect/http";
 
 import type { Dictionary } from "#server/http/Contract";
+import { type Comments, silent } from "#server/http/Remarks";
 
 type Representation = SchemaRepresentation.Representation;
 
@@ -70,25 +71,47 @@ const isLong = (text: string): boolean => text.length > widest || String.include
 
 const indented = String.replaceAll("\n", "\n  ");
 
-/** A choice stays on its line if that is short, or if there is a single long one, such as something or nothing. */
-const listed = (types: ReadonlyArray<string>): string => {
+/** One of several types, with what is said of it. */
+interface Alternative {
+  readonly type: string;
+  readonly words: string;
+}
+
+/** A choice stays on its line if that is short and nothing is said of it, or if there is a single long one, such as something or nothing. */
+const listed = (alternatives: ReadonlyArray<Alternative>): string => {
+  const types = Array.map(alternatives, ({ type }) => type);
   const line = Array.join(types, " | ");
-  return isLong(line) && Array.filter(types, isLong).length !== 1
+  const isSaid = Array.some(alternatives, ({ words }) => words !== "");
+  return isSaid || (isLong(line) && Array.filter(types, isLong).length !== 1)
     ? Array.join(
-        Array.map(types, (type) => `\n  | ${indented(type)}`),
+        Array.map(alternatives, ({ type, words }) =>
+          indented(`${words === "" ? "" : `\n${commented(words)}`}\n| ${type}`),
+        ),
         "",
       )
     : line;
 };
 
+/** The tag of something that says itself which of several it is. */
+const tagOf = (self: Representation): string | undefined =>
+  self._tag === "Objects"
+    ? Option.getOrUndefined(
+        Array.findFirst(self.propertySignatures, ({ name, type }) =>
+          name === "_tag" && type._tag === "Literal" && Predicate.isString(type.literal)
+            ? Option.some(type.literal)
+            : Option.none(),
+        ),
+      )
+    : undefined;
+
 const property =
-  (words: Readonly<Record<string, string>>, around: Around) =>
+  (comments: Comments, around: Around) =>
   ({ isOptional, name, type }: SchemaRepresentation.PropertySignature): string => {
     const field = globalThis.String(name);
-    const written = write(type, around);
+    const written = write(type, around, comments.within(field));
     const line = `${field}${isOptional ? "?" : ""}:${String.startsWith("\n")(written) ? "" : " "}${written};`;
     const expects = Array.join(expectations(type, around), "; ");
-    const notes = Array.filter([words[field] ?? "", expects], String.isNonEmpty);
+    const notes = Array.filter([comments.of(field) ?? "", expects], String.isNonEmpty);
     return Array.isReadonlyArrayEmpty(notes)
       ? line
       : isLong(written) || isLong(`${line}${Array.join(notes, " ")}`)
@@ -96,9 +119,8 @@ const property =
         : `${line} // ${Array.join(notes, " ")}`;
   };
 
-/** `words` are what is said of the fields of what has a name in the source. */
-const write = (self: Representation, around: Around, words: Readonly<Record<string, string>> = {}): string => {
-  const within = (part: Representation) => write(part, around);
+const write = (self: Representation, around: Around, comments: Comments): string => {
+  const within = (part: Representation) => write(part, around, comments);
   switch (self._tag) {
     case "String":
       return "string";
@@ -129,7 +151,12 @@ const write = (self: Representation, around: Around, words: Readonly<Record<stri
     case "Suspend":
       return within(self.thunk);
     case "Union":
-      return listed(Array.map(self.types, within));
+      return listed(
+        Array.map(self.types, (type) => {
+          const tag = tagOf(type);
+          return { type: within(type), words: (tag === undefined ? undefined : comments.of(tag)) ?? "" };
+        }),
+      );
     case "Arrays": {
       const all = [
         ...Array.map(self.elements, ({ isOptional, type }) => `${within(type)}${isOptional ? "?" : ""}`),
@@ -140,7 +167,7 @@ const write = (self: Representation, around: Around, words: Readonly<Record<stri
     }
     case "Objects": {
       const lines = [
-        ...Array.map(self.propertySignatures, property(words, around)),
+        ...Array.map(self.propertySignatures, property(comments.tagged(tagOf(self)), around)),
         ...Array.map(self.indexSignatures, ({ parameter, type }) => `[name: ${within(parameter)}]: ${within(type)};`),
       ];
       return lines.length === 0
@@ -187,10 +214,10 @@ const reachedFrom = (self: Representation, references: SchemaRepresentation.Refe
   return reached;
 };
 
-/** The type of the JSON that stands for a schema. Nothing if it has none. */
+/** The type of the JSON that stands for a schema, with what is said of it where it has no name. Nothing if it has none. */
 export const of =
   ({ fieldsOf, labelled }: Dictionary) =>
-  (schema: Schema.Constraint): Option.Option<string> => {
+  (schema: Schema.Constraint, comments: Comments = silent): Option.Option<string> => {
     const { references, representation } = SchemaRepresentation.toRepresentation(Schema.toCodecJson(schema).ast, {
       referencePolicy: (given) => (SchemaAST.toEncoded(given.ast) === file ? fileName : labelled(given)),
     });
@@ -208,7 +235,7 @@ export const of =
         const needed = Array.intersection([...endless], [...reachedFrom(root, references)]);
         return Array.join(
           [
-            write(root, around),
+            write(root, around, comments),
             ...Array.flatMap(needed, (name) => {
               const named = references[name];
               return named === undefined ? [] : [`type ${name} = ${write(named, around, fieldsOf(name))};`];

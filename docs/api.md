@@ -102,8 +102,11 @@ CUSTOMER=$(curl --silent "$WSCTL/api/staff/customers" --header "Authorization: B
 }' | jq --raw-output .)
 ```
 
-One person can have several accounts, so the same call makes a second one. A program that may run twice sends [a key](#trying-again)
-with it, or looks first with `GET /api/staff/customers?search=kim@example.com`.
+One person can have several accounts. But an address that somebody signs in with already is more often a mistake, or a program that has run
+twice. So the same call again is refused with the rule `address_known`, and its `unless` names the field that lets it through: with
+`"isKnown": true` it makes a second account for the same person. With
+`"isTold": false` nobody gets a mail about it. To look first, ask `GET /api/staff/customers?search=kim@example.com`. A program that may run
+twice sends [a key](#trying-again) with the call, and is then answered the second time as it was the first time.
 
 ### Place an order
 
@@ -344,6 +347,8 @@ Bodies with a `title` are problem details after RFC 9457, with the type `applica
 
 A body can name several records, and one of them may be gone or belong to somebody else. Then `part` says where the body has its ID, such as
 `services.0`. The rule `reference_missing` has it too.
+
+Some rules only make sure that something is meant. Their `unless` names a field: send the same again with `true` in it, and it is done.
 
 ### A name that is not known
 
