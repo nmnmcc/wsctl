@@ -1047,6 +1047,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Sauvegardes vers ${where} sans chiffrement, conservées ${kept}`;
   },
   BackupsStopped: () => "Sauvegardes désactivées",
+  BackupsSealed: ({ recipient }) => `Chiffrement des sauvegardes pour la clé publique ${recipient}`,
+  BackupSealProven: ({ recipient }) => `Confirmation de la clé privée correspondant à ${recipient}`,
+  BackupsUnsealed: () => "Désactivation du chiffrement des sauvegardes",
   BackupKeyMade: () => "Création d’une nouvelle clé pour le serveur de sauvegarde",
   BackupMade: ({ name, size }) => `Création de la sauvegarde ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Téléchargement de la sauvegarde ${name}`,

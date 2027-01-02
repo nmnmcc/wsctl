@@ -867,6 +867,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `加密備份保存到 ${where}，保留 ${format.number(keepDays)} 天`
       : `備份未加密保存到 ${where}，保留 ${format.number(keepDays)} 天`,
   BackupsStopped: () => "關閉備份",
+  BackupsSealed: ({ recipient }) => `使用公開金鑰 ${recipient} 加密備份`,
+  BackupSealProven: ({ recipient }) => `確認 ${recipient} 的私密金鑰`,
+  BackupsUnsealed: () => "關閉備份加密",
   BackupKeyMade: () => "建立備份伺服器的新金鑰",
   BackupMade: ({ name, size }) => `建立備份 ${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下載備份 ${name}`,

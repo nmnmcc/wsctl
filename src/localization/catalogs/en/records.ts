@@ -888,6 +888,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Backups to ${where} without encryption, kept for ${kept}`;
   },
   BackupsStopped: () => "Turned off backups",
+  BackupsSealed: ({ recipient }) => `Encrypted backups for the public key ${recipient}`,
+  BackupSealProven: ({ recipient }) => `Confirmed the private key for ${recipient}`,
+  BackupsUnsealed: () => "Turned off the encryption of backups",
   BackupKeyMade: () => "Created a new key for the backup server",
   BackupMade: ({ name, size }) => `Created the backup ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded the backup ${name}`,

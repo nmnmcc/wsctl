@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9c62b18b-3632-4d5e-970f-ae6e57228f98",
+  "prevIds": [
+    "6d598068-5b79-4839-a298-c80f59dcd722"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_plan",
+        "seal_proven_at"
+      ],
+      "writes": [
+        "s|col|public.backup_plan.seal_proven_at",
+        "n|col|public.backup_plan.seal_proven_at",
+        "e|col|public.backup_plan.seal_proven_at"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "backup_plan"
+      ],
+      "writes": [
+        "s|ck|public.backup_plan.backup_plan_seal",
+        "n|ck|public.backup_plan.backup_plan_seal",
+        "e|ck|public.backup_plan.backup_plan_seal",
+        "n|con|public.backup_plan.backup_plan_seal"
+      ],
+      "reads": [
+        "n|tbl|public.backup_plan",
+        "n|sch|public",
+        "n|col|public.backup_plan.sealed_for",
+        "n|col|public.backup_plan.seal_proven_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "seal_proven_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_plan",
+        "name": "backup_plan_seal",
+        "value": "(\"sealed_for\" IS NULL) = (\"seal_proven_at\" IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

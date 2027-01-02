@@ -52,6 +52,7 @@ type Carried =
   | "puzzle"
   | "quote"
   | "recoveryCodes"
+  | "sealing"
   | "signOut"
   | "stockWait"
   | "unsubscribe"

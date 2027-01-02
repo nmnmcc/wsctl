@@ -1025,6 +1025,12 @@ export const Activity = Schema.TaggedUnion({
   BackupsPlanned: { where: Text, keepDays: Schema.Int, isSealed: Schema.Boolean },
   /** wsctl makes none any more, as they go nowhere or are made in another way. */
   BackupsStopped: {},
+  /** Copies are sealed from then on for a key that somebody has shown to have. It is named by how its public half begins. */
+  BackupsSealed: { recipient: Text },
+  /** Somebody has shown again that they have the key for which copies are sealed. */
+  BackupSealProven: { recipient: Text },
+  /** Copies are readable from then on for whoever gets to them. */
+  BackupsUnsealed: {},
   /** wsctl signs in to SFTP servers with a new key from then on. */
   BackupKeyMade: {},
   BackupMade: { name: Text, size: Schema.Int },

@@ -1177,9 +1177,12 @@ export const StaffRoute = Route.union({
     search: { edit: Schema.optionalKey(GatewayName), customer: Schema.optionalKey(CustomerId) },
   }),
   Files: Route.make("/admin/files", { search: { edit: editing(StoreId), before: Schema.optionalKey(RecordId) } }),
-  /** With the settings in front of the list. */
+  /** With the settings in front of the list, or the key for which backups are sealed. */
   Backups: Route.make("/admin/backups", {
-    search: { before: Schema.optionalKey(BackupRunId), do: Schema.optionalKey(Schema.Literal("settings")) },
+    search: {
+      before: Schema.optionalKey(BackupRunId),
+      do: Schema.optionalKey(Schema.Literals(["settings", "encryption"])),
+    },
   }),
   Imports: Route.make("/admin/imports"),
   FormerAddresses: Route.make("/admin/imports/addresses", { search: { edit: editing(FormerAddressId) } }),
