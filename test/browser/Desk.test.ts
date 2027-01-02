@@ -2028,6 +2028,32 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect(
+    "say beside every page how much is not well, and the same on the page about it, on the way there and back",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        const problems = listenTo(page);
+        const menu = page.getByRole("navigation").getByRole("link");
+        const counted = menu.filter({ hasText: "Operations" }).getByText(/^Waiting: \d+$/u);
+        yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+        const before = yield* asked(() => counted.innerText());
+
+        yield* asked(() => menu.filter({ hasText: "Operations" }).click());
+        const told = page.getByRole("main").getByText(/^\d+ problems?$/u);
+        yield* asked(() => told.waitFor());
+        assert.strictEqual(`Waiting: ${parseInt(yield* asked(() => told.innerText()), 10)}`, before);
+        yield* asked(() => page.waitForLoadState("networkidle"));
+        assert.strictEqual(yield* asked(() => counted.innerText()), before);
+
+        yield* asked(() => menu.filter({ hasText: "Customers" }).first().click());
+        yield* asked(() => page.getByRole("heading", { level: 1, name: "Customers" }).waitFor());
+        yield* asked(() => page.waitForLoadState("networkidle"));
+        assert.strictEqual(yield* asked(() => counted.innerText()), before);
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff see what is owed, and settle it by hand", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

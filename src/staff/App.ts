@@ -154,13 +154,13 @@ const Frame = Html.component({
     health: {
       query: GetHealth,
       // The page about it asks for the same, and there the menu says no other number.
-      args: ({ model: { hasSeenAccount }, props: { route }, reads: { visit } }) =>
+      args: ({ model: { hasSeenAccount, route }, reads: { visit } }) =>
         (hasSeenAccount || route._tag === "Health") && visit.sees("Health") ? {} : undefined,
     },
     problems: {
       query: CountProblems,
       // Whoever comes back from there has it counted again, so that it is never from before what they have read.
-      args: ({ props: { route }, reads: { visit } }) =>
+      args: ({ model: { route }, reads: { visit } }) =>
         route._tag !== "Health" && visit.sees("Health") ? {} : undefined,
     },
   },
