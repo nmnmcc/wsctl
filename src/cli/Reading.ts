@@ -4,6 +4,7 @@ import { Array, Config, Console, DateTime, Effect, Layer, Option, Record, Redact
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ImportPlan } from "#domain/Imports";
 import { blankSettings, type Field } from "#domain/Modules";
+import { isSecret, variableOf } from "#domain/Reading";
 import type { ReaderServices } from "#plugin/Kinds";
 import { filesOf } from "#server/imports/Taken";
 import { barring } from "#server/modules/Guard";
@@ -12,7 +13,6 @@ import * as Outages from "#server/Outages";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
 import { Reach } from "#server/security/Reach";
-import * as Variables from "#server/Variables";
 
 import { format, tally } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
@@ -26,11 +26,6 @@ export const web = Layer.merge(outward, Layer.succeed(Outages.GoesOn, false));
 /** The readers of the plugins, which need no installation: people read another system before they set this one up. */
 const readers = Effect.flatMap(Installed.all, Loader.readers);
 type Reader = ImporterModule<ReaderServices>;
-
-/** The variable of the environment that has what a reader asks for. That for `accessKey` ends with `ACCESS_KEY`. */
-const variableOf = (name: string): string => `${Variables.ofReaders}${String.toUpperCase(String.camelToSnake(name))}`;
-
-const isSecret = ({ input }: Field): boolean => input._tag === "Secret";
 
 /** What a reader asks for, and how somebody gives it. */
 const askedFor = (field: Field): string => {

@@ -28,6 +28,7 @@ export const fields = {
   block_own_address: ["at"],
   blocks_domain_taken: ["at"],
   blocks_network_taken: ["at"],
+  ip_ranges_apart: ["network"],
   categories_tree: ["parentId"],
   certificate_names_most: ["names", "request"],
   certificate_names_same: ["names", "request"],

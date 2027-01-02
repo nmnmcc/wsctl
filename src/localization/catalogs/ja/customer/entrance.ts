@@ -7,6 +7,7 @@ export const entrance: CustomerTexts["entrance"] = {
     known: "既存のアカウントでログイン",
     currency: "通貨",
     currencyHint: "後から変更できません",
+    pricesIn: (currency) => `価格の通貨：${currency}`,
     create: "アカウントを作成",
     elsewhere: (provider: string) => `${provider} でログイン`,
     emailHint: "別のアドレスは確認が必要です",

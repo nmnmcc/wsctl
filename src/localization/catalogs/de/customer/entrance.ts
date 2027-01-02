@@ -10,6 +10,7 @@ export const entrance: CustomerTexts["entrance"] = {
     known: "Mit bestehendem Konto anmelden",
     currency: "Währung",
     currencyHint: "Später nicht änderbar",
+    pricesIn: (currency) => `Preise in ${currency}`,
     create: "Konto erstellen",
     elsewhere: (provider: string) => `Anmeldung mit ${provider}`,
     emailHint: "Eine andere Adresse muss bestätigt werden",

@@ -197,6 +197,7 @@ export const report: Messages["report"] = {
       about: "Bezahlt für Arbeitszeit an Projekten, abzüglich Rechnungskorrekturen",
     },
   },
+  inZone: (column, zone) => `${column} (${zone})`,
   column: {
     daysLate: "Tage überfällig",
     notices: "Mahnungen",

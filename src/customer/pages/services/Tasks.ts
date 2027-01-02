@@ -1,5 +1,5 @@
 /** What the server does for a website again and again. */
-import { Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Command, Component, Query, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,10 +12,14 @@ import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { Breaking } from "#components/Show";
 import { Table } from "#components/Table";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
+import { addDays } from "#domain/CalendarDate";
 import { ServiceId } from "#domain/Ids";
+import { Repetition, repetitionOf } from "#domain/Repetition";
 import { OwnServiceView } from "#domain/Services";
 import { NewSiteTask } from "#domain/SiteTools";
+import { someSunday } from "#domain/WorkTime";
+import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { commands, outside } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -52,6 +56,22 @@ const RemoveButton = Action.make("RemoveSiteTask", Schema.Struct({ id: ServiceId
   command: RemoveTask,
   args: (params) => ({ params }),
 });
+
+/** What most tasks need. Any other schedule is written as cron has it. */
+const usual = ["*/5 * * * *", "*/15 * * * *", "0 * * * *", "0 3 * * *", "0 3 * * 1", "0 3 1 * *"];
+
+/** When a task runs, in words. What only cron can say stays as it is. */
+const inWords = ({ format }: Wording, { every }: CustomerTexts["services"]["tools"]["schedule"], schedule: string) =>
+  Option.match(repetitionOf(schedule), {
+    onNone: () => null,
+    onSome: Repetition.$match({
+      Minutes: (each) => every.minutes(format.count(each.every)),
+      Hourly: ({ minute }) => every.hour(`${minute}`),
+      Daily: ({ at }) => every.day(format.clock(at)),
+      Weekly: ({ at, weekday }) => every.week(format.weekday(addDays(someSunday, weekday), "long"), format.clock(at)),
+      Monthly: ({ at, day }) => every.month(`${day}`, format.clock(at)),
+    }),
+  });
 
 const Message = UiSchema.TaggedEnum({ Added: {} });
 
@@ -95,7 +115,13 @@ export const Tasks = Html.component({
               key: (task) => task.id,
               empty: { text: own.none, add: null },
               columns: [
-                { name: own.when, cell: ({ schedule }) => h.code(schedule) },
+                {
+                  name: own.when,
+                  cell: ({ schedule }) => {
+                    const said = inWords(words, own, schedule);
+                    return said === null ? h.code(schedule) : h.span.attr("title", schedule).children(said);
+                  },
+                },
                 { name: own.command, cell: ({ command }) => h.code(Breaking(h, command)) },
                 {
                   name: null,
@@ -126,8 +152,24 @@ export const Tasks = Html.component({
                 onEmit: { Sent: () => Message.Added() },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
+                  const schedule = fields.cell("schedule");
+                  const isUsual = Array.contains(usual, schedule.value);
                   return fields.form(
-                    fields.text(fields.cell("schedule"), { label: own.when, hint: own.fields }),
+                    // Both are about the same, so that whoever chooses sees what cron gets, and can go on from there.
+                    fields.select<string>(
+                      { ...schedule, path: `${schedule.path}.usual` },
+                      {
+                        label: own.when,
+                        hint: own.zone,
+                        options: [
+                          ...Array.map(usual, (value) => ({ value, label: inWords(words, own, value) ?? value })),
+                          ...(isUsual
+                            ? []
+                            : [{ value: schedule.value, label: inWords(words, own, schedule.value) ?? own.other }]),
+                        ],
+                      },
+                    ),
+                    fields.text(schedule, { label: own.cron, hint: own.fields }),
                     h.div.class("code").children(fields.text(fields.cell("command"), { label: own.command })),
                     fields.submit(common.add),
                   );

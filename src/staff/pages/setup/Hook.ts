@@ -29,6 +29,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { LastDays, State } from "./ConnectionParts.ts";
+import { ConnectionTest } from "./ConnectionTest.ts";
 import {
   conditionsOf,
   DeliveryBadge,
@@ -41,8 +42,6 @@ import {
   leadingTo,
   RedirectForm,
   RedirectHook,
-  TestButton,
-  TestHook,
 } from "./HookForm.ts";
 import { replacing, SecretList } from "./SecretParts.ts";
 
@@ -285,7 +284,9 @@ export const Hook = Html.component({
                               look: "main",
                             },
                           }),
-                        TestButton(h, { props: { subject, label: own.test, success: own.tested } }),
+                        ConnectionTest(h, {
+                          props: { connection: { _tag: "Hook", id: subject }, name: hook.name, look: "side" },
+                        }),
                         Opening(h, {
                           key: "edit",
                           props: { label: common.edit, href: StaffRoute.Hook.href({ params, search: { do: "edit" } }) },
@@ -369,7 +370,6 @@ export const Hook = Html.component({
       ListDeliveries.layer,
       EditHook.layer,
       RedirectHook.layer,
-      TestHook.layer,
       CopyHook.layer,
       RemoveHook.layer,
       ReplaceSecret.layer,

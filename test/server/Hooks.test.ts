@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Exit, Redacted, Ref, Schema, String } from "effect";
 import { Mac } from "effect/crypto";
 import { Base64 } from "effect/encoding";
+import { TestClock } from "effect/testing";
 
 import { Destination, Event, type EventName, HookConditions, type HookInput, unconditional } from "#domain/Hooks";
 import type { HookId } from "#domain/Ids";
@@ -162,8 +163,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       const { id, secret } = yield* addHook();
       assert(secret !== null);
       const signedWith = Effect.gen(function* () {
-        yield* operation(Hooks.test(id));
-        yield* World.work;
+        yield* Courier.test(id);
         const last = Array.last(yield* told);
         assert(last._tag === "Some");
         const { body, headers } = last.value;
@@ -256,13 +256,31 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
     }),
   );
 
+  test.effect("answer a test with what came of it, and do not try it again", () =>
+    Effect.gen(function* () {
+      const { id } = yield* addHook();
+      const tried = Connections.test({ _tag: "Hook", id });
+      assert.deepStrictEqual(yield* tried, { _tag: "Works" });
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, World.unreachable);
+      yield* TestClock.adjust("1 minute");
+      assert.deepStrictEqual(yield* tried, { _tag: "Fails", detail: "503 Under repair." });
+      const before = (yield* told).length;
+      yield* World.work;
+      assert.lengthOf(yield* told, before);
+      assert.deepStrictEqual(yield* inquiry(Hooks.undelivered(id)), { waiting: 0, failed: 1, nextAt: null });
+      World.isWith((yield* inquiry(Connections.hook(id))).standing, { state: "failing", trouble: "HTTP 503" });
+      // The staff hear of what they do not see, and a test they do.
+      assert.isEmpty(yield* failures);
+    }),
+  );
+
   test.effect("write to mail addresses in their language", () =>
     Effect.gen(function* () {
       const to = Array.map(["books@example.com", "boss@example.com"], (address) => Email.make(address));
       const { id, secret } = yield* addHook({ language: "de" }, { _tag: "Mail", to });
       assert.isNull(secret);
-      yield* operation(Hooks.test(id));
-      yield* World.work;
+      yield* Courier.test(id);
       assert.strictEqual(yield* World.mailsOf("StaffEvent"), 1);
       const [delivery] = yield* deliveries(id);
       World.isWith(delivery, { status: "delivered" });
@@ -387,7 +405,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
         Desk.answerOf(operation(Hooks.replaceSecret(id, { days: 0 })).pipe(as)),
         Desk.answerOf(operation(Hooks.copy(id)).pipe(as)),
         Desk.answerOf(operation(Hooks.remove(id)).pipe(as)),
-        Desk.answerOf(operation(Hooks.test(id)).pipe(as)),
+        Desk.answerOf(Courier.test(id).pipe(as)),
         Desk.answerOf(operation(Hooks.sendUndelivered(id)).pipe(as)),
         Desk.answerOf(inquiry(Hooks.deliveryList(id, {})).pipe(as)),
       ]);
@@ -402,7 +420,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       const { invoice } = yield* billed();
       yield* World.pay(invoice, "payment-1");
       yield* World.work;
-      yield* operation(Hooks.test(id));
+      yield* Courier.test(id);
       const kept = Effect.map(
         deliveries(id),
         Array.map(({ event }) => event._tag),

@@ -440,6 +440,8 @@ const build = (reader: Reader) => {
     /** From one moment to another, mostly of the same day. */
     times: ({ endedAt, startedAt }: { readonly startedAt: DateTime.Utc; readonly endedAt: DateTime.Utc }): string =>
       toldIn(unbroken(times.formatRange(DateTime.toEpochMillis(startedAt), DateTime.toEpochMillis(endedAt)))),
+    /** The name of the zone that the times are in, such as `Asia/Tokyo`. */
+    zone: timeZone,
     /** A moment where the reader is. */
     here: (instant: DateTime.Utc): DateTime.Zoned => DateTime.setZone(instant, zone),
     /** The day that a moment is in, on the clocks of the reader. */

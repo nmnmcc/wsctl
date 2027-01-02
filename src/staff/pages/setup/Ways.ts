@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -184,7 +185,17 @@ export const Ways = Html.component({
         props: { title: titles.Ways },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1) }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                visit.sees("NewConnection") &&
+                  LinkButton(h, {
+                    label: own.add,
+                    icon: "add",
+                    href: StaffRoute.NewConnection.href({ search: { kind: "gateway" } }),
+                  }),
+              ],
+            }),
             Loaded(h, words, AsyncResult.all({ currencies, gateways, ways }), (loaded) => {
               // They come in the order in which customers see them.
               const rows = Array.flatMap(loaded.ways, (way): ReadonlyArray<WayRow> =>
@@ -197,13 +208,7 @@ export const Ways = Html.component({
               return h.div.class("stack stack-l").children(
                 !Array.some(rows, ({ gateway }) => gateway.enabled) && Notice(h, "warn", h.span(own.none)),
                 Array.isReadonlyArrayEmpty(rows)
-                  ? Empty(h, {
-                      text: texts.frame.none.ways,
-                      add: {
-                        label: titles.NewConnection,
-                        href: StaffRoute.NewConnection.href({ search: { kind: "gateway" } }),
-                      },
-                    })
+                  ? Empty(h, { text: texts.frame.none.ways })
                   : WayTable(h, { props: { rows } }),
                 Array.isReadonlyArrayNonEmpty(rows) && visit.may("customers") && visit.may("billing") && trial(rows),
                 Front(h, {

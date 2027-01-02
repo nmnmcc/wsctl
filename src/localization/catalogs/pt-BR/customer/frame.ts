@@ -15,6 +15,7 @@ export const frame: CustomerTexts["frame"] = {
     privacy === null ? ["Aceitar os ", terms] : ["Aceitar os ", terms, " e a ", privacy],
   privacyChoices: "Opções de privacidade",
   closedToOthers: "Fechado para clientes, aberto para a equipe",
+  cannotOrder: (account) => `Sem permissão para fazer pedidos na conta ${account}`,
   closeIssue: (issue: string): string => `Fechar o aviso: ${issue}`,
   unverified: "E-mail não confirmado",
   sendAgain: "Reenviar o link",

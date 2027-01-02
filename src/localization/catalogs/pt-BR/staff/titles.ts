@@ -130,6 +130,7 @@ export const titles: StaffTexts["titles"] = {
   NetworkIssue: "Incidente de rede",
   Products: "Produtos",
   ImportPackages: "Importar pacotes",
+  NewProduct: "Novo produto",
   Product: "Produto",
   ProductContent: "Conteúdo de um produto",
   ProductPrices: "Preços de um produto",

@@ -126,7 +126,6 @@ export const connections: StaffTexts["connections"] = {
   testAll: "Testar tudo",
   works: (name) => `${name} funciona`,
   fails: (name) => `${name} não funciona`,
-  sent: "Teste enviado",
   untried: (name) => `Nenhum teste disponível para ${name}`,
   tested: (count) =>
     plural(count, {

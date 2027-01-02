@@ -10,9 +10,10 @@ import { Icon } from "#components/Icon";
 import { Words } from "#components/Words";
 
 import * as Navigation from "./Navigation.ts";
-import { GetSetupState } from "./pages/setup/Parts.ts";
+import { GetSetupState, ListPlugins } from "./pages/setup/Parts.ts";
+import { type PageFound, pagesBesideRules, placesElsewhere, pluginsFor, pluginsIn } from "./PagesFound.ts";
 import { StaffRoute } from "./routes.ts";
-import { placesFound, rulesNamed } from "./SetupPlaces.ts";
+import { rulesNamed } from "./SetupPlaces.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
@@ -40,6 +41,7 @@ export const SetupColumn = Html.component({
   reads: { texts: Texts, visit: Visit, words: Words },
   queries: {
     state: { query: GetSetupState, args: ({ reads: { visit } }) => (visit.sees("Settings") ? {} : undefined) },
+    plugins: { query: ListPlugins, args: ({ model: { text }, reads: { visit } }) => pluginsFor(visit, text) },
   },
 })
   .make({
@@ -60,11 +62,22 @@ export const SetupColumn = Html.component({
       const { hub, versions } = texts.setup;
       const groups = visit.session === null ? [] : Navigation.setupFor(visit.session, visit.site);
       const here = Navigation.setupOf(route);
-      const found = placesFound(texts, groups, text);
+      const found = pagesBesideRules({ texts, words, visit, plugins: pluginsIn(h.queries.plugins) }, text);
       const isSought = String.isNonEmpty(String.trim(text));
       const rules = visit.sees("Settings") ? rulesNamed(texts, text) : [];
       const state = Option.getOrNull(AsyncResult.value(h.queries.state));
       const broken = state?.broken ?? 0;
+      const Results = (pages: ReadonlyArray<PageFound>) =>
+        Array.isReadonlyArrayNonEmpty(pages) &&
+        h.div
+          .class("setup-group")
+          .children(
+            h.ul.children(
+              ...Array.map(pages, ({ about, href, name }) =>
+                h.li.key(href).children(h.a.attr("href", href).children(name), about !== "" && h.span(about)),
+              ),
+            ),
+          );
       return h.div.class("setup-column").children(
         h.div.class("setup-here").children(
           h.button
@@ -97,15 +110,30 @@ export const SetupColumn = Html.component({
                   .attr("href", StaffRoute.Setup.href({ search: { find: text } }))
                   .children(hub.fields(words.format.count(rules.length))),
               ),
-            Array.isReadonlyArrayEmpty(found) && h.p.attr("role", "status").children(common.notFound),
-            ...Array.map(found, ({ group, places, title }) =>
+            ...(isSought
+              ? [
+                  Array.isReadonlyArrayEmpty(found) && h.p.attr("role", "status").children(common.notFound),
+                  Results(Array.filter(found, ({ isSetup }) => isSetup)),
+                  Array.some(found, ({ isSetup }) => !isSetup) && h.h2.class("menu-title").children(texts.search.pages),
+                  Results(Array.filter(found, ({ isSetup }) => !isSetup)),
+                  Array.isReadonlyArrayEmpty(found) &&
+                    h.ul
+                      .class("setup-more")
+                      .children(
+                        ...Array.map(placesElsewhere(texts, text), ({ label, ...link }) =>
+                          h.li.key(label).children(h.a.attrs(link).children(label)),
+                        ),
+                      ),
+                ]
+              : []),
+            ...Array.map(isSought ? [] : groups, ({ group, places }) =>
               h.details
                 .key(group)
                 .class("setup-group")
-                .attr("open", isSought || Option.exists(here, (at) => at.group === group) ? "" : undefined)
+                .attr("open", Option.exists(here, (at) => at.group === group) ? "" : undefined)
                 .children(
                   h.summary(
-                    h.span(title),
+                    h.span(hub.groups[group]),
                     group === "connections" &&
                       broken > 0 &&
                       h.span
@@ -117,19 +145,18 @@ export const SetupColumn = Html.component({
                     Icon(h, "right"),
                   ),
                   h.ul.children(
-                    ...Array.map(places, ({ contents, href, name, title: label }) =>
-                      h.li.key(name).children(
+                    ...Array.map(places, (each) =>
+                      h.li.key(each.name).children(
                         h.a
                           .attrs({
-                            href: href(),
+                            href: each.href(),
                             "aria-current": Option.match(here, {
                               onNone: () => undefined,
                               onSome: ({ place }) =>
-                                place.name !== name ? undefined : route._tag === place.tag ? "page" : "true",
+                                place.name !== each.name ? undefined : route._tag === place.tag ? "page" : "true",
                             }),
                           })
-                          .children(label),
-                        isSought && Array.isReadonlyArrayNonEmpty(contents) && h.span(words.format.list(contents)),
+                          .children(Navigation.placeName(texts, each)),
                       ),
                     ),
                   ),
@@ -155,4 +182,4 @@ export const SetupColumn = Html.component({
       );
     },
   })
-  .pipe(Component.provide(GetSetupState.layer));
+  .pipe(Component.provide([GetSetupState.layer, ListPlugins.layer]));

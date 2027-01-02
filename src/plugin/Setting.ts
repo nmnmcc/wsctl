@@ -32,9 +32,11 @@ import {
   Secret as SecretLine,
   type SettingFields,
   severalLines,
+  steps,
 } from "#domain/Modules";
 import { expects } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
+import { stepsIn } from "#domain/Steps";
 import {
   type CountryCode,
   CurrencyCode,
@@ -152,7 +154,8 @@ export const optional = <S extends typeof Number>(number: S) => Schema.NullOr(nu
 export const Currency = CurrencyCode.annotate(shape);
 
 /**
- * Percentages that depend on a number, each in a line of its own after the
+ * Percentages that depend on a number. The form asks for each step in two
+ * fields, and the plugin gets them as text: each in a line of its own after the
  * number from which it counts, such as `10 5` for five percent from ten on.
  * `percentageAt` reads them.
  *
@@ -161,7 +164,7 @@ export const Currency = CurrencyCode.annotate(shape);
 export const Percentages = Notes.check(
   Schema.isMaxLength(1000),
   Schema.isPattern(/^(?:\s*\d{1,9} +(?:100|\d{1,2}(?:\.\d{1,3})?) *(?:\n|$))+\s*$/, expects("percentages")),
-).annotate({ ...shape, ...severalLines });
+).annotate({ ...shape, ...steps });
 
 /**
  * Which of some `Percentages` counts for a number, or nothing if it is less than
@@ -186,11 +189,8 @@ export const percentageAt = (
   number: number,
 ): { readonly from: number; readonly rate: Rate.Rate } | null =>
   pipe(
-    String.matchAll(/^\s*(\d+) +([\d.]+)/gmu)(percentages),
-    Array.fromIterable,
-    Array.flatMap(([, from = "", percent = ""]) =>
-      Array.map(Option.toArray(Rate.parse(percent)), (rate) => ({ from: globalThis.Number(from), rate })),
-    ),
+    stepsIn(percentages),
+    Array.flatMap(({ from, rate }) => (from === null || rate === null ? [] : [{ from, rate: Rate.Rate.make(rate) }])),
     Array.filter(({ from }) => from <= number),
     Array.sortWith(({ from }) => from, Order.Number),
     Array.last,

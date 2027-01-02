@@ -17,7 +17,7 @@ export const search: StaffTexts["search"] = {
   tooShort: "Trois lettres au moins",
   nothing: "Aucun résultat",
   all: "Afficher tous les résultats",
-  allOf: (count: Count) =>
+  allOf: (count) =>
     plural(count, {
       one: `Afficher ${count.text} résultat`,
       many: `Afficher les ${count.text} de résultats`,

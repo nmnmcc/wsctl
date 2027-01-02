@@ -64,6 +64,8 @@ export const services: CustomerTexts["services"] = {
     mail: "Para os mesmos nomes",
     done: "Leva ao site",
     unable: "Não é possível com este domínio",
+    visitsLost: (name, site) => `${name} não levará a ${site}: as visitas não chegam lá`,
+    allLost: (name, site) => `${name} não levará a ${site}: nem as visitas nem os e-mails chegam lá`,
   },
   pieces: {
     title: "Partes",
@@ -271,6 +273,17 @@ export const services: CustomerTexts["services"] = {
       none: "Nenhuma tarefa agendada",
       when: "Agendamento",
       fields: "Minuto, hora, dia, mês e dia da semana",
+      cron: "Expressão cron",
+      zone: "Fuso horário do servidor",
+      other: "Outro",
+      every: {
+        minutes: (n: Count): string =>
+          plural(n, { one: "A cada minuto", many: `A cada ${n.text} de minutos`, other: `A cada ${n.text} minutos` }),
+        hour: (minute: string): string => `A cada hora, no minuto ${minute}`,
+        day: (time: string): string => `Todos os dias, ${time}`,
+        week: (day: string, time: string): string => `A cada ${day}, ${time}`,
+        month: (day: string, time: string): string => `Todos os meses, dia ${day}, ${time}`,
+      },
       command: "Comando",
       create: "Nova tarefa agendada",
       done: "Tarefa agendada criada",
@@ -458,5 +471,6 @@ export const services: CustomerTexts["services"] = {
     applyAndPay: (amount: string) => `Alterar e pagar ${amount}`,
     changed: "Plano alterado",
     oncePaid: "Feita assim que for paga",
+    addressStays: (address) => `Endereço temporário, também com outro plano: ${address}`,
   },
 };

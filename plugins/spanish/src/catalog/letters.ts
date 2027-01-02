@@ -8,6 +8,8 @@ export const letters: Language.LetterWords = {
     VerifyEmail: "Confirme su dirección de correo electrónico: {{email}}",
     ResetPassword: "Elija una contraseña nueva antes del {{until}}",
     SignInCode: "Código de inicio de sesión para {{company}}",
+    PasswordCode: "Código para una contraseña nueva en {{company}}",
+    ConfirmationCode: "Código de confirmación para {{company}}",
     AccountCode: "Código {{code}} para una cuenta nueva",
     PhoneCode: "Código para la llamada con {{company}}",
     MailCodesOff: "Códigos de inicio de sesión por correo electrónico desactivados",
@@ -356,6 +358,7 @@ export const letters: Language.LetterWords = {
     reviewed:
       "Puede pedir que revise esta decisión la autoridad de protección de datos que le corresponda o un tribunal.",
     apart: "en un correo electrónico aparte, se muestra una sola vez",
+    approves: "Este código aprueba un cambio en su cuenta, iniciado en el dispositivo que se indica abajo.",
     ask_code:
       "El código solo funciona en el navegador en el que se solicitó. Nadie de {{company}} se lo pedirá, así que no lo comparta con nadie.",
     beyond: "El consumo que supera el incluido se cobra a los precios del plan.",

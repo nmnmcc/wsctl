@@ -3,7 +3,13 @@ import { Array, DateTime, String, Struct } from "effect";
 
 import { common, OwnPermission, type Permission, PermissionArea, turned } from "#domain/Permission";
 import type { Translated } from "#domain/Translated";
+import { texts as de } from "#localization/catalogs/de/staff/index";
 import { texts } from "#localization/catalogs/en/staff/index";
+import { texts as fr } from "#localization/catalogs/fr/staff/index";
+import { texts as ja } from "#localization/catalogs/ja/staff/index";
+import { texts as ptBR } from "#localization/catalogs/pt-BR/staff/index";
+import { texts as zhHans } from "#localization/catalogs/zh-Hans/staff/index";
+import { texts as zhHant } from "#localization/catalogs/zh-Hant/staff/index";
 import * as Format from "#localization/Format";
 import { areasOf, changesOf, neededName } from "#staff/Permissions";
 
@@ -22,6 +28,16 @@ const told = (before: ReadonlyArray<Permission>, after: ReadonlyArray<Permission
   Array.map(changesOf(texts, words, before, after), ({ after: now, before: then, name }) => [name, then, now]);
 
 describe("The table of permissions", () => {
+  it("calls an area as the menu calls it", () => {
+    Array.forEach([de, fr, ja, ptBR, texts, zhHans, zhHant], ({ frame, permissions }) => {
+      const { customers, billing, support, catalog, reports, settings } = permissions.areas;
+      assert.deepStrictEqual(
+        { customers, billing, support, catalog, reports, setup: settings },
+        Struct.pick(frame.areas, ["customers", "billing", "support", "catalog", "reports", "setup"]),
+      );
+    });
+  });
+
   it("has the reports of plugins as well, and keeps those that are granted though their plugin is off", () => {
     const granted: ReadonlyArray<Permission> = ["reports.our-shop:sales", "reports.our-bank:charges"];
     assert.deepStrictEqual(told([], ["reports.our-bank:charges"]).length, 1);

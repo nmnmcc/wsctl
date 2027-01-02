@@ -6,10 +6,13 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { OrderWithdrawalView } from "#domain/ContractWithdrawals";
+import type { Discount } from "#domain/Discount";
 import type { CustomerId, OrderId } from "#domain/Ids";
 import { OwnLanguage } from "#domain/Language";
 import * as Markdown from "#domain/Markdown";
 import { PayoutAccount } from "#domain/Payouts";
+import { PromotionCode } from "#domain/Promotions";
+import { Rate } from "#domain/Rate";
 import { CountryCode, HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import * as ContractWithdrawals from "#server/ContractWithdrawals";
@@ -21,6 +24,8 @@ import * as Orders from "#server/Orders";
 import * as OwnDomains from "#server/OwnDomains";
 import * as OwnServices from "#server/OwnServices";
 import * as PayoutRequests from "#server/PayoutRequests";
+import * as Pricing from "#server/Pricing";
+import * as Promotions from "#server/Promotions";
 import * as Quotes from "#server/Quotes";
 import * as Selling from "#server/Selling";
 import { withdrawalPage } from "#server/Site";
@@ -143,7 +148,8 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
         kind: "service",
         standing: "open",
         paid: World.dollars(1800),
-        kept: World.dollars(793),
+        setup: World.dollars(600),
+        used: World.dollars(193),
         refund: World.dollars(1007),
       });
 
@@ -162,6 +168,55 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
       assert.deepStrictEqual((yield* overview(id)).open, []);
       const again = World.onAccount(id, ContractWithdrawals.withdraw(order.id, { parts: [part!.id] }, mayAll));
       assert.strictEqual(yield* Desk.answerOf(again), "withdrawal_over");
+    }),
+  );
+
+  test.effect("keeps of a setup fee what a promotion has left of it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* consumer;
+      const productId = yield* plan;
+      const keptWith = Effect.fnUntraced(function* (name: string, discount: Discount) {
+        const code = PromotionCode.make(name);
+        yield* operation(
+          Promotions.add({
+            code,
+            discount,
+            recurring: false,
+            renewals: null,
+            cycles: [],
+            products: [],
+            ...Pricing.unconditional,
+            subject: { _tag: "Products" },
+            startsOn: null,
+            endsOn: null,
+            maxUses: null,
+            oncePerCustomer: false,
+            newCustomersOnly: false,
+            presentCustomersOnly: false,
+            groups: [],
+            notes: "",
+          }),
+        );
+        const cart = { products: [World.cartProduct(productId)], promotion: code };
+        const { invoice, order } = yield* place(id, cart, true);
+        yield* World.pay(invoice, `transfer-${name}`);
+        yield* World.work;
+        const [part] = (yield* view(id, order.id)).parts;
+        return Struct.pick(yield* known(Effect.succeed(part)), ["paid", "setup", "used", "refund"]);
+      });
+      // Nobody has used anything on the first day.
+      assert.deepStrictEqual(yield* keptWith("FREESETUP", { _tag: "FreeSetup" }), {
+        paid: World.dollars(1200),
+        setup: World.dollars(0),
+        used: World.dollars(0),
+        refund: World.dollars(1200),
+      });
+      assert.deepStrictEqual(yield* keptWith("TENTH", { _tag: "Percent", rate: Rate.make(10_000) }), {
+        paid: World.dollars(1620),
+        setup: World.dollars(540),
+        used: World.dollars(0),
+        refund: World.dollars(1080),
+      });
     }),
   );
 
@@ -636,7 +691,7 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
 
       yield* World.setDay("2025-01-20");
       const { parts } = yield* view(id, changed.order);
-      World.isWith(parts[0], { kind: "change", paid: World.dollars(3720), kept: World.dollars(600) });
+      World.isWith(parts[0], { kind: "change", paid: World.dollars(3720), used: World.dollars(600) });
       World.isWith(yield* withdraw(id, changed.order), { refund: World.dollars(3120) });
       yield* World.work;
       World.isWith(yield* World.serviceNow(service), {
@@ -722,10 +777,11 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
           Struct.get("withdrawal"),
         );
       const asked = { days: 14, begins: "choice", beginsOn: CalendarDate.make("2025-01-30") } as const;
-      assert.deepStrictEqual(yield* told(yield* plan), { ...asked, unreserved: [], exempt: [] });
+      assert.deepStrictEqual(yield* told(yield* plan), { ...asked, unreserved: [], keepsSetup: true, exempt: [] });
       assert.deepStrictEqual(yield* told(own, true), {
         ...asked,
         unreserved: [HostName.make("ada.com")],
+        keepsSetup: false,
         exempt: ["Plan 1"],
       });
       const withdrawal = yield* told(own);
@@ -734,6 +790,7 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
         begins: "free",
         beginsOn: null,
         unreserved: [],
+        keepsSetup: false,
         exempt: ["Plan 1"],
       });
     }),

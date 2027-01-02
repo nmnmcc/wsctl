@@ -25,7 +25,7 @@ const words = ({ about, regular, weekend }: Said) => ({
     weekends: {
       label: weekend[0],
       about: weekend[1],
-      settings: { weekend: { label: weekend[2], options: { saturday: weekend[3], friday: weekend[4] } } },
+      settings: { weekend: { label: weekend[2], choices: { saturday: weekend[3], friday: weekend[4] } } },
     },
   },
   regular: regular[4],

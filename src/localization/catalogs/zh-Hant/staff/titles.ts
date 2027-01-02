@@ -130,6 +130,7 @@ export const titles: StaffTexts["titles"] = {
   NetworkIssue: "網路事件",
   Products: "產品",
   ImportPackages: "匯入方案",
+  NewProduct: "新增產品",
   Product: "產品",
   ProductContent: "產品的內容",
   ProductPrices: "產品的價格",

@@ -76,7 +76,7 @@ import { aboutDomain, aboutNamed } from "./Purchases.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
-import { acceptedOn, unreservedIn } from "./WithdrawalRights.ts";
+import { acceptedOn, keepsSetup, unreservedIn } from "./WithdrawalRights.ts";
 import * as Withdrawals from "./Withdrawals.ts";
 
 const { contractRefunds, contractWithdrawals, domainExtras, invoiceItems, invoices, orders } = tables;
@@ -423,7 +423,6 @@ const surplusOf = ({ invoice, lines }: Affected): Amount.Amount => {
   return Amount.max(Amount.zero, Amount.subtract(worth, Ledger.balanceOf(invoice)));
 };
 
-/** A part with what was paid for it on invoices that are paid in full, all with taxes. */
 /**
  * What somebody needs beside `orders` to withdraw from a part: the same as to end or to change it in the usual way. What
  * does not run yet, and time that has not begun, is nothing but an order.
@@ -439,11 +438,26 @@ const needOf = Effect.fnUntraced(function* ({ subject }: Part) {
   });
 });
 
+/** What stays paid of a line. */
+const keptFrom = ({ amount, item, isPaid }: Taken): Taken => ({
+  item,
+  isPaid,
+  amount: Amount.subtract(restOf(item), amount),
+});
+
+/** A part with what was paid for it on invoices that are paid in full, all with taxes. */
 const partView = Effect.fnUntraced(function* (part: Part) {
   const sums = Array.map(
     yield* byInvoice(Array.filter(takenFrom([part]), Struct.get("isPaid"))),
     ({ invoice, lines }) => ({
       refund: Corrections.worthOf(invoice, lines).total,
+      setup: Corrections.worthOf(
+        invoice,
+        Array.map(
+          Array.filter(lines, ({ item }) => item.kind === "setup"),
+          keptFrom,
+        ),
+      ).total,
       paid: Corrections.worthOf(
         invoice,
         Array.map(lines, ({ item }) => ({ item, amount: restOf(item) })),
@@ -451,11 +465,13 @@ const partView = Effect.fnUntraced(function* (part: Part) {
     }),
   );
   const refund = Amount.sumAll(Array.map(sums, Struct.get("refund")));
+  const setup = Amount.sumAll(Array.map(sums, Struct.get("setup")));
   const paid = Amount.sumAll(Array.map(sums, Struct.get("paid")));
   return {
     ...Struct.pick(part, ["id", "kind", "what", "standing"]),
     paid: yield* accountMoney(paid),
-    kept: yield* accountMoney(Amount.subtract(paid, refund)),
+    setup: yield* accountMoney(setup),
+    used: yield* accountMoney(Amount.subtract(Amount.subtract(paid, refund), setup)),
     refund: yield* accountMoney(refund),
     needs: yield* needOf(part),
   } satisfies ContractPart;
@@ -487,7 +503,8 @@ const madeView = Effect.fnUntraced(function* ({
   order,
   refund,
   said,
-}: Pick<typeof contractWithdrawals.$inferSelect, "createdAt" | "id" | "refund" | "said"> & {
+  transfer,
+}: Pick<typeof contractWithdrawals.$inferSelect, "createdAt" | "id" | "refund" | "said" | "transfer"> & {
   readonly order: MadeWithdrawal["about"];
 }) {
   return {
@@ -496,6 +513,7 @@ const madeView = Effect.fnUntraced(function* ({
     ...Struct.pick(said, ["order", "parts"]),
     madeAt: createdAt,
     refund: yield* accountMoney(refund),
+    transfer: yield* accountMoney(transfer),
   } satisfies MadeWithdrawal;
 });
 
@@ -715,6 +733,12 @@ const openContract = ({ beginsOn, order, parts, right, until }: Contract): Reado
           beginsOn,
           unreserved: right.begins === "later" ? unreservedIn(order.domains) : [],
           parts: Array.map(open, Struct.pick(["id", "kind", "what"])),
+          keepsSetup: keepsSetup(
+            Array.map(open, ({ lines }) => ({
+              withdrawable: "throughout",
+              lines: Array.map(lines, Struct.get("item")),
+            })),
+          ),
         },
       ];
 };

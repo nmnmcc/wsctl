@@ -149,7 +149,12 @@ export const noticeOf = (
   return Array.isReadonlyArrayEmpty(products)
     ? Effect.succeed(null)
     : HeldOrders.noticeOf(
-        { domains: [], products: Array.map(products, ({ productId }) => ({ productId, addons: [] })) },
+        {
+          domains: [],
+          products: Array.map(products, ({ productId }) => ({ productId, addons: [] })),
+          // All that a line costs is one price.
+          keepsSetup: false,
+        },
         offered,
       );
 };

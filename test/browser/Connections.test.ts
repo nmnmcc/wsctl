@@ -55,7 +55,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
         );
 
       yield* test("Orders and tickets");
-      yield* seen(page, "Test sent");
+      yield* seen(page, "Orders and tickets works");
 
       yield* asked(() => page.getByLabel("Type", { exact: true }).selectOption({ label: "Payment providers" }));
       yield* asked(() => row("Orders and tickets").waitFor({ state: "detached" }));
@@ -362,8 +362,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => front.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
 
-      yield* asked(() => page.getByRole("button", { name: "Send test", exact: true }).click());
-      yield* seen(page, "Test sent");
+      yield* asked(() => page.getByRole("button", { name: "Test: Orders and tickets", exact: true }).click());
+      yield* seen(page, "Orders and tickets works");
       yield* asked(() =>
         page.getByRole("navigation", { name: "Deliveries" }).getByRole("link", { name: "All" }).click(),
       );

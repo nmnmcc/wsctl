@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { authorizenet } from "./AuthorizeNet.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "authorize-net", texts, provides: { gateways: { authorizenet } } });
+export default Plugin.make({
+  name: "authorize-net",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#authorizenet",
+  texts,
+  provides: { gateways: { authorizenet } },
+});

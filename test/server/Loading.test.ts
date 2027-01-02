@@ -30,7 +30,11 @@ const words = {
   label: "Acme",
   about: "The panel of Acme.",
   access: { key: { label: "Token" } },
-  settings: { plan: { label: "Plan" }, guest: { label: "Guest" }, disk: { label: "Disk" } },
+  settings: {
+    plan: { label: "Plan" },
+    guest: { label: "Guest", choices: { container: "Container", machine: "Virtual machine" } },
+    disk: { label: "Disk" },
+  },
 };
 const guest = Setting.Choice(["container", "machine"]);
 const settings = Setting.Struct({
@@ -83,6 +87,28 @@ describe("A panel", () => {
       "acme: The English words of its access by user are missing.",
     ]);
     assert.deepStrictEqual(panelOf(Panel.make({ ...usual, access: [] })), ["acme: Nothing lets wsctl in."]);
+  });
+
+  it("has words for each choice, unless that is a code", () => {
+    const { container } = words.settings.guest.choices;
+    const said = { ...words, settings: { ...words.settings, guest: { label: "Guest", choices: { container } } } };
+    const wordless = (choices: readonly [string, string, string]) =>
+      problems({
+        ...empty,
+        texts: { en: { about: "Acme.", panels: { acme: said } } },
+        provides: {
+          panels: {
+            acme: Panel.make({
+              ...usual,
+              access: ["key"],
+              settings: Setting.Struct({ ...settings.fields, guest: Setting.Choice(choices) }),
+            }),
+          },
+        },
+      });
+    assert.deepStrictEqual(wordless(["container", "machine", "RF01"]), [
+      "The English words of the choice machine of the setting guest of acme are missing.",
+    ]);
   });
 
   it("asks for a setting only on an occasion that can come, and demands it only where that is checked", () => {

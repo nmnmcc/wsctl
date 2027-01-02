@@ -19,6 +19,7 @@ import { OwnDomainView } from "#domain/OwnDomains";
 import { leading, SiteRedirect } from "#domain/SiteRedirects";
 import { HostName } from "#domain/Text";
 import { Forward, recordKey, type RecordKind, ZoneRecord } from "#domain/Zone";
+import { Step } from "#entrance/Step";
 
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -290,15 +291,25 @@ export const Forwarding = Html.component({
               key: "form",
               props: { title: isNewWeb || isNewMail || isNewPath ? own.new : null, name: "form" },
               slots: {
-                form: h.div
-                  .class("stack")
-                  .children(
-                    views.length > 1 && Views(h, own.new, views),
-                    isNewMail && ForwardForm(h, { props: { id, name, familiar, replaced: [] } }),
-                    isNewWeb &&
-                      RecordForm(h, { props: { id, name, kinds: ways, records, replaced: null, part: "forwarding" } }),
-                    isNewPath && pathForm(null),
-                  ),
+                form: h.div.class("stack").children(
+                  views.length > 1 && Views(h, own.new, views),
+                  // Whoever opens it begins with the form, and not with what stands above.
+                  isNewMail &&
+                    Step(h, {
+                      key: "mail",
+                      slots: { step: ForwardForm(h, { props: { id, name, familiar, replaced: [] } }) },
+                    }),
+                  isNewWeb &&
+                    Step(h, {
+                      key: "web",
+                      slots: {
+                        step: RecordForm(h, {
+                          props: { id, name, kinds: ways, records, replaced: null, part: "forwarding" },
+                        }),
+                      },
+                    }),
+                  isNewPath && Step(h, { key: "path", slots: { step: pathForm(null) } }),
+                ),
               },
             }),
             Front(h, {

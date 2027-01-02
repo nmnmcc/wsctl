@@ -1,10 +1,6 @@
 /** What several pages of the setup ask for. */
 import { UiHttpApi } from "effect/ui";
 
-import type { Need } from "#domain/Permission";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import type { Count } from "#localization/Plural";
-
 import { commands, queries } from "../../Client.ts";
 
 export class GetSettings extends UiHttpApi.QueryService<GetSettings>()("staff/GetSettings", {
@@ -18,9 +14,6 @@ export class GetSettingsDraft extends UiHttpApi.QueryService<GetSettingsDraft>()
   group: "setup",
   endpoint: "settingsDraft",
 }) {}
-/** What the way to the draft is called: whoever may publish goes there for that, and anybody else to look at it. */
-export const draftLabel = ({ setup, titles }: StaffTexts, may: (needed: Need) => boolean, count: Count): string =>
-  may("settings.change") ? setup.versions.publish(count) : titles.SettingsDraft;
 /** What is set up besides the rules. */
 export class GetSetupState extends UiHttpApi.QueryService<GetSetupState>()("staff/GetSetupState", {
   ...queries,
@@ -58,6 +51,12 @@ export class ListOffers extends UiHttpApi.QueryService<ListOffers>()("staff/List
   ...queries,
   group: "connections",
   endpoint: "offers",
+}) {}
+/** The plugins that are installed, whether or not anything of them is set up. */
+export class ListPlugins extends UiHttpApi.QueryService<ListPlugins>()("staff/ListPlugins", {
+  ...queries,
+  group: "setup",
+  endpoint: "plugins",
 }) {}
 export class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListGateways", {
   ...queries,

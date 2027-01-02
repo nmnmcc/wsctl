@@ -282,7 +282,7 @@ export const logs: StaffTexts["logs"] = {
     /** What a task is about, and when it does something. */
     topic: "Área",
     topics: {
-      billing: "Cobrança",
+      billing: "Faturamento",
       prices: "Preços e impostos",
       customers: "Clientes",
       services: "Serviços e pedidos",

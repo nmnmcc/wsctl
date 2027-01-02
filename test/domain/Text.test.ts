@@ -4,7 +4,7 @@ import { Array, Option, Record, Schema, String } from "effect";
 import { Address } from "#domain/Address";
 import { Phone } from "#domain/Phone";
 import { nameOf, namesOf } from "#domain/Registrant";
-import { Description, Extension, HostName, Label, Line, Reading, Slug, slugOf, Tag } from "#domain/Text";
+import { Description, Extension, HostName, Label, Line, Reading, Slug, slugOf, Tag, wholeAddress } from "#domain/Text";
 import { resolve, TranslatedLine } from "#domain/Translated";
 import { countries, linesOf } from "#server/Places";
 
@@ -45,6 +45,27 @@ describe("What a line of an invoice is for", () => {
 });
 
 describe("Text", () => {
+  it("makes a whole address of a page of what people write, and leaves alone what is none", () => {
+    for (const written of [
+      "aoi.example",
+      " aoi.example/help?a=1 ",
+      "例え.テスト",
+      "panel.example:2087",
+      "192.0.2.1/status",
+    ])
+      assert.strictEqual(wholeAddress(written), `https://${String.trim(written)}`);
+    for (const left of [
+      "",
+      "aoi",
+      "http://aoi.example",
+      "ada@aoi.example",
+      "com.example.app:/done",
+      "/help/terms",
+      "a b.example",
+    ])
+      assert.strictEqual(wholeAddress(left), left);
+  });
+
   it("takes domain names in every script and keeps them as registries do", () => {
     assert.deepStrictEqual<ReadonlyArray<unknown>>(
       decoded(HostName, [

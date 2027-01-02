@@ -1,5 +1,6 @@
 /** How wsctl is: the work that has failed, the systems that it depends on, and what it runs on. */
 import { Array, Option, Schema, String, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,7 +13,7 @@ import { Head, Part } from "#components/Record";
 import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { checks, type CheckName, type Finding, Health as State } from "#domain/Health";
+import { checks, type CheckName, type Finding, Health as State, problemsIn } from "#domain/Health";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands } from "../../Client.ts";
@@ -167,12 +168,52 @@ export const Health = Html.component({
       const valueOf = ({ place, text }: Line) =>
         place === null ? text : h.div.children(text, " ", h.a.attr("href", place.href).children(place.label));
 
+      const systems = Systems(h, { props: {} });
+      const machine = Loaded(h, words, h.queries.health, (health) =>
+        Part(
+          h,
+          {
+            title: own.vitals,
+            more: Option.match(written(health), {
+              onNone: () => null,
+              onSome: (text) => Copyable(h, { props: { text, label: own.copy } }),
+            }),
+          },
+          Table(h, words, {
+            rows: linesOf(health),
+            key: ({ key }) => key,
+            empty: { add: null },
+            columns: [
+              { name: own.part, cell: ({ name }) => name },
+              {
+                name: texts.setup.state,
+                isShort: true,
+                cell: ({ state }) =>
+                  state === null ? null : Status(h, state, state === "good" ? own.fine : own.wrong),
+              },
+              { name: own.value, cell: valueOf },
+              { name: own.lastTime, cell: ({ at }) => at && Recent(h, words, at) },
+            ],
+          }),
+        ),
+      );
+      const isWrongHere = Option.exists(AsyncResult.value(h.queries.health), (health) =>
+        Array.some(linesOf(health), ({ state }) => state === "bad"),
+      );
+
       return Page(h, {
         props: { title: titles.Health },
         view: (page) =>
           h.section.class("stack-l stack").children(
             Head(h, {
               title: page.title(h.h1),
+              state: Option.match(AsyncResult.value(h.queries.health), {
+                onNone: () => null,
+                onSome: ({ findings }) =>
+                  Array.isReadonlyArrayEmpty(findings)
+                    ? Status(h, "good", own.fine)
+                    : Status(h, "bad", own.problems(format.count(problemsIn(findings)))),
+              }),
               actions: [
                 visit.site.isPaused &&
                   ResumeButton(h, {
@@ -194,35 +235,8 @@ export const Health = Html.component({
             }),
             NewRelease(h, { props: {} }),
             FailedWork(h, { props: Struct.pick(route.search, ["before"]) }),
-            Systems(h, { props: {} }),
-            Loaded(h, words, h.queries.health, (health) =>
-              Part(
-                h,
-                {
-                  title: own.vitals,
-                  more: Option.match(written(health), {
-                    onNone: () => null,
-                    onSome: (text) => Copyable(h, { props: { text, label: own.copy } }),
-                  }),
-                },
-                Table(h, words, {
-                  rows: linesOf(health),
-                  key: ({ key }) => key,
-                  empty: { add: null },
-                  columns: [
-                    { name: own.part, cell: ({ name }) => name },
-                    {
-                      name: texts.setup.state,
-                      isShort: true,
-                      cell: ({ state }) =>
-                        state === null ? null : Status(h, state, state === "good" ? own.fine : own.wrong),
-                    },
-                    { name: own.value, cell: valueOf },
-                    { name: own.lastTime, cell: ({ at }) => at && Recent(h, words, at) },
-                  ],
-                }),
-              ),
-            ),
+            // What is wrong here comes before what is well elsewhere.
+            ...(isWrongHere ? [machine, systems] : [systems, machine]),
           ),
       });
     },

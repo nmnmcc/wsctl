@@ -35,11 +35,13 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   waits:
     "A prestação começa após o prazo de arrependimento, porque você não pediu um início antecipado. É possível pedi-lo na página do pedido.",
   unreserved: (names) => `Sem registro nem reserva até lá: ${names}`,
+  setup:
+    "A taxa de instalação refere-se à instalação, executada integralmente no início. Ela não é reembolsada após a desistência.",
   subject: "Desistência de",
   refund: "Reembolso",
   provider: "No meio de pagamento original",
   credit: "Como crédito",
   toBank: "Reembolso em conta bancária",
-  toBankLater: "Depois pode ser enviado para uma conta bancária",
+  toBankLater: "Uma transferência não informa a conta para o reembolso. Ela é pedida após a desistência.",
   ends: "Os serviços terminam imediatamente",
 };

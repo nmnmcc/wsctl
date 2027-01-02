@@ -52,6 +52,7 @@ export const catalog: StaffTexts["catalog"] = {
     price: "料金",
     setupFee: "初期費用",
     factor: "倍率",
+    factorOf: (cycle) => `倍率（× ${cycle}）`,
     fill: "未入力の料金を為替レートで補完",
     source: "決め方",
     byHand: "手動",
@@ -134,7 +135,6 @@ export const catalog: StaffTexts["catalog"] = {
     none: "テスト未実施",
   },
   products: {
-    add: "商品の登録",
     tabs: {
       Product: "概要",
       ProductContent: "内容",

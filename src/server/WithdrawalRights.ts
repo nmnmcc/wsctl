@@ -1,6 +1,7 @@
 /** Which private customers can withdraw from a contract by the rules of the operator, and what waits for them until then. */
 import { Array, DateTime, Effect, Predicate, Record, String, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import {
   beginningOf,
@@ -68,6 +69,29 @@ export const exemptIn = <Product extends { readonly withdrawable: Withdrawable }
   };
 };
 
+/** Whether some services cost a fee for the setup of which nothing goes back once they have begun. */
+export const keepsSetup = (
+  services: ReadonlyArray<{
+    readonly withdrawable: Withdrawable;
+    readonly lines: ReadonlyArray<Pick<typeof tables.invoiceItems.$inferSelect, "amount" | "kind">>;
+  }>,
+): boolean =>
+  Array.some(
+    services,
+    ({ lines, withdrawable }) =>
+      withdrawable !== "never" &&
+      Amount.sumAll(Array.flatMap(lines, ({ amount, kind }) => (kind === "setup" ? [amount] : []))) > 0,
+  );
+
+/** What was priced, as far as `keepsSetup` asks. */
+export const sold = <Line>({
+  lines,
+  product: { withdrawable },
+}: {
+  readonly lines: ReadonlyArray<Line>;
+  readonly product: { readonly withdrawable: Withdrawable };
+}) => ({ lines, withdrawable });
+
 type Named = Pick<typeof tables.domains.$inferSelect, "kind" | "name">;
 
 /** Of some domains those that somebody else can take as long as nobody registers them here. */
@@ -81,8 +105,9 @@ export const noticeOf = (
   {
     domains,
     exempt,
+    keepsSetup: hasSetup,
     today,
-  }: Pick<CartWithdrawal, "exempt"> & {
+  }: Pick<CartWithdrawal, "exempt" | "keepsSetup"> & {
     readonly domains: ReadonlyArray<Named>;
     readonly today: CalendarDate.CalendarDate;
   },
@@ -96,6 +121,7 @@ export const noticeOf = (
     begins,
     beginsOn: isAsked ? beginningOf({ begins: "later", days }, today) : null,
     unreserved: isAsked ? unreservedIn(domains) : [],
+    keepsSetup: begins !== "free" && hasSetup,
     exempt,
   };
 };
@@ -195,7 +221,7 @@ const toldOf = (
           [
             ...Array.map([settings.companyName, ...companyLines(settings, language)], Markdown.escaped),
             settings.companyEmail === null ? "" : `<${settings.companyEmail}>`,
-            Markdown.escaped(settings.companyPhone ?? ""),
+            settings.companyPhone === null ? "" : Markdown.escaped(format.phone(settings.companyPhone)),
           ],
           String.isNonEmpty,
         ),
@@ -227,7 +253,7 @@ export const terms = Effect.fn("WithdrawalRights.terms")(function* (language: La
 export const confirmation = Effect.fn("WithdrawalRights.confirmation")(function* (
   customer: Buyer,
   { begins, days }: WithdrawalRight,
-  domains: ReadonlyArray<Named>,
+  { domains, keepsSetup: hasSetup }: Pick<CartWithdrawal, "keepsSetup"> & { readonly domains: ReadonlyArray<Named> },
 ) {
   const { settings } = yield* Office;
   const page = yield* withdrawalPage;
@@ -238,7 +264,7 @@ export const confirmation = Effect.fn("WithdrawalRights.confirmation")(function*
     const { format } = wording;
     const { withdrawal } = wording.messages.document;
     const asked = {
-      asked: [withdrawal.confirmed(withdrawal.request)],
+      asked: [withdrawal.confirmed(withdrawal.request), ...(hasSetup ? [withdrawal.setup] : [])],
       later: [
         withdrawal.waits,
         ...(Array.isReadonlyArrayEmpty(names)

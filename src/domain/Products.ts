@@ -88,6 +88,9 @@ const ways = {
 export const Delivery = Schema.TaggedUnion(ways);
 export type Delivery = typeof Delivery.Type;
 
+/** Whether a product is on a server, where it has an address and name servers, and uses something. Staff may set up anything. */
+export const isOnServer = ({ _tag }: Pick<Delivery, "_tag">) => _tag === "Account" || _tag === "Staff";
+
 /** Products that each stand in a list once, with what is said of each there. */
 const eachOnce = <S extends Schema.Top & { readonly Type: { readonly id: ProductId } }>(entry: S) =>
   Schema.Array(entry).check(

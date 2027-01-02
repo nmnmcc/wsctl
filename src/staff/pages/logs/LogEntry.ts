@@ -12,7 +12,7 @@ import { Breaking, Moment, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
-import { type CallAttempt, TimelineView } from "#domain/Logs";
+import { TimelineView } from "#domain/Logs";
 import { type Matter, relatedIn } from "#domain/Matter";
 import { codeOf } from "#domain/Mistakes";
 import type { NamedModules } from "#domain/Modules";
@@ -25,7 +25,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { MailAgain } from "../customers/MailAgain.ts";
-import { actorOf, doerOf, entryName } from "./EntryTexts.ts";
+import { actorOf, entryName, starterOf } from "./EntryTexts.ts";
 import { placeOf, senderIn } from "./IncomingParts.ts";
 import { EntryState, LogRows } from "./LogParts.ts";
 import { MailDownload, MailSheet } from "./MailSheet.ts";
@@ -89,17 +89,13 @@ export const LogEntry = Html.component({
       const ofCustomer = ({ customer }: Pick<TimelineView, "customer">) =>
         [titles.Customer, customer === null ? null : CustomerLink(h, words, visit, customer)] as const;
 
-      /** Who has begun what a call came of. */
-      const starterOf = ({ by }: Pick<CallAttempt, "by">) =>
-        by === null ? words.messages.vocabulary.actorKind.system : doerOf(h.reads, by);
-
       /** Who, for whom and when, as nearly every entry has it. */
-      const known = (entry: TimelineView, doer = actorOf(h.reads, entry)) =>
+      const known = (entry: TimelineView) =>
         [
           ofCustomer(entry),
           [
             entry._tag === "Incoming" ? incoming.from : own.by,
-            entry._tag === "Incoming" ? senderIn(texts, entry) : doer,
+            entry._tag === "Incoming" ? senderIn(texts, entry) : actorOf(h.reads, entry),
           ],
           [own.when, Moment(h, words, entry.createdAt)],
         ] as const;
@@ -115,6 +111,17 @@ export const LogEntry = Html.component({
                 : link("User", StaffRoute.User.href({ params: { id: entry.person.id } }), entry.person.name),
             ],
             [own.daily.subject, about(relatedIn(entry.activity))],
+            // It has all of its versions, and says which of them readers find.
+            [
+              titles.OwnPage,
+              "pageId" in entry.activity
+                ? link(
+                    "OwnPage",
+                    StaffRoute.OwnPage.href({ params: { id: entry.activity.pageId } }),
+                    entry.activity.name,
+                  )
+                : null,
+            ],
             [
               own.more,
               entry.activity._tag === "EventReported" && entry.activity.address !== null
@@ -129,13 +136,7 @@ export const LogEntry = Html.component({
           const name = moduleName(entry.module, words.naming);
           const { server } = entry;
           return Figures(h, [
-            ...known(
-              entry,
-              Option.match(
-                Array.findFirst(entry.attempts, ({ id }) => id === entry.id),
-                { onNone: () => undefined, onSome: starterOf },
-              ),
-            ),
+            ...known(entry),
             [
               titles.Server,
               server === null
@@ -220,7 +221,7 @@ export const LogEntry = Html.component({
                           .attr("aria-current", id === current ? "true" : undefined)
                           .children(Recent(h, words, createdAt)),
                     },
-                    { name: own.by, cell: starterOf },
+                    { name: own.by, cell: ({ by }) => starterOf(h.reads, by) },
                     {
                       name: calls.result,
                       isShort: true,

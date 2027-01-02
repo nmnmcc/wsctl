@@ -119,11 +119,17 @@ export const of = Effect.fn("WorkbenchFile.of")(function* (
 ) {
   const { settings, today } = yield* Office;
   const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const {
+    format,
+    messages: { report },
+  } = wording;
   return {
     name: `to-do ${today}.csv`,
     type: "text/csv; charset=utf-8",
     content: encode(
-      Array.map(columns, (column) => wording.messages.report.column[column]),
+      Array.map(columns, (column) =>
+        column === "dueOn" ? report.inZone(report.column.dueOn, format.zone) : report.column[column],
+      ),
       Stream.map(yield* Workbench.everything(selection), rowOf(wording)),
       wording,
       yield* Modules.named,

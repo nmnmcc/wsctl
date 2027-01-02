@@ -8,7 +8,6 @@ import { Array, DateTime, Effect, Match, Order, Predicate, String } from "effect
 
 import type { DataPart } from "#domain/CustomerData";
 import type { ExportColumn, ExportKind } from "#domain/Exports";
-import { plainOf } from "#domain/Markdown";
 import type { Cell } from "#domain/Reports";
 import { activityText } from "#localization/ActivityText";
 import { cellText } from "#localization/Cells";
@@ -20,6 +19,7 @@ import * as tables from "../database/schema/index.ts";
 import * as Exports from "../Exports.ts";
 import * as Modules from "../Modules.ts";
 import { Account } from "../Operation.ts";
+import { plainReader } from "../Site.ts";
 import type { Wording } from "../Wording.ts";
 import { type Sheet, type Table, tabled } from "./Sheet.ts";
 
@@ -69,6 +69,7 @@ export const read = Effect.fn("DataTables.read")(function* (
   const { format, messages, translate } = wording;
   const { document, report, vocabulary } = messages;
   const naming = { modules, translate };
+  const plain = yield* plainReader;
 
   const titled = (
     title: string,
@@ -312,7 +313,7 @@ export const read = Effect.fn("DataTables.read")(function* (
       ],
       Array.map(
         Array.sortWith(Array.flatten(found), ({ at }) => DateTime.toEpochMillis(at), Order.Number),
-        ({ about, at, text }) => [format.day(format.dayOf(at)), about, plainOf(text)],
+        ({ about, at, text }) => [format.day(format.dayOf(at)), about, plain(text)],
       ),
     );
   });
@@ -420,7 +421,7 @@ export const read = Effect.fn("DataTables.read")(function* (
       return {
         name: `${number} · ${who}`,
         when: format.instant(createdAt),
-        text: notation === "markdown" ? plainOf(message) : message,
+        text: notation === "markdown" ? plain(message) : message,
         files: Array.isReadonlyArrayEmpty(own) ? "" : document.files(format.list(own), format.count(own.length)),
       };
     });
@@ -444,7 +445,7 @@ export const read = Effect.fn("DataTables.read")(function* (
         " · ",
       ),
       when: format.instant(createdAt),
-      text: plainOf(message),
+      text: plain(message),
       files: "",
     })),
   );

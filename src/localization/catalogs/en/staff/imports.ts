@@ -48,6 +48,10 @@ export const imports = {
   sums: "Sums",
   equal: "Equal",
   unequal: "Different",
+  system: "Other system",
+  /** What stands for the systems that nothing reads. */
+  csv: "CSV files",
+  output: "Output",
   files: "Files",
   /** What the attachments and downloads of the files are: files themselves. */
   enclosures: "Attachments and downloads",
@@ -321,6 +325,8 @@ export const imports = {
     unreadable: "Files not readable",
     nothing: "Nothing new",
   },
+  /** Somebody has changed the plan since, so nobody knows whether this still holds. */
+  changed: "Changed since the trial",
   run: "Import",
   runRest: "Import the rest",
   done: "Imported",

@@ -30,11 +30,12 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   confirmed: (request) => `您在下单时声明：“${request}”`,
   waits: "由于您未要求提前开始，服务将在撤回期结束后开始提供。您可以在订单页面要求立即开始。",
   unreserved: (names) => `在此之前不会注册或保留：${names}`,
+  setup: "开通费对应开通服务，该服务在开始时即全部完成。撤回合同后不予退还。",
   subject: "撤回内容",
   refund: "退款",
   provider: "退回原付款方式",
   credit: "转为余额",
   toBank: "退款至银行账户",
-  toBankLater: "之后可提取至银行账户",
+  toBankLater: "银行转账不包含退款账户，需在撤回后填写。",
   ends: "服务立即终止",
 };

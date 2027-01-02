@@ -87,7 +87,7 @@ const shape: Readonly<Record<Shape, string>> = {
   tax_within: "Tax at most as high as the amount that it is in",
   number_format: "{NUMBER} exactly once; besides it only {YEAR}, {MONTH} and {DAY}",
   number_period: "{YEAR} required for numbers that restart each year, and {MONTH} too for each month",
-  percentages: "One step in each line required, such as 10 5 for 5% from 10 on",
+  percentages: "At least one step required, each with a number and up to 100 percent",
   tax_names: "One tax rate and its name in each line required, such as 20 VAT on Income",
   phone: "Number in the country of the address, or starting with + and the country calling code",
   promotion_code: "Letters, digits, hyphens and underscores only",
@@ -192,6 +192,10 @@ export const common = {
   /** What was done, in the words of the button that was pressed. */
   carriedOut: (deed: string) => `Done: ${deed}`,
   /** What a switch does, by its name. */
+  /** Percentages that depend on a number, one step after the other. */
+  steps: { from: "From", rate: "Percentage", add: "Add step" },
+  /** The same where the question above it says what. */
+  turning: { on: "Turn on", off: "Turn off" },
   turnOn: (name: string) => `Turn on “${name}”`,
   turnOff: (name: string) => `Turn off “${name}”`,
   effects: "Effects",
@@ -244,6 +248,8 @@ export const common = {
     question: "Discard changes",
     label: "Discard",
   },
+  /** Above the names of the fields that somebody is about to leave without saving them. */
+  unsavedChanges: "Unsaved changes",
   /** Before somebody sends something whose session is over. */
   signedOut: "Entries stay on this page; sign-in opens in another window",
   cancel: "Cancel",
@@ -289,7 +295,7 @@ export const common = {
     state: "Status",
     valid: "Valid",
     expired: "Expired",
-    unusable: "Not in use",
+    unusable: "Payment provider not in use",
     name: "Name",
     way: "Payment provider",
     anyWay: "Any",
@@ -482,6 +488,7 @@ export const common = {
     marks: "Formatting",
     bold: "Bold",
     italic: "Italic",
+    heading: "Heading",
     code: "Code",
     link: "Link",
     list: "List",

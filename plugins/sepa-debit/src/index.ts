@@ -22,4 +22,9 @@ export const sepadebit = Gateway.make({
     Effect.succeed({ debits: { creditor: { name: creditor, identifier, number: account, bic }, noticeDays } }),
 });
 
-export default Plugin.make({ name: "sepa-debit", texts, provides: { gateways: { sepadebit } } });
+export default Plugin.make({
+  name: "sepa-debit",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#sepa-debits-through-your-own-bank",
+  texts,
+  provides: { gateways: { sepadebit } },
+});

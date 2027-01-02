@@ -130,6 +130,7 @@ export const titles: StaffTexts["titles"] = {
   NetworkIssue: "障害・メンテナンス",
   Products: "商品",
   ImportPackages: "パッケージの取り込み",
+  NewProduct: "商品の登録",
   Product: "商品",
   ProductContent: "商品の内容",
   ProductPrices: "商品の価格",

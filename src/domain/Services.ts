@@ -591,6 +591,8 @@ export const OwnServiceView = Schema.Struct({
   /** What the operator calls the server on which it is before everybody. Empty if it is not shown to them. */
   location: Schema.String,
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
+  /** Whether its domain is an address below a name of the operator, which ends with it. */
+  isTemporaryDomain: Schema.Boolean,
   /**
    * What it costs with its add-ons from a day on, which is the first one on which a price of one of them changes. Nothing
    * if no change is planned.
@@ -774,6 +776,8 @@ export const StaffServiceView = Schema.Struct({
   serverId: Schema.NullOr(ServerId),
   /** What staff call that server. */
   serverName: Schema.NullOr(Schema.String),
+  /** Whether there is nothing to set up for it, as with a key for software or a support plan. Then it gets no IP address. */
+  needsNothing: Schema.Boolean,
   item: Item,
   /** What the first period cost. */
   first: Money,

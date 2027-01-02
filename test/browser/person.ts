@@ -1073,7 +1073,8 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
 const covered = (page: Page) =>
   inStillness(page, () =>
     page.locator("main :is(a[href], button:enabled):not([aria-disabled=true], [inert] *)").evaluateAll((all) => {
-      const dialog = document.querySelector("dialog:modal");
+      // A question about what stands in front of the page comes after that, and lies over it.
+      const dialog = globalThis.Array.from(document.querySelectorAll("dialog:modal")).at(-1) ?? null;
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       return all.flatMap((control) => {
         const isBehind = dialog !== null && !dialog.contains(control);

@@ -61,6 +61,8 @@ export const StoredRule = Schema.Literals([
   "blocks_network_taken",
   "trusted_networks_network_taken",
   "ip_assignments_ip_taken",
+  /** Two ranges give out the same address, so that each would count it as free. */
+  "ip_ranges_apart",
   "ticket_statuses_meaning",
   "ticket_statuses_name",
   "mail_accounts_read_once",
@@ -252,6 +254,8 @@ export const ProgramRule = Schema.Literals([
   "notices_not_allowed",
   "domain_required",
   "download_empty",
+  /** Readers would find a page with nothing but its name. */
+  "page_empty",
   /** A version of a file came out on a day that is to come. */
   "version_in_future",
   "file_missing",

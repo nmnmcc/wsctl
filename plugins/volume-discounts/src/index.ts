@@ -8,6 +8,7 @@ import { texts } from "./texts.ts";
 
 export default Plugin.make({
   name: "volume-discounts",
+  manual: "https://nmnmcc.github.io/wsctl/docs/billing/#rules-of-your-own",
   texts,
   provides: { deciders: { "product-volume": products, "domain-volume": domains, "order-volume": orders } },
 });

@@ -14,8 +14,10 @@ export const withdrawals = {
   madeAt: "Submitted",
   signIn: "Sign in to withdraw from a contract",
   used: "Used",
+  /** What stays paid of the fee for setting it up. */
+  setup: "Setup fee, kept",
   paid: "Paid",
-  receipt: "Acknowledgement to",
+  receipt: "Confirmation to",
   by: "Name",
   received: "Withdrawal received",
   instructions: "Instructions on withdrawal",

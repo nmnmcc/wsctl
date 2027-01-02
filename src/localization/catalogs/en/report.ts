@@ -174,6 +174,7 @@ export const report: Messages["report"] = {
       about: "Paid for time worked on projects, less credit notes",
     },
   },
+  inZone: (column, zone) => `${column} (${zone})`,
   column: {
     daysLate: "Days overdue",
     notices: "Overdue notices",

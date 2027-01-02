@@ -74,7 +74,7 @@ const house = Plugin.make({
           settings: {
             how: {
               label: "How",
-              options: {
+              choices: {
                 dies: "It dies",
                 fails: "It fails",
                 lingers: "It lingers",

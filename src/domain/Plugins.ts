@@ -1,5 +1,5 @@
 /** The plugins of an installation, as staff see them, and where their tables are. */
-import { Schema, String } from "effect";
+import { Array, Schema, String } from "effect";
 
 import { EventName } from "./Hooks.ts";
 import { AccountKind, ModuleKind, ModuleName, Words } from "./Modules.ts";
@@ -38,6 +38,11 @@ export const PluginView = Schema.Struct({
       name: ModuleName,
       kind: ModuleKind,
       label: Words,
+      /**
+       * Whether the operator uses it: with an account there that is switched on, a server with the panel, or a file store at
+       * the service. `null` if it needs none of these, as a language does not.
+       */
+      isInUse: Schema.NullOr(Schema.Boolean),
       /** What a connector is told of when it has happened. */
       hears: Schema.Array(EventName),
       ...Failures,
@@ -52,6 +57,25 @@ export const PluginView = Schema.Struct({
   enabled: Schema.Boolean,
 });
 export type PluginView = typeof PluginView.Type;
+
+/**
+ * Whether the operator uses anything of a plugin. What nobody has to set up is in use as soon as the plugin is on, and so is
+ * one that hears of events by itself.
+ */
+export const isInUse = ({
+  hears,
+  modules,
+}: {
+  readonly hears: ReadonlyArray<EventName>;
+  readonly modules: ReadonlyArray<Pick<PluginView["modules"][number], "isInUse">>;
+}): boolean =>
+  Array.isReadonlyArrayEmpty(modules) ||
+  Array.isReadonlyArrayNonEmpty(hears) ||
+  Array.some(modules, (module) => module.isInUse !== false);
+
+/** What a plugin can bring, and how it can hear of what happens. */
+export const BroughtKind = Schema.Literals([...ModuleKind.literals, "report", "listener"]);
+export type BroughtKind = typeof BroughtKind.Type;
 
 /** What a plugin that is no longer installed left: its settings and tables, or the settings of one of its modules. */
 export const Remains = Schema.Struct({

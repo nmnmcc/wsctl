@@ -152,6 +152,7 @@ import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
 import { inFrontOf, PluginPageName } from "#domain/PluginPages";
+import { BroughtKind } from "#domain/Plugins";
 import { GuaranteedPriceFilter, PriceChangeFilter, RepricedState } from "#domain/PriceChanges";
 import { ProductFilter } from "#domain/Products";
 import { ProjectFilter, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
@@ -1219,6 +1220,8 @@ export const StaffRoute = Route.union({
   FormerAddresses: Route.make("/admin/imports/addresses", { search: { edit: editing(FormerAddressId) } }),
   NewImport: Route.make("/admin/imports/new", {
     search: {
+      /** The system that is read, if a plugin reads it. */
+      system: Schema.optionalKey(ModuleName),
       /** The file of which it is told what it can have. */
       columns: Schema.optionalKey(ImportFile),
     },
@@ -1276,6 +1279,8 @@ export const StaffRoute = Route.union({
     search: {
       /** Only those that do not come with wsctl, that are on, or of which a newer version is out. */
       only: Schema.optionalKey(Schema.Literals(["added", "on", "behind"])),
+      find: Schema.optionalKey(Schema.String),
+      kind: Schema.optionalKey(BroughtKind),
       /** The one that the page tells more about. */
       open: Schema.optionalKey(ModuleName),
     },

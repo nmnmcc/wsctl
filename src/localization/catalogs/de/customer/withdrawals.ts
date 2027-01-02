@@ -14,6 +14,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   madeAt: "Abgesendet",
   signIn: "Zum Widerrufen eines Vertrags anmelden",
   used: "Verbraucht",
+  setup: "Einrichtungsgebühr, einbehalten",
   paid: "Bezahlt",
   receipt: "Eingangsbestätigung an",
   by: "Name",

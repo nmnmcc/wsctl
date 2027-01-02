@@ -12,6 +12,8 @@ export interface Module<Nature = unknown> {
   readonly label: Words;
   /** One line for whoever does not know it. */
   readonly about: Words;
+  /** Where one reads how it is set up, if its plugin says so. */
+  readonly manual: URL | null;
   readonly fields: ReadonlyArray<Field>;
   readonly settings: SettingsSchema;
   /** What it is, before anyone has told it anything. */

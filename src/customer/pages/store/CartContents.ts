@@ -103,10 +103,11 @@ export const CartContents = Html.component({
               columns: [
                 {
                   name: store.year.item,
-                  cell: ({ address, bundle, lang, name, refusal }) =>
+                  cell: ({ address, bundle, isOwnAddress = false, lang, name, refusal }) =>
                     h.div.children(
                       (refusal === null ? h.span : h.del).attr("lang", lang).children(name),
                       address !== null && h.div.class("faint small").children(Breaking(h, address)),
+                      isOwnAddress && h.div.class("faint small").children(store.domain.sources.own),
                       bundle !== null && h.div.class("faint small").children(bundle),
                       refusal !== null && h.div.class("small").children(refusal),
                     ),

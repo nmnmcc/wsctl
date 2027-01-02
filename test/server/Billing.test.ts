@@ -16,6 +16,7 @@ import * as CorrectionPreviews from "#server/CorrectionPreviews";
 import * as Credits from "#server/Credits";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as History from "#server/History";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
@@ -403,6 +404,11 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       yield* use(300);
       World.isWith(yield* viewFor(customerId, id), { status: "unpaid", credit: 300, balance: World.dollars(700) });
       assert.strictEqual(yield* World.creditOf(customerId), 100);
+      const { entries } = yield* inquiry(
+        ofAccount(customerId)(History.of(World.contactOf(customerId, ["billing"]), { about: id })),
+      );
+      const [used] = entries;
+      World.isWith(used?.activity, { _tag: "CreditUsed", amount: World.dollars(300) });
     }),
   );
 

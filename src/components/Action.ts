@@ -12,6 +12,7 @@ import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
+import { Page } from "./Page.ts";
 import { pursued, Purpose, reached, turned } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
@@ -76,13 +77,15 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     model: Schema.Struct({ isOpen: Schema.Boolean, submission: Submission }),
     message: Message,
     events: Events,
-    reads: { words: Words, rights: Rights },
+    reads: { words: Words, rights: Rights, page: { provider: Page, optional: true } },
   }).make({
     init: () => ({ isOpen: false, submission: idle }),
     update: ($, message) => {
       const { doubt, isOn, label, look, object, subject: whom, success } = $.props;
-      const { words } = $.reads;
+      const { page = null, words } = $.reads;
       const { common } = words.messages;
+      // What says neither in a question nor by itself what it is about is about its page.
+      const about = object ?? (doubt === undefined ? page : null);
       const deed = doubt?.question ?? (isOn === undefined ? label : turned(words, label, !isOn));
       return Message.match(message, {
         Opened: () => ({ isOpen: true, submission: idle }),
@@ -90,7 +93,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Pressed: () => {
           if ($.model.submission._tag === "Pending") return $.model;
           return $.set({ isOpen: false, submission: pending })
-            .send(Purpose, pursued(deed, object))
+            .send(Purpose, pursued(deed, about))
             .run(
               command.make(args(whom)).pipe(
                 Command.match({
@@ -136,7 +139,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
             isOpen,
             // Within a line of a list, a button does not say so itself.
             isBad: isPassing(look) && doubt.isHarmless !== true,
-            label,
+            // A switch has the name of what it switches, which does not say what the button does.
+            label: isOn === undefined ? label : words.messages.common.turning[isOn ? "off" : "on"],
             onClosed: Message.Closed(),
             onConfirmed: Message.Pressed(),
           }),

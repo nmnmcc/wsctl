@@ -1029,7 +1029,8 @@ Hetzner, OpenStack, Virtualizor, SolusVM, Pterodactyl and TCAdmin give each mach
 one in its network by DHCP, or wsctl gives it those that you have. Enter them in **Operations → IP ranges**:
 
 - the **Network**, such as `203.0.113.0/24` or `2001:db8:64::/64`, and its **Gateway**. The gateway can lie outside the network
-- the **First address** and the **Last address**, if services are not to get all of it
+- the **First address** and the **Last address**, if services are not to get all of it. Two ranges can share a network, each with
+  addresses of its own: one that is in another range already is refused
 - the **Reserved addresses**, which no service gets by itself. The gateway is never given out, and neither are the first and the last address of an
   IPv4 network
 - the servers whose machines are in this network.
@@ -1916,6 +1917,8 @@ later are not among them.
   wsctl knows no redirects of the others.
 - wsctl sets it up once the domain is there. A domain that comes from elsewhere then uses the name servers of the registrar, so
   what the old ones said of it has no effect any more. The page says so, and proposes neither for such a domain.
+- If the registrar cannot send visitors on, the page says before the price that the domain will not lead to the website, and
+  leads to a new ticket. Staff can then add the domain to the account at the panel.
 - Of a domain of the account, the page first says which records and forwards go for that.
 - If the website has ended by the day on which the domain is there, the domain stays as its registrar made it.
 
@@ -2558,7 +2561,7 @@ is for several invoices, record it in **Billing → Payments**.
 ### What the providers hold
 
 **Billing → Credit and corrections → Payment providers** shows what Stripe and PayPal hold for you in each currency, and when it
-goes to your bank account. It needs the permission **See the balances at payment providers**. Each provider is asked at
+goes to your bank account. It needs the permission **Provider balances**. Each provider is asked at
 most once a quarter of an hour, and the time beside its name says when it last answered; **Refresh** asks at once. If a
 provider does not answer, what it told the last time stays, and what it says instead is shown above it in its words.
 

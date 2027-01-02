@@ -22,7 +22,7 @@ import { after, given, joined, naming } from "./database/Search.ts";
 import { Jobs, mailStaff } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import { balanceOf } from "./Ledger.ts";
-import { inLog, ofCall } from "./Logs.ts";
+import { inLog, ofCall, startersOf } from "./Logs.ts";
 import { following, Occasion } from "./Occasion.ts";
 import { asked, audit, first } from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
@@ -233,16 +233,17 @@ export const view = Effect.fn("Failures.view")(function* (id: FailureId) {
       ? undefined
       : yield* read.query.moduleLogs.findFirst({
           ...ofCall,
-          columns: { ...ofCall.columns, request: true, response: true },
+          columns: { ...ofCall.columns, request: true, response: true, occasion: true },
           where: { failed: true, createdAt: { lte: createdAt }, RAW: ({ names }) => naming(names, [matter.id]) },
           orderBy: { id: "desc" },
         });
+  const starterOf = yield* startersOf([call?.occasion ?? null]);
   return {
     ...failure,
     ...(matter === null ? nowhere : yield* askedFor(matter)),
     customer: customerOf(matter),
     attempts: [{ at: createdAt, took, trouble }, ...Array.reverse(earlier)],
-    call: call ?? null,
+    call: call === undefined ? null : { ...Struct.omit(call, ["occasion"]), by: starterOf(call.occasion) },
   } satisfies FailureView;
 });
 

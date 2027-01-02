@@ -89,8 +89,8 @@ import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isConfirmed, isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
-import { type Concern, logged, panelInUse } from "./Modules.ts";
-import { untrusted } from "./modules/Http.ts";
+import { answerIn, type Concern, logged, noted, panelInUse } from "./Modules.ts";
+import { meaningAt, untrusted } from "./modules/Http.ts";
 import { isRefusal, type ModuleError, unsupported } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
 import { Probe } from "./modules/Probe.ts";
@@ -1628,16 +1628,13 @@ export const reach = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
   const { driver } = yield* Registry.panelOf(server.module);
-  return { driver, isLetIn: server.isLetIn, module: server.module, server: yield* serverOf(server) };
+  return { driver, ...Struct.pick(server, ["isLetIn", "module", "name"]), server: yield* serverOf(server) };
 });
 
 /** Signs whoever asks in to the panel of a server, as the user of wsctl there. */
 export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
-  const { driver, server } = yield* reach(id);
+  const { driver, module, name, server } = yield* reach(id);
   if (driver.signIn === undefined) return yield* refuse("module_unavailable");
-  const { module, name } = yield* inquiry(
-    Database.use(({ read }) => known(read.query.servers.findFirst({ where: { id } }))),
-  );
   const url = yield* driver
     .signIn(server, columns(yield* Actor).ip)
     .pipe(logged(module, "login", name, { customerId: null, matters: [{ _tag: "Server", id }] }));
@@ -1647,8 +1644,12 @@ export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
 
 /** Whether a server can be reached and lets wsctl in. */
 export const connection = Effect.fn("Provisioning.connection")(function* (id: ServerId) {
-  const { driver, isLetIn, server } = yield* reach(id);
-  const trouble = yield* Effect.match(driver.test(server), { onSuccess: () => null, onFailure: troubleOf });
+  const { driver, isLetIn, module, name, server } = yield* reach(id);
+  const trouble = yield* driver.test(server).pipe(
+    noted({ module, action: "test", request: name }, { customerId: null, matters: [{ _tag: "Server", id }] }, answerIn),
+    Effect.as(null),
+    Effect.catchTag("ModuleError", (failure) => Effect.succeed(troubleOf(failure))),
+  );
   if (trouble === null && !isLetIn) yield* operation(Servers.keepLetIn(id));
   return { trouble } satisfies ServerConnection;
 });
@@ -1670,7 +1671,7 @@ export const tryOut = Effect.fn("Provisioning.tryOut")(function* ({ module, ...a
   if (!isTrusted) {
     return {
       ...came,
-      trouble: { step: "certificate", detail: certificate.problem ?? untrusted },
+      trouble: { step: "certificate", detail: meaningAt(hostname, certificate.problem ?? untrusted) },
     } satisfies ServerTrial;
   }
   const server = { ...access, fingerprint, ip: "", nameservers: [] };

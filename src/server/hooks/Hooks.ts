@@ -33,7 +33,7 @@ import { after, given } from "../database/Search.ts";
 import { nextTries, tellNow } from "../Jobs.ts";
 import { refuse } from "../Ledger.ts";
 import { secretPrefix } from "../modules/Signing.ts";
-import { asked, audit, first, known } from "../Operation.ts";
+import { asked, audit, audited, first, known } from "../Operation.ts";
 import * as Secrets from "../Secrets.ts";
 import { Reach } from "../security/Reach.ts";
 import { Vault } from "../security/Vault.ts";
@@ -260,7 +260,7 @@ export const endSecret = Effect.fn("Hooks.endSecret")(function* (id: HookId, sec
 /** Sends something through a hook, whatever it waits for and even if it is off. */
 export const test = Effect.fn("Hooks.test")(function* (id: HookId) {
   const { name } = yield* handled(id);
-  yield* audit({ _tag: "HookTested", hook: name }, null, id);
+  return yield* audited({ _tag: "HookTested", hook: name }, null, id);
 });
 
 /** What has not arrived through a hook. */

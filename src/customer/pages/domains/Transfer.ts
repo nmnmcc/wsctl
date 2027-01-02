@@ -182,7 +182,8 @@ export const Transfer = Html.component({
                       }),
                     ),
                   ),
-                handover !== null && HandOver(h, { props: { id, offer: handover.offer } }),
+                handover !== null &&
+                  HandOver(h, { props: { id, currency: recurring.currency.code, offer: handover.offer } }),
                 can("release") && Releasing(h, { props: { id, name } }),
                 can("removal") && Removing(h, { props: { id, name, currency: recurring.currency } }),
               ),

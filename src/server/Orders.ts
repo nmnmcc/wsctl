@@ -1222,7 +1222,7 @@ const bills = ({ customer: { money: currency }, invoice }: Details) => {
     if (Array.isReadonlyArrayEmpty(own)) return null;
     const sumOf = (some: typeof own) => Amount.sumAll(Array.map(some, Struct.get("amount")));
     const [taken, charged] = Array.partition(own, (line) =>
-      line.kind === "promo" || (line.kind === "adjustment" && line.amount < 0)
+      line.kind === "promo" || ((line.kind === "adjustment" || line.kind === "setup") && line.amount < 0)
         ? Result.succeed(line)
         : Result.fail(line),
     );

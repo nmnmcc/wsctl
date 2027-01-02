@@ -2,6 +2,7 @@
 import { Array, Console, Effect, FileSystem, Number, Path, Record, Schema, Stream } from "effect";
 
 import { ImportFile, ImportPlan } from "#domain/Imports";
+import { planName } from "#domain/Reading";
 import type * as Imports from "#server/Imports";
 import type { Files } from "#server/imports/Reading";
 import * as Sample from "#server/imports/Sample";
@@ -10,7 +11,6 @@ import { isRefusal, type ModuleError } from "#server/modules/ModuleError";
 
 import { codes, Ended } from "./Ending.ts";
 
-export const planName = "import.json";
 export const nameOf = (file: ImportFile) => `${file}.csv`;
 
 /** Writes files that hold what customers have said and paid, so that nobody else on the machine reads them. */

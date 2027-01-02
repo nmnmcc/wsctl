@@ -46,7 +46,17 @@ layer(services, {
       const choose = (name: string, label: string) =>
         asked(() => page.getByRole("combobox", { name, exact: true }).selectOption({ label }));
 
-      yield* asked(() => page.goto(at("/admin/imports/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/first-steps"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: "Move from another system", exact: true }).click());
+      // What can be read says with which command, and every other system gives files.
+      yield* asked(() => main.getByText("wsctl import sample moving", { exact: true }).waitFor());
+      yield* choose("Other system", "WHMCS");
+      yield* asked(() =>
+        main.getByText(/WSCTL_IMPORT_SECRET=.*\s+wsctl import from whmcs moving --with address=/u).waitFor(),
+      );
+      assert.strictEqual(new URL(page.url()).search, "?system=whmcs");
+      yield* asked(() => main.getByRole("link", { name: "Manual", exact: true }).waitFor());
+
       yield* asked(() => main.locator("input[type=file]").setInputFiles([customers, hosting, plan]));
       yield* choose("Contents: tblhosting.csv", "Services");
       const source = page.getByLabel("Source");
@@ -75,6 +85,15 @@ layer(services, {
       const wrong = [...(yield* strays(page)), ...(yield* obstacles(page)), ...(yield* cutOff(page))];
       assert.deepStrictEqual(wrong, []);
       yield* tried("Nothing rejected");
+
+      // It is done as it was tried, so once the plan says something else, it has to be tried again.
+      const done = main.getByRole("button", { name: "Import", exact: true });
+      yield* asked(() => done.waitFor());
+      yield* choose("Balance", "Company");
+      yield* asked(() => done.waitFor({ state: "detached" }));
+      yield* asked(() => main.getByText("Changed since the trial", { exact: true }).waitFor());
+      yield* choose("Balance", "Credit");
+      yield* asked(() => done.waitFor());
 
       // Both systems invoice the same days, before anything is done in earnest.
       const both = main

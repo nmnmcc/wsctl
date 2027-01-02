@@ -2,10 +2,9 @@
  * The commands that take over the records of another system from a folder, or try to. What was refused is written into
  * another folder, from which the import can go on.
  */
-import { Array, Console, Effect, Option, Path, pipe, Record, Schema, Struct } from "effect";
+import { Array, Console, Effect, Option, Path, Record, Schema, Struct } from "effect";
 
 import {
-  choiceIn,
   type DayOrder,
   type ImportEntry,
   type ImportFault,
@@ -16,11 +15,12 @@ import {
   ImportReport,
 } from "#domain/Imports";
 import type { Problem } from "#domain/Problem";
+import { planName } from "#domain/Reading";
 import { catalogs } from "#localization/Catalogs";
 import { common } from "#localization/catalogs/en/common";
 import { imports } from "#localization/catalogs/en/staff/imports";
 import type { Format } from "#localization/Format";
-import { importFaultText, importRemarkText } from "#localization/ImportReports";
+import { gathered, importFaultText, importRemarkText } from "#localization/ImportReports";
 import * as Csv from "#server/Csv";
 import { explained } from "#server/http/Elsewhere";
 import * as Imports from "#server/Imports";
@@ -29,7 +29,7 @@ import * as Installations from "#server/Installations";
 
 import { answer, format, table, tally } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
-import { nameOf, planName, readEnclosures, readFiles, readPlan, writeFolder, writeInto } from "./Folder.ts";
+import { nameOf, readEnclosures, readFiles, readPlan, writeFolder, writeInto } from "./Folder.ts";
 
 /** The last day of a year, as each order writes it. */
 const dayExamples: Readonly<Record<DayOrder, string>> = { ymd: "2026-12-31", dmy: "31.12.2026", mdy: "12/31/2026" };
@@ -39,26 +39,15 @@ const faultText = (fault: ImportFault, words: Format): string =>
 
 const remarkText = (remark: ImportRemark, words: Format): string => importRemarkText(remark, words, imports);
 
-/**
- * What is wrong, each once with the first line that has it. Of a word that nobody knows everyone wants to know which, but
- * of many amounts or days that are written otherwise the first one tells enough.
- */
-export const gathered = (problems: ReadonlyArray<ImportProblem>, words: Format): ReadonlyArray<string> =>
-  pipe(
-    problems,
-    Array.groupBy(({ column, fault, file }) => {
-      const isWord = column !== null && Option.isSome(choiceIn(file, column));
-      const kind = fault._tag === "Field" && !isWord ? Struct.omit(fault, ["value"]) : fault;
-      return `${file} ${column ?? ""} ${faultText(kind, words)}`;
-    }),
-    Record.values,
-    Array.map((same) => {
-      const { column, fault, file, line } = Array.headNonEmpty(same);
-      const others = Array.dedupe(Array.map(same, (one) => one.line)).length - 1;
+/** What is wrong, each in a line of its own. */
+export const wrongIn = (problems: ReadonlyArray<ImportProblem>, words: Format): ReadonlyArray<string> =>
+  Array.map(
+    gathered(problems, (fault) => faultText(fault, words)),
+    ({ column, fault, file, line, others }) => {
       const place = `${nameOf(file)}:${line}${column === null ? "" : ` ${column}`}`;
       const more = others === 0 ? "" : ` (and ${words.number(others)} more ${others === 1 ? "line" : "lines"})`;
       return `✗ ${place}: ${faultText(fault, words)}${more}`;
-    }),
+    },
   );
 
 /** What helps against what is wrong with many lines at once. */
@@ -156,7 +145,7 @@ const reportText = Effect.fnUntraced(function* (report: ImportReport, plan: Impo
   );
   return Array.join(
     [
-      ...shortened(gathered(problems, words), words),
+      ...shortened(wrongIn(problems, words), words),
       ...advice(plan, report),
       ...shortened(remarks, words),
       ...Array.map(

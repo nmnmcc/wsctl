@@ -3,7 +3,7 @@
  * likes: whatever nobody here knows then stands in the plan, to be told what it means. What is done in earnest in the end
  * is what was tried last.
  */
-import { Array, Effect, Match, Number, Option, pipe, Predicate, Result, Schema, String } from "effect";
+import { Array, Effect, Equal, Match, Number, Option, pipe, Predicate, Result, Schema, String, Tuple } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
@@ -12,6 +12,7 @@ import * as Action from "#components/Action";
 import { OptionalCountryField } from "#components/Address";
 import { IconButton, LinkButton } from "#components/Button";
 import { BareSelect, SelectField } from "#components/Control";
+import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import { Files } from "#components/Files";
 import * as Form from "#components/Form";
@@ -22,13 +23,16 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { languageOptions, ZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
-import { Status } from "#components/Show";
+import { Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
 import { importEnclosures, importMegabytes, ImportOrder } from "#domain/api/Imports";
 import { besideFiles } from "#domain/Files";
 import { choiceIn, columnsOf, ImportFile, type ImportNames, ImportPlan, ImportReport, neededIn } from "#domain/Imports";
+import { movingAddress } from "#domain/Manual";
+import { ModuleName } from "#domain/Modules";
+import { readingCommand, readingExtras, readingOutput, sampleCommand, type SystemView } from "#domain/Reading";
 import { addressIn, type SiteView } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { importColumnText } from "#localization/ImportReports";
@@ -39,7 +43,15 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { dayChoices, decimalChoices } from "../../Writing.ts";
 import { ImportComparing } from "./ImportComparing.ts";
-import { addedIn, ImportCounts, ImportFindings, ImportStateMark, isRefusing, telling } from "./ImportFindings.ts";
+import {
+  addedIn,
+  columnsPlace,
+  ImportCounts,
+  ImportFindings,
+  ImportStateMark,
+  isRefusing,
+  telling,
+} from "./ImportFindings.ts";
 import { freeFor, kindNamed, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
 
 const group = "imports";
@@ -48,6 +60,12 @@ class ListNames extends UiHttpApi.QueryService<ListNames>()("staff/ListImportNam
   ...queries,
   group,
   endpoint: "names",
+}) {}
+
+class ListImporters extends UiHttpApi.QueryService<ListImporters>()("staff/ListImporters", {
+  ...queries,
+  group,
+  endpoint: "systems",
 }) {}
 
 /** The files of an import, which records each has, and what some of these records are, such as attachments. */
@@ -118,10 +136,12 @@ const Message = UiSchema.TaggedEnum({
   EnclosuresRemoved: {},
   /** Somebody says which records a file has. */
   Named: { index: Schema.Int, kind: ImportFile },
+  /** Somebody says where the records are, or that nothing reads it. */
+  Chosen: { system: Schema.NullOr(ModuleName) },
   /** Somebody wants to know what a file can have. */
   Described: { file: ImportFile },
   PlanRead: { name: Schema.String, plan: Schema.Option(ImportPlan) },
-  Tried: { values: Schema.toEncoded(PlanInput), report: ImportReport },
+  Tried: { chosen: Chosen, values: Schema.toEncoded(PlanInput), report: ImportReport },
   Run: { report: ImportReport },
 });
 
@@ -132,7 +152,15 @@ const Model = Schema.Struct({
   enclosures: Files,
   plan: Schema.NullOr(Schema.Struct({ name: Schema.String, isWrong: Schema.Boolean })),
   initial: Schema.toEncoded(PlanInput),
-  tried: Schema.NullOr(Schema.Struct({ plan: ImportPlan, report: ImportReport })),
+  /** What was tried last, as the form has it since, and what came of it. */
+  tried: Schema.NullOr(
+    Schema.Struct({
+      chosen: Chosen,
+      values: Schema.toEncoded(PlanInput),
+      plan: ImportPlan,
+      report: ImportReport,
+    }),
+  ),
 });
 
 /** What comes as a file beside the line that says what it is. */
@@ -225,13 +253,71 @@ const Columns = (
   );
 };
 
+/** Where the records are, and the command that reads them there. */
+const Reading = (
+  h: Html.H<typeof Message.Type>,
+  words: Wording,
+  { frame, imports: own }: StaffTexts,
+  systems: ReadonlyArray<SystemView>,
+  name: ModuleName | undefined,
+) => {
+  const { common } = words.messages;
+  const system = Option.getOrNull(Array.findFirst(systems, (one) => one.name === name));
+  const command = system === null ? sampleCommand : readingCommand(system, words.translate);
+  const href = system?.manual?.href ?? movingAddress;
+  return h.section.class("card stack").children(
+    SelectField<typeof Message.Type, string>(h, words, {
+      id: h.id("system"),
+      name: "system",
+      label: own.system,
+      hint: system === null ? undefined : words.translate(system.about),
+      isRequired: true,
+      value: system?.name ?? "",
+      options: [
+        { value: "", label: own.csv },
+        ...Array.map(systems, ({ label, name: value }) => ({ value, label: words.translate(label) })),
+      ],
+      onPick: (picked) =>
+        Message.Chosen({
+          system: Option.getOrNull(
+            Option.map(
+              Array.findFirst(systems, (one) => one.name === picked),
+              (one) => one.name,
+            ),
+          ),
+        }),
+    }),
+    h.div.class("row-apart").children(
+      h.h2(own.commandLine),
+      Copyable(h, {
+        key: command,
+        props: { text: command, label: common.copy, look: "side", about: own.commandLine },
+      }),
+    ),
+    h.pre.attrs({ tabindex: "0", translate: "no" }).children(command),
+    Facts(h, [
+      ...Array.map(system === null ? [] : readingExtras(system), ({ field: { hint, label }, way }) =>
+        Tuple.make(
+          Array.join([words.translate(label), common.optional], " "),
+          h.span.children(h.code(way), hint !== null && ` ${words.translate(hint)}`),
+        ),
+      ),
+      [own.output, h.code(words.format.list(readingOutput))],
+    ]),
+    h.p(h.a.attrs({ href, rel: "external" }).children(frame.manual)),
+  );
+};
+
 export const NewImport = Html.component({
   name: "NewImport",
   props: Schema.Struct({ route: StaffRoute.subset(["NewImport"]) }),
   model: Model,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { names: { query: ListNames, args: () => ({}) } },
+  queries: {
+    names: { query: ListNames, args: () => ({}) },
+    systems: { query: ListImporters, args: () => ({}) },
+  },
 })
   .make({
     init: () => ({ files: [], kinds: [], enclosures: [], plan: null, initial: blank, tried: null }),
@@ -243,7 +329,6 @@ export const NewImport = Html.component({
           ...model,
           files: [...model.files, ...tables],
           kinds: Array.reduce(tables, model.kinds, (kinds, { name }) => [...kinds, kindNamed(name, kinds)]),
-          tried: null,
         });
         return Option.match(Array.findLast(files, isPlan), {
           onNone: () => next,
@@ -257,7 +342,6 @@ export const NewImport = Html.component({
         ...model,
         files: Array.remove(model.files, index),
         kinds: Array.remove(model.kinds, index),
-        tried: null,
       }),
       // Of two with the same name, the one that was chosen last is meant.
       Enclosed: ({ model }, { files }) => ({
@@ -266,26 +350,27 @@ export const NewImport = Html.component({
           ...Array.filter(model.enclosures, ({ name }) => !Array.some(files, (file) => file.name === name)),
           ...files,
         ],
-        tried: null,
       }),
-      EnclosuresRemoved: ({ model }) => ({ ...model, enclosures: [], tried: null }),
+      EnclosuresRemoved: ({ model }) => ({ ...model, enclosures: [] }),
       Named: ({ model }, { index, kind }) => ({
         ...model,
         kinds: Array.map(model.kinds, (other, position) => (position === index ? kind : other)),
-        tried: null,
       }),
-      Described: ($, { file }) => $.run(self.replace({ search: { columns: file } }).pipe(Command.asNoop)),
+      Chosen: ($, { system }) =>
+        $.run(self.replace({ search: system === null ? {} : { system } }).pipe(Command.asNoop)),
+      Described: ($, { file }) =>
+        $.run(self.replace({ search: { ...$.props.route.search, columns: file } }).pipe(Command.asNoop)),
       PlanRead: ({ model }, { name, plan }) => ({
         ...model,
         plan: { name, isWrong: Option.isNone(plan) },
         initial: Option.match(plan, { onNone: () => model.initial, onSome: filled }),
       }),
-      Tried: ({ model }, { report, values }) => ({
-        ...model,
-        initial: withUnknown(values, report),
+      Tried: ({ model }, { chosen, report, values }) => {
+        const initial = withUnknown(values, report);
         // The form has read them just the same before it has sent them.
-        tried: { plan: Result.getOrThrow(read(values)), report: telling(report) },
-      }),
+        const plan = Result.getOrThrow(read(values));
+        return { ...model, initial, tried: { chosen, values: initial, plan, report: telling(report) } };
+      },
       Run: ($, { report }) => {
         const { model, reads } = $;
         if (report.isDone) {
@@ -295,12 +380,13 @@ export const NewImport = Html.component({
         return { ...model, tried: model.tried === null ? null : { ...model.tried, report: telling(report) } };
       },
     },
-    view: (h, { enclosures, files, initial, kinds, plan, tried }) => {
+    view: (h, { enclosures, files, initial, kinds, plan, tried: last }) => {
       const { texts, visit, words } = h.reads;
       const { imports: own, titles } = texts;
       const { format, messages } = words;
       const { common } = messages;
-      const { columns: shown } = h.props.route.search;
+      const { search } = h.props.route;
+      const { columns: shown } = search;
       const tables = Array.map(files, (file, index) => ({ file, index, kind: kinds[index] ?? null }));
       const known = Array.filter(kinds, Predicate.isNotNull);
       const isKnown = Array.isReadonlyArrayNonEmpty(files) && known.length === files.length;
@@ -310,7 +396,8 @@ export const NewImport = Html.component({
           Array.findFirst(([other]) => other === kind),
           Option.match({ onNone: () => `${kind}.csv`, onSome: ([, { name }]) => name }),
         );
-      const isWorth = tried !== null && Array.isReadonlyArrayEmpty(tried.report.faults) && addedIn(tried.report) > 0;
+      const chosen = { files, kinds: known, enclosures };
+      const tried = last !== null && Equal.equals(last.chosen, chosen) ? last : null;
       return Page(h, {
         props: { title: titles.NewImport },
         view: (page) =>
@@ -321,7 +408,7 @@ export const NewImport = Html.component({
                 Opening(h, {
                   props: {
                     label: own.columns,
-                    href: StaffRoute.NewImport.href({ search: { columns: ImportFile.literals[0] } }),
+                    href: StaffRoute.NewImport.href({ search: { ...search, columns: ImportFile.literals[0] } }),
                     look: "side",
                   },
                 }),
@@ -331,6 +418,7 @@ export const NewImport = Html.component({
               props: { title: shown === undefined ? null : own.columns, name: "columns" },
               slots: { form: shown !== undefined && Columns(h, words, texts, visit.site, shown) },
             }),
+            Loaded(h, words, h.queries.systems, (systems) => Reading(h, words, texts, systems, search.system)),
             h.section
               .class("card stack")
               .on("drop", ({ files: dropped }) => Message.Added({ files: dropped }), dropping)
@@ -446,8 +534,10 @@ export const NewImport = Html.component({
             isKnown &&
               Loaded(h, words, h.queries.names, (names) =>
                 PlanForm(h, {
-                  props: { subject: { files, kinds: known, enclosures }, initial, success: null },
-                  onEmit: { Sent: ({ result, values }) => Message.Tried({ report: result, values }) },
+                  props: { subject: chosen, initial, success: null },
+                  onEmit: {
+                    Sent: ({ about, result, values }) => Message.Tried({ chosen: about, report: result, values }),
+                  },
                   view: (form) => {
                     const fields = Fields.of(h, words, form, "rows");
                     const { cell } = fields;
@@ -455,12 +545,16 @@ export const NewImport = Html.component({
                     const values = Form.entriesOf(cell("values"));
                     const same = cell("same");
                     const met = tried?.report.met ?? [];
+                    // It is done as it was tried, so whoever has changed the plan since tries it again.
+                    const isCurrent = tried !== null && Equal.equals(tried.values, form.whole.value);
+                    const isWorth =
+                      isCurrent && Array.isReadonlyArrayEmpty(tried.report.faults) && addedIn(tried.report) > 0;
                     const isGuessed = ({ file, here, there }: PlanValues["columns"][number]) =>
                       Array.some(
                         tried?.report.guessed ?? [],
                         (one) => one.file === file && one.column === there && one.here === here,
                       );
-                    return fields.sheet(
+                    const sheet = fields.sheet(
                       fields.group(
                         "writing",
                         { label: own.writing },
@@ -479,39 +573,42 @@ export const NewImport = Html.component({
                         }),
                       ),
                       Array.isReadonlyArrayNonEmpty(columns) &&
-                        h.section.class("card stack").children(
-                          h.h2(own.columns),
-                          Table(h, words, {
-                            rows: columns,
-                            empty: { add: null },
-                            key: ({ value: { file, there } }) => `${file} ${there}`,
-                            columns: [
-                              { name: own.name, cell: ({ value: { file } }) => nameOf(file) },
-                              {
-                                name: own.there,
-                                cell: ({ value }) =>
-                                  h.div.children(
-                                    h.code(value.there),
-                                    isGuessed(value) && h.div.class("faint small").children(own.guessed),
-                                  ),
-                              },
-                              {
-                                name: own.here,
-                                cell: (entry) =>
-                                  h.div.class("cell-field").children(
-                                    fields.optionalSelect(Form.at(entry, "here"), {
-                                      label: entry.value.there,
-                                      none: own.unread,
-                                      options: Array.map(
-                                        freeFor(form.whole.value, entry.value, columnsOf(entry.value.file)),
-                                        (value) => ({ value, label: own.columnNames[value] }),
-                                      ),
-                                    }),
-                                  ),
-                              },
-                            ],
-                          }),
-                        ),
+                        h.section
+                          .class("card stack")
+                          .id(columnsPlace)
+                          .children(
+                            h.h2(own.columns),
+                            Table(h, words, {
+                              rows: columns,
+                              empty: { add: null },
+                              key: ({ value: { file, there } }) => `${file} ${there}`,
+                              columns: [
+                                { name: own.name, cell: ({ value: { file } }) => nameOf(file) },
+                                {
+                                  name: own.there,
+                                  cell: ({ value }) =>
+                                    h.div.children(
+                                      h.code(value.there),
+                                      isGuessed(value) && h.div.class("faint small").children(own.guessed),
+                                    ),
+                                },
+                                {
+                                  name: own.here,
+                                  cell: (entry) =>
+                                    h.div.class("cell-field").children(
+                                      fields.optionalSelect(Form.at(entry, "here"), {
+                                        label: entry.value.there,
+                                        none: own.unread,
+                                        options: Array.map(
+                                          freeFor(form.whole.value, entry.value, columnsOf(entry.value.file)),
+                                          (value) => ({ value, label: own.columnNames[value] }),
+                                        ),
+                                      }),
+                                    ),
+                                },
+                              ],
+                            }),
+                          ),
                       Array.isReadonlyArrayNonEmpty(values) &&
                         h.section.class("card stack").children(
                           h.h2(own.values),
@@ -574,43 +671,50 @@ export const NewImport = Html.component({
                         ),
                       fields.submit(own.tryIt, isWorth ? "side" : "main"),
                     );
+                    return h.div.class("stack stack-l").children(
+                      sheet,
+                      tried !== null &&
+                        h.div.class("stack stack-l").children(
+                          h.section.class("card stack").children(
+                            h.div.class("row-apart").children(
+                              h.div
+                                .class("row")
+                                .children(
+                                  h.h2(own.trial),
+                                  isCurrent ? ImportStateMark(h, texts, tried.report) : Status(h, "quiet", own.changed),
+                                ),
+                              isWorth &&
+                                RunButton(h, {
+                                  props: {
+                                    subject: {
+                                      ...chosen,
+                                      plan: tried.plan,
+                                      isPartial: isRefusing(tried.report),
+                                    },
+                                    label: isRefusing(tried.report) ? own.runRest : own.run,
+                                    look: "main",
+                                    doubt: {
+                                      question: own.question(format.count(addedIn(tried.report))),
+                                      consequence: isRefusing(tried.report) ? own.rest : own.undone,
+                                    },
+                                  },
+                                  onEmit: { Done: ({ result }) => Message.Run({ report: result }) },
+                                }),
+                            ),
+                            Array.isReadonlyArrayEmpty(tried.report.faults) &&
+                              ImportCounts(h, words, texts, tried.report),
+                          ),
+                          ...ImportFindings(h, words, texts, tried.report, nameOf),
+                          isCurrent &&
+                            Array.isReadonlyArrayEmpty(tried.report.faults) &&
+                            ImportComparing(h, { props: { files, kinds: known, plan: tried.plan } }),
+                        ),
+                    );
                   },
                 }),
-              ),
-            isKnown &&
-              tried !== null &&
-              h.div.class("stack stack-l").children(
-                h.section.class("card stack").children(
-                  h.div.class("row-apart").children(
-                    h.div.class("row").children(h.h2(own.trial), ImportStateMark(h, texts, tried.report)),
-                    isWorth &&
-                      RunButton(h, {
-                        props: {
-                          subject: {
-                            files,
-                            kinds: known,
-                            enclosures,
-                            plan: tried.plan,
-                            isPartial: isRefusing(tried.report),
-                          },
-                          label: isRefusing(tried.report) ? own.runRest : own.run,
-                          look: "main",
-                          doubt: {
-                            question: own.question(format.count(addedIn(tried.report))),
-                            consequence: isRefusing(tried.report) ? own.rest : own.undone,
-                          },
-                        },
-                        onEmit: { Done: ({ result }) => Message.Run({ report: result }) },
-                      }),
-                  ),
-                  Array.isReadonlyArrayEmpty(tried.report.faults) && ImportCounts(h, words, texts, tried.report),
-                ),
-                ...ImportFindings(h, words, texts, tried.report, nameOf),
-                Array.isReadonlyArrayEmpty(tried.report.faults) &&
-                  ImportComparing(h, { props: { files, kinds: known, plan: tried.plan } }),
               ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListNames.layer, TryImport.layer, RunImport.layer, ReadPlan.layer]));
+  .pipe(Component.provide([ListNames.layer, ListImporters.layer, TryImport.layer, RunImport.layer, ReadPlan.layer]));

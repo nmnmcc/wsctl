@@ -67,8 +67,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
         yield* asked(() => page.locator("[name='payment.prices.EUR.annually.price']").inputValue()),
         "385.00",
       );
-      // What it costs by use is saved by itself.
-      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).first().click());
+      // What it costs by use is saved by itself, and each form says for what it is.
+      yield* seen(page, "Prices: 1 change");
+      const question = page.getByRole("alertdialog", { name: "Unsaved changes" });
+      yield* asked(() => page.getByRole("link", { name: "Content", exact: true }).click());
+      yield* asked(() => question.getByText("Prices", { exact: true }).waitFor());
+      yield* asked(() => question.getByRole("button", { name: "Cancel", exact: true }).click());
+      yield* asked(() => question.waitFor({ state: "detached" }));
+      yield* press(page, "Save: Prices");
       yield* follow(page, "Publish 1 change");
       const asking = page.getByRole("dialog");
       yield* asked(() => asking.getByRole("group", { name: "Before" }).getByText("€30.00").waitFor());
@@ -93,6 +99,38 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByRole("heading", { name: "Business", exact: true }).waitFor());
       yield* go(page, "/store/web-hosting/agency");
       yield* asked(() => page.getByRole("heading", { name: "Business", exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have no settings of web hosting if they are nothing but a key for software", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const hosting = [page.getByLabel("Name servers"), page.getByLabel("Temporary addresses below")];
+      const areThere = Effect.forEach(hosting, (field) => asked(() => field.isVisible()));
+      const usage = page.getByRole("group", { name: "Billing by usage" });
+
+      yield* go(page, "/admin/products?edit=new");
+      yield* fill(page, "name.en", "Shop plugin");
+      yield* asked(() => page.getByRole("dialog").getByLabel("Product group").selectOption({ label: "Web hosting" }));
+      yield* fill(page, "prices.0.price", "5");
+      yield* press(page, "Create draft");
+      yield* seen(page, "Draft, not in the store yet");
+      yield* follow(page, "Prices");
+      yield* asked(() => usage.waitFor());
+      yield* follow(page, "Setup");
+      const panel = page.getByLabel("Panel");
+      yield* asked(() => panel.waitFor());
+      assert.deepStrictEqual(yield* areThere, [true, true]);
+      yield* asked(() => panel.selectOption({ label: "License key for software" }));
+      assert.deepStrictEqual(yield* areThere, [false, false]);
+      yield* press(page, "Save");
+      yield* seen(page, "Saved");
+      yield* follow(page, "Prices");
+      yield* asked(() => page.getByRole("columnheader", { name: "Factor (× Monthly)" }).waitFor());
+      assert.strictEqual(yield* asked(() => usage.count()), 0);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -205,7 +243,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       const row = (name: string) => page.getByRole("row", { name });
       yield* asked(() => row("Company, France").getByText("Reverse charge").waitFor());
       yield* fill(page, "payment.prices.EUR.monthly.price", "100");
-      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).first().click());
+      yield* asked(() => page.getByRole("button", { name: "Save: Prices", exact: true }).click());
       yield* asked(() => row("Company, France").getByText("€100.00").waitFor());
       yield* asked(() => row("Group Agencies").getByText("€99.00").waitFor());
       // The history of the prices is shown in the same currency.

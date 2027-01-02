@@ -1252,6 +1252,9 @@ layer(services, {
         yield* asked(() => front.getByText("Noch offen").first().waitFor());
         yield* asked(() => front.getByRole("link", { name: "toechter.de" }).waitFor());
         assert.strictEqual(yield* asked(() => front.getByRole("button", { name: "Konto schließen" }).count()), 0);
+        // All of it can be ended together, and is told before what becomes of it.
+        yield* asked(() => front.getByRole("button", { name: "Alle Dienste und Domains beenden" }).click());
+        yield* asked(() => page.getByRole("alertdialog").getByText("Alle bleiben bis zum Ende").waitFor());
 
         const other = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
         yield* signIn(other, url, "customer", email);

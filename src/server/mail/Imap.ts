@@ -2,6 +2,7 @@
 import { Array, Effect, Layer, Option, Order, Predicate, Schema, Stream } from "effect";
 import { type FetchMessageObject, ImapFlow, type SearchObject } from "imapflow";
 
+import { failureIn } from "../modules/Http.ts";
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
 import { atServer, authOf, explainedBy, hostOf, type Login, patience, wrongEncryption } from "./Login.ts";
 import { Mailboxes } from "./Mailboxes.ts";
@@ -27,7 +28,9 @@ const connect = (client: ImapFlow, login: Login) =>
     catch: explainedBy(Failure, (failure) => {
       const { code, message, tlsFailed = false } = failure;
       const signs = { message, refusesStartTls: tlsFailed, isSilent: code === "GREETING_TIMEOUT" };
-      return Option.getOrElse(wrongEncryption(login, signs), () => explain(failure));
+      return Option.getOrElse(wrongEncryption(login, signs), () =>
+        explain({ ...failure, message: failureIn(login.hostname, message) }),
+      );
     }),
   }).pipe(atServer(login));
 

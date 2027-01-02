@@ -6,6 +6,7 @@ import { texts } from "./texts.ts";
 
 export default Plugin.make({
   name: "efactura",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#romania-ro-e-factura",
   texts,
   provides: { invoiceSystems: { efactura } },
   migrations: "drizzle",

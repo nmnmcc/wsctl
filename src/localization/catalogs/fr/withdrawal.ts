@@ -39,11 +39,13 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   waits:
     "L’exécution commence après le délai de rétractation, car vous n’avez pas demandé un début plus tôt. Vous pouvez le demander sur la page de la commande.",
   unreserved: (names) => `Ni enregistré ni réservé d’ici là : ${names}`,
+  setup:
+    "Les frais d’installation correspondent à l’installation, exécutée intégralement au début. Ils ne sont pas remboursés après une rétractation.",
   subject: "Rétractation de",
   refund: "Remboursement",
   provider: "Sur le moyen de paiement d’origine",
   credit: "En crédit",
   toBank: "Remboursement sur un compte bancaire",
-  toBankLater: "Peut ensuite être viré sur un compte bancaire",
+  toBankLater: "Un virement n’indique aucun compte à rembourser. Il est demandé après la rétractation.",
   ends: "Les services prennent fin immédiatement",
 };

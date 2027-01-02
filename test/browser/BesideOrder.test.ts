@@ -1,15 +1,13 @@
 /** How an order is paid with the form of a provider beside it. The provider is played, as a test reaches none. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Schema } from "effect";
+import { Array, Effect, Schema } from "effect";
 import type { Page } from "playwright-core";
 
 import { stripeScript } from "#components/Element";
-import { given, open, signIn } from "#demo/Browser";
-import { staffEmail } from "#demo/Sample";
-import { AccountInput } from "#domain/Modules";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, opened, settled, visitor } from "./person.ts";
+import { asked, browsers, listenTo, narrow, opened, settled, visitor } from "./person.ts";
+import { offerStripe } from "./stripe.ts";
 import { agree, at, checkOut, fillCart, looks, send, services } from "./walk.ts";
 
 /**
@@ -52,6 +50,7 @@ const toldTo = (page: Page) =>
   );
 
 const Begun = Schema.Struct({
+  gateway: Schema.String,
   order: Schema.String,
   keeps: Schema.Boolean,
   inFields: Schema.optionalKey(Schema.Boolean),
@@ -60,27 +59,15 @@ const begunWith = Schema.decodeUnknownOption(Schema.fromJsonString(Begun));
 
 /** Has the server offer Stripe with a form of its own, and somebody new put a product into their basket. */
 const shopping = Effect.gen(function* () {
-  const { offer, url } = yield* Installation;
-  const { staff } = yield* open(url).pipe(Effect.tap((api) => signIn(api, "staff", staffEmail)));
-  yield* staff.connections.saveAccount({
-    params: { kind: "gateway", name: "stripe" },
-    payload: yield* given(AccountInput, {
-      enabled: false,
-      settings: {
-        keepMethods: true,
-        publishableKey: "pk_test_1",
-        restrictedKey: Redacted.make("rk_test_1"),
-        webhookSecret: Redacted.make("whsec_1"),
-      },
-    }),
-  });
-  yield* offer("stripe");
+  const { url } = yield* Installation;
+  yield* offerStripe("pk_test_1");
   const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
   const begun = Array.empty<typeof Begun.Type>();
   yield* asked(() =>
     page.route("**/api/payables/*/checkouts", (route) => {
       const [wish] = Array.fromOption(begunWith(route.request().postData()));
       if (wish === undefined) return route.abort();
+      if (wish.gateway !== "stripe") return route.continue();
       begun.push(wish);
       return route.fulfill({
         json: {
@@ -139,7 +126,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The form o
       yield* send(page, {}, "**/orders/*");
       yield* settled(page);
       const [order = ""] = Array.map(begun, (each) => each.order);
-      assert.deepStrictEqual(begun, [{ order, keeps: true, inFields: true }]);
+      assert.deepStrictEqual(begun, [{ gateway: "stripe", order, keeps: true, inFields: true }]);
       assert.include(page.url(), at(`/orders/${order}`));
       const told = yield* toldTo(page);
       const euros = { currency: "eur", setupFutureUsage: null };
@@ -172,6 +159,44 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The form o
       assert.lengthOf(begun, 1);
       yield* asked(() => page.goto(at("/checkout")));
       yield* asked(() => page.getByRole("heading", { name: "Cart empty" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("is there as well for whoever wanted to make a transfer, and nothing changes before they choose it", () =>
+    Effect.gen(function* () {
+      const { page } = yield* shopping;
+      const problems = listenTo(page);
+      yield* choosing(page);
+      yield* asked(() => page.locator('main form [name="way"][value="banktransfer"]').check());
+      yield* send(page, newcomer("pat.reed@example.com"), "**/orders/*");
+      const awaited = page.getByText(/^Order goes ahead once .* has arrived$/u);
+      yield* asked(() => awaited.waitFor());
+      const change = page.getByRole("link", { name: "Change payment method" });
+      const other = page.getByRole("dialog");
+      yield* asked(() => change.click());
+      yield* asked(() => other.getByRole("button", { name: "Change payment method" }).waitFor());
+      yield* looks(page, problems);
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => other.waitFor({ state: "hidden" }));
+      yield* asked(() => awaited.waitFor());
+
+      yield* asked(() => change.click());
+      yield* asked(() => other.getByRole("button", { name: "Change payment method" }).click());
+      // They are led to what they have chosen, which is far below on a phone.
+      const ways = page
+        .locator("main section")
+        .filter({ has: page.getByRole("heading", { name: "Pay", exact: true }) });
+      yield* asked(() => ways.and(page.locator(":focus")).waitFor());
+      yield* asked(() => ways.getByRole("radio", { name: "Pay by card or bank account", checked: true }).waitFor());
+      yield* asked(() => page.setViewportSize(narrow));
+      yield* asked(() => ways.getByRole("radio", { name: "Pay by bank transfer" }).check());
+      yield* asked(() => ways.getByRole("button", { name: /^Pay \D*\d/u }).click());
+      yield* asked(() => page.locator("main h1:focus").waitFor());
+      yield* asked(() => awaited.waitFor());
+      assert.isTrue(
+        yield* asked(() => page.locator("main h1").evaluate((title) => title.getBoundingClientRect().top > 0)),
+      );
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

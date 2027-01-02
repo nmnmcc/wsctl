@@ -48,7 +48,6 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
-import { plainOf } from "#domain/Markdown";
 import {
   About as Matter,
   type GivenService,
@@ -274,10 +273,11 @@ const chosenTemplate = Effect.fnUntraced(function* (id: TemplateId | null) {
 /** Where the money for something goes, if it is the customer who sends it. */
 const transferOf = Effect.fnUntraced(function* (id: PayableId, customerId: CustomerId) {
   const expected = yield* ofAccount(customerId)(BankTransfers.expected(id));
+  const plain = yield* Site.plainReader;
   return (wording: Wording): { readonly transfer: Fact } => {
     if (Option.isNone(expected)) return { transfer: "" };
     const { messages, translate } = wording;
-    const note = String.replace(/\s+/gu, " ")(plainOf(translate(expected.value.text)));
+    const note = String.replace(/\s+/gu, " ")(plain(translate(expected.value.text)));
     const rows = BankTransfers.rowsOf(expected.value, wording);
     return {
       transfer: valuesOf(note === "" ? rows : [...rows, { label: messages.document.notes, value: note }], messages),
@@ -615,8 +615,14 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
       where: { id },
       with: {
         invoice: { with: { items } },
-        services: { columns: { setup: true, status: true }, with: { product: { columns: { setup: true } } } },
-        domains: { columns: { kind: true, name: true, status: true } },
+        services: {
+          columns: { id: true, ordered: true, setup: true, status: true },
+          with: { product: { columns: { setup: true } } },
+        },
+        domains: {
+          columns: { authCode: true, kind: true, name: true, status: true },
+          with: { tld: { columns: { authCodeRequired: true } } },
+        },
         ...withMoney,
       },
     }),
@@ -657,11 +663,27 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
     ...Struct.pick(order, ["customer", "domains", "invoice"]),
     isAwaited,
     right: order.withdrawal,
+    keepsSetup: WithdrawalRights.keepsSetup(
+      Array.flatMap(order.services, ({ id: serviceId, ordered }) =>
+        ordered === null
+          ? []
+          : [
+              {
+                withdrawable: ordered.withdrawable,
+                lines: Array.filter(invoice?.items ?? [], (item) => item.serviceId === serviceId),
+              },
+            ],
+      ),
+    ),
     startsOn,
     factsOf,
     thingsOf,
   };
 });
+
+/** What a text says of some domains, if there are any. */
+const ofNames = (names: ReadonlyArray<HostName>, { format }: Wording, text: (names: string) => string): string =>
+  Array.isReadonlyArrayEmpty(names) ? "" : text(format.list(Array.map(names, format.host)));
 
 /** A withdrawal from a contract: what was said and when, and what goes back by which day. */
 const aboutWithdrawal = Effect.fnUntraced(function* (id: ContractWithdrawalId) {
@@ -1407,6 +1429,8 @@ const abouts = {
       }),
     }),
   SignInCode: aboutCode,
+  PasswordCode: aboutCode,
+  ConfirmationCode: aboutCode,
   AccountCode: aboutCode,
   PhoneCode: ({ code, until }) =>
     Effect.succeed({ facts: ({ format }) => ({ code, until: format.instantWithZone(until) }) }),
@@ -1624,20 +1648,40 @@ const abouts = {
     return { facts: ({ format }) => ({ file: title, dueOn: signBy === null ? "" : format.day(signBy), link }) };
   }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
-    const { customer, domains, factsOf, invoice, isAwaited, right, startsOn } = yield* findOrder(orderId);
+    const { customer, domains, factsOf, invoice, isAwaited, keepsSetup, right, startsOn } = yield* findOrder(orderId);
     const { settings } = yield* Office;
     const { href: link } = yield* Site.orderPage(orderId);
     const withdrawal =
-      right === null ? {} : yield* drawnIn(yield* WithdrawalRights.confirmation(customer, right, domains));
+      right === null
+        ? {}
+        : yield* drawnIn(yield* WithdrawalRights.confirmation(customer, right, { domains, keepsSetup }));
     const unpaid = invoice?.status === "unpaid" ? invoice : null;
     const transfer = unpaid === null ? null : yield* transferOf(unpaid.id, customer.id);
+    const isComing = unpaid !== null && isAwaited;
+    const waiting = Array.filter(domains, ({ status }) => status === "pending");
+    const moving = Array.filter(waiting, ({ kind }) => kind === "transfer");
     return {
       facts: (wording) => ({
         ...factsOf(wording),
+        unreserved: isComing
+          ? ofNames(WithdrawalRights.unreservedIn(waiting), wording, wording.messages.document.withdrawal.unreserved)
+          : "",
+        // Nearly every domain is locked where it is, and not every registry tells.
+        todo: Array.join(
+          [
+            ofNames(Array.map(moving, Struct.get("name")), wording, wording.messages.mail.beforeTransfer.lock),
+            ofNames(
+              Array.map(Array.filter(moving, Domains.lacksCode), Struct.get("name")),
+              wording,
+              wording.messages.mail.beforeTransfer.code,
+            ),
+          ],
+          "\n",
+        ),
         transfer: transfer === null ? "" : transfer(wording).transfer,
         balance: unpaid === null ? "" : wording.format.money(money(balanceOf(unpaid), customer.money)),
         dueOn: unpaid === null ? "" : wording.format.day(unpaid.dueOn),
-        event: unpaid !== null && isAwaited ? wording.messages.mail.onceArrived : "",
+        event: isComing ? wording.messages.mail.onceArrived : "",
         startsOn: startsOn === null ? "" : wording.format.day(startsOn),
         link,
         withdrawal: wording.find(withdrawal)?.text ?? "",

@@ -53,7 +53,7 @@ import {
   WrongMediaType,
   WrongMethod,
 } from "#domain/api/Protocol";
-import { openapiPath } from "#domain/api/StaffSide";
+import { openapiPaths } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
 import { codeOf } from "#domain/Mistakes";
 import { deviceOf } from "#domain/Sessions";
@@ -353,7 +353,8 @@ export const strangers = (known: Iterable<Known>) => {
     );
     if (Array.isReadonlyArrayEmpty(others)) {
       const { url: site } = yield* Site;
-      const detail = `There is no such call. ${addressIn({ url: site.href }, openapiPath)} describes all that there are.`;
+      const describing = (side: keyof typeof openapiPaths) => addressIn({ url: site.href }, openapiPaths[side]);
+      const detail = `There is no such call. ${describing("customers")} describes those for customers, and ${describing("staff")} those for staff.`;
       return yield* HttpServerRespondable.toResponse(new NoSuchCall({ detail }));
     }
     const allow = Array.join(others, ", ");

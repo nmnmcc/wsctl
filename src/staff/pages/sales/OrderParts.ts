@@ -462,7 +462,7 @@ export const Checks = <M, More extends View.Children<M>[number]>(
                 name: own.heldFor,
                 value: h.div.children(
                   ...Array.map(heldFor, ({ points, signal }) =>
-                    h.div.key(signal).children(own.weighed(own.signals[signal], format.number(points))),
+                    h.div.key(signal).children(own.weighed(own.signals[signal], format.count(points))),
                   ),
                 ),
                 result: Status(h, "warn", format.number(Number.sumAll(Array.map(heldFor, Struct.get("points"))))),

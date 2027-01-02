@@ -670,6 +670,9 @@ export const receiptOf = Effect.fn("Ledger.receiptOf")(function* (invoiceId: Inv
 
 /** Pays an unpaid invoice, or a part of it, from the customer's credit. */
 export const useCredit = Effect.fn("Ledger.useCredit")(function* (invoice: Invoice, amount: Amount.Amount) {
+  if (amount > 0) {
+    yield* auditAccount({ _tag: "CreditUsed", ...reference(invoice), amount: yield* accountMoney(amount) });
+  }
   return yield* settle(yield* move(invoice, amount, { _tag: "Applied", invoice: nameOf(invoice) }), "Overpaid");
 });
 

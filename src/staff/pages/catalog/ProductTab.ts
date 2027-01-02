@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
+import { isOnServer } from "#domain/Products";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -106,11 +107,16 @@ export const ProductTab = Html.component({
                       ),
                       Match.exhaustive,
                     ),
-                    fields.save(),
+                    // Only beside the prices there are other forms.
+                    fields.save(
+                      "main",
+                      undefined,
+                      tab === "ProductPrices" ? texts.catalog.products.tabs.ProductPrices : undefined,
+                    ),
                   );
                 },
               }),
-              tab === "ProductPrices" && UsagePricing(h, { props: { id } }),
+              tab === "ProductPrices" && UsagePricing(h, { props: { id, isCounted: isOnServer(values.delivery) } }),
               route._tag === "ProductPrices" && status !== "draft" && PriceHistory(h, { props: { route } }),
               tab === "ProductPrices" && visit.site.affiliates && ProductCommissions(h, { props: { id } }),
             ),

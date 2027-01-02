@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { mollie } from "./Mollie.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "mollie", texts, provides: { gateways: { mollie } } });
+export default Plugin.make({
+  name: "mollie",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#mollie",
+  texts,
+  provides: { gateways: { mollie } },
+});

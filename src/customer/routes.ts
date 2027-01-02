@@ -419,7 +419,10 @@ export const CustomerRoute = Route.union({
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", {
     params: { id: OrderId },
-    search: { edit: Schema.optionalKey(Schema.Literals(["notes", "share"])), payment: Schema.optional(OrderPayment) },
+    search: {
+      edit: Schema.optionalKey(Schema.Literals(["notes", "share", "way"])),
+      payment: Schema.optional(OrderPayment),
+    },
   }),
 
   /** Where private customers read of their right to withdraw from a contract, and what they can withdraw from. */

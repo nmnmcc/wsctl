@@ -7,6 +7,8 @@ export const health = {
   health: {
     well: "Everything OK",
     fine: "OK",
+    /** How much there is to look after, beside the title of the page. */
+    problems: (count: Count) => plural(count, { one: `${count.text} problem`, other: `${count.text} problems` }),
     check: {
       WorkPaused: "Background work",
       RestoreFailed: "Restore tests (database and files)",
@@ -208,6 +210,7 @@ export const health = {
     openStore: "Open the store",
     opened: "Store opened",
     importing: "Import server accounts",
+    moving: "Move from another system",
     version: "Version",
     company: {
       details: "Details",

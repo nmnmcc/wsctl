@@ -103,7 +103,6 @@ export const connections: StaffTexts["connections"] = {
   testAll: "すべてテスト",
   works: (name) => `${name} は正常に接続しています`,
   fails: (name) => `${name} に接続できません`,
-  sent: "テストを送信しました",
   untried: (name) => `${name} にはテストがありません`,
   tested: (count) => plural(count, { other: `${count.text} 件の接続をテストしました` }),
   none: "接続はありません",

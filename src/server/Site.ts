@@ -1,5 +1,5 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
-import { Context, Effect, Layer, Redacted, String } from "effect";
+import { Context, Effect, Layer, Option, Redacted, String } from "effect";
 import { HttpApiClient } from "effect/http-api";
 
 import { PictureRoute } from "#components/Pictures";
@@ -33,7 +33,6 @@ import type {
   MailAccountId,
   OrderId,
   PayableId,
-  PictureId,
   ProjectId,
   ProjectTaskId,
   QuoteId,
@@ -46,14 +45,16 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
+import { leadingTo, plainIn, read } from "#domain/Markdown";
 import { type GatewayName, type ModuleName, notificationsPath } from "#domain/Modules";
 import type { Side } from "#domain/Payments";
+import { pictureAt } from "#domain/Pictures";
 import type { AnyReport } from "#domain/Reports";
 import type { ViewConditions } from "#domain/SavedViews";
 import { addressIn } from "#domain/Site";
 import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
-import type { HostName, Slug } from "#domain/Text";
+import { type HostName, isPageHere, type Slug } from "#domain/Text";
 import type { QueueKind } from "#domain/Vocabulary";
 import { StaffRoute } from "#staff/routes";
 import { addressOf } from "#staff/Viewed";
@@ -263,12 +264,26 @@ export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token
 export const consentReturn = call(consentPath);
 export const mailAccountPage = (id: MailAccountId) => link(() => StaffRoute.MailAccount.href({ params: { id } }));
 export const mailAccountsPage = link(() => StaffRoute.Connections.href({ search: { kind: "mail" } }));
-/** Where the pictures of texts are, for where those are read outside of any page. */
-export const pictureAddresses = Effect.map(
+
+/** Reads a text of the operator for where no page is around it, so that its links and pictures lead here from everywhere. */
+export const reader = Effect.map(
   Site,
   ({ url }) =>
-    (id: PictureId): string =>
-      new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
+    (text: string) =>
+      leadingTo(read(text), (address) =>
+        Option.match(pictureAt(address), {
+          onNone: () => (isPageHere(address) ? addressIn({ url: url.href }, address) : address),
+          onSome: (id) => new URL(PictureRoute.Picture.href({ params: { id } }), url).href,
+        }),
+      ),
+);
+
+/** The same as text without marks. */
+export const plainReader = Effect.map(
+  reader,
+  (readHere) =>
+    (text: string): string =>
+      plainIn(readHere(text).blocks, "\n\n"),
 );
 
 /** Where a file stands with its versions, and what tells of new ones. */

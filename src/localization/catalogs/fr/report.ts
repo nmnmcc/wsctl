@@ -188,6 +188,7 @@ export const report: Messages["report"] = {
       about: "Payé pour le temps passé sur les projets, avoirs déduits",
     },
   },
+  inZone: (column, zone) => `${column} (${zone})`,
   column: {
     daysLate: "Jours de retard",
     notices: "Relances",

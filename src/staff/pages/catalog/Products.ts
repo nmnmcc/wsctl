@@ -77,7 +77,7 @@ export const Products = Html.component({
       const { currency: wantedIn, ...asked } = search;
       const at = (next: typeof h.props.route.search) => StaffRoute.Products.href({ search: next });
       const back = at(search);
-      const add = { label: own.add, href: at({ ...search, edit: "new" }) };
+      const add = { label: texts.titles.NewProduct, href: at({ ...search, edit: "new" }) };
       const { currencies } = visit.site;
       const standard = Array.head(currencies);
       const currency = Option.orElse(
@@ -235,7 +235,7 @@ export const Products = Html.component({
             }),
             Front(h, {
               props: {
-                title: edit === "new" ? own.add : edit === "group" ? catalog.groups.add : null,
+                title: edit === "new" ? texts.titles.NewProduct : edit === "group" ? catalog.groups.add : null,
                 name: "edit",
               },
               slots: {

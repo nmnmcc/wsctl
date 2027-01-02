@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { TicketChange } from "#domain/Activity";
+import type { KeyReplaced, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
@@ -130,6 +130,7 @@ export const records: Messages["records"] = {
   affiliate: "推廣帳戶",
   announcement: "公告",
   apiKey: "API 金鑰",
+  accountKey: "帳戶 API 金鑰",
   article: "文章",
   block: "封鎖規則",
   trustedNetwork: "允許的網路",
@@ -232,6 +233,10 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
+/** The same for the key of an administrator and that of an account. */
+const keyReplaced = ({ day }: Format, what: string, { name, until }: KeyReplaced): string =>
+  `更換 ${what} ${name}，舊金鑰有效期限至 ${day(until)}`;
+
 export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `建立帳單草稿，金額 ${format.money(total)}`,
   DraftDeleted: ({ total }) => `刪除帳單草稿，金額 ${format.money(total)}`,
@@ -266,6 +271,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NumberAdvanced: ({ document, number }) => `設定下一個編號：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `收到帳單 ${number} 的付款 ${format.money(amount)}（${gateway}，${reference}）`,
+  CreditUsed: ({ invoice: number, amount }) => `帳單 ${number} 使用餘額支付 ${format.money(amount)}`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `退還帳單 ${number} 的付款 ${reference}，金額 ${format.money(amount)}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
@@ -718,7 +724,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `授權應用程式 ${name}`,
   ApplicationWithdrawn: ({ name }) => `撤銷對 ${name} 的授權`,
   ApplicationSecretRenewed: ({ name }) => `重新產生 ${name} 的密鑰`,
-  ApiKeyReplaced: ({ name, until }) => `更換 API 金鑰 ${name}，舊金鑰有效期限至 ${format.day(until)}`,
+  ApiKeyReplaced: (replaced) => keyReplaced(format, "API 金鑰", replaced),
+  AccountKeyReplaced: (replaced) => keyReplaced(format, "帳戶 API 金鑰", replaced),
   SecretReplaced: ({ name, secret }) => `更換 ${name} 的「${secret}」`,
   SigningKeyReplaced: () => "更換應用程式簽章密鑰",
   CalendarShared: () => "建立行事曆的 iCal 網址",
@@ -773,6 +780,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `刪除待辦事項「${todo}」`,
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `網路事件「${name}」：${vocabulary.issueStatus[status]}`,
+  PageAdded: ({ name }) => `新增頁面「${name}」`,
+  PagePublished: ({ name, number }) => `頁面「${name}」版本 ${number} 已發布`,
+  PageWithdrawn: ({ name }) => `頁面「${name}」已下架`,
   VersionReleased: ({ name, number }) => (number === null ? `「${name}」有新版本` : `「${name}」版本 ${number} 已發布`),
   VersionWithdrawn: ({ name, number }) =>
     number === null ? `「${name}」的一個版本已下架` : `「${name}」版本 ${number} 已下架`,

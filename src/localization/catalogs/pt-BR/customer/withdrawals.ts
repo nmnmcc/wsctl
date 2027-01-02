@@ -14,6 +14,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   madeAt: "Enviada em",
   signIn: "Entrar para desistir de um contrato",
   used: "Usado",
+  setup: "Taxa de instalação, retida",
   paid: "Pago",
   receipt: "Confirmação para",
   by: "Nome",

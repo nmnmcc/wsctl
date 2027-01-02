@@ -1,12 +1,12 @@
 /** Everything that can be known about the business, each report with what it comes to now, and a field that finds one. */
-import { Array, Option, Record, Schema } from "effect";
+import { Array, Option, pipe, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { SearchInput } from "#components/Control";
-import { placesIn } from "#components/Directory";
+import { finding } from "#components/Directory";
 import { Front } from "#components/Front";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
@@ -80,16 +80,18 @@ export const Reports = Html.component({
           : own.figures[unit](format.count(cell.value));
       };
 
-      const found = placesIn(
-        Array.map(areas, (area) => ({
+      const isFound = finding(text);
+      const found = pipe(
+        areas,
+        Array.map((area) => ({
           title: own.areas[area],
-          places: Array.map(reportsIn(area, visit), (name) => ({
-            name,
-            title: described(name).title,
-            contents: [],
-          })),
+          places: pipe(
+            reportsIn(area, visit),
+            Array.map((name) => ({ name, title: described(name).title })),
+            Array.filter(({ title }) => isFound(`${own.areas[area]} ${title}`)),
+          ),
         })),
-        text,
+        Array.filter(({ places }) => Array.isReadonlyArrayNonEmpty(places)),
       );
       return Page(h, {
         props: { title: titles.Reports },

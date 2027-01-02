@@ -785,15 +785,26 @@ const priced = Effect.fn("Pricing.product")(function* (
     ...(begun.setup === 0
       ? []
       : [{ kind: "setup" as const, description: words.setupFee(name), amount: begun.setup, ...taxed }]),
-    ...(reduction === null || lessenedBy === 0
+    ...(reduction === null || lessened.price === 0
       ? []
       : [
           {
             kind: "promo" as const,
             description: reduction.described(name),
-            amount: Amount.negate(lessenedBy),
+            amount: Amount.negate(lessened.price),
             ...taxed,
             period,
+          },
+        ]),
+    // It is for no time, as little as the fee, so whoever is paid back gets as much of it back as of the fee.
+    ...(reduction === null || lessened.setup === 0
+      ? []
+      : [
+          {
+            kind: "setup" as const,
+            description: reduction.described(words.setupFee(name)),
+            amount: Amount.negate(lessened.setup),
+            ...taxed,
           },
         ]),
   ];

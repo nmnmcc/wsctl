@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { TicketChange } from "#domain/Activity";
+import type { KeyReplaced, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
@@ -139,6 +139,7 @@ export const records: Messages["records"] = {
   affiliate: "compte d’affiliation",
   announcement: "annonce",
   apiKey: "clé d’API",
+  accountKey: "clé d’API du compte",
   article: "article",
   block: "règle de blocage",
   trustedNetwork: "réseau autorisé",
@@ -241,6 +242,10 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
+/** The same for the key of an administrator and that of an account. */
+const keyReplaced = ({ day }: Format, what: string, { name, until }: KeyReplaced): string =>
+  `Remplacement de la ${what} ${name} ; l’ancienne reste valable jusqu’au ${day(until)}`;
+
 export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
   DraftDeleted: ({ total }) => `Suppression d’un brouillon de facture de ${format.money(total)}`,
@@ -279,6 +284,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NumberAdvanced: ({ document, number }) => `Prochain numéro défini : ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `Réception de ${format.money(amount)} pour la facture ${number} (${gateway}, ${reference})`,
+  CreditUsed: ({ invoice: number, amount }) => `${format.money(amount)} de la facture ${number} payés avec le crédit`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `Remboursement de ${format.money(amount)} du paiement ${reference} de la facture ${number}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>
@@ -856,8 +862,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `Autorisation de l’application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Retrait de l’autorisation de ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renouvellement du secret de ${name}`,
-  ApiKeyReplaced: ({ name, until }) =>
-    `Remplacement de la clé d’API ${name} ; l’ancienne reste valable jusqu’au ${format.day(until)}`,
+  ApiKeyReplaced: (replaced) => keyReplaced(format, "clé d’API", replaced),
+  AccountKeyReplaced: (replaced) => keyReplaced(format, "clé d’API du compte", replaced),
   SecretReplaced: ({ name, secret }) => `Remplacement de « ${secret} » de ${name}`,
   SigningKeyReplaced: () => "Remplacement de la clé de signature pour les applications",
   CalendarShared: () => "Création de l’adresse iCal du calendrier",
@@ -917,6 +923,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Suppression de la tâche « ${todo} »`,
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
   IssueTold: ({ name, status }) => `Incident réseau « ${name} » : ${vocabulary.issueStatus[status]}`,
+  PageAdded: ({ name }) => `Page « ${name} » créée`,
+  PagePublished: ({ name, number }) => `Version ${number} de la page « ${name} » publiée`,
+  PageWithdrawn: ({ name }) => `Page « ${name} » retirée`,
   VersionReleased: ({ name, number }) =>
     number === null ? `Nouvelle version de « ${name} »` : `Version ${number} de « ${name} » publiée`,
   VersionWithdrawn: ({ name, number }) =>

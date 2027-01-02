@@ -12,7 +12,7 @@ import {
   sql,
   type SQLWrapper,
 } from "drizzle-orm";
-import { Array, DateTime, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Predicate, Struct } from "effect";
 
 import { type Doings, doingsIn } from "#domain/Hooks";
 import { ActivityId, type CustomerId, MistakeId, ModuleLogId, type OccasionId } from "#domain/Ids";
@@ -238,6 +238,30 @@ export const ofCall = {
   with: { customer: ofName },
 } as const;
 
+/** Who did the first thing that the log knows of each occasion. What wsctl has begun by itself is of nobody. */
+export const startersOf = Effect.fnUntraced(function* (occasions: ReadonlyArray<OccasionId | null>) {
+  const wanted = Array.dedupe(Array.filter(occasions, Predicate.isNotNull));
+  if (Array.isReadonlyArrayEmpty(wanted)) return () => null;
+  const { read } = yield* Database;
+  const found = yield* read.query.activities.findMany({
+    columns: { occasion: true, actor: true, program: true },
+    with: whoActed,
+    where: {
+      occasion: { in: wanted },
+      RAW: ({ id, occasion }) =>
+        sql`not exists (select from ${tables.activities} before where before.occasion = ${occasion} and before.id < ${id})`,
+    },
+  });
+  const starters = new Map(
+    Array.flatMap(found, (one) =>
+      one.actor === "system"
+        ? []
+        : [[one.occasion, { actor: one.actor, program: one.program, name: nameOf(one) }] as const],
+    ),
+  );
+  return (occasion: OccasionId | null): ModuleLogEntry["by"] => starters.get(occasion) ?? null;
+});
+
 /** What panels, registrars and processors were asked, the latest first. */
 export const calls = Effect.fn("Logs.calls")(function* (
   filter: LogFilter & Pick<TimelineFilter, "before" | "limit" | "module" | "only">,
@@ -245,8 +269,9 @@ export const calls = Effect.fn("Logs.calls")(function* (
   const { read } = yield* Database;
   const { before, module, only } = filter;
   const isMeant = yield* inLog(filter);
-  const found: ReadonlyArray<ModuleLogEntry> = yield* read.query.moduleLogs.findMany({
+  const found = yield* read.query.moduleLogs.findMany({
     ...ofCall,
+    columns: { ...ofCall.columns, occasion: true },
     where: {
       id: since(ModuleLogId, before),
       module: given(module),
@@ -256,26 +281,14 @@ export const calls = Effect.fn("Logs.calls")(function* (
     orderBy: { id: "desc" },
     limit: oneMore(filter),
   });
-  return pageOf(found, filter);
+  const { entries, next } = pageOf(found, filter);
+  const starterOf = yield* startersOf(Array.map(entries, Struct.get("occasion")));
+  return { entries: Array.map(entries, ({ occasion, ...call }) => ({ ...call, by: starterOf(occasion) })), next };
 });
 
 /** So many times before and after a call are told that the same was asked, and so much of what was said against it. */
 const attemptsAround = 5;
 const longestProblem = 200;
-
-/** Who did the first thing that the log knows of something that was begun. */
-const starterOf = Effect.fnUntraced(function* (occasion: OccasionId) {
-  const { read } = yield* Database;
-  const found = yield* read.query.activities.findFirst({
-    columns: { actor: true, program: true },
-    with: whoActed,
-    where: { occasion },
-    orderBy: { id: "asc" },
-  });
-  return found === undefined || found.actor === "system"
-    ? null
-    : { actor: found.actor, program: found.program, name: nameOf(found) };
-});
 
 /** One time that another system was asked, with what was said, and how the same went before and after it. */
 export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
@@ -300,17 +313,14 @@ export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
       orderBy: { id: order },
       limit: side === "gt" ? attemptsAround : attemptsAround + 1,
     });
-  const later = yield* around("gt", "asc");
-  const attempts = yield* Effect.forEach(
-    [...Array.reverse(later), ...(yield* around("lte", "desc"))],
-    ({ occasion: its, response, ...attempt }) =>
-      Effect.map(its === null ? Effect.succeed(null) : starterOf(its), (by): CallAttempt => ({
-        ...attempt,
-        by,
-        problem: attempt.failed ? lineOf(response, longestProblem) : null,
-      })),
-  );
-  return { occasion, entry: { ...found, attempts } };
+  const times = [...Array.reverse(yield* around("gt", "asc")), ...(yield* around("lte", "desc"))];
+  const starterOf = yield* startersOf([occasion, ...Array.map(times, Struct.get("occasion"))]);
+  const attempts = Array.map(times, ({ occasion: its, response, ...attempt }): CallAttempt => ({
+    ...attempt,
+    by: starterOf(its),
+    problem: attempt.failed ? lineOf(response, longestProblem) : null,
+  }));
+  return { occasion, entry: { ...found, by: starterOf(occasion), attempts } };
 });
 
 /** At what wsctl itself has failed, the latest first. */

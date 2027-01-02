@@ -197,8 +197,10 @@ export const ContractPart = Schema.Struct({
   standing: ContractPartStanding,
   /** What was paid for it. Of an invoice that is not paid in full nobody can say what it was paid for. */
   paid: Money,
-  /** What stays paid of that, as the customer has had it already. */
-  kept: Money,
+  /** What stays paid of that for setting it up, which was done in full at the start and has a price of its own. */
+  setup: Money,
+  /** What stays paid of it for the days until then, and for what was measured or is carried out already. */
+  used: Money,
   /** What goes back. */
   refund: Money,
   /**
@@ -240,6 +242,8 @@ export const MadeWithdrawal = Schema.Struct({
   ...Struct.pick(WithdrawalRecord.fields, ["order", "parts"]),
   madeAt: Schema.DateTimeUtc,
   refund: Money,
+  /** What of that came by a transfer. It is credit until somebody says to which bank account it is to go. */
+  transfer: Money,
 });
 export type MadeWithdrawal = typeof MadeWithdrawal.Type;
 
@@ -294,6 +298,12 @@ export const NotedStatement = Schema.Struct({
 });
 export type NotedStatement = typeof NotedStatement.Type;
 
+/**
+ * Whether something in it costs a fee for the setup. That is done in full as soon as it begins, so whoever withdraws after
+ * that does not get it back, and is told so before they ask for it to begin.
+ */
+const keepsSetup = Schema.Boolean;
+
 /** An order from which its customer can still withdraw. */
 export const OpenContract = Schema.Struct({
   order: OrderName,
@@ -306,6 +316,7 @@ export const OpenContract = Schema.Struct({
   unreserved,
   /** What of it they can withdraw from. */
   parts: Schema.Array(Schema.Struct(Struct.pick(ContractPart.fields, ["id", "kind", "what"]))),
+  keepsSetup,
 });
 export type OpenContract = typeof OpenContract.Type;
 
@@ -338,6 +349,7 @@ export const CartWithdrawal = Schema.Struct({
   /** The first day on which it begins if they do not choose that it begins at once. Nothing if they cannot choose. */
   beginsOn: Schema.NullOr(CalendarDate.CalendarDate),
   unreserved,
+  keepsSetup,
   /** What of it they cannot withdraw from. */
   exempt: Schema.Array(Schema.String),
 });

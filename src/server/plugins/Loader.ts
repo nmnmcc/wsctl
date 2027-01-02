@@ -45,11 +45,12 @@ import {
 } from "#domain/Modules";
 import type { PluginReport } from "#domain/PluginReports";
 import type { PluginSource } from "#domain/Plugins";
+import type { SystemView } from "#domain/Reading";
 import { RegistryField } from "#domain/RegistryFields";
 import { type Cell, CellKind } from "#domain/Reports";
 import { Audience } from "#domain/SecondSteps";
 import { SpanName } from "#domain/Spans";
-import { CountryCode, CurrencyCode, Extension } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, WebAddress } from "#domain/Text";
 import { catalogs, inEachLanguage } from "#localization/Catalogs";
 import { registryFields as registryFieldsInEnglish } from "#localization/catalogs/en/registryFields";
 import { completed } from "#localization/Filling";
@@ -162,6 +163,11 @@ export interface BroughtReport {
 /** The reports of the plugins, in the order in which these were loaded. */
 export class BroughtReports extends Context.Service<BroughtReports, ReadonlyArray<BroughtReport>>()(
   "wsctl/server/plugins/BroughtReports",
+) {}
+
+/** The systems that plugins can read, and what each asks for. Whoever reads one does it at the command line. */
+export class BroughtReaders extends Context.Service<BroughtReaders, ReadonlyArray<SystemView>>()(
+  "wsctl/server/plugins/BroughtReaders",
 ) {}
 
 /** The pages and sections of the plugins for each side, and the commands, in the order in which these were loaded. */
@@ -737,6 +743,8 @@ const families = {
 /** What a module of each kind is called where an operator reads of it. */
 export const called: Readonly<Record<ModuleKind, string>> = Record.map(families, Struct.get("called"));
 
+const readAddress = Schema.decodeUnknownOption(WebAddress);
+
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
 const describe = <
   Kind extends { readonly settings: SettingsSchema },
@@ -745,7 +753,7 @@ const describe = <
   Shared = Context.Context<Kinds.Services>,
 >(
   { called: kind, load, ours = {}, shelf, wrong }: Family<Kind, Said, M, Shared>,
-  { name: plugin, texts }: Plugin,
+  { manual, name: plugin, texts }: Plugin,
   modules: Readonly<Record<string, Kind>> = {},
   english: Readonly<Record<string, Said>> = {},
 ): Result.Result<ReadonlyArray<Loadable<M, Shared>>, ReadonlyArray<string>> => {
@@ -765,7 +773,15 @@ const describe = <
     if (Option.isNone(named) || Array.isReadonlyArrayNonEmpty(problems)) return Result.fail(problems);
     const label = say(own.label, "label");
     const about = say(own.about, "about");
-    const base = { name: named.value, plugin, label, about, fields: described.fields, settings: module.settings };
+    const base = {
+      name: named.value,
+      plugin,
+      label,
+      about,
+      manual: manual === undefined ? null : Option.getOrNull(readAddress(manual)),
+      fields: described.fields,
+      settings: module.settings,
+    };
     return Result.succeed<Loadable<M, Shared>>({
       name: named.value,
       label,
@@ -930,6 +946,9 @@ const check = (
       ),
     ];
     const problems = [
+      ...(exported.manual === undefined || Option.isSome(readAddress(exported.manual))
+        ? []
+        : ["Its manual is no address that begins with https:// or http://."]),
       ...Array.flatten(Array.getFailures([...Record.values(modules), readers, reports, pages, commands])),
       ...wrongEars(exported.listens ?? {}),
       ...holding,
@@ -1030,14 +1049,14 @@ export const loadable = (candidates: ReadonlyArray<Candidate>) => {
     : Effect.succeed(checked);
 };
 
-/** The readers of other systems that plugins bring. They need nothing of the installation. */
-export const readers = Effect.fnUntraced(function* (candidates: ReadonlyArray<Candidate>) {
-  const checked = yield* loadable(candidates);
-  return yield* Effect.forEach(
+const readersOf = (checked: ReadonlyArray<Checked>) =>
+  Effect.forEach(
     Array.flatMap(checked, (one) => one.importers),
     ({ load }) => load(undefined),
   );
-});
+
+/** The readers of other systems that plugins bring. They need nothing of the installation. */
+export const readers = (candidates: ReadonlyArray<Candidate>) => Effect.flatMap(loadable(candidates), readersOf);
 
 /** What plugins bring, with the name of each in every language, such as for a page that names them. */
 export const brought = (candidates: ReadonlyArray<Candidate>): ReadonlyArray<Brought> =>
@@ -1114,6 +1133,7 @@ export const playing = <E, R, E2, R2>(
           language: modules.language,
         }),
         Context.add(BroughtReports, yield* BroughtReports),
+        Context.add(BroughtReaders, yield* BroughtReaders),
         Context.add(BroughtSurfaces, yield* BroughtSurfaces),
         Context.add(Listeners, yield* Listeners),
         Context.add(Holders, yield* Holders),
@@ -1244,6 +1264,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         exporter: loadedAs("exporter"),
         certificateSupplier: loadedAs("certificateSupplier"),
       });
+      const systems = yield* readersOf(checked);
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>
           listens === undefined ? [] : [[name, listenerOf(listens, shared)] as const],
@@ -1255,6 +1276,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
       return Context.make(Plugins, loaded).pipe(
         Context.add(Registry, registry),
         Context.add(BroughtReports, Array.flatMap(checked, Struct.get("reports"))),
+        Context.add(BroughtReaders, Array.map(systems, Struct.pick(["name", "label", "about", "manual", "fields"]))),
         Context.add(
           BroughtSurfaces,
           supplied(

@@ -9,7 +9,7 @@ import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
 import { ConnectionKind, kindOfModule } from "#domain/Connections";
 import type { CustomerId } from "#domain/Ids";
-import { grants } from "#domain/Permission";
+import { grants, type Permission } from "#domain/Permission";
 import { type Section as Rules, RulesPage } from "#domain/Settings";
 import type { SiteView, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -463,6 +463,8 @@ export interface Making {
   readonly href: (customer: CustomerId | null) => string;
   readonly icon: IconName;
   readonly page: StaffRoute["_tag"];
+  /** What is needed beyond seeing the page, where that is a list with the form in front of it. */
+  readonly needs?: Permission;
   /** The keys that lead there from everywhere, one after the other. */
   readonly keys?: Keys;
 }
@@ -555,6 +557,64 @@ const entered: ReadonlyArray<Making> = [
   { tag: "EnterHoldings", page: "EnterHoldings", icon: "upload", href: () => StaffRoute.EnterHoldings.href() },
 ];
 
+/** A page that does nothing but make something. */
+const alone = (tag: Entry["tag"], route: { readonly href: () => string }, icon: IconName): Making => ({
+  ...entry(tag, route),
+  page: tag,
+  icon,
+});
+
+/** What is made less often. The menu would become too long with it, so it is found by its name alone. */
+const seldom: ReadonlyArray<Making> = [
+  {
+    tag: "NewProduct",
+    page: "Products",
+    needs: "catalog.change",
+    icon: "plan",
+    href: () => StaffRoute.Products.href(edit),
+  },
+  {
+    tag: "NewExtension",
+    page: "Extensions",
+    needs: "catalog.change",
+    icon: "domain",
+    href: () => StaffRoute.Extensions.href(edit),
+  },
+  alone("NewPromotion", StaffRoute.NewPromotion, "percent"),
+  alone("NewBundle", StaffRoute.NewBundle, "plan"),
+  alone("NewPriceChange", StaffRoute.NewPriceChange, "currency"),
+  alone("NewMail", StaffRoute.NewMail, "mail"),
+  alone("NewCampaign", StaffRoute.NewCampaign, "send"),
+  alone("NewFollowUp", StaffRoute.NewFollowUp, "send"),
+  alone("NewProject", StaffRoute.NewProject, "board"),
+  alone("NewExpense", StaffRoute.NewExpense, "payment"),
+  alone("NewAnnouncement", StaffRoute.NewAnnouncement, "announce"),
+  alone("NewArticle", StaffRoute.NewArticle, "book"),
+  alone("NewNetworkIssue", StaffRoute.NewNetworkIssue, "warning"),
+  alone("NewServer", StaffRoute.NewServer, "server"),
+  alone("NewConnection", StaffRoute.NewConnection, "plug"),
+  alone("NewMailAccount", StaffRoute.NewMailAccount, "mail"),
+  alone("NewHook", StaffRoute.NewHook, "webhook"),
+  alone("NewApplication", StaffRoute.NewApplication, "key"),
+  alone("NewDepartment", StaffRoute.NewDepartment, "team"),
+  alone("NewTicketRule", StaffRoute.NewTicketRule, "play"),
+  alone("NewRole", StaffRoute.NewRole, "shield"),
+  alone("NewImport", StaffRoute.NewImport, "download"),
+  alone("NewExport", StaffRoute.NewExport, "upload"),
+  alone("NewKey", StaffRoute.NewKey, "key"),
+];
+
+const offeredTo = (session: Session, makings: ReadonlyArray<Making>) =>
+  Array.filter(
+    makings,
+    ({ needs: needed, page: on }) =>
+      maySee(session, on) && (needed === undefined || grants(session.permissions, needed)),
+  );
+
+/** Everything that an administrator can make or enter, for whoever looks for it by its name. */
+export const makingsFor = (session: Session, site: Installation): ReadonlyArray<Making> =>
+  Array.filter(offeredTo(session, [...made, ...entered, ...seldom]), ({ page: on }) => isThere(site, on));
+
 /** What something is called that is made. In the menu that says "New" a noun is enough. */
 export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): string => {
   switch (tag) {
@@ -590,10 +650,7 @@ export const ticketKeys = { bill: "b", merge: "m", pin: "p", plan: "s", reply: "
 export const madeBy = (session: Session, route: StaffRoute) => {
   const customer = customerOn(route);
   const offered = (makings: ReadonlyArray<Making>) =>
-    Array.map(
-      Array.filter(makings, ({ page: on }) => maySee(session, on)),
-      ({ href, ...making }) => ({ ...making, href: () => href(customer) }),
-    );
+    Array.map(offeredTo(session, makings), ({ href, ...making }) => ({ ...making, href: () => href(customer) }));
   return { made: offered(made), entered: offered(entered) };
 };
 

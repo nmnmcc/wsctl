@@ -10,7 +10,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { GatewayName } from "#domain/Modules";
 import { hasEnded, type PayMethodEdit, type PayMethodView } from "#domain/Payments";
 import type { CountryCode } from "#domain/Text";
-import { gatewayChoices, moduleName } from "#localization/Cells";
+import { gatewayChoices } from "#localization/Cells";
 
 import { AddressFields, blankAddress } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
@@ -48,14 +48,18 @@ export const PayMethodTable = <M, Place extends Content<M>, Actions extends Cont
 ) => {
   const { common, document } = words.messages;
   const own = common.payMethods;
+  const { modules, translate } = words.naming;
   return Table(h, words, {
     rows: methods,
     key: ({ id }) => id,
     columns: [
       {
         name: own.method,
-        cell: ({ gateway, label }) =>
-          h.div(label, h.div.class("small faint").children(moduleName(gateway, words.naming))),
+        cell: ({ gateway, label }) => {
+          const provider = modules[gateway];
+          // What is not in use may have no name that anybody knows, only the one under which it is stored.
+          return h.div(label, provider !== undefined && h.div.class("small faint").children(translate(provider.label)));
+        },
       },
       { name: common.places.name, cell: place },
       { name: own.name, cell: ({ name }) => name },

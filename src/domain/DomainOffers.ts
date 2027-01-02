@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DomainId } from "./Ids.ts";
 import { Money } from "./Money.ts";
-import { Email, HostName } from "./Text.ts";
+import { CurrencyCode, Email, HostName } from "./Text.ts";
 
 /** For how many days it can be accepted. */
 export const offeredFor = 14;
@@ -41,6 +41,8 @@ export const OfferedDomain = Schema.Struct({
   giver: Schema.String,
   expiresOn: Schema.NullOr(CalendarDate),
   until: CalendarDate,
+  /** The currency in which the account pays that has it now. */
+  currency: CurrencyCode,
   /** Nothing if the two accounts pay in different currencies, between which no domain moves. */
   terms: Schema.NullOr(DomainTerms),
 });

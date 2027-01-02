@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { ksef } from "./Ksef.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "ksef", texts, provides: { invoiceSystems: { ksef } } });
+export default Plugin.make({
+  name: "ksef",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#poland-ksef",
+  texts,
+  provides: { invoiceSystems: { ksef } },
+});

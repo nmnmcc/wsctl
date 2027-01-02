@@ -31,11 +31,12 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   waits:
     "早期の開始を請求されていないため、サービスの提供は撤回期間の終了後に始まります。注文のページで開始を請求できます。",
   unreserved: (names) => `それまで登録も確保もされないドメイン：${names}`,
+  setup: "初期費用は、開始時にすべて完了する初期設定の料金です。契約撤回後も返金されません。",
   subject: "撤回の対象",
   refund: "返金額",
   provider: "元のお支払い方法へ",
   credit: "残高へ",
   toBank: "銀行口座への返金",
-  toBankLater: "その後、銀行口座で受け取れます",
+  toBankLater: "銀行振込では返金先の口座が分からないため、撤回後に入力します。",
   ends: "サービスはただちに終了します",
 };

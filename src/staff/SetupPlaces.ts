@@ -1,19 +1,39 @@
-/** The places where something is set up, as somebody looks for them: by a name, or by what is set there. */
+/** What is set at each of the places where something is set up, by which people look for them as well. */
 import { Array, pipe, Struct } from "effect";
 
-import { finding, placesIn } from "#components/Directory";
+import { finding } from "#components/Directory";
+import type { Wording } from "#components/Words";
+import { Channel } from "#domain/Hooks";
 import { sectionOf } from "#domain/Settings";
 import { RuleName } from "#domain/SettingsVersions";
+import { ProviderKind } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { type Place, placeName, type SetupGroup } from "./Navigation.ts";
+import type { Place } from "./Navigation.ts";
 
-type Contents = (texts: StaffTexts, place: Place) => ReadonlyArray<string>;
+interface Reads {
+  readonly texts: StaffTexts;
+  readonly words: Wording;
+}
 
-/** What is set at a place that is no rule. The switch for all mails is there, too, but in no form. */
-const othersAt: Contents = ({ setup }, { name }) => (name === "mails" ? [setup.sending.label] : []);
+export type Contents = (reads: Reads, place: Place) => ReadonlyArray<string>;
 
-const rulesAt: Contents = ({ settings }, { rules }) =>
+/** What is set at a place that is no rule. */
+export const othersAt: Contents = ({ texts, words }, { name }) => {
+  switch (name) {
+    // The switch for all mails is there, too, but in no form.
+    case "mails":
+      return [texts.setup.sending.label];
+    case "hook":
+      return Array.map(Channel.literals, (channel) => texts.hooks.channels[channel]);
+    case "signIn":
+      return Array.map(ProviderKind.literals, (kind) => words.messages.vocabulary.providerKind[kind]);
+    default:
+      return [];
+  }
+};
+
+const rulesAt: Contents = ({ texts: { settings } }, { rules }) =>
   pipe(
     Struct.keys(sectionOf),
     Array.filter((rule) => sectionOf[rule] === rules),
@@ -21,27 +41,7 @@ const rulesAt: Contents = ({ settings }, { rules }) =>
   );
 
 /** All that is set at a place. */
-export const contentsAt: Contents = (texts, place) => [...othersAt(texts, place), ...rulesAt(texts, place)];
-
-const placesWith = (contentsOf: Contents) => (texts: StaffTexts, groups: ReadonlyArray<SetupGroup>, text: string) =>
-  placesIn(
-    Array.map(groups, ({ group, places }) => ({
-      group,
-      title: texts.setup.hub.groups[group],
-      places: Array.map(places, (place) => ({
-        ...place,
-        title: placeName(texts, place),
-        contents: contentsOf(texts, place),
-      })),
-    })),
-    text,
-  );
-
-/** The groups with the places that have every word of a text, and what of their contents has it. */
-export const placesFound = placesWith(contentsAt);
-
-/** The same where the rules stand beside them by themselves. */
-export const placesBesideRules = placesWith(othersAt);
+export const contentsAt: Contents = (reads, place) => [...othersAt(reads, place), ...rulesAt(reads, place)];
 
 /** The rules whose name has every word of a text. */
 export const rulesNamed = (texts: StaffTexts, text: string): ReadonlyArray<RuleName> =>

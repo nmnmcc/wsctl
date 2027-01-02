@@ -144,6 +144,45 @@ layer(World.layer, { buildPerTest: true })("Own pages", (test) => {
     }),
   );
 
+  test.effect("are published once they say something, and no sooner", () =>
+    Effect.gen(function* () {
+      const id = yield* operation(OwnPages.add({ title: { en: "Privacy" }, use: { _tag: "Privacy" } }));
+      assert.strictEqual(yield* answerOf(operation(OwnPages.publish(id))), "page_empty");
+      const { state, versions } = yield* inquiry(OwnPages.view(id));
+      assert.deepStrictEqual([state, versions], ["draft", []]);
+      yield* publish(id, texts("What we keep"));
+      assert.deepStrictEqual(yield* textOf("privacy"), ["What we keep"]);
+    }),
+  );
+
+  test.effect("leave in the log when which version of them was published", () =>
+    Effect.gen(function* () {
+      const id = yield* operation(OwnPages.add({ title: { en: "Terms" }, use: { _tag: "Terms" } }));
+      yield* publish(id, texts("First"));
+      yield* publish(id, texts("Second"));
+      yield* operation(OwnPages.withdraw(id));
+      yield* operation(OwnPages.publish(id));
+      const entries = yield* Database.use(({ read: from }) =>
+        from.query.activities.findMany({ columns: { activity: true }, orderBy: { id: "asc" } }),
+      );
+      const told = Array.map(entries, ({ activity }) =>
+        activity._tag === "PagePublished" ? `${activity._tag} ${activity.number}` : activity._tag,
+      );
+      assert.deepStrictEqual(
+        Array.dropWhile(told, (one) => one !== "PageAdded"),
+        [
+          "PageAdded",
+          "RecordSaved",
+          "PagePublished 1",
+          "RecordSaved",
+          "PagePublished 2",
+          "PageWithdrawn",
+          "PagePublished 2",
+        ],
+      );
+    }),
+  );
+
   test.effect("are seen by staff before they are published", () =>
     Effect.gen(function* () {
       const id = yield* operation(OwnPages.add({ title: { en: "Soon" }, use: ordinary("customers") }));

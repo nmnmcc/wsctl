@@ -7,6 +7,8 @@ export const progress = {
   payment: (amount: string) => `Payment of ${amount}`,
   review: (order: string) => `Review of order ${order}`,
   domain: (target: string) => `Pointing the domain to ${target}`,
+  /** What nearly every domain has that comes from another registrar. */
+  unlock: (domain: string) => `Removal of the transfer lock of ${domain} at the current registrar`,
   waiting: "Not started",
   /** What the customer still has to say. */
   missing: "Missing",

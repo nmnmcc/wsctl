@@ -70,6 +70,8 @@ const HeldOrder = Schema.Struct({
   discount: Rate.Rate,
   /** The day whose prices these are. */
   since: CalendarDate.CalendarDate,
+  /** Whether something in it costs a fee for the setup, of which nothing goes back to whoever withdraws. */
+  keepsSetup: Schema.Boolean,
   /** Whether staff have put it together, who also sell what the store hides, and need not accept it once more. */
   isByStaff: Schema.Boolean.pipe(usually(false)),
   ...Struct.pick(OrderToQuote.fields, ["link", "notes", "referrer", "registrant"]),
@@ -245,6 +247,12 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
     held,
     discount: buyer.terms.discount,
     since: today,
+    keepsSetup: WithdrawalRights.keepsSetup(
+      Array.map(
+        Array.flatMap(products, (item) => [item, ...item.addons]),
+        WithdrawalRights.sold,
+      ),
+    ),
   };
   const { format, translate } = buyer.wording;
   const names = [
@@ -332,8 +340,9 @@ export interface Offered {
 export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* (
   {
     domains,
+    keepsSetup,
     products,
-  }: {
+  }: Pick<HeldOrder, "keepsSetup"> & {
     readonly products: ReadonlyArray<{
       readonly productId: ProductId;
       readonly addons: ReadonlyArray<{ readonly productId: ProductId }>;
@@ -365,6 +374,7 @@ export const noticeOf = Effect.fn("HeldOrders.noticeOf")(function* (
     {
       domains,
       exempt: [...Array.map(exempt.products, ({ name }) => translate(name)), ...Array.map(exempt.domains, format.host)],
+      keepsSetup,
       today,
     },
   );

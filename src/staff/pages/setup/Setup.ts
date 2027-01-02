@@ -1,28 +1,28 @@
 /** Everything that the operator sets up, with what is set now, and a field that finds a place by what is set there. */
-import { Array, Option, Schema, String } from "effect";
+import { Array, Option, Result, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { IconButton, LinkButton } from "#components/Button";
-import { finding } from "#components/Directory";
 import { Filter, FilterText } from "#components/Filter";
 import { Lines } from "#components/Lines";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
-import { TemplateName } from "#domain/Templates";
+import { stepsLeft } from "#domain/Health";
 
 import * as Navigation from "../../Navigation.ts";
+import { pagesBesideRules, placesElsewhere, pluginsFor, pluginsIn } from "../../PagesFound.ts";
 import { StaffRoute } from "../../routes.ts";
-import { placesBesideRules, rulesNamed } from "../../SetupPlaces.ts";
+import { rulesNamed } from "../../SetupPlaces.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetFirstSteps } from "../overview/Counts.ts";
 import { OpenSteps } from "../overview/StepList.ts";
 import { type CurrentValues, currentValues } from "./CurrentValues.ts";
-import { draftLabel, GetSettings, GetSetupState } from "./Parts.ts";
+import { GetSettings, GetSetupState, ListPlugins } from "./Parts.ts";
 import { RulesFound } from "./RulesFound.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -40,6 +40,10 @@ export const Setup = Html.component({
     steps: { query: GetFirstSteps, args: ({ reads: { visit } }) => (visit.sees("FirstSteps") ? {} : undefined) },
     settings: { query: GetSettings, args: ({ reads: { visit } }) => (visit.sees("Settings") ? {} : undefined) },
     state: { query: GetSetupState, args: ({ reads: { visit } }) => (visit.sees("Settings") ? {} : undefined) },
+    plugins: {
+      query: ListPlugins,
+      args: ({ props: { route }, reads: { visit } }) => pluginsFor(visit, route.search.find ?? ""),
+    },
   },
 })
   .make({
@@ -55,15 +59,24 @@ export const Setup = Html.component({
       const text = String.trim(h.props.route.search.find ?? "");
       const isSought = String.isNonEmpty(text);
       const rules = isSought && visit.sees("Settings") ? rulesNamed(texts, text) : [];
-      const templates =
-        isSought && visit.sees("MailTemplate")
-          ? Array.filter(TemplateName.literals, (message) => finding(text)(texts.templates.title[message]))
-          : [];
-      const found = placesBesideRules(texts, groups, text);
+      const found = pagesBesideRules({ texts, words, visit, plugins: pluginsIn(h.queries.plugins) }, text);
+      const [here, elsewhere] = Array.partition(found, (page) =>
+        page.isSetup ? Result.succeed(page) : Result.fail(page),
+      );
+      const linesOf = (label: string, pages: typeof found) =>
+        Lines(
+          h,
+          label,
+          Array.map(pages, ({ about, href, icon, name }) => ({ key: href, name, icon, about, href })),
+        );
       const state = Option.getOrNull(AsyncResult.value(h.queries.state));
+      const left = Option.match(AsyncResult.value(h.queries.steps), {
+        onNone: () => null,
+        onSome: ({ steps }) => stepsLeft(steps).length,
+      });
       const now: CurrentValues = Option.match(AsyncResult.value(h.queries.settings), {
         onNone: () => ({}),
-        onSome: (settings) => (state === null ? {} : currentValues(words, texts, settings, state)),
+        onSome: (settings) => (state === null ? {} : currentValues(words, texts, settings, state, left)),
       });
       return Page(h, {
         props: { title: texts.frame.areas.setup },
@@ -77,7 +90,10 @@ export const Setup = Html.component({
                   : [
                       state.drafts > 0 &&
                         LinkButton(h, {
-                          label: draftLabel(texts, visit.may, words.format.count(state.drafts)),
+                          label:
+                            state.publishable > 0
+                              ? versions.publish(words.format.count(state.publishable))
+                              : texts.titles.SettingsDraft,
                           href: StaffRoute.SettingsDraft.href(),
                           look: "main",
                         }),
@@ -114,59 +130,64 @@ export const Setup = Html.component({
               }),
             Filter(h, FilterText({ label: hub.find, name: "find", value: h.props.route.search.find })),
             Array.isReadonlyArrayNonEmpty(rules) && RulesFound(h, { props: { rules } }),
-            Array.isReadonlyArrayEmpty(found)
-              ? Array.isReadonlyArrayEmpty(rules) &&
-                  Array.isReadonlyArrayEmpty(templates) &&
-                  h.p.class("empty").attr("role", "status").children(common.notFound)
-              : h.div.class("directory").children(
-                  ...Array.map(found, ({ group, places, title }) => {
-                    const isUnfolded = isSought || unfolded === group;
-                    const list = h.id(`group-${group}`);
-                    return h.section
-                      .key(group)
-                      .id(group)
-                      .class("stack setup-part", isUnfolded && "setup-part-unfolded")
+            ...(isSought
+              ? [
+                  Array.isReadonlyArrayNonEmpty(here) && linesOf(texts.frame.areas.setup, here),
+                  Array.isReadonlyArrayNonEmpty(elsewhere) &&
+                    Part(h, { title: texts.search.pages }, linesOf(texts.search.pages, elsewhere)),
+                  Array.isReadonlyArrayEmpty(found) &&
+                    Array.isReadonlyArrayEmpty(rules) &&
+                    h.div
+                      .class("empty stack")
+                      .attr("role", "status")
                       .children(
-                        h.div.class("row-apart").children(
-                          h.h2(title),
-                          h.span.class("setup-part-size").children(words.format.number(places.length)),
-                          IconButton(h, {
-                            icon: isUnfolded ? "up" : "down",
-                            label: title,
-                            isBare: true,
-                            onPress: Message.Unfolded({ group }),
-                          }).attrs({ "aria-expanded": `${isUnfolded}`, "aria-controls": list }),
-                        ),
-                        Lines(
-                          h,
-                          title,
-                          Array.map(places, (place) => ({
-                            key: place.name,
-                            name: place.title,
-                            href: place.href(),
-                            // Whoever looks for something is told that it is there, and others what is set.
-                            about: isSought ? words.format.list(place.contents) : now[place.name],
-                          })),
-                        ).id(list),
-                      );
-                  }),
-                ),
-            Array.isReadonlyArrayNonEmpty(templates) &&
-              Part(
-                h,
-                { title: texts.titles.MailTemplates },
-                Lines(
-                  h,
-                  texts.titles.MailTemplates,
-                  Array.map(templates, (message) => ({
-                    key: message,
-                    name: texts.templates.title[message],
-                    href: StaffRoute.MailTemplate.href({ params: { message } }),
-                  })),
-                ),
-              ),
+                        h.p(common.notFound),
+                        h.div
+                          .class("row")
+                          .children(
+                            ...Array.map(placesElsewhere(texts, text), ({ label, ...link }) =>
+                              h.a.key(label).attrs(link).children(label),
+                            ),
+                          ),
+                      ),
+                ]
+              : [
+                  h.div.class("directory").children(
+                    ...Array.map(groups, ({ group, places }) => {
+                      const title = hub.groups[group];
+                      const isUnfolded = unfolded === group;
+                      const list = h.id(`group-${group}`);
+                      return h.section
+                        .key(group)
+                        .id(group)
+                        .class("stack setup-part", isUnfolded && "setup-part-unfolded")
+                        .children(
+                          h.div.class("row-apart").children(
+                            h.h2(title),
+                            h.span.class("setup-part-size").children(words.format.number(places.length)),
+                            IconButton(h, {
+                              icon: isUnfolded ? "up" : "down",
+                              label: title,
+                              isBare: true,
+                              onPress: Message.Unfolded({ group }),
+                            }).attrs({ "aria-expanded": `${isUnfolded}`, "aria-controls": list }),
+                          ),
+                          Lines(
+                            h,
+                            title,
+                            Array.map(places, (place) => ({
+                              key: place.name,
+                              name: Navigation.placeName(texts, place),
+                              href: place.href(),
+                              about: now[place.name],
+                            })),
+                          ).id(list),
+                        );
+                    }),
+                  ),
+                ]),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetFirstSteps.layer, GetSettings.layer, GetSetupState.layer]));
+  .pipe(Component.provide([GetFirstSteps.layer, GetSettings.layer, GetSetupState.layer, ListPlugins.layer]));

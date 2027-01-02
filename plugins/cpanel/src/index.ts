@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { cpanel } from "./CPanel.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "cpanel", texts, provides: { panels: { cpanel } } });
+export default Plugin.make({
+  name: "cpanel",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#cpanel--whm",
+  texts,
+  provides: { panels: { cpanel } },
+});

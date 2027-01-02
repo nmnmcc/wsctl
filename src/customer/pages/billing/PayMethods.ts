@@ -165,6 +165,7 @@ export const PayMethods = Html.component({
                           }),
                   },
                 }),
+                isKept && Array.isReadonlyArrayEmpty(gateways) && Notice(h, "info", own.noneAdded),
                 isKept
                   ? PayMethodTable(h, words, {
                       methods,
@@ -197,7 +198,20 @@ export const PayMethods = Html.component({
               );
             }),
             h.div.class("columns columns-l").children(
-              Loaded(h, words, h.queries.charging, (charging) => ChargingRules(h, { props: charging })),
+              Loaded(
+                h,
+                words,
+                AsyncResult.all({ all, charging: h.queries.charging }),
+                ({ all: { keepers, methods }, charging }) =>
+                  ChargingRules(h, {
+                    props: {
+                      ...charging,
+                      isCharged:
+                        Array.isReadonlyArrayNonEmpty(keepers.gateways) ||
+                        Array.some(methods, ({ isUsable }) => isUsable),
+                    },
+                  }),
+              ),
               Array.isReadonlyArrayNonEmpty(scheduled) &&
                 Part(h, { title: invoices.scheduled }, ChargesTable(h, words, texts, scheduled)),
             ),

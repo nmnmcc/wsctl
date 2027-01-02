@@ -87,6 +87,7 @@ import type { BroughtReports, BroughtSurfaces } from "../plugins/Loader.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Previews from "../Previews.ts";
 import { readerOf } from "../Readers.ts";
+import * as SampleInvoices from "../SampleInvoices.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Rules from "../Settings.ts";
 import { Site } from "../Site.ts";
@@ -94,6 +95,7 @@ import * as SiteClosings from "../SiteClosings.ts";
 import * as Store from "../Store.ts";
 import { type Named, namedForCustomers, namedForStaff, siteView } from "../Surroundings.ts";
 import * as TaxClasses from "../TaxClasses.ts";
+import { wordingFor } from "../Wording.ts";
 import { type Readable, readableByCustomers, readableByStaff } from "../Wording.ts";
 import { Assets, preload, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
@@ -806,6 +808,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
       }
       const isCustomer = Array.contains(ofCustomers, page);
       const front = yield* inquiry(Store.front({ language, customerId: null }));
+      const wording = yield* wordingFor({ language, region: null, timeZone: null }, settings);
       return yield* pictureOf(whole, {
         language,
         mode,
@@ -816,7 +819,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
           ...(page === "cart" ? { basket: Exemplary.basket(front) } : {}),
         },
       }).pipe(
-        Effect.provideService(Backend.IsPicture, isCustomer),
+        Effect.provideService(Exemplary.Billed, isCustomer ? yield* inquiry(SampleInvoices.sample(wording)) : null),
         Effect.provideService(Entrance.Pictured, {
           _tag: "NewAccount",
           email: Email.make("reader@example.com"),

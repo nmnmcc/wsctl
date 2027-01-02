@@ -41,6 +41,8 @@ export interface Line<R extends Removable = Removal> {
   readonly lang: Language | undefined;
   /** The domain that a product is for, which tells it from another of that name. */
   readonly address: string | null;
+  /** Whether that is one that its customer has to have already, as nothing in the cart brings it. */
+  readonly isOwnAddress?: boolean;
   readonly details: ReadonlyArray<string>;
   /** The bundle that it is a part of. */
   readonly bundle: string | null;
@@ -83,7 +85,7 @@ const ofItem = (
   texts: StoreTexts,
   item: Item,
   currency: Currency | null,
-  { lines, refusal }: Pick<QuotedProduct, "lines" | "refusal">,
+  { isOwnDomain, lines, refusal }: Pick<QuotedProduct, "isOwnDomain" | "lines" | "refusal">,
   bundle: InBundle | null,
 ): ReadonlyArray<Line> => {
   const { format, messages } = words;
@@ -137,6 +139,7 @@ const ofItem = (
             name: called,
             lang: undefined,
             address: addonId === null ? address : null,
+            isOwnAddress: index === 0 && isOwnDomain,
             bundle: isBundled ? own.bundle : null,
             details,
             cycle: cycles[cycle],
@@ -207,7 +210,7 @@ const ofDomain = (
       );
 };
 
-const unpriced = { lines: [], refusal: null } as const;
+const unpriced = { isOwnDomain: false, lines: [], refusal: null } as const;
 
 /** Everything that belongs to a bundle, to be put back. */
 const allOf = ({ domains, items }: Pick<Contents, "domains" | "items">, set: BundleSet): Change =>
@@ -352,30 +355,37 @@ export const linesOf = (
 export const LineEntry = <M, R extends Removable>(
   h: Html.H<M>,
   words: Wording,
-  { cart }: StoreTexts,
-  { amount, bundle, details, key, lang, name, refusal, removal }: Line<R>,
+  texts: StoreTexts,
+  { amount, bundle, details, edit, isOwnAddress = false, key, lang, name, refusal, removal }: Line<R>,
   onRemove: ((removal: R) => M) | null,
 ) =>
-  h.li
-    .key(key)
-    .children(
-      h.div
-        .class("written")
-        .children(
-          (refusal === null ? h.span : h.del).attr("lang", lang).children(name),
-          ...Array.map(refusal === null ? [...details, ...Array.fromNullishOr(bundle)] : [refusal], (detail, index) =>
-            h.div.key(`${index}`).class("faint small").children(detail),
+  h.li.key(key).children(
+    h.div.class("written").children(
+      (refusal === null ? h.span : h.del).attr("lang", lang).children(name),
+      ...Array.map(refusal === null ? [...details, ...Array.fromNullishOr(bundle)] : [refusal], (detail, index) =>
+        h.div.key(`${index}`).class("faint small").children(detail),
+      ),
+      // It may have lost the domain that was ordered with it just now, and leads to another one.
+      isOwnAddress &&
+        h.div
+          .key("own")
+          .class("small")
+          .children(
+            texts.domain.sources.own,
+            " ",
+            edit !== null &&
+              h.a.attrs({ href: edit, "aria-label": texts.cart.edit(name) }).children(words.messages.common.edit),
           ),
-        ),
-      h.div
-        .class("line-end")
-        .children(
-          h.span.class("number").children(amount ?? "–"),
-          onRemove !== null &&
-            removal !== null &&
-            Button(h, { label: words.messages.common.takeOut, look: "text", onPress: onRemove(removal) }).attr(
-              "aria-label",
-              cart.remove(removal.name),
-            ),
-        ),
-    );
+    ),
+    h.div
+      .class("line-end")
+      .children(
+        h.span.class("number").children(amount ?? "–"),
+        onRemove !== null &&
+          removal !== null &&
+          Button(h, { label: words.messages.common.takeOut, look: "text", onPress: onRemove(removal) }).attr(
+            "aria-label",
+            texts.cart.remove(removal.name),
+          ),
+      ),
+  );

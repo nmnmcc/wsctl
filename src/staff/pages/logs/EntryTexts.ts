@@ -1,5 +1,5 @@
 /** The words for an entry of the logs, for the pages and for the file that has the same lines. */
-import { type ActivityEntry, TimelineEntry } from "#domain/Logs";
+import { type ActivityEntry, type ModuleLogEntry, TimelineEntry } from "#domain/Logs";
 import { mailStateOf } from "#domain/MailLog";
 import { codeOf } from "#domain/Mistakes";
 import { activityText, type LogWords } from "#localization/ActivityText";
@@ -46,10 +46,14 @@ export const doerOf = (
   return program === null ? doer : words.messages.byProgram(doer, program);
 };
 
+/** Who has begun what something came of. What nobody began is from wsctl itself. */
+export const starterOf = (reads: Pick<Reads, "words">, by: ModuleLogEntry["by"]): string =>
+  by === null ? reads.words.messages.vocabulary.actorKind.system : doerOf(reads, by);
+
 /** The same of any entry, or who wrote it. What nobody did wsctl has done by itself. */
 export const actorOf = (reads: Reads, entry: TimelineEntry): string =>
   entry._tag === "Activity"
     ? doerOf(reads, entry)
     : entry._tag === "Incoming"
       ? senderNameIn(reads.texts, entry)
-      : reads.words.messages.vocabulary.actorKind.system;
+      : starterOf(reads, entry._tag === "Call" ? entry.by : null);

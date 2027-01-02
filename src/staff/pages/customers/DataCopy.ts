@@ -108,7 +108,7 @@ export const DataCopy = Html.component({
           props: {
             label: own.download,
             href: addressIn(visit.site, addresses.customerData.file({ params: { id }, query })),
-            isPlain: true,
+            look: "text",
           },
         }),
       );

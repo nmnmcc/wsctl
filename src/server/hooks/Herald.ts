@@ -299,10 +299,8 @@ export const layer = Layer.effect(
       const by = { kind: columns(actor).actor, name: (yield* nameOf(actor))?.name ?? null };
       const event = yield* eventOf(writer, { id: news.id, at, by, activity, customerId });
       const worth = yield* worthOf(event);
-      const fitting = Array.filter(
-        hooks,
-        ({ conditions }) => news.activity._tag === "HookTested" || fits(conditions, event, worth),
-      );
+      const isTest = activity._tag === "HookTested";
+      const fitting = Array.filter(hooks, ({ conditions }) => isTest || fits(conditions, event, worth));
       if (!Array.isReadonlyArrayNonEmpty(fitting)) return;
       const made = yield* writer
         .insert(tables.hookDeliveries)
@@ -310,9 +308,12 @@ export const layer = Layer.effect(
           Array.map(fitting, ({ id, withContact }) => ({
             hookId: id,
             event: withContact ? event : withoutContact(event),
+            // Whoever tests sees what comes of it, so that nobody tries it again. It has failed until it has arrived.
+            ...(isTest ? { status: "failed" as const } : {}),
           })),
         )
         .returning({ id: tables.hookDeliveries.id });
+      if (isTest) return;
       yield* Effect.forEach(made, ({ id }) => tell(id), { discard: true });
     });
     return Herald.of({

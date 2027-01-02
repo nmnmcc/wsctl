@@ -116,7 +116,6 @@ export const connections = {
   testAll: "Test all",
   works: (name: string) => `${name} works`,
   fails: (name: string) => `${name} does not work`,
-  sent: "Test sent",
   untried: (name: string) => `No test available for ${name}`,
   tested: (count: Count) =>
     plural(count, { one: `${count.text} connection tested`, other: `${count.text} connections tested` }),

@@ -66,12 +66,6 @@ export class RedirectHook extends UiHttpApi.CommandService<RedirectHook>()("staf
   endpoint: "redirect",
 }) {}
 
-export class TestHook extends UiHttpApi.CommandService<TestHook>()("staff/TestHook", {
-  ...commands,
-  group,
-  endpoint: "test",
-}) {}
-
 export class TryDestination extends UiHttpApi.CommandService<TryDestination>()("staff/TryDestination", {
   ...commands,
   group,
@@ -83,10 +77,6 @@ export const TryButton = Action.make("TryButton", HookTrial, {
   args: (payload) => ({ payload }),
 });
 
-export const TestButton = Action.make("TestButton", HookId, {
-  command: TestHook,
-  args: (id) => ({ params: { id } }),
-});
 export const AddForm = Form.make("AddForm", { input: NewHook, command: AddHook, args: (payload) => ({ payload }) });
 export const EditForm = Form.about("EditForm", HookId, {
   input: HookInput,

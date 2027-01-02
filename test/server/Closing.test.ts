@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
-import { ClosingView, obstacleOf } from "#domain/Closing";
+import { ClosingView, endable, obstacleOf } from "#domain/Closing";
 import type { CustomerId } from "#domain/Ids";
 import * as Closing from "#server/Closing";
 import { Database } from "#server/database/Database";
@@ -53,6 +53,7 @@ layer(World.layer, { buildPerTest: true })("An account that its owner closes", (
         { id: service.id, endsOn: null },
         { id: domain.id, endsOn: null },
       ]);
+      assert.deepStrictEqual(endable(view), { services: [service.id], domains: [domain.id] });
       assert.strictEqual(yield* close(id), "account_in_use");
       assert.strictEqual(yield* statusOf(id), "active");
       yield* World.work;
@@ -60,7 +61,9 @@ layer(World.layer, { buildPerTest: true })("An account that its owner closes", (
 
       // Once it has been asked for, the day of the end stands there.
       yield* World.onAccount(id, Endings.request(service.id, { kind: "end_of_period", reason: "", stopDomain: false }));
-      assert.deepStrictEqual(Array.map((yield* viewOf(id)).services, Struct.get("endsOn")), [service.nextDue]);
+      const ending = yield* viewOf(id);
+      assert.deepStrictEqual(Array.map(ending.services, Struct.get("endsOn")), [service.nextDue]);
+      assert.deepStrictEqual(endable(ending).services, []);
       assert.strictEqual(yield* close(id), "account_in_use");
     }),
   );
@@ -70,7 +73,11 @@ layer(World.layer, { buildPerTest: true })("An account that its owner closes", (
       const { id } = yield* World.addCustomer();
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(product)] });
-      const { invoices, orders } = yield* viewOf(id);
+      const view = yield* viewOf(id);
+      const { invoices, orders, services } = view;
+      // What nobody has paid yet has no end that it could be given: it goes with its order.
+      assert.deepStrictEqual(Array.map(services, Struct.get("status")), ["pending"]);
+      assert.deepStrictEqual(endable(view).services, []);
       assert.deepStrictEqual(Array.map(orders, Struct.get("id")), [order.id]);
       assert.deepStrictEqual(Array.map(invoices, Struct.pick(["id", "balance"])), [
         { id: invoice.id, balance: World.dollars(1000) },

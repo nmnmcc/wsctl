@@ -126,6 +126,7 @@ export const list = Effect.fn("DomainOffers.list")(function* (userId: UserId) {
     Effect.map(termsOf(domain), (terms): OfferedDomain => ({
       ...Struct.pick(domain, ["id", "name", "expiresOn"]),
       giver: domain.customer.name,
+      currency: domain.customer.currency,
       until,
       terms,
     })),

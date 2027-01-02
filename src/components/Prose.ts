@@ -7,6 +7,7 @@ import type { PictureId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import * as Text from "#domain/Markdown";
 import { pictureAt } from "#domain/Pictures";
+import { isPageHere } from "#domain/Text";
 
 import { CalledByHeading } from "./Called.ts";
 import { PictureRoute } from "./Pictures.ts";
@@ -14,8 +15,14 @@ import type { Wording } from "./Words.ts";
 
 const levels = ["h2", "h3", "h4", "h5", "h6", "h6"] as const;
 
-/** Only a whole address leads to the same place from everywhere: from each page, and from a mail. */
-const isWhole = (url: string): boolean => /^(?:https?|mailto|tel):/i.test(url);
+/** Where a link of the operator leads: to a whole address, or to a page here by its path, such as `/help`. */
+const leadOf = (url: string): string | null =>
+  /^(?:https?|mailto|tel):/i.test(url)
+    ? url
+    : isPageHere(url)
+      ? // The installation itself can be below a path, which the addresses of pictures have as well.
+        `${String.replace(/\/$/, "")(PictureRoute.base())}${url}`
+      : null;
 
 /** Pictures that the operator has uploaded are shown. Any other would tell somebody else who reads the text. */
 const Picture = <M>(h: Html.H<M>, id: PictureId, alt: string) =>
@@ -58,14 +65,16 @@ const drawn = <M, R = never>(
   const cells = new Map(Array.map(Text.cellsIn(document.blocks), (placed) => [placed.cell, placed]));
   // Whoever writes `##` at first wants no heading to be missing above it.
   const highest = Math.min(levels.length, ...Array.map(Text.headingsIn(document.blocks), ({ level }) => level));
-  const linked = (url: string, content: Markdown.InlineContent<M, R>) =>
-    isOwn && isWhole(url)
-      ? h.a.attr("href", url).children(...content)
-      : // Where it would lead stands beside it, unless it says so itself.
+  const linked = (url: string, content: Markdown.InlineContent<M, R>) => {
+    const lead = isOwn ? leadOf(url) : null;
+    return lead === null
+      ? // Where it would lead stands beside it, unless it says so itself.
         h.span.children(
           ...content,
           Array.some(content, (one) => Predicate.isString(one) && Text.saysItself(one, url)) ? null : ` (${url})`,
-        );
+        )
+      : h.a.attr("href", lead).children(...content);
+  };
   return h.div.class("prose").children(
     ...Markdown.viewBlocks<M, R>(h, document, {
       islands,
@@ -114,9 +123,11 @@ const drawn = <M, R = never>(
   );
 };
 
-/** A text of the operator. Its links can be followed. */
-export const Prose = <M>(h: Html.H<M>, text: string) =>
-  drawn(h, Text.read(text), { isOwn: true, islands: onlyTyped() });
+/** A text of the operator that was read already. Its links can be followed. */
+export const ProseOf = <M>(h: Html.H<M>, document: Markdown.Document) =>
+  drawn(h, document, { isOwn: true, islands: onlyTyped() });
+
+export const Prose = <M>(h: Html.H<M>, text: string) => ProseOf(h, Text.read(text));
 
 /** A text of staff, whose boxes are ticked where it is read. */
 export const Checklist = <M, R>(h: Html.H<M>, text: string, box: NonNullable<Look<M, R>["box"]>) =>

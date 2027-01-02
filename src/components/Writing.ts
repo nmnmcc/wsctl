@@ -282,23 +282,24 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
     key: cell.path,
     props: { isAwaited, shortcut },
     view: ({ at, changes, isShown, isShut, looks, names, open, opens, seeks, selection, sought, stays, text }) => {
-      const mark = (sign: string, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
+      const mark = (icon: IconName, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
         const next = change(value, selection);
         return changes(
           form.changes(
-            h.button.class("mark").attrs({ type: "button", "aria-label": name, title: name }).children(sign),
+            h.button.class("mark").attrs({ type: "button", "aria-label": name, title: name }).children(Icon(h, icon)),
             cell.set(next.text),
           ),
           next,
         );
       };
       const marks = [
-        mark("B", own.bold, around("**")),
-        mark("I", own.italic, around("*")),
-        mark("</>", own.code, asCode),
-        mark("[ ]", own.link, around("[", "](https://)")),
-        mark("•", own.list, before("- ")),
-        mark(">", own.quote, before("> ")),
+        mark("bold", own.bold, around("**")),
+        mark("italic", own.italic, around("*")),
+        mark("heading", own.heading, before("## ")),
+        mark("code", own.code, asCode),
+        mark("link", own.link, around("[", "](https://)")),
+        mark("list", own.list, before("- ")),
+        mark("quote", own.quote, before("> ")),
       ];
       const label = (look: string) =>
         h.label

@@ -274,6 +274,23 @@ const fromCreditOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>)
   }));
 });
 
+/** What else can pay an invoice for which a transfer is announced. */
+const insteadOf = Effect.fnUntraced(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const invoice = yield* asked(
+    read.query.invoices.findFirst({ where: { id, customerId: customer.id }, with: Ledger.withLines }),
+  );
+  const { hold, status } = invoice;
+  if (status !== "unpaid" || hold?._tag !== "Transfer") return null;
+  const balance = yield* accountMoney(Ledger.balanceOf(invoice));
+  const { credit, gateways, payMethods } = yield* Billing.waysFor(customer, id, [invoice], balance);
+  const others = Array.filter(gateways, ({ gateway }) => gateway !== hold.gateway);
+  const isAny =
+    credit > 0 || Array.isReadonlyArrayNonEmpty(others) || Array.some(payMethods, ({ isUsable }) => isUsable);
+  return isAny ? { credit, gateways: others, payMethods } : null;
+});
+
 /** An invoice of the account with everything that its customer is told of it. */
 export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
   const { read } = yield* Database;
@@ -289,6 +306,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
   return {
     ...(yield* Billing.view(id)),
     ...(yield* entryOf(invoice)),
+    instead: yield* insteadOf(id),
     orders,
     movable: yield* Ahead.chargeSpan(id),
     objecting: yield* Objections.view(invoice),

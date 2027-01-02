@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { einvoicebe } from "./EInvoiceBe.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "einvoicebe", texts, provides: { accessPoints: { einvoicebe } } });
+export default Plugin.make({
+  name: "einvoicebe",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#peppol-access-points",
+  texts,
+  provides: { accessPoints: { einvoicebe } },
+});

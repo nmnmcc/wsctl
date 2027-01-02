@@ -33,6 +33,9 @@ type Holder = Pick<NewKey, "adminId" | "permissions"> | Pick<NewKey, "customerId
 /** For which account something is done to a key, if it is that of a customer. */
 const accountOf = (holder: Holder) => ("customerId" in holder ? (holder.customerId ?? null) : null);
 
+/** What the log calls a key: those of administrators and those of customers are looked after in different places. */
+const recordOf = (holder: Holder) => (accountOf(holder) === null ? "apiKey" : "accountKey");
+
 const keep = Effect.fnUntraced(function* (values: Holder & Pick<NewKey, "description" | "expiresAt" | "networks">) {
   const writer = yield* Writer;
   const { now: createdAt } = yield* Office;
@@ -59,7 +62,7 @@ const make = Effect.fnUntraced(function* (
   const { now } = yield* Office;
   const expiresAt = days === null ? null : DateTime.add(now, { days });
   const made = yield* keep({ ...holder, description, networks, expiresAt });
-  yield* audit({ _tag: "RecordSaved", record: "apiKey", name: description }, accountOf(holder));
+  yield* audit({ _tag: "RecordSaved", record: recordOf(holder), name: description }, accountOf(holder));
   return made;
 });
 
@@ -114,7 +117,7 @@ export const replace = Effect.fn("Keys.replace")(function* (
   yield* writer.update(apiKeys).set({ expiresAt: until, successorId: made.id }).where(eq(apiKeys.id, id));
   yield* audit(
     {
-      _tag: "ApiKeyReplaced",
+      _tag: accountOf(before) === null ? "ApiKeyReplaced" : "AccountKeyReplaced",
       name: before.description,
       until: ofInstant(DateTime.setZone(until, settings.timeZone)),
     },
@@ -134,7 +137,7 @@ export const remove = Effect.fn("Keys.remove")(function* (whose: SQL | undefined
         .returning(),
     ),
   );
-  yield* audit({ _tag: "RecordDeleted", record: "apiKey", name: removed.description }, accountOf(removed));
+  yield* audit({ _tag: "RecordDeleted", record: recordOf(removed), name: removed.description }, accountOf(removed));
   return removed;
 });
 

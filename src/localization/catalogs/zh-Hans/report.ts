@@ -116,6 +116,7 @@ export const report: Messages["report"] = {
     project_time: { title: "工时", about: "期间内按人员和项目统计的工时，以及已计费部分" },
     project_money: { title: "项目收入", about: "为项目工时支付的金额，已扣除贷项通知单" },
   },
+  inZone: (column, zone) => `${column}（${zone}）`,
   column: {
     daysLate: "逾期天数",
     notices: "逾期通知",

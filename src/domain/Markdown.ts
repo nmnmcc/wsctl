@@ -158,6 +158,48 @@ export const chaptersOf = ({ blocks }: Markdown.Document): ReadonlyMap<Markdown.
   );
 };
 
+/** The same with other addresses behind links and pictures. */
+const leadingIn = (inline: Markdown.Inline, to: (address: string) => string): Markdown.Inline => {
+  const led = "url" in inline ? { ...inline, url: to(inline.url) } : inline;
+  return "content" in led ? { ...led, content: Array.map(led.content, (each) => leadingIn(each, to)) } : led;
+};
+
+const leadingBlock =
+  (to: (address: string) => string) =>
+  (block: Markdown.Block): Markdown.Block => {
+    const contentTo = Array.map((inline: Markdown.Inline) => leadingIn(inline, to));
+    const blocksTo = Array.map(leadingBlock(to));
+    const rowTo = (row: Markdown.TableRow): Markdown.TableRow => ({
+      ...row,
+      cells: Array.map(row.cells, (cell) => ({ ...cell, content: contentTo(cell.content) })),
+    });
+    return Match.valueTags(block, {
+      Heading: (heading) => ({ ...heading, content: contentTo(heading.content) }),
+      Paragraph: (paragraph) => ({ ...paragraph, content: contentTo(paragraph.content) }),
+      List: (list) => ({
+        ...list,
+        items: Array.map(list.items, (item) => ({ ...item, blocks: blocksTo(item.blocks) })),
+      }),
+      Blockquote: (quote) => ({ ...quote, blocks: blocksTo(quote.blocks) }),
+      Island: (island) => ({ ...island, blocks: blocksTo(island.blocks) }),
+      Table: (table) => ({
+        ...table,
+        headerRow: rowTo(table.headerRow),
+        bodyRows: Array.map(table.bodyRows, rowTo),
+      }),
+      CodeBlock: (code) => code,
+      ThematicBreak: (line) => line,
+    });
+  };
+
+/**
+ * Gives links and pictures other addresses, for where a text is read outside of the pages, such as in a mail. Code stays
+ * as it was written.
+ */
+export const leadingTo = (document: Markdown.Document, to: (address: string) => string): Markdown.Document => ({
+  blocks: Array.map(document.blocks, leadingBlock(to)),
+});
+
 const linksIn = (inline: Markdown.Inline): ReadonlyArray<string> =>
   inline._tag === "Link" ? [inline.url] : "content" in inline ? Array.flatMap(inline.content, linksIn) : [];
 

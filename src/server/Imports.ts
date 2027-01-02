@@ -37,7 +37,7 @@ import * as Methods from "./imports/Methods.ts";
 import { money } from "./imports/Money.ts";
 import * as People from "./imports/People.ts";
 import * as Quotes from "./imports/Quotes.ts";
-import { type Files, read, type Tables } from "./imports/Reading.ts";
+import { type Files, read, type Reading, type Tables, withColumns } from "./imports/Reading.ts";
 import { sumsOf } from "./imports/Sums.ts";
 import * as Tickets from "./imports/Tickets.ts";
 import { type Judged, remember, write } from "./imports/Writing.ts";
@@ -150,24 +150,27 @@ const unassignedIn = (files: Tables, entries: ReadonlyArray<ImportEntry>): Impor
 };
 
 /** What of the files can come, and what of them cannot. */
-const weigh = Effect.fnUntraced(function* (files: Tables, plan: ImportPlan, fileOf: FileOf) {
+const weigh = Effect.fnUntraced(function* (
+  { columns, tables: files }: Pick<Reading, "columns" | "tables">,
+  plan: ImportPlan,
+  fileOf: FileOf,
+) {
   const before = yield* originsOf(plan.source, files);
   const brought = yield* bring(files, before, fileOf);
   const ground = yield* survey(plan, files, before);
   const judged = yield* judge(ground, files, plan.source, brought, fileOf);
-  const entries = [...brought.entries, ...entriesOf(judged)];
+  const entries = Array.map([...brought.entries, ...entriesOf(judged)], (entry) => ({
+    ...entry,
+    problems: Array.map(entry.problems, withColumns(columns)),
+  }));
   return { brought, ground, judged, entries, counts: countsOf(entries) };
 });
 
 const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mode: ImportMode, fileOf: FileOf) {
   const { settings } = yield* Office;
   const { source, timeZone = settings.timeZone } = plan;
-  const {
-    faults,
-    guessed,
-    ignored,
-    tables: rows,
-  } = yield* read(files, plan, timeZone, yield* languagesWritten(settings));
+  const reading = yield* read(files, plan, timeZone, yield* languagesWritten(settings));
+  const { faults, guessed, ignored, tables: rows } = reading;
   const nothing: ImportReport = {
     source,
     ...mode,
@@ -185,7 +188,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   };
   if (Array.isReadonlyArrayNonEmpty(faults)) return { report: nothing, wanted: [] } satisfies Outcome;
 
-  const { brought, counts, entries, ground, judged } = yield* weigh(rows, plan, fileOf);
+  const { brought, counts, entries, ground, judged } = yield* weigh(reading, plan, fileOf);
   const wanted = [
     ...brought.wanted,
     ...Array.map(judged.conversations.attachments.coming, ({ value }) => value.wanted),
@@ -265,12 +268,12 @@ const laid = Effect.fnUntraced(function* (files: Files, later: Files, { days, pl
   const { settings } = yield* Office;
   const languages = yield* languagesWritten(settings);
   const readAll = (some: Files) => read(some, plan, plan.timeZone ?? settings.timeZone, languages);
-  const { faults, tables: first } = yield* readAll(Struct.omit(files, beside));
+  const first = yield* readAll(Struct.omit(files, beside));
   const { faults: laterFaults, tables: second } = yield* readAll(Struct.pick(later, ["invoices", "lines"]));
   const nothing: ImportComparison = {
     source: plan.source,
     ...days,
-    faults,
+    faults: first.faults,
     laterFaults,
     refused: 0,
     equal: 0,
@@ -279,10 +282,10 @@ const laid = Effect.fnUntraced(function* (files: Files, later: Files, { days, pl
     sums: [],
     differences: [],
   };
-  if (faults.length + laterFaults.length > 0) return nothing;
+  if (first.faults.length + laterFaults.length > 0) return nothing;
   const { counts, judged } = yield* weigh(first, plan, unwritten(new Map()));
   yield* write(judged);
-  const found = yield* Comparing.compared(first, second, judged, days);
+  const found = yield* Comparing.compared(first.tables, second, judged, days);
   const refused = Array.reduce(counts, 0, (sum, count) => sum + count.refused);
   return yield* new Compared({ comparison: { ...nothing, refused, ...found } });
 });

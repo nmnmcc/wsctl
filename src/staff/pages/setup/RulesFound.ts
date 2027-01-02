@@ -12,7 +12,7 @@ import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { inputOf } from "#domain/RuleInputs";
 import { type RuleUnit, sectionOf, SettingsForm } from "#domain/Settings";
-import { RuleName } from "#domain/SettingsVersions";
+import { isGuardedRule, RuleName } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { addressOfRules } from "../../Navigation.ts";
@@ -21,7 +21,7 @@ import { type Line, ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { GetSettingsDraft } from "./Parts.ts";
-import { isGuardedRule, placeOf } from "./Publishing.ts";
+import { placeOf } from "./Publishing.ts";
 import { valueIn } from "./RuleValues.ts";
 import { DraftSafeguards, DraftSettings, filled, misfitIn, type Values } from "./SectionForm.ts";
 

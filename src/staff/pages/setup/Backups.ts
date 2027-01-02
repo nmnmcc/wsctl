@@ -178,7 +178,7 @@ const PlanInFront = Html.component({
   props: Schema.Struct({}),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     plan: { query: GetBackups, args: () => ({}) },
     files: { query: ListStores, args: () => ({}) },
@@ -188,7 +188,7 @@ const PlanInFront = Html.component({
     init: () => null,
     update: { Saved: ($) => $.run(Close.make({ name: "do" }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const own = texts.setup.backups;
 
       const trialPart = (subject: Target) =>
@@ -240,10 +240,17 @@ const PlanInFront = Html.component({
                       { value: "None", label: own.nowhere },
                       { value: "Sftp", label: own.sftp },
                       { value: "Store", label: own.store },
-                      // Only whoever runs wsctl can name one, so that nobody chooses what is not there.
-                      ...(plan.directory === null && target.value?._tag !== "Directory"
-                        ? []
-                        : [{ value: "Directory" as const, label: own.inDirectory }]),
+                      // Only whoever runs wsctl can name one, and learns here how.
+                      {
+                        value: "Directory",
+                        label: own.inDirectory,
+                        ...(plan.directory === null
+                          ? {
+                              about: words.messages.rule.backup_directory_missing,
+                              isOff: target.value?._tag !== "Directory",
+                            }
+                          : {}),
+                      },
                       { value: "Elsewhere", label: own.elsewhere },
                     ],
                   },
@@ -253,20 +260,18 @@ const PlanInFront = Html.component({
                   : Match.valueTags(target.value, {
                       Sftp: (sftp) => SftpInputs(h, texts, fields, { ...target, value: sftp }),
                       Directory: () => [
-                        h.p
-                          .class("faint small")
-                          .children(
-                            plan.directory === null
-                              ? words.messages.rule.backup_directory_missing
-                              : own.directoryAt(plan.directory),
-                          ),
+                        plan.directory !== null && h.p.class("faint small").children(own.directoryAt(plan.directory)),
                       ],
                       Store: (store) => [
-                        fields.select(Form.at({ ...target, value: store }, "storeId"), {
-                          label: own.store,
-                          hint: own.storeHint,
-                          options: Array.map(stores, ({ id, name }) => ({ value: id, label: name })),
-                        }),
+                        Array.isReadonlyArrayNonEmpty(stores) &&
+                          fields.select(Form.at({ ...target, value: store }, "storeId"), {
+                            label: own.store,
+                            hint: own.storeHint,
+                            options: Array.map(stores, ({ id, name }) => ({ value: id, label: name })),
+                          }),
+                        h.a
+                          .attr("href", StaffRoute.Files.href({ search: { edit: "new" } }))
+                          .children(texts.setup.files.add),
                       ],
                     })),
                 paired(
@@ -284,6 +289,7 @@ const PlanInFront = Html.component({
                     },
                     {
                       label: own.hour,
+                      hint: visit.site.timeZone,
                       options: [
                         { value: "daily", label: own.afterDaily },
                         ...Array.map(hours, (hour) => ({
@@ -476,26 +482,34 @@ export const Backups = Html.component({
                 const latest = before === undefined ? Option.getOrNull(Array.head(runs.entries)) : null;
                 const state = latest === null ? null : stateOf(latest);
                 const failed = latest !== null && state === "failed" ? latest : null;
+                const toSettings = { label: titles.Settings, icon: "settings", href: settings } as const;
                 return h.div.class("stack stack-l").children(
                   Head(h, {
                     title: page.title(h.h1),
                     state: state === null ? null : Status(h, moods[state], own.state[state]),
                     actions: [
-                      plan.target !== null &&
-                        CopyButton(h, {
-                          props: {
-                            subject: null,
-                            label: failed === null ? own.makeBackup : words.messages.common.retry,
-                            look: "main",
-                            success: own.ordered,
-                          },
-                        }),
-                      LinkButton(h, {
-                        label: titles.Settings,
-                        icon: "settings",
-                        look: plan.target === null ? "main" : "side",
-                        href: settings,
-                      }),
+                      ...(plan.target === null
+                        ? [
+                            LinkButton(h, { ...toSettings, look: "main" }),
+                            Download(h, {
+                              props: {
+                                label: own.takeBackup,
+                                look: "side",
+                                href: addressIn(visit.site, addresses.backups.takeBackup()),
+                              },
+                            }),
+                          ]
+                        : [
+                            CopyButton(h, {
+                              props: {
+                                subject: null,
+                                label: failed === null ? own.makeBackup : words.messages.common.retry,
+                                look: "main",
+                                success: own.ordered,
+                              },
+                            }),
+                            LinkButton(h, toSettings),
+                          ]),
                       LinkButton(h, {
                         label: own.sealing,
                         icon: "lock",
@@ -592,7 +606,7 @@ export const Backups = Html.component({
                                 props: {
                                   label: own.download,
                                   href: addressIn(visit.site, addresses.backups.copy({ params: { name: copy.name } })),
-                                  isPlain: true,
+                                  look: "text",
                                   object: copy.name,
                                 },
                               }),

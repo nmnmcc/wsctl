@@ -68,6 +68,43 @@ layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The store", (it) => {
+  it.effect("have a reduced price in line with all others, and what it was below it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/store"), { waitUntil: "networkidle" }));
+      const places = yield* asked(() =>
+        page
+          .locator("main table tbody tr:has(.before)")
+          .first()
+          .evaluate((row) => {
+            const range = document.createRange();
+            const ends = globalThis.Array.from(row.parentElement?.querySelectorAll("td.number > div") ?? [], (cell) => {
+              range.selectNode(cell.firstChild ?? cell);
+              const { bottom, right } = range.getBoundingClientRect();
+              const was = cell.querySelector("s")?.getBoundingClientRect();
+              return {
+                column: cell.parentElement instanceof HTMLTableCellElement ? cell.parentElement.cellIndex : -1,
+                right: Math.round(right),
+                isBelow: was === undefined || was.top >= bottom - 1,
+              };
+            });
+            return ends;
+          }),
+      );
+      assert.isNotEmpty(places);
+      assert.isTrue(Array.every(places, ({ isBelow }) => isBelow));
+      const columns = Record.values(Array.groupBy(places, ({ column }) => `${column}`));
+      assert.deepStrictEqual(
+        Array.map(columns, (cells) => Array.dedupe(Array.map(cells, ({ right }) => right)).length),
+        Array.map(columns, () => 1),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("take a stranger from the link of an affiliate to a service that is paid for", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -91,20 +128,8 @@ layer(services, {
       );
       const awaited = page.getByText(/^Order goes ahead once .* has arrived$/u);
       yield* asked(() => awaited.waitFor());
-      // What they pay with goes from the page once they have, and how the order stands is far above it on a phone.
-      yield* asked(() => page.setViewportSize(narrow));
-      yield* asked(() => page.getByRole("button", { name: "Change payment method" }).click());
-      yield* asked(() =>
-        page
-          .locator("main section:focus")
-          .getByRole("button", { name: /^Pay \D*\d/u })
-          .click(),
-      );
-      yield* asked(() => page.locator("main h1:focus").waitFor());
-      yield* asked(() => awaited.waitFor());
-      assert.isTrue(
-        yield* asked(() => page.locator("main h1").evaluate((title) => title.getBoundingClientRect().top > 0)),
-      );
+      // There is nothing else to pay with.
+      assert.strictEqual(yield* asked(() => page.getByRole("link", { name: "Change payment method" }).count()), 0);
       const bill = page.locator("main .figures a[href*='/invoices/']");
       const invoice = String.slice(path.length)(
         yield* asked(() => bill.evaluate((link: HTMLAnchorElement) => new URL(link.href).pathname)),
@@ -152,7 +177,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/store?currency=EUR")));
       yield* fillCart(page);
       const cart = page.getByRole("dialog", { name: "Cart" });
-      const plan = cart.getByRole("row", { name: /^Starter flow\.example Monthly €5\.00/u });
+      const plan = cart.getByRole("row", { name: /^Starter flow\.example Existing domain Monthly €5\.00/u });
       // Whoever does not see it hears its name first, and goes on from there.
       const focus = page.locator(":focus");
       yield* asked(() => cart.getByRole("heading", { name: "Cart", exact: true }).and(focus).waitFor());
@@ -201,7 +226,9 @@ layer(services, {
       yield* asked(() => page.getByRole("radio", { name: "Yearly" }).check());
       yield* asked(() => domain.fill("https://www.tide.example/"));
       yield* asked(() => page.getByRole("button", { name: "Update cart" }).click());
-      yield* asked(() => cart.getByRole("row", { name: /^Starter tide\.example Yearly €50\.00/u }).waitFor());
+      yield* asked(() =>
+        cart.getByRole("row", { name: /^Starter tide\.example Existing domain Yearly €50\.00/u }).waitFor(),
+      );
       assert.strictEqual(yield* asked(() => plan.count()), 0);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -220,7 +247,7 @@ layer(services, {
       yield* asked(() => sum.getByText("JP¥").waitFor());
       yield* asked(() => fieldOf(page, "account.address.country").selectOption("FR"));
       yield* asked(() => sum.getByText("€14.00").waitFor());
-      yield* asked(() => page.locator("main .order-sum").getByRole("link", { name: "Edit" }).click());
+      yield* asked(() => page.locator("main .order-sum").getByRole("link", { name: "Edit: Order" }).click());
       const cart = page.getByRole("dialog", { name: "Cart" });
       yield* asked(() => cart.getByRole("link", { name: "Checkout €14.00" }).waitFor());
       yield* asked(() => page.keyboard.press("Escape"));
@@ -324,9 +351,8 @@ layer(services, {
       assert.strictEqual(yield* asked(() => notes.inputValue()), "As before, please.");
       yield* send(page, {}, "**/orders/*");
       yield* asked(() => page.getByText("flow.example").first().waitFor());
-      // To pay by transfer was chosen, so the order says where the money goes, until something else is chosen.
+      // To pay by transfer was chosen, so the order says where the money goes.
       yield* asked(() => page.locator("main .payee").waitFor());
-      const order = page.url();
       // So does the page of the website, beside what its domain needs where it is. The name servers have to be played.
       yield* asked(() =>
         page.route("**/api/store/products/*/directions*", (route) => route.fulfill({ json: elsewhere })),
@@ -335,10 +361,6 @@ layer(services, {
       yield* asked(() => page.locator("main .payee").waitFor());
       yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Zeigt woandershin/u }).waitFor());
       yield* looks(page, listenTo(page));
-      yield* asked(() => page.goto(order));
-      yield* asked(() => page.getByRole("button", { name: "Zahlungsmittel ändern" }).click());
-      yield* asked(() => page.getByRole("button", { name: /bezahlen$/u }).waitFor());
-      yield* asked(() => page.locator("main .payee").waitFor({ state: "detached" }));
     }).pipe(Effect.scoped),
   );
 
@@ -1185,8 +1207,8 @@ layer(services, {
       const say = (name: string, json: unknown) =>
         asked(() => page.route(`**/api/store/whois/${name}*`, (route) => route.fulfill({ json })));
       yield* say("sold-by-nobody.com", { _tag: "Unregistered", name: "sold-by-nobody.com" });
-      yield* say("held-tight.com", registered("held-tight.com", "client transfer prohibited"));
-      yield* say("good-bread.com", registered("good-bread.com"));
+      yield* say("held-tight.com", registered("held-tight.com", "server transfer prohibited"));
+      yield* say("good-bread.com", registered("good-bread.com", "client transfer prohibited"));
 
       const order = page.locator("main .order-sum .button-main");
       const name = page.locator('main form [name="domain.name"]');
@@ -1196,12 +1218,16 @@ layer(services, {
       assert.isTrue(yield* asked(() => order.isDisabled()));
       yield* asked(() => name.fill("held-tight.com"));
       yield* asked(() =>
-        page.getByRole("row", { name: /^Transfersperre client transfer prohibited Nicht/u }).waitFor(),
+        page.getByRole("row", { name: /^Transfersperre server transfer prohibited Nicht/u }).waitFor(),
       );
       assert.isTrue(yield* asked(() => order.isDisabled()));
 
       yield* asked(() => name.fill("good-bread.com"));
-      yield* asked(() => page.getByRole("row", { name: /^Transfersperre Keine Bestanden/u }).waitFor());
+      // Whoever has a name takes its lock off at their registrar, which can wait until it is ordered.
+      yield* asked(() =>
+        page.getByRole("row", { name: /^Transfersperre client transfer prohibited Beim bisherigen/u }).waitFor(),
+      );
+      assert.isFalse(yield* asked(() => order.isDisabled()));
       yield* asked(() => order.click());
       yield* asked(() => page.waitForURL("**/checkout"));
       yield* agree(page);
@@ -1209,13 +1235,33 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/orders/**"));
       const ordered = page.getByRole("row", { name: /good-bread\.com Transfer/u });
       yield* asked(() => ordered.getByText("Transfercode fehlt").waitFor());
+      yield* asked(() => ordered.getByText("Mit Transfersperre").waitFor());
       yield* asked(() => ordered.getByRole("link", { name: "good-bread.com" }).click());
+      const unlocking = page.getByRole("row", { name: /^Aufhebung der Transfersperre von good-bread\.com/u });
+      yield* asked(() => unlocking.getByText("Mit Transfersperre").waitFor());
 
       const code = page.locator('main [name="authCode"]');
       yield* asked(() => code.fill("EPP-1234"));
       yield* asked(() => page.locator("main form").getByRole("button", { name: "Speichern" }).click());
       yield* asked(() => code.waitFor({ state: "detached" }));
       yield* asked(() => page.getByText("Transfercode gespeichert").waitFor());
+
+      // All of the order goes with it, and the page of one domain says so before.
+      yield* asked(() => page.getByRole("button", { name: "Bestellung stornieren" }).click());
+      const question = page.getByRole("alertdialog");
+      yield* asked(() => question.getByRole("listitem").filter({ hasText: "Business" }).waitFor());
+      yield* asked(() => question.getByRole("listitem").filter({ hasText: "good-bread.com" }).last().waitFor());
+      yield* asked(() => question.getByRole("button", { name: "Bestellung stornieren" }).click());
+      const figures = page.locator("main .figures");
+      yield* asked(() => page.locator("main .status").getByText("Storniert").first().waitFor());
+      assert.include(yield* asked(() => figures.innerText()), "Bestellt");
+      assert.notInclude(yield* asked(() => figures.innerText()), "Registriert");
+      yield* asked(() =>
+        page
+          .locator(".log")
+          .getByText(/^Bestellung .* storniert$/u)
+          .waitFor(),
+      );
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

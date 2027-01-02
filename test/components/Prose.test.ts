@@ -1,7 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, pipe, String } from "effect";
+import { Effect, pipe, Schema, String } from "effect";
+import { Html, HtmlServer } from "effect/ui/html";
 
 import { PictureRoute } from "#components/Pictures";
+import { Prose } from "#components/Prose";
 import { beginningOf, escaped } from "#domain/Markdown";
 import type { ReplyAuthor } from "#domain/Vocabulary";
 import { Passage, passageOf } from "#server/mail/Passage";
@@ -67,21 +69,43 @@ describe("Prose", () => {
     }),
   );
 
-  it.effect("has links only in what the operator says, and only to whole addresses", () =>
+  it.effect("has links only in what the operator says, and only where they lead to the same from everywhere", () =>
     Effect.gen(function* () {
-      const text = "[Help](https://a.example/help) and https://b.example, not [here](/admin)";
+      const text = "[Help](https://a.example/help) and https://b.example, not [here](admin) or [there](//c.example)";
       assert.strictEqual(
         yield* drawn(text),
         p(
-          '<a href="https://a.example/help">Help</a> and <a href="https://b.example">https://b.example</a>, not <span>here (/admin)</span>',
+          '<a href="https://a.example/help">Help</a> and <a href="https://b.example">https://b.example</a>, not <span>here (admin)</span> or <span>there (//c.example)</span>',
         ),
       );
       assert.strictEqual(
         yield* drawn(text, "customer"),
         p(
-          "<span>Help (https://a.example/help)</span> and <span>https://b.example</span>, not <span>here (/admin)</span>",
+          "<span>Help (https://a.example/help)</span> and <span>https://b.example</span>, not <span>here (admin)</span> or <span>there (//c.example)</span>",
         ),
       );
+    }),
+  );
+
+  it.effect("leads to a page here by its path, and from a mail by its whole address", () =>
+    Effect.gen(function* () {
+      const text = "- [Terms](/pages/terms?version=2)\n\n`[Terms](/pages/terms)`";
+      const code = p("<code>[Terms](/pages/terms)</code>");
+      const at = "https://host.example/my/pages/terms?version=2";
+      assert.strictEqual(yield* drawn(text), `<ul><li>${p(`<a href="${at}">Terms</a>`)}</li></ul>${code}`);
+      assert.strictEqual(
+        yield* drawn(text, "customer"),
+        `<ul><li>${p("<span>Terms (/pages/terms?version=2)</span>")}</li></ul>${code}`,
+      );
+      PictureRoute.setBase("/my/");
+      const Shown = Html.component({ name: "Shown", model: Schema.Null, message: Schema.Never }).make({
+        init: () => null,
+        update: ($) => $.model,
+        view: (h) => Prose(h, text),
+      });
+      const { html } = yield* HtmlServer.renderToHtml(Shown, {}, { static: true });
+      PictureRoute.setBase("");
+      assert.include(html, '<a href="/my/pages/terms?version=2">Terms</a>');
     }),
   );
 

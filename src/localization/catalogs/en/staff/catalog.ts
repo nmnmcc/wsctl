@@ -53,6 +53,8 @@ export const catalog = {
     price: "Price",
     setupFee: "Setup fee",
     factor: "Factor",
+    /** By how many times the price of the shortest cycle a longer one is filled in. */
+    factorOf: (cycle: string) => `Factor (× ${cycle})`,
     fill: "Fill missing prices by exchange rate",
     /** How the prices in a currency come about. */
     source: "Source",
@@ -139,7 +141,6 @@ export const catalog = {
     none: "Not tested yet",
   },
   products: {
-    add: "New product",
     tabs: {
       Product: "Overview",
       ProductContent: "Content",

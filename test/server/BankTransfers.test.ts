@@ -157,6 +157,8 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
         awaited: { gateway: way, reference: null, on: null, until: "2025-02-21" },
         ways: null,
       });
+      const { instead } = yield* invoiceOf(customerId, id);
+      assert.deepStrictEqual(Array.map(instead?.gateways ?? [], Struct.get("gateway")), ["stripe"]);
       assert.deepStrictEqual(
         [
           yield* answerOf(announce(customerId, id)),

@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { texts } from "./texts.ts";
 import { vies } from "./Vies.ts";
 
-export default Plugin.make({ name: "vies", texts, provides: { authorities: { vies } } });
+export default Plugin.make({
+  name: "vies",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#tax-authorities",
+  texts,
+  provides: { authorities: { vies } },
+});

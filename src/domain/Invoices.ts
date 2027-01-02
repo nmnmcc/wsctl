@@ -206,6 +206,11 @@ export type InvoiceView = typeof InvoiceView.Type;
 export const OwnInvoiceView = Schema.Struct({
   ...InvoiceView.fields,
   ...OwnInvoiceEntry.fields,
+  /**
+   * With what else it can be paid while a transfer is waited for that its customer has announced, once they take that back.
+   * Nothing if there is nothing else.
+   */
+  instead: Schema.NullOr(WaysToPay),
   /** The orders that it is the first payment of. */
   orders: Schema.Array(OrderName),
   /** The days to which its customer can move the next charge, from the one on which it would be by itself. */

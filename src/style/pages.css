@@ -1324,10 +1324,20 @@ fieldset:has([value="sharp"]) > .radios {
   font: 700 var(--size-32) var(--face);
 }
 /* What something cost before. It breaks between its parts only. */
-.before {
-  display: inline-flex;
-  flex-wrap: wrap;
-  column-gap: 0.375rem;
+.before > * {
+  display: inline-block;
+}
+/* In a list it stands below what it costs now, so that this one is in line with all other prices. */
+.number > div > .before {
+  display: block;
+
+  & > :is(s, b) {
+    white-space: nowrap;
+  }
+  & > .faint {
+    display: block;
+    text-wrap: balance;
+  }
 }
 @media (width < 52.5rem) {
   .compared {

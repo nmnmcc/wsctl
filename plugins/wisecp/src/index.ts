@@ -7,6 +7,7 @@ import { read } from "./Wisecp.ts";
 
 export default Plugin.make({
   name: "wisecp",
+  manual: "https://nmnmcc.github.io/wsctl/docs/moving-in/#from-a-wisecp",
   texts,
   provides: { importers: { wisecp: Importer.make({ settings, read }) } },
 });

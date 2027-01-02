@@ -1,5 +1,5 @@
 /** What a rule would have done with the tickets of the past, before anybody saves it. Nothing happens to them. */
-import { Array, Duration, pipe, Schema, Struct } from "effect";
+import { Array, Duration, Equal, pipe, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -31,6 +31,18 @@ const Span = Schema.Literals(["7", "30", "90"]);
 /** How many tickets stand on a page. */
 const each = 20;
 
+const Props = Schema.Struct({
+  /** The rule that is changed, for a comparison with what it says now. */
+  ruleId: Schema.NullOr(TicketRuleId),
+  /** What the form says, or null as long as something in it is wrong. */
+  rule: Schema.NullOr(Schema.Struct(Struct.omit(TicketRuleTrial.fields, ["days", "ruleId"]))),
+  departments: Schema.Array(DepartmentView),
+});
+
+/** What would be tried now. */
+const trialOf = ({ rule, ruleId }: typeof Props.Type, days: typeof Span.Type): TicketRuleTrial | null =>
+  rule === null ? null : { ...rule, ruleId, days: globalThis.Number(days) };
+
 const Message = UiSchema.TaggedEnum({
   Chosen: { days: Span },
   Tried: {},
@@ -39,16 +51,10 @@ const Message = UiSchema.TaggedEnum({
 
 export const RuleTrial = Html.component({
   name: "RuleTrial",
-  props: Schema.Struct({
-    /** The rule that is changed, for a comparison with what it says now. */
-    ruleId: Schema.NullOr(TicketRuleId),
-    /** What the form says, or null as long as something in it is wrong. */
-    rule: Schema.NullOr(Schema.Struct(Struct.omit(TicketRuleTrial.fields, ["days", "ruleId"]))),
-    departments: Schema.Array(DepartmentView),
-  }),
+  props: Props,
   model: Schema.Struct({
     days: Span,
-    /** What was tried the last time. What was changed since counts once it is tried again. */
+    /** What was tried the last time. Its hits are shown as long as nothing is changed since. */
     tried: Schema.NullOr(TicketRuleTrial),
     page: Schema.Int,
   }),
@@ -62,13 +68,13 @@ export const RuleTrial = Html.component({
     init: () => ({ days: "30", tried: null, page: 0 }),
     update: {
       Chosen: ($, { days }) => ({ ...$.model, days }),
-      Tried: ({ model, props: { rule, ruleId } }) =>
-        rule === null ? model : { ...model, page: 0, tried: { ...rule, ruleId, days: globalThis.Number(model.days) } },
+      Tried: ({ model, props }) => ({ ...model, page: 0, tried: trialOf(props, model.days) }),
       Turned: ($, { page }) => ({ ...$.model, page }),
     },
     view: (h, { days, page, tried }) => {
       const { texts, visit, words } = h.reads;
       const { departments, rule, ruleId } = h.props;
+      const isCurrent = tried !== null && Equal.equals(tried, trialOf(h.props, days));
       const { common } = words.messages;
       const { format, translate } = words;
       const { rules, ticket: ownTicket, tickets: ticketTexts } = texts.support;
@@ -161,9 +167,7 @@ export const RuleTrial = Html.component({
             Button(h, { label: own.run, isOff: rule === null, onPress: Message.Tried() }),
           ),
         },
-        h.div
-          .attr("role", "status")
-          .children(tried !== null && Loaded(h, words, h.queries.hits, (hits) => shown(hits))),
+        h.div.attr("role", "status").children(isCurrent && Loaded(h, words, h.queries.hits, (hits) => shown(hits))),
       );
     },
   })

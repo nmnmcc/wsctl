@@ -6,4 +6,10 @@ import { texts } from "./texts.ts";
 
 export { alipay } from "./Alipay.ts";
 
-export default Plugin.make({ name: "alipay", texts, provides: { gateways: { alipay } }, migrations: "drizzle" });
+export default Plugin.make({
+  name: "alipay",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#alipay",
+  texts,
+  provides: { gateways: { alipay } },
+  migrations: "drizzle",
+});
