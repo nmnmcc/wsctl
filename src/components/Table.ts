@@ -8,7 +8,7 @@ import type { Sum } from "#localization/Sums";
 import { CalledByHeading } from "./Called.ts";
 import { BareCheck } from "./Control.ts";
 import { Fitting } from "./Fitting.ts";
-import { Empty, type Nothing, Stated } from "./Show.ts";
+import { Empty, type Nothing, scrolled, Stated } from "./Show.ts";
 import { TotalRow } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -211,7 +211,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
           .class("scroll")
           .style(roomFor(all, { hasGrips: sorting !== undefined, hasTicks: choosing !== undefined, naming, sums }))
           .onMount(Fitting());
-  return (moved === undefined ? around : around.attrs({ tabindex: "0", role: "group", "aria-label": moved })).children(
+  return (moved === undefined ? around : around.attrs(scrolled(moved))).children(
     h.table
       .class("list", isFixed && "list-fixed")
       .onMount(CalledByHeading())

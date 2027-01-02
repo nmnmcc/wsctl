@@ -116,7 +116,7 @@ describe("What goes on in another line", () => {
     ),
   );
 
-  it.live("is no day in Chinese, no number of a paper, and no number without its unit", () =>
+  it.live("is no day in Chinese, no number of a paper, no number without its unit, and no part of an amount", () =>
     Effect.scoped(
       Effect.gen(function* () {
         const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
@@ -129,6 +129,12 @@ describe("What goes on in another line", () => {
         assert.deepStrictEqual(yield* brokenWords(page), ["10 GB"]);
         yield* asked(() => page.setContent(listing("Backup, 10&nbsp;GB")));
         assert.deepStrictEqual(yield* brokenWords(page), []);
+        for (const amount of ["US$\u00a013.120,20", "￥1,234,567", "1.234.567,89\u00a0€", "CHF\u00a01’234’567.89"]) {
+          yield* asked(() => page.setContent(listing(`<b style="font-size: 2rem">${amount}</b>`)));
+          assert.include(yield* brokenWords(page), amount);
+          yield* asked(() => page.setContent(listing(`<span style="white-space: nowrap">${amount}</span>`)));
+          assert.deepStrictEqual(yield* brokenWords(page), []);
+        }
       }),
     ),
   );

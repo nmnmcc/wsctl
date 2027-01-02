@@ -60,7 +60,7 @@
     --control: 3rem;
   }
 }
-@media (width < 37.5rem) and (height >= 30rem) {
+@media (20rem <= width < 37.5rem) and (height >= 30rem) {
   :root:has(.dock) {
     --dock: 3.5rem;
   }

@@ -399,7 +399,16 @@ export const MatchInputs = <M>(
                 }),
               ),
           },
-          { name: null, cell: ({ index }) => fields.placing(list, index, true) },
+          {
+            name: null,
+            cell: ({ index, product: recommended }) =>
+              fields.placing(
+                list,
+                index,
+                true,
+                Option.match(recommended, { onNone: () => "", onSome: (one) => translate(one.name) }),
+              ),
+          },
         ],
       }),
       marks(["recommended"]),

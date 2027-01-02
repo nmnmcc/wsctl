@@ -10,6 +10,7 @@ import { pictureAt } from "#domain/Pictures";
 
 import { CalledByHeading } from "./Called.ts";
 import { PictureRoute } from "./Pictures.ts";
+import { withBreaks } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 const levels = ["h2", "h3", "h4", "h5", "h6", "h6"] as const;
@@ -58,14 +59,15 @@ const drawn = <M, R = never>(
   const cells = new Map(Array.map(Text.cellsIn(document.blocks), (placed) => [placed.cell, placed]));
   // Whoever writes `##` at first wants no heading to be missing above it.
   const highest = Math.min(levels.length, ...Array.map(Text.headingsIn(document.blocks), ({ level }) => level));
-  const linked = (url: string, content: Markdown.InlineContent<M, R>) =>
-    isOwn && isWhole(url)
-      ? h.a.attr("href", url).children(...content)
+  const linked = (url: string, content: Markdown.InlineContent<M, R>) => {
+    const [only] = content;
+    const itself = content.length === 1 && Predicate.isString(only) && Text.saysItself(only, url) ? only : null;
+    const said = itself === null ? content : withBreaks(h, itself);
+    return isOwn && isWhole(url)
+      ? h.a.attr("href", url).children(...said)
       : // Where it would lead stands beside it, unless it says so itself.
-        h.span.children(
-          ...content,
-          Array.some(content, (one) => Predicate.isString(one) && Text.saysItself(one, url)) ? null : ` (${url})`,
-        );
+        h.span.children(...said, itself === null && ` (${url})`);
+  };
   return h.div.class("prose").children(
     ...Markdown.viewBlocks<M, R>(h, document, {
       islands,

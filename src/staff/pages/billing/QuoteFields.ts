@@ -277,6 +277,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
             add: own.addStep,
             blank: { name: "", begins: "", takes: "" },
             isOrdered: true,
+            named: ({ name }) => name,
             entry: (step) =>
               h.div
                 .class("stack")

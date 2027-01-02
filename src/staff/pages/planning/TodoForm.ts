@@ -47,6 +47,7 @@ export const TodoForm = <M>(
       add: own.addStep,
       blank: { title: "", assigneeId: null },
       isOrdered: true,
+      named: ({ title }) => title,
       entry: (step) =>
         h.div.class("columns").children(
           fields.text(Form.at(step, "title"), { label: own.step }),

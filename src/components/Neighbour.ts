@@ -1,6 +1,7 @@
 /**
- * Where the focus goes when what has it goes away. When a row leaves its list, as when something is ticked off or removed,
- * that is the row that takes its place, and once no row is left the heading above, so that whoever only hears the page knows
+ * Where the focus goes when what has it goes away. A field that stands elsewhere once something was chosen in it, or in
+ * which all around it is drawn anew, is still the same field. When a row leaves its list, as when something is ticked off or
+ * removed, it is the row that takes its place, and once no row is left the heading above, so that whoever only hears the page knows
  * where they are. In a window in front of the page it is the same. When such a window closes that an entry of a menu has
  * opened, it is the button of the menu.
  * The browser would leave it nowhere, and whoever works with the keyboard would begin at the top again. And when a window
@@ -51,6 +52,10 @@ const reading = (title: HTMLElement): HTMLElement => {
   title.tabIndex = -1;
   return title;
 };
+
+/** The same field, where it stands by now. */
+const again = ({ control }: Place): Option.Option<HTMLElement> =>
+  control.id === "" ? Option.none() : Option.fromNullishOr(document.getElementById(control.id));
 
 /** Where to go on from what is gone. */
 const next = ({ around: above, neighbours, page }: Place): Option.Option<HTMLElement> =>
@@ -164,7 +169,10 @@ export const minding = Effect.sync(() => {
         return;
       }
       places = Array.dropRight(open, 1);
-      Option.map(next(place), (other) => other.focus({ preventScroll: true }));
+      Option.map(
+        Option.orElse(again(place), () => next(place)),
+        (other) => other.focus({ preventScroll: true }),
+      );
     });
   };
   // A window that closes tells nobody above it, but can be heard on the way there.

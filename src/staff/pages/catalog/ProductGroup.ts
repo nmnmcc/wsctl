@@ -87,7 +87,6 @@ const Comparison = <M>(
   const { format, messages, translate } = words;
   const { vocabulary } = messages;
   const traits = fields.cell("traits");
-  const { length } = traits.value;
 
   const priceOf = ({ payType, prices }: ProductEntry) => {
     const [first] = prices;
@@ -140,25 +139,7 @@ const Comparison = <M>(
           fields.textCell(Form.at(cell, "name"), language, { label: own.trait, none: traitName(words, cell.value) }),
         ),
       of: (product: ProductEntry) => had(cell, product),
-      changes: h.div
-        .class("entry-changes")
-        .children(
-          fields.changesBeside(
-            "up",
-            messages.common.moveUp,
-            fields.numberOf(index),
-            Form.moved(traits, index, -1),
-            index > 0,
-          ),
-          fields.changesBeside(
-            "down",
-            messages.common.moveDown,
-            fields.numberOf(index),
-            Form.moved(traits, index, 1),
-            index < length - 1,
-          ),
-          fields.changesBeside("delete", messages.common.takeOut, fields.numberOf(index), Form.removed(traits, index)),
-        ),
+      changes: fields.placing(traits, index, true, traitName(words, cell.value)),
     })),
   ] as const;
   type Row = (typeof rows)[number];

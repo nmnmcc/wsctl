@@ -150,7 +150,6 @@ export const ProductFields = Html.component({
       const { texts, words } = h.reads;
       const own = texts.setup.customFields;
       const { params, search } = h.props.route;
-      const { number } = words.format;
       const at = (next: typeof search) => StaffRoute.ProductFields.href({ params, search: next });
       const back = at({});
       return ProductPage(h, h.reads, h.queries, "ProductFields", ({ product }) => {
@@ -195,7 +194,7 @@ export const ProductFields = Html.component({
               ...Array.map(all, (field) => ({
                 key: field.id,
                 name: words.translate(field.name),
-                about: own.values(own.kinds[field.shape._tag], number(field.filled)),
+                about: own.values(own.kinds[field.shape._tag], words.format.count(field.filled)),
                 href: at({ field: field.id }),
                 isCurrent: isOf(field.id),
                 end: endOf(field),

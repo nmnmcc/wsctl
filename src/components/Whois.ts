@@ -6,7 +6,7 @@ import type { DomainRecord } from "#domain/Whois";
 
 import { Copyable } from "./Copyable.ts";
 import { Part } from "./Record.ts";
-import { Facts, Moment } from "./Show.ts";
+import { Facts, Moment, scrolled } from "./Show.ts";
 import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
 
@@ -36,8 +36,11 @@ export const recordFacts = <M>(h: Html.H<M>, words: Wording, found: Registered) 
 };
 
 /** What a registry wrote. It is text, and keeps its lines. */
-const Lines = <M>(h: Html.H<M>, answer: string) =>
-  h.pre.class("card answer").attrs({ tabindex: "0", translate: "no" }).children(answer);
+const Lines = <M>(h: Html.H<M>, label: string, answer: string) =>
+  h.pre
+    .class("card answer")
+    .attrs({ ...scrolled(label), translate: "no" })
+    .children(answer);
 
 /** The answer of a registry as it wrote it, on a ground of its own. */
 export const RawAnswer = <M>(h: Html.H<M>, { messages }: Wording, answer: string) => {
@@ -48,7 +51,7 @@ export const RawAnswer = <M>(h: Html.H<M>, { messages }: Wording, answer: string
       title: registry.whois.answer,
       more: Copyable(h, { props: { text: answer, label: common.copy, look: "text" } }),
     },
-    Lines(h, answer),
+    Lines(h, registry.whois.answer, answer),
   );
 };
 
@@ -67,7 +70,7 @@ export const Whois = <M>(h: Html.H<M>, words: Wording, record: DomainRecord) => 
             [whois.registrant, found.registrant ?? whois.hidden],
             ...recordFacts(h, words, found),
           ]),
-          Unfold(h, whois.answer, Lines(h, found.answer)),
+          Unfold(h, whois.answer, Lines(h, whois.answer, found.answer)),
         ),
   });
 };

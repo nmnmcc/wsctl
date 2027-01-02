@@ -338,30 +338,7 @@ export const NewProject = Html.component({
                                           .children(
                                             fields.text(Form.at(row, "title"), { label: texted.title }),
                                             fields.optionalDay(Form.at(row, "dueOn"), { label: common.project.dueOn }),
-                                            h.div
-                                              .class("entry-changes")
-                                              .children(
-                                                fields.changesBeside(
-                                                  "up",
-                                                  common.moveUp,
-                                                  fields.numberOf(index),
-                                                  Form.moved(tasks, index, -1),
-                                                  index > 0,
-                                                ),
-                                                fields.changesBeside(
-                                                  "down",
-                                                  common.moveDown,
-                                                  fields.numberOf(index),
-                                                  Form.moved(tasks, index, 1),
-                                                  index < tasks.value.length - 1,
-                                                ),
-                                                fields.changesBeside(
-                                                  "delete",
-                                                  common.takeOut,
-                                                  fields.numberOf(index),
-                                                  Form.removed(tasks, index),
-                                                ),
-                                              ),
+                                            fields.placing(tasks, index, true, row.value.title),
                                             row.value.assigneeId !== null &&
                                               h.span.class("faint").children(nameOf(workers, row.value.assigneeId)),
                                           ),

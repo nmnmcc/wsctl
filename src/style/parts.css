@@ -409,6 +409,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* With text twice as large a phone has room for one of them, and a name stands above what it is for. */
+@media (width < 20rem) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 /*
  * A name that is bold while it is chosen has the room for that from the beginning (`Steady.ts`). In its place stands the
@@ -840,7 +846,11 @@ fieldset[disabled] .views {
   word-break: keep-all;
   text-align: start;
 
-  & > .icon {
+  & > .sign {
+    display: contents;
+  }
+  & > .icon,
+  & > .sign > .icon {
     align-self: start;
     inline-size: 1rem;
     block-size: 1rem;
@@ -1106,6 +1116,19 @@ div.empty {
     hyphenate-limit-chars: 16 4 4;
   }
 }
+@media (width < 20rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > dt {
+      padding-block-end: 0;
+    }
+    & > dd {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+  }
+}
 .facts > :is(dt, dd):nth-of-type(1),
 :is(.lines, .brief, .log > ul) > li:first-child {
   border-block-start: 0;
@@ -1161,6 +1184,16 @@ div.empty {
 }
 .lines > li > .icon {
   margin-block-start: 0.125rem;
+}
+/* What stands at the end goes below the text before a word or an amount is divided for it. */
+@media (width < 20rem) {
+  .lines > li {
+    flex-wrap: wrap;
+
+    & > .lines-text {
+      flex-basis: 8rem;
+    }
+  }
 }
 .lines-text {
   display: grid;
@@ -1338,6 +1371,8 @@ div.empty {
   }
 }
 .scroll {
+  /* What is there for screen readers alone is placed in it, and would widen the page otherwise. */
+  position: relative;
   overflow-x: auto;
 }
 /* The names of the rows stay while the columns are moved. */
@@ -1654,6 +1689,17 @@ div.empty {
   & .number {
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+}
+@media (width < 20rem) {
+  .effects {
+    & li {
+      grid-template-columns: 1.25rem minmax(0, 1fr);
+    }
+    & .number {
+      grid-column: 2;
+      text-align: start;
+    }
   }
 }
 .totals-amounts {
@@ -3048,6 +3094,11 @@ summary {
     &::after {
       content: none;
     }
+  }
+}
+@media (width < 20rem) {
+  .timeline > li {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .timeline > .timeline-now {

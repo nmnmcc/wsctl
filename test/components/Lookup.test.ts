@@ -102,6 +102,15 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
       }),
     );
 
+    effect("is named in the language of the reader, with its list and what closes that", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(PeoplePage, {});
+        yield* play.type(person, "bob@example");
+        yield* play.expect(HtmlLocator.role("listbox", { name: "Person" })).toExist();
+        yield* play.expect(HtmlLocator.role("button", { name: "Schließen" })).toExist();
+      }),
+    );
+
     effect("cannot be written into before the name of who is chosen is there", () =>
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(LatePage, {});

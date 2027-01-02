@@ -1,6 +1,6 @@
 /** How single values are shown. */
 import { assert, describe, it, layer } from "@effect/vitest";
-import { Array, Effect, Schema } from "effect";
+import { Array, Effect, Schema, String } from "effect";
 import { Html } from "effect/ui/html";
 import { HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
@@ -41,11 +41,14 @@ layer(TestHost.layer(), { buildPerTest: true })("A cell", (test) => {
     ["Nota de crédito CN-1 da fatura INV-5", ["CN-1", "INV-5"]],
     ["2026年12月30日至2027年1月29日", ["2026年12月30日", "2027年1月29日"]],
     ["Starter · toechter.example, INV-5", ["INV-5"]],
+    ["Starter, 10,80\u00a0€, dann 1.234,50\u00a0€", ["10,80\u00a0€", "1.234,50\u00a0€"]],
+    ["Starter, US$\u00a013,20, CHF\u00a01’234.50", ["US$\u00a013,20", "CHF\u00a01’234.50"]],
+    ["Plano de 5 produtos", []],
     ["Starter", []],
-  ] as const)("keeps the number of a paper and a day in one line: %s", ([text, wholes]) =>
+  ] as const)("keeps the number of a paper, a day and an amount in one line: %s", ([text, wholes]) =>
     Effect.gen(function* () {
       const play = yield* HtmlPlay.make(Cell, { text });
-      yield* play.expect(Locator.tag("main")).toHaveText(text);
+      yield* play.expect(Locator.tag("main")).toHaveText(String.replaceAll("\u00a0", " ")(text));
       assert.deepStrictEqual(Array.map(play.root.all(Locator.className("whole")), Locator.textOf), [...wholes]);
     }),
   );

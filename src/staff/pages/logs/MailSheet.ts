@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { DownloadButton } from "#components/Button";
 import { Lines } from "#components/Lines";
 import { Beside, Figures, Part } from "#components/Record";
-import { Facts, Moment, Recent } from "#components/Show";
+import { Facts, Moment, Recent, scrolled } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { endonymOf } from "#domain/Language";
@@ -53,8 +53,16 @@ export const MailSheet = Html.component({
           : null;
     const looks = {
       html: () => MailHtml(h, own.content, mail.html),
-      text: () => h.pre.class("mail-text").attr("lang", language).children(mail.body),
-      source: () => h.pre.class("mail-text").children(Array.join([...mail.headers, "", mail.html], "\n")),
+      text: () =>
+        h.pre
+          .class("mail-text")
+          .attrs({ ...scrolled(texts.setup.mails.looks.text), lang: language })
+          .children(mail.body),
+      source: () =>
+        h.pre
+          .class("mail-text")
+          .attrs(scrolled(texts.setup.mails.looks.source))
+          .children(Array.join([...mail.headers, "", mail.html], "\n")),
     };
     const event = (name: string, at: DateTime.Utc, said = "") => ({
       key: name,

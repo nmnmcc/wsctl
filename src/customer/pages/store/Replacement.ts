@@ -14,7 +14,7 @@ import { HostName } from "#domain/Text";
 
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { canOrder, Finds } from "./Domains.ts";
+import { canOrder, Finds, SaidOf } from "./Domains.ts";
 import { FollowDomains, lookOf } from "./Queries.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -70,6 +70,7 @@ export const Replacement = Html.component({
               onUpdate: (typed) => Message.Typed({ wanted: typed }),
             }),
           ),
+        SaidOf(h, words, texts.store, h.queries.found),
         (AsyncResult.isSuccess(h.queries.found) || h.queries.found.waiting || AsyncResult.isFailure(h.queries.found)) &&
           Loaded(h, words, h.queries.found, (found) =>
             Finds(h, words, texts.store, found, {

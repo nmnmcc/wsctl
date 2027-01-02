@@ -7,6 +7,7 @@ import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
+import { scrolled } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { type BundleContent, BundleInput, BundleTrial } from "#domain/Bundles";
 import { Cycle } from "#domain/Cycle";
@@ -328,7 +329,7 @@ export const BundleInputs = <M>(
     const title = nameOf(cell.value, index);
     return Part(
       h,
-      { title, more: fields.placing(parts, index, true) },
+      { title, more: fields.placing(parts, index, true, title) },
       h.div
         .class("stack")
         .children(
@@ -416,7 +417,7 @@ export const BundleInputs = <M>(
       onSome: (terms) => [
         h.aside
           .class("sum")
-          .attrs({ tabindex: "0", "aria-label": own.trial })
+          .attrs(scrolled(own.trial))
           .children(TriedBundle(h, { props: { terms, names: Array.map(value.parts, nameOf) } })),
       ],
     }),

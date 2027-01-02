@@ -3,6 +3,7 @@ import { Array, Option, Schema, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
+import { scrolled } from "#components/Show";
 import { Address } from "#domain/Address";
 import type { SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -15,26 +16,29 @@ export const Letterhead = <M>(
   { setup }: StaffTexts,
   { companyAddress, companyEmail, companyName, companyPhone, companyRegistration, companyTaxId }: Values,
 ) =>
-  h.aside.class("card stack stays").children(
-    h.h2(setup.settings.letterhead),
-    h.div.class("stack").children(
-      h.p(h.strong(companyName)),
-      // What is not an address yet is not written.
-      companyAddress !== null &&
-        Option.match(Schema.decodeOption(Address)(companyAddress), {
-          onNone: () => null,
-          onSome: (address) => WrittenAddress(h, { props: { address } }),
-        }),
-      h.div
-        .class("value-lines")
-        .children(
-          ...Array.map(
-            Array.filter(
-              [companyEmail ?? "", companyPhone ?? "", companyTaxId, companyRegistration],
-              String.isNonEmpty,
+  h.aside
+    .class("card stack stays")
+    .attrs(scrolled(setup.settings.letterhead))
+    .children(
+      h.h2(setup.settings.letterhead),
+      h.div.class("stack").children(
+        h.p(h.strong(companyName)),
+        // What is not an address yet is not written.
+        companyAddress !== null &&
+          Option.match(Schema.decodeOption(Address)(companyAddress), {
+            onNone: () => null,
+            onSome: (address) => WrittenAddress(h, { props: { address } }),
+          }),
+        h.div
+          .class("value-lines")
+          .children(
+            ...Array.map(
+              Array.filter(
+                [companyEmail ?? "", companyPhone ?? "", companyTaxId, companyRegistration],
+                String.isNonEmpty,
+              ),
+              (line, index) => h.div.key(`${index}`).children(line),
             ),
-            (line, index) => h.div.key(`${index}`).children(line),
           ),
-        ),
-    ),
-  );
+      ),
+    );

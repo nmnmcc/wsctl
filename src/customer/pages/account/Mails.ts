@@ -14,9 +14,10 @@ import { Pager } from "#components/Pager";
 import { calledIn, opening, Panes } from "#components/Panes";
 import { Figures, Head } from "#components/Record";
 import { PatchAddress, staying } from "#components/Searching";
-import { Day, Empty, Moment, Breaking } from "#components/Show";
+import { Breaking, Day, Empty, Moment, withBreaks } from "#components/Show";
 import { Words } from "#components/Words";
 import { EmailLogId } from "#domain/Ids";
+import { aroundAddresses } from "#domain/Links";
 import type { MailEntry, MailView } from "#domain/Mail";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -55,10 +56,12 @@ const Written = <M>(h: Html.H<M>, url: string, { body, language }: MailView) =>
     .class("written")
     .attr("lang", language)
     .children(
-      ...Array.map(Array.filter(String.split(/(https?:\/\/\S+)/u)(body), String.isNonEmpty), (part, index) =>
-        String.startsWith(url)(part)
-          ? h.a.key(`${index}`).attr("href", part).children(part)
-          : h.span.key(`${index}`).children(part),
+      ...Array.map(aroundAddresses(body), (part, index) =>
+        index % 2 === 0
+          ? h.span.key(`${index}`).children(part)
+          : (String.startsWith(url)(part) ? h.a.attr("href", part) : h.span)
+              .key(`${index}`)
+              .children(...withBreaks(h, part)),
       ),
     );
 

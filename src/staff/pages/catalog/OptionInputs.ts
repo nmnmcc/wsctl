@@ -194,7 +194,12 @@ export const OptionInputs = <M>(
               name: null,
               cell: ({ cell, index }) =>
                 // Who has it keeps it, so it can only be hidden.
-                fields.placing(values, index, rows.length > 1 && servicesOf(cell.value) === 0),
+                fields.placing(
+                  values,
+                  index,
+                  rows.length > 1 && servicesOf(cell.value) === 0,
+                  translate(cell.value.name),
+                ),
             },
           ],
         }),
@@ -280,7 +285,7 @@ export const OptionInputs = <M>(
       h,
       {
         title,
-        more: form.maySend && fields.placing(options, index, true),
+        more: form.maySend && fields.placing(options, index, true, title),
       },
       h.div
         .class("stack")

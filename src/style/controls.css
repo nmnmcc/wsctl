@@ -50,6 +50,13 @@
     background: var(--key-press);
   }
 }
+/* With text twice as large a phone is narrower than some words. */
+@media (width < 20rem) {
+  .button {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}
 .button-main {
   background: var(--main);
   color: var(--on-main);
@@ -187,6 +194,9 @@ fieldset.field:has(.field),
   &:is(:lang(ja), :lang(zh)) {
     margin: 0;
   }
+  @media (width < 20rem) {
+    white-space: normal;
+  }
 }
 /* What somebody has written, such as a message to choose, has lines of its own. */
 .check-text > .field-hint {
@@ -264,6 +274,15 @@ textarea {
   max-inline-size: 50%;
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
+}
+@media (width < 20rem) {
+  .box:has(> .box-unit) {
+    block-size: auto;
+    min-block-size: 3rem;
+  }
+  .box-unit {
+    overflow-wrap: anywhere;
+  }
 }
 /* The whole frame opens the list, its arrow too. */
 .box:has(> select) {
@@ -628,6 +647,13 @@ textarea {
   flex: none;
   margin-inline-start: auto;
 }
+@media (width < 20rem) {
+  .check-end {
+    flex-shrink: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
 /* Below both, it begins where the name does. */
 .check-about {
   flex: 0 0 100%;
@@ -726,6 +752,7 @@ fieldset.field:has(> .check > .check-end) {
 /* One of few, each in a box of its own. */
 .radio-boxes {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 .radio-box {

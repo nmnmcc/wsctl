@@ -8,7 +8,7 @@ import { CalledByHeading } from "#components/Called";
 import { Icon } from "#components/Icon";
 import { PictureBeside } from "#components/Pictures";
 import { foreign } from "#components/Prose";
-import { Status } from "#components/Show";
+import { Sign, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import type { Currency } from "#domain/Money";
@@ -67,10 +67,6 @@ export const Limits = <M>(
 ];
 
 type Traits = StoreProduct["traits"];
-
-/** A sign that is read out as a word. */
-const Sign = <M>(h: Html.H<M>, drawn: View.Content<M>, said: string) =>
-  h.span.class("sign").children(drawn, h.span.class("unseen").children(said));
 
 const Lacking = <M>(h: Html.H<M>, { without }: StoreTexts) =>
   Sign(h, h.span.attr("aria-hidden", "true").children("–"), without);

@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Recent, Status } from "#components/Show";
+import { Moment, Recent, scrolled, Status } from "#components/Show";
 import { SiteClosed } from "#components/SiteClosed";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
@@ -135,29 +135,32 @@ export const SiteClosing = Html.component({
                           ),
                           fields.save(),
                         ),
-                        h.aside.class("card stack stays").children(
-                          h.h2(setup.preview.title),
-                          url === null
-                            ? SiteClosed(h, words, h.h3(times.title), {
-                                startsAt,
-                                endsAt,
-                                isFirst: state === "unopened",
-                                text: find(text, [language, usual]) ?? null,
-                                email: companyEmail,
-                              })
-                            : h.p(url),
-                          // It closes them with what is written here, whether that was saved or not.
-                          state === "open" &&
-                            CloseButton(h, {
-                              props: {
-                                subject: Option.getOrElse(written, () => blank),
-                                label: own.closeNow,
-                                look: "bad",
-                                isOff: Option.isNone(written),
-                                doubt: { question: own.closeQuestion, consequence: own.closeConsequence },
-                              },
-                            }),
-                        ),
+                        h.aside
+                          .class("card stack stays")
+                          .attrs(scrolled(setup.preview.title))
+                          .children(
+                            h.h2(setup.preview.title),
+                            url === null
+                              ? SiteClosed(h, words, h.h3(times.title), {
+                                  startsAt,
+                                  endsAt,
+                                  isFirst: state === "unopened",
+                                  text: find(text, [language, usual]) ?? null,
+                                  email: companyEmail,
+                                })
+                              : h.p(url),
+                            // It closes them with what is written here, whether that was saved or not.
+                            state === "open" &&
+                              CloseButton(h, {
+                                props: {
+                                  subject: Option.getOrElse(written, () => blank),
+                                  label: own.closeNow,
+                                  look: "bad",
+                                  isOff: Option.isNone(written),
+                                  doubt: { question: own.closeQuestion, consequence: own.closeConsequence },
+                                },
+                              }),
+                          ),
                       );
                     },
                   }),

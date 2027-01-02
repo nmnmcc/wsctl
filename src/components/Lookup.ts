@@ -116,6 +116,7 @@ export const Lookup = Html.component({
         inputValue: typed ?? Option.match(chosen, { onNone: () => "", onSome: ({ label }) => label }),
         locale: words.language,
         autoHighlight: true,
+        dismissLabel: words.messages.common.close,
         // It may match the text in something that its name does not say, such as an address.
         filter: "none",
       },
@@ -148,7 +149,7 @@ export const Lookup = Html.component({
             combobox.positioner(h.div.class("lookup")).children(
               combobox.popup(h.div.class("lookup-list")).children(
                 combobox.empty(h.div.class("field-hint")).children(empty),
-                combobox.list(h.div).children(
+                combobox.list(h.div.attr("aria-label", about.label)).children(
                   ...Array.map(combobox.items, ({ label, value: own }) => {
                     const detail = details.get(own);
                     return combobox

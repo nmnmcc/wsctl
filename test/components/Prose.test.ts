@@ -73,13 +73,13 @@ describe("Prose", () => {
       assert.strictEqual(
         yield* drawn(text),
         p(
-          '<a href="https://a.example/help">Help</a> and <a href="https://b.example">https://b.example</a>, not <span>here (/admin)</span>',
+          '<a href="https://a.example/help">Help</a> and <a href="https://b.example">https://<wbr>b.<wbr>example</a>, not <span>here (/admin)</span>',
         ),
       );
       assert.strictEqual(
         yield* drawn(text, "customer"),
         p(
-          "<span>Help (https://a.example/help)</span> and <span>https://b.example</span>, not <span>here (/admin)</span>",
+          "<span>Help (https://a.example/help)</span> and <span>https://<wbr>b.<wbr>example</span>, not <span>here (/admin)</span>",
         ),
       );
     }),

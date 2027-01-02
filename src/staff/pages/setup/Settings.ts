@@ -587,6 +587,7 @@ export const Settings = Html.component({
                 add: own.addPanelLink,
                 blank: { page: "invoices", name: {} },
                 isOrdered: true,
+                named: ({ page }) => vocabulary.panelPage[page],
                 entry: (link) =>
                   h.div.class("stack").children(
                     fields.select(Form.at(link, "page"), {

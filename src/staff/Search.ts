@@ -188,7 +188,7 @@ export const SearchField = Html.component({
                       .children("Esc"),
                   ),
                   combobox.empty(h.div.class("palette-empty")).children(typed === "" ? null : said),
-                  combobox.list(h.div.class("palette-list")).children(
+                  combobox.list(h.div.class("palette-list").attr("aria-label", own.label)).children(
                     ...Array.map(combobox.groups, ({ items: some, key: group = "" }) =>
                       combobox.group({ element: h.div, group }).children(
                         combobox.groupLabel({ element: h.div.class("menu-title"), group }).children(group),

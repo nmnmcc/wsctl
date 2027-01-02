@@ -857,6 +857,34 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect(
+    "leave prices and words whole where plans are compared on a small phone, in any language and currency",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* Installation;
+        const browser = yield* browsers;
+        yield* Effect.forEach(
+          [
+            ["pt-BR", "USD"],
+            ["ja", "JPY"],
+            ["zh-CN", "USD"],
+            ["de", "EUR"],
+          ] as const,
+          ([locale, currency]) =>
+            Effect.gen(function* () {
+              const page = yield* opened(yield* visitor(browser, { baseURL: url, locale, viewport: wide }));
+              yield* asked(() => page.goto(at(`/store/web-hosting?currency=${currency}`)));
+              yield* asked(() => page.setViewportSize({ width: 320, height: 900 }));
+              yield* settled(page);
+              assert.deepStrictEqual(yield* brokenWords(page), [], locale);
+              // What there is no room for is moved there, without the page.
+              const beyond = yield* asked(() => page.evaluate("document.documentElement.scrollWidth - innerWidth"));
+              assert.strictEqual(beyond, 0, locale);
+            }),
+        );
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("find a product by its name, and say what it costs with taxes from the next page on as well", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -977,8 +1005,15 @@ layer(services, {
       yield* asked(() => checkout.click());
       yield* asked(() => unnamed.waitFor());
 
-      yield* asked(() => found.getByRole("button", { name: "Select" }).click());
-      yield* asked(() => found.getByRole("button", { name: "Selected" }).waitFor());
+      // Whoever does not see the list hears that it is there, and which name each button is for.
+      yield* asked(() =>
+        page
+          .getByRole("status")
+          .filter({ hasText: /^\d+ domains, \d+ available$/u })
+          .waitFor(),
+      );
+      yield* asked(() => found.getByRole("button", { name: "Select camille-cuisine.com", exact: true }).click());
+      yield* asked(() => found.getByRole("button", { name: "Selected: camille-cuisine.com" }).waitFor());
       // The plan brings the domain along.
       yield* asked(() => due.getByText("€13.20").waitFor());
       // What a domain can have beside its name stands with the add-ons.

@@ -254,9 +254,9 @@
 }
 /*
  * In a low window, such as one that is enlarged, nothing stays in view but the page: below all that, a field with the focus
- * would find no room.
+ * would find no room. The same is so where the type is that large.
  */
-@media (height < 30rem) {
+@media (height < 30rem), (width < 20rem) {
   .bar,
   .errand,
   .draft-notice {
@@ -790,10 +790,13 @@
     border-block-start: 1px solid var(--line);
     background: var(--side);
 
-    @media (height >= 30rem) {
+    @media (height >= 30rem) and (width >= 20rem) {
       position: fixed;
       inset: auto 0 0;
       z-index: 4;
+    }
+    @media (width < 20rem) {
+      flex-wrap: wrap;
     }
 
     & > * {
@@ -1603,6 +1606,30 @@
     block-size: var(--bar);
     padding-inline: 1rem 0.25rem;
     font-weight: 700;
+  }
+}
+
+/* Where the type is so large that the bar has no room for all, the name stands above the buttons, which share the line. */
+@media (width < 20rem) {
+  .bar {
+    flex-wrap: wrap;
+  }
+  .shop > .bar > .brand,
+  .bar-company {
+    flex: 1 0 100%;
+    padding-block-start: 0.75rem;
+  }
+  .shop .bar-end {
+    flex: 1;
+  }
+  .shop .bar-end > *,
+  .office .bar > :not(.bar-company) {
+    flex: 1;
+    min-inline-size: 0;
+
+    & > :is(.button, .icon-button, .account) {
+      inline-size: 100%;
+    }
   }
 }
 

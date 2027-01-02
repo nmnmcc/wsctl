@@ -27,16 +27,15 @@ export const spoken = ({ format, openedAt }: Pick<Wording, "format" | "openedAt"
 export const Day = <M>(h: Html.H<M>, { format }: Wording, day: CalendarDate) =>
   h.time.attr("datetime", day).children(format.day(day));
 
+/** An address in the middle of a sentence, whose line may end after each sign that parts it, and never before a full stop. */
+export const withBreaks = <M>(h: Html.H<M>, text: string) =>
+  Array.flatMap(String.split(text, /(?<=[@./-])(?!\/)/u), (part, index) => (index === 0 ? [part] : [h.wbr, part]));
+
 /**
  * An address, a host or a name of a company. It goes on in the next line only where one of its parts ends, and what
  * still finds no room is cut.
  */
-export const Breaking = <M>(h: Html.H<M>, text: string) =>
-  h.span
-    .class("breaking")
-    .children(
-      ...Array.flatMap(String.split(text, /(?<=[@./-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
-    );
+export const Breaking = <M>(h: Html.H<M>, text: string) => h.span.class("breaking").children(...withBreaks(h, text));
 
 /** Whether there is an address in a text, of mail, of a host or of a page. */
 const hasAddress = (text: string): boolean => /@|:\/\/|\p{L}\.\p{L}/u.test(text);
@@ -79,6 +78,9 @@ export const Said = <M>(h: Html.H<M>, text: string) =>
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
 
+/** For an area that scrolls and has nothing in it to go to: whoever has only a keyboard gets into it, and hears what it is. */
+export const scrolled = (label: string) => ({ tabindex: "0", role: "group", "aria-label": label }) as const;
+
 /** How something stands: well, waiting, wrong, under way, or nothing of these. */
 export type Mood = "bad" | "good" | "info" | "quiet" | "warn";
 
@@ -114,9 +116,17 @@ export const Notice = <M, C extends View.Children<M>>(
   ...children: C
 ) => BareNotice(h, mood).children(Icon(h, signsOfNotices[mood]), ...children);
 
+/** A sign that is read out as a word. */
+export const Sign = <M>(h: Html.H<M>, drawn: View.Content<M>, said: string) =>
+  h.span.class("sign").children(drawn, h.span.class("unseen").children(said));
+
 /** The state that something is in. It is a word; the sign before it and its colour only repeat it. */
 export const Status = <M>(h: Html.H<M>, mood: Mood, text: string) =>
   h.span.class("status", `status-${mood}`).children(Icon(h, signs[mood]), h.span(text));
+
+/** The name of something, such as an entry to tick off. Only the sign before it tells its state, and is read out as a word. */
+export const Marked = <M>(h: Html.H<M>, mood: Mood, said: string, name: string) =>
+  h.span.class("status", `status-${mood}`).children(Sign(h, Icon(h, signs[mood]), said), h.span(name));
 
 /** A name in the colour that the operator gave to what it names. */
 export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>

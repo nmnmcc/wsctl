@@ -259,7 +259,7 @@ const askedInputs = <M, Whole extends object>(
           id: form.id("shape"),
           label: own.kind,
           value: own.kinds[value._tag],
-          hint: own.fixed(number(values)),
+          hint: own.fixed(words.format.count(values)),
         })
       : fields.select(
           { path: `${shape.path}._tag`, value: value._tag, set: (kind) => shape.set(reshaped(kind, value)) },
@@ -353,7 +353,16 @@ export const choicesTable = <M, Whole extends object>(
                     ),
                 },
               ]),
-          { name: null, cell: ({ index }) => fields.placing(choices, index, rows.length > 1) },
+          {
+            name: null,
+            cell: ({ cell, index }) =>
+              fields.placing(
+                choices,
+                index,
+                rows.length > 1,
+                words.translate({ ...cell.value.text }) || cell.value.value,
+              ),
+          },
         ],
       }),
       form.maySend &&

@@ -138,7 +138,11 @@ export const SitePages = Html.component({
                         view: (form) => {
                           const fields = Fields.of(h, words, form, "pairs");
                           return fields.sheet(
-                            fields.group("part", { label: own.parts[part] }, ...partFields(h, texts, fields, part)),
+                            fields.group(
+                              "part",
+                              { label: own.parts[part] },
+                              ...partFields(h, words, texts, fields, part),
+                            ),
                             fields.save("main", texts.setup.versions.atOnce),
                           );
                         },

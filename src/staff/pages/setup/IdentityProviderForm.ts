@@ -65,6 +65,7 @@ export const IdentityProviderInputs = <M>(
         add: own.addRule,
         blank: { group: "", roleId: "" },
         isOrdered: true,
+        named: ({ group }) => group,
         entry: (rule) =>
           h.div.class("stack").children(
             fields.text(Form.at(rule, "group"), { label: own.group }),

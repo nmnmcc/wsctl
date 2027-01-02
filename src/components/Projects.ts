@@ -7,7 +7,7 @@ import type { OwnProjectMessageView, Progress, TaskAnswer } from "#domain/Projec
 
 import { Meter } from "./Control.ts";
 import { Prose, Unlinked } from "./Prose.ts";
-import { Facts, Moment, Status } from "./Show.ts";
+import { Facts, Marked, Moment, Status } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 /** How many of the tasks are done, as a number and as a bar. */
@@ -49,7 +49,13 @@ const Answered = <M>(h: Html.H<M>, words: Wording, { checklist, isConfirmed, tas
         .attr("aria-label", common.project.checklist)
         .children(
           ...Array.map(checklist, ({ isTicked, text }) =>
-            h.li.key(text).children(Status(h, isTicked ? "good" : "quiet", text)),
+            h.li
+              .key(text)
+              .children(
+                isTicked
+                  ? Marked(h, "good", common.project.done, text)
+                  : Marked(h, "quiet", common.project.undone, text),
+              ),
           ),
         ),
     Facts(h, [[vocabulary.taskAnswer.wishedFor, wishedFor === null ? null : Moment(h, words, wishedFor)]]),

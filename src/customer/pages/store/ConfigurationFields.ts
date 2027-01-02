@@ -35,7 +35,7 @@ import type { ProductWish } from "../../routes.ts";
 import { Availability } from "./Availability.ts";
 import { inCycle, mostServers, pricedOf, wishFor, type Written } from "./Configuration.ts";
 import { Directions } from "./Directions.ts";
-import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
+import { canOrder, Extensions, extraFields, Finds, SaidOf, TermFields } from "./Domains.ts";
 import { FirstYear } from "./FirstYear.ts";
 import { type Line, linesOf, type Removal } from "./Lines.ts";
 import { OrderPart } from "./OrderPart.ts";
@@ -206,31 +206,29 @@ const Found = <M, Whole extends object>(
   const { domain } = texts;
   const { format } = words;
   const { name, wanted } = cell.value;
-  const taking = (label: string, next: Partial<DomainWritten>, isOff = false) =>
-    form.changes(Button(h, { label, isOff }), cell.set({ ...cell.value, ...next }));
+  const taking = (label: string, called: string, next: Partial<DomainWritten>, isOff = false) =>
+    form.changes(Button(h, { label, isOff }).attr("aria-label", called), cell.set({ ...cell.value, ...next }));
   const action = (found: FoundDomain, isAwaited: boolean) => {
     const host = format.host(found.name);
     if (!takes(found.name)) return null;
-    if (isAwaited) return taking(domain.take, {}, true);
-    if (canOrder(found)) return taking(host === name ? domain.chosen : domain.take, { name: host }, host === name);
+    if (host === name && canOrder(found)) return taking(domain.chosen, domain.chosenOne(host), {}, true);
+    if (isAwaited || canOrder(found)) return taking(domain.take, domain.takeOne(host), { name: host }, isAwaited);
     return found.state === "taken" && Array.contains(sources, "transfer")
-      ? taking(domain.bring, { source: "transfer", name: host })
+      ? taking(domain.bring, domain.bringOne(host), { source: "transfer", name: host })
       : null;
   };
   return Availability(h, {
     props: { name: wanted, look },
-    view: (found) =>
-      h.div(
-        Loaded(h, words, found, (finds) =>
-          Finds(
-            h,
-            words,
-            texts,
-            { ...finds, domains: Array.filter(finds.domains, ({ name: one }) => takes(one)) },
-            { action, comes },
-          ),
-        ),
-      ),
+    view: (result) => {
+      const found = AsyncResult.map(result, (finds) => ({
+        ...finds,
+        domains: Array.filter(finds.domains, ({ name: one }) => takes(one)),
+      }));
+      return h.div(
+        SaidOf(h, words, texts, found),
+        Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action, comes })),
+      );
+    },
   });
 };
 

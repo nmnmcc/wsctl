@@ -141,6 +141,7 @@ export const PageSheet = <M, Aside extends View.Children<M>[number]>(
         add: own.addBlock,
         blank: blank.Text,
         isOrdered: true,
+        named: ({ _tag }) => own.kinds[_tag],
         entry: (entry) =>
           h.div.class("stack").children(
             fields.select(

@@ -198,6 +198,31 @@ export const NameOf = <M>(h: Html.H<M>, { format }: Wording, name: HostName) => 
   return h.b.class(host.length <= usualLength && "short").children(Breaking(h, host));
 };
 
+/**
+ * Says what was found for a name once all registries have answered. It stands beside the list before there is one, or nobody
+ * would hear it.
+ */
+export const SaidOf = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  { domain }: StoreTexts,
+  found: AsyncResult.AsyncResult<FoundSoFar, unknown>,
+) =>
+  h.p
+    .class("unseen")
+    .attr("role", "status")
+    .children(
+      pipe(
+        AsyncResult.value(found),
+        Option.filter(({ awaited }) => !found.waiting && Array.isReadonlyArrayEmpty(awaited)),
+        Option.match({
+          onNone: () => "",
+          onSome: ({ domains }) =>
+            domain.found(format.count(domains.length), format.count(Array.length(Array.filter(domains, canOrder)))),
+        }),
+      ),
+    );
+
 /** What was found for a name, each with what can be done with it as soon as its registry has answered. */
 export const Finds = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,

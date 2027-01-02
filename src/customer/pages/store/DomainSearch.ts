@@ -28,7 +28,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { BulkSearch } from "./BulkSearch.ts";
 import { RecordEntry, TakeName, TransferEntry } from "./DomainEntry.ts";
-import { canBring, canOrder, Finds, usualDomain } from "./Domains.ts";
+import { canBring, canOrder, Finds, SaidOf, usualDomain } from "./Domains.ts";
 import { ExtensionList } from "./ExtensionList.ts";
 import { linesIn, Removal } from "./Lines.ts";
 import { OrderCard } from "./OrderCard.ts";
@@ -194,24 +194,24 @@ export const DomainSearch = Html.component({
           : null;
       };
 
-      const Found = (wanted: Wish, { domains, ...found }: Omit<FoundSoFar, "awaited"> & Partial<FoundSoFar>) =>
-        Finds(
-          h,
-          words,
-          store,
-          {
-            ...found,
-            domains:
-              state === undefined
-                ? domains
-                : Array.filter(domains, (one) => one.state === state && !Array.contains(found.awaited ?? [], one.name)),
-          },
-          {
-            action,
-            more: isCoded(wanted) ? "code" : "renewal",
-            recordOf: (host) => CustomerRoute.Whois.href({ params: { name: host } }),
-          },
-        );
+      type Answer = Omit<FoundSoFar, "awaited"> & Partial<FoundSoFar>;
+      /** Those of a state, if only they are wanted. */
+      const inState = <A extends Answer>(found: A): A =>
+        state === undefined
+          ? found
+          : {
+              ...found,
+              domains: Array.filter(
+                found.domains,
+                (one) => one.state === state && !Array.contains(found.awaited ?? [], one.name),
+              ),
+            };
+      const Found = (wanted: Wish, found: Answer) =>
+        Finds(h, words, store, inState(found), {
+          action,
+          more: isCoded(wanted) ? "code" : "renewal",
+          recordOf: (host) => CustomerRoute.Whois.href({ params: { name: host } }),
+        });
 
       const endings = Option.match(AsyncResult.value(h.queries.extensions), {
         onNone: () => [],
@@ -271,8 +271,9 @@ export const DomainSearch = Html.component({
             Part(
               h,
               { title: labelOf(wanted) },
+              SaidOf(h, words, store, AsyncResult.map(h.queries.found, inState)),
               Loaded(h, words, h.queries.found, (found) => Found(wanted, found)),
-            ).attr("aria-live", "polite"),
+            ),
             Option.match(inPlainLetters(wanted), {
               onNone: () =>
                 Part(

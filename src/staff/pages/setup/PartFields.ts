@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import type { Wording } from "#components/Words";
 import { MenuPage, type PagePart } from "#domain/Front";
 import { nameOfNetwork, Network } from "#domain/Networks";
 import { SettingsForm } from "#domain/Settings";
@@ -58,6 +59,7 @@ export const Elsewhere = <M>(h: Html.H<M>, { titles }: StaffTexts, part: keyof t
 
 export const partFields = <M>(
   h: Html.H<M>,
+  words: Pick<Wording, "translate">,
   texts: StaffTexts,
   fields: Fields.Fields<M, Values>,
   part: typeof Written.Type,
@@ -86,6 +88,7 @@ export const partFields = <M>(
         add: settings.addEntry,
         blank: { _tag: "Link", ...blankLink },
         isOrdered: true,
+        named: (entry) => (entry._tag === "Page" ? pages[entry.page] : words.translate(entry.label)),
         entry: (entry) =>
           h.div.class("stack").children(
             fields.select(
@@ -115,6 +118,7 @@ export const partFields = <M>(
         add: settings.addLink,
         blank: blankLink,
         isOrdered: true,
+        named: ({ label }) => words.translate(label),
         entry: (link) => h.div.class("stack").children(...linkFields(Form.at(link, "label"), Form.at(link, "url"))),
       }),
     ],
@@ -124,6 +128,7 @@ export const partFields = <M>(
         add: settings.addAccount,
         blank: { network: "mastodon" as const, url: "" },
         isOrdered: true,
+        named: ({ network }) => nameOfNetwork(network),
         entry: (account) =>
           h.div.class("stack").children(
             fields.select(Form.at(account, "network"), {
@@ -145,6 +150,7 @@ export const partFields = <M>(
         add: front.addPanel,
         blank: { title: {}, text: {}, url: null },
         isOrdered: true,
+        named: ({ title }) => words.translate(title),
         entry: (panel) =>
           h.div
             .class("stack")

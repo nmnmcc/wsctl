@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { Status } from "#components/Show";
+import { scrolled, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -33,43 +33,51 @@ export const BooksTrial = Html.component({
       const { books: own } = texts.setup.settings;
       const { books } = texts.reports;
       const { column } = texts.report;
-      return h.aside.class("card stack stays").children(
-        Loaded(h, words, h.queries.trial, ({ invoice, unplaced }) =>
-          h.div.class("stack").children(
-            ...(Array.isReadonlyArrayNonEmpty(unplaced)
-              ? Array.map(unplaced, ({ country, entries, rate }) =>
-                  h.div
-                    .key(`${rate} ${country}`)
-                    .children(
-                      Status(
-                        h,
-                        "bad",
-                        country === null
-                          ? books.unplaced.at(format.rate(rate))
-                          : books.unplaced.from(format.country(country), format.rate(rate)),
+      return h.aside
+        .class("card stack stays")
+        .attrs(scrolled(own.postings))
+        .children(
+          Loaded(h, words, h.queries.trial, ({ invoice, unplaced }) =>
+            h.div.class("stack").children(
+              ...(Array.isReadonlyArrayNonEmpty(unplaced)
+                ? Array.map(unplaced, ({ country, entries, rate }) =>
+                    h.div
+                      .key(`${rate} ${country}`)
+                      .children(
+                        Status(
+                          h,
+                          "bad",
+                          country === null
+                            ? books.unplaced.at(format.rate(rate))
+                            : books.unplaced.from(format.country(country), format.rate(rate)),
+                        ),
+                        h.div.class("faint small").children(books.count(format.count(entries))),
                       ),
-                      h.div.class("faint small").children(books.count(format.count(entries))),
-                    ),
-                )
-              : [h.div.key("complete").children(Status(h, "good", own.complete))]),
-            invoice !== null &&
-              Array.isReadonlyArrayNonEmpty(invoice.postings) &&
-              h.div.class("stack").children(
-                h.h2(Array.join([own.postings, invoice.document], " · ")),
-                Rows(h, words, {
-                  rows: invoice.postings,
-                  key: ({ credit, debit, text }) => `${debit} ${credit} ${text}`,
-                  columns: [
-                    { name: column.description, cell: ({ text }) => text },
-                    { name: column.debitAccount, isShort: true, cell: ({ debit }) => debit },
-                    { name: column.creditAccount, isShort: true, cell: ({ credit }) => credit },
-                    { name: column.amount, isNumber: true, isBeside: true, cell: ({ amount }) => format.money(amount) },
-                  ],
-                }),
-              ),
+                  )
+                : [h.div.key("complete").children(Status(h, "good", own.complete))]),
+              invoice !== null &&
+                Array.isReadonlyArrayNonEmpty(invoice.postings) &&
+                h.div.class("stack").children(
+                  h.h2(Array.join([own.postings, invoice.document], " · ")),
+                  Rows(h, words, {
+                    rows: invoice.postings,
+                    key: ({ credit, debit, text }) => `${debit} ${credit} ${text}`,
+                    columns: [
+                      { name: column.description, cell: ({ text }) => text },
+                      { name: column.debitAccount, isShort: true, cell: ({ debit }) => debit },
+                      { name: column.creditAccount, isShort: true, cell: ({ credit }) => credit },
+                      {
+                        name: column.amount,
+                        isNumber: true,
+                        isBeside: true,
+                        cell: ({ amount }) => format.money(amount),
+                      },
+                    ],
+                  }),
+                ),
+            ),
           ),
-        ),
-      );
+        );
     },
   })
   .pipe(Component.provide([GetBooksTrial.layer]));

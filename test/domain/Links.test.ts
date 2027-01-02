@@ -9,4 +9,20 @@ describe("Links", () => {
       ["https://a.example/b?c=d", "http://e.example/f"],
     );
   });
+
+  it("parts a text at its addresses, in whatever script the sentence ends", () => {
+    assert.deepStrictEqual(Links.aroundAddresses("Desista em https://a.example/withdrawals."), [
+      "Desista em ",
+      "https://a.example/withdrawals",
+      ".",
+    ]);
+    assert.deepStrictEqual(Links.aroundAddresses("「https://a.example/b」。https://a.example/c、"), [
+      "「",
+      "https://a.example/b",
+      "」。",
+      "https://a.example/c",
+      "、",
+    ]);
+    assert.deepStrictEqual(Links.aroundAddresses("Nothing to press."), ["Nothing to press."]);
+  });
 });

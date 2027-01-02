@@ -10,7 +10,7 @@ import type { Fields, Parts } from "#components/Fields";
 import * as Form from "#components/Form";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
-import { Notice } from "#components/Show";
+import { Notice, scrolled } from "#components/Show";
 import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import { endonymOf, inOrder, Language } from "#domain/Language";
@@ -89,7 +89,11 @@ const Preview = Html.component({
           Loaded(h, words, rendition, ({ html, preview, subject, text }) => {
             const looks = {
               html: () => MailHtml(h, own.preview, html),
-              text: () => h.pre.class("mail-text").attr("lang", language).children(text),
+              text: () =>
+                h.pre
+                  .class("mail-text")
+                  .attrs({ ...scrolled(own.looks.text), lang: language })
+                  .children(text),
               inbox: () =>
                 h.div
                   .class("mail-inbox")

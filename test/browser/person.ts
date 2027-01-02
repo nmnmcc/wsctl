@@ -302,19 +302,25 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/** What stays in one line even though it is more than a word: a day, the number of a paper, and a number with its unit. */
-const wholes = /\d{4}年\d{1,2}月\d{1,2}日|(?<![\p{L}\d.-])[A-Z]{2,5}-\d+(?![\d.-])|\d+\s(?:[kMGT]i?B|[kMGT]o)\b/gu;
+/**
+ * What stays in one line even though it is more than a word: a day, the number of a paper, a number with its unit, and an
+ * amount, of which a part would be another one.
+ */
+const wholes =
+  /\d{4}年\d{1,2}月\d{1,2}日|(?<![\p{L}\d.-])[A-Z]{2,5}-\d+(?![\d.-])|\d+\s(?:[kMGT]i?B|[kMGT]o)\b|(?:[A-Z]{0,3}\p{Sc}|\b[A-Z]{3}(?=\u00a0))\u00a0?\d+(?:[.,'’\u00a0\u202f]\d+)*|\d+(?:[.,'’\u00a0\u202f]\d+)*[\u00a0\u202f]?\p{Sc}/gu;
 
 /**
- * The words of buttons, choices, lists and facts that go on in another line. Chinese and Japanese may do that after nearly every
+ * The words of buttons, choices, lists, plans and facts that go on in another line. Chinese and Japanese may do that after nearly every
  * letter, and so may what is no word, such as a digest. An address does it where one of its parts ends (`Breaking`), and
- * not within them. What a list shows only the beginning of ends anywhere. The sentences of a log are divided as any German
- * ones are, but for what stays whole.
+ * not within them. What a list shows only the beginning of ends anywhere. The sentences of a log, and what is said of a plan in
+ * German, are divided as any German ones are, but for what stays whole.
  */
 export const brokenWords = (page: Page) =>
   asked(() =>
     page
-      .locator(":is(.button, .radio-box, .list :is(th, td), :is(.facts, .figures) dd, .log-what):visible")
+      .locator(
+        ":is(.button, .radio-box, :is(.list, .compared) :is(th, td), :is(.facts, .figures) dd, .log-what):visible",
+      )
       .evaluateAll(
         (places, { flags, source }) =>
           // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
@@ -325,7 +331,7 @@ export const brokenWords = (page: Page) =>
               if (text.parentElement?.closest(".glimpse") !== null) continue;
               // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
               for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
-                if (place.matches(".log-what") || /_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
+                if (place.matches(".log-what, .compared :lang(de)") || /_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
                 const isAddress = /@|\p{L}\.\p{L}/u.test(word);
                 // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
                 for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {

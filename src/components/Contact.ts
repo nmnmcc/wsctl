@@ -210,7 +210,7 @@ export const PermissionList = <M>(h: Html.H<M>, words: Pick<Wording, "messages">
         .key(area)
         .children(
           given.length === 0
-            ? Status(h, "quiet", name)
+            ? Status(h, "quiet", own.inArea(name, own.noAccess))
             : Status(h, "good", given.length === all.length ? name : own.inArea(name, Array.join(names, " · "))),
         );
     }),
