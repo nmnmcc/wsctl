@@ -91,6 +91,8 @@ export const domains: CustomerTexts["domains"] = {
   },
   dns: {
     keptAt: (servers: string) => `记录由 ${servers} 管理`,
+    keptHere: (company) => `记录保存在 ${company} 的域名服务器上`,
+    changedFor: "如需更改，由客服团队处理",
     keptElsewhere: "记录在域名服务器所在处管理，不在此处",
     kind: "类型",
     name: "名称",
@@ -212,6 +214,7 @@ export const domains: CustomerTexts["domains"] = {
     renewal: "续费价格",
     from: "计费起始日",
     registrant: "注册人不变，可在“联系人”中修改",
+    onlyIn: (currency) => `仅以 ${currency} 付款的账户可以接受`,
     accept: "接受",
     decline: "拒绝",
     declineQuestion: (domain) => `拒绝 ${domain}`,

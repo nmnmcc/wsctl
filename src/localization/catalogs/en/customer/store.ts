@@ -86,6 +86,8 @@ export const store = {
     title: "Order",
     subtotal: "Subtotal",
     due: "Due",
+    /** Instead of an amount, as long as a bundle has a domain without a name. */
+    byDomain: "Depends on the domain",
     referral: (code: string): string => `Recommended by ${code}`,
     year: "12-month total",
   },

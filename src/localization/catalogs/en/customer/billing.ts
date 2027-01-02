@@ -187,6 +187,8 @@ export const billing = {
     left: "Payment method saved",
     chargedNow: "Charged right away",
     perInvoice: "Selected for each invoice",
+    /** Above methods that were kept, where none can be added any more. */
+    noneAdded: "No payment methods to add: every invoice lists its ways to pay",
     empty: "No payment methods",
     charges: "Charges",
     noCharges: "No charges",

@@ -18,6 +18,7 @@ import { Page } from "#components/Page";
 import { RadioRows } from "#components/RadioRows";
 import { Head } from "#components/Record";
 import { saying } from "#components/Saying";
+import { Notice } from "#components/Show";
 import { Outcome, type Submission, Submit } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { traitColumns } from "#components/Traits";
@@ -192,7 +193,11 @@ const Difference = <
             },
           ]
         : []),
-      ...Array.map(renewalsOf(words, quote.domains), ([name, end]) => ({ icon: "domain" as const, name, end })),
+      ...Array.map(renewalsOf(words, { domains: quote.domains, product: quote.product.name }), ([name, end]) => ({
+        icon: "domain" as const,
+        name,
+        end,
+      })),
     ];
     return h.div
       .class("stack")
@@ -480,6 +485,18 @@ export const Plan = Html.component({
           h.article.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "plan"),
+            service.isTemporaryDomain &&
+              service.domain !== null &&
+              Notice(
+                h,
+                "info",
+                h.p(own.addressStays(format.host(service.domain))),
+                rights.addsDomains &&
+                  LinkButton(h, {
+                    label: texts.titles.NewSiteDomain,
+                    href: CustomerRoute.NewSiteDomain.href({ params: { domain: service.domain } }),
+                  }),
+              ),
             // Another change would take the place of one that waits, so that is paid or taken back first.
             awaitedChange !== null && AwaitedChange(h, words, texts, rights, awaitedChange, true),
             awaitedChange === null &&

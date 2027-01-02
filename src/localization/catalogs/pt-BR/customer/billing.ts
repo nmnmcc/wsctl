@@ -177,6 +177,7 @@ export const billing: CustomerTexts["billing"] = {
     left: "Forma de pagamento salva",
     chargedNow: "Cobrança imediata",
     perInvoice: "Escolha em cada fatura",
+    noneAdded: "Nenhuma forma de pagamento para adicionar: cada fatura mostra como pode ser paga",
     empty: "Nenhuma forma de pagamento",
     charges: "Cobranças",
     noCharges: "Nenhuma cobrança",

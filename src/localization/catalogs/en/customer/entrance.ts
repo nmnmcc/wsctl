@@ -9,6 +9,8 @@ export const entrance = {
     known: "Sign in with an existing account",
     currency: "Currency",
     currencyHint: "Cannot be changed later",
+    /** Below the country, which decides about the currency. */
+    pricesIn: (currency: string) => `Prices in ${currency}`,
     create: "Create account",
     elsewhere: (provider: string) => `Sign-in with ${provider}`,
     emailHint: "A different address must be confirmed",

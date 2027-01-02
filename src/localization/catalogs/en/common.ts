@@ -289,7 +289,7 @@ export const common = {
     state: "Status",
     valid: "Valid",
     expired: "Expired",
-    unusable: "Not in use",
+    unusable: "Payment provider not in use",
     name: "Name",
     way: "Payment provider",
     anyWay: "Any",

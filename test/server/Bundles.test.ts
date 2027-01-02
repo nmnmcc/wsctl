@@ -105,6 +105,8 @@ const quote = (cart: Cart, visitor: Parameters<typeof Store.quote>[1] = guest) =
   Effect.tap(inquiry(Store.quote(cart, visitor)), (found) =>
     Schema.decodeEffect(Schema.toType(CartQuote), exact)(found),
   );
+/** Whether the customer has to have the domain of each product already. */
+const owned = (cart: Cart) => Effect.map(quote(cart), ({ products }) => Array.map(products, Struct.get("isOwnDomain")));
 const refusal = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) =>
     typeof error === "object" && error !== null && "rule" in error ? error.rule : error,
@@ -123,6 +125,23 @@ const tried = (trial: BundleTrial) =>
   );
 
 layer(World.layer, { buildPerTest: true })("Bundles", (test) => {
+  test.effect("leave a product with a domain that its customer has to have already, if theirs is taken out", () =>
+    Effect.gen(function* () {
+      const under = HostName.make("tokyo1.example.net");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { temporaryUnder: under } });
+      const id = yield* add([part(hosting(product)), part(domain())], sum(1999));
+      const cart = cartOf(id, product);
+      assert.deepStrictEqual(yield* owned(cart), [false]);
+      assert.deepStrictEqual(yield* owned({ ...cart, domains: [] }), [true]);
+      const [item] = cart.products;
+      assert.isDefined(item);
+      const named = (name: string | null) =>
+        owned({ ...cart, domains: [], products: [{ ...item, domain: name === null ? null : HostName.make(name) }] });
+      assert.deepStrictEqual(yield* named("shop.tokyo1.example.net"), [false], "below the name of the operator");
+      assert.deepStrictEqual(yield* named(null), [false]);
+    }),
+  );
+
   test.effect("cost one sum, which is divided over their parts to the last cent", () =>
     Effect.gen(function* () {
       const { id: customer } = yield* World.addCustomer();

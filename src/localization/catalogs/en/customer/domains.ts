@@ -96,6 +96,10 @@ export const domains = {
   },
   dns: {
     keptAt: (servers: string) => `Records kept at ${servers}`,
+    /** Where the name servers are those of the operator. */
+    keptHere: (company: string) => `Records kept at the name servers of ${company}`,
+    /** And this page cannot change them. */
+    changedFor: "Changed by the support team on request",
     keptElsewhere: "Records are kept where the name servers are, not here",
     kind: "Type",
     name: "Name",
@@ -223,6 +227,8 @@ export const domains = {
     renewal: "Price of renewal",
     from: "Billed from",
     registrant: "Registrant unchanged; editable under Contacts",
+    /** Between accounts that pay in different currencies no domain moves. */
+    onlyIn: (currency: string) => `Only an account that pays in ${currency} can accept`,
     accept: "Accept",
     decline: "Decline",
     declineQuestion: (domain: string) => `Decline ${domain}`,

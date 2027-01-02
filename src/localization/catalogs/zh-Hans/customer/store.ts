@@ -72,6 +72,7 @@ export const store: CustomerTexts["store"] = {
     title: "订单",
     subtotal: "小计",
     due: "应付",
+    byDomain: "取决于域名",
     referral: (code: string) => `推广来源 ${code}`,
     year: "12 个月合计",
   },

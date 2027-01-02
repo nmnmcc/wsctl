@@ -72,6 +72,7 @@ export const store: CustomerTexts["store"] = {
     title: "ご注文内容",
     subtotal: "小計",
     due: "お支払い額",
+    byDomain: "ドメインにより異なります",
     referral: (code: string) => `紹介元：${code}`,
     year: "12 か月の合計",
   },

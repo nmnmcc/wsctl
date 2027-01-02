@@ -140,7 +140,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/store?currency=EUR")));
       yield* fillCart(page);
       const cart = page.getByRole("dialog", { name: "Cart" });
-      const plan = cart.getByRole("row", { name: /^Starter flow\.example Monthly €5\.00/u });
+      const plan = cart.getByRole("row", { name: /^Starter flow\.example Existing domain Monthly €5\.00/u });
       // Whoever does not see it hears its name first, and goes on from there.
       const focus = page.locator(":focus");
       yield* asked(() => cart.getByRole("heading", { name: "Cart", exact: true }).and(focus).waitFor());
@@ -189,7 +189,9 @@ layer(services, {
       yield* asked(() => page.getByRole("radio", { name: "Yearly" }).check());
       yield* asked(() => domain.fill("https://www.tide.example/"));
       yield* asked(() => page.getByRole("button", { name: "Update cart" }).click());
-      yield* asked(() => cart.getByRole("row", { name: /^Starter tide\.example Yearly €50\.00/u }).waitFor());
+      yield* asked(() =>
+        cart.getByRole("row", { name: /^Starter tide\.example Existing domain Yearly €50\.00/u }).waitFor(),
+      );
       assert.strictEqual(yield* asked(() => plan.count()), 0);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -208,7 +210,7 @@ layer(services, {
       yield* asked(() => sum.getByText("JP¥").waitFor());
       yield* asked(() => fieldOf(page, "account.address.country").selectOption("FR"));
       yield* asked(() => sum.getByText("€14.00").waitFor());
-      yield* asked(() => page.locator("main .order-sum").getByRole("link", { name: "Edit" }).click());
+      yield* asked(() => page.locator("main .order-sum").getByRole("link", { name: "Edit", exact: true }).click());
       const cart = page.getByRole("dialog", { name: "Cart" });
       yield* asked(() => cart.getByRole("link", { name: "Checkout €14.00" }).waitFor());
       yield* asked(() => page.keyboard.press("Escape"));

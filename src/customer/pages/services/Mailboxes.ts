@@ -17,6 +17,7 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { OwnServiceView } from "#domain/Services";
 import type { SiteMailView } from "#domain/SiteMail";
+import { Step } from "#entrance/Step";
 
 import { ServicePartSearch } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -231,12 +232,21 @@ export const Mailboxes = Html.component({
                         isCurrent: form === kind,
                       })),
                     ),
+                  // Whoever opens it begins with the address, and not with what stands above.
                   form === "mailbox" &&
                     (isNew || edited !== null) &&
-                    MailboxForm(h, { props: { service, mailbox: edited?.mailbox ?? null } }),
+                    Step(h, {
+                      key: form,
+                      slots: { step: MailboxForm(h, { props: { service, mailbox: edited?.mailbox ?? null } }) },
+                    }),
                   form === "forward" &&
                     (isNew || edited !== null) &&
-                    SiteForwardForm(h, { props: { service, replaced, familiar: mail?.familiar ?? null } }),
+                    Step(h, {
+                      key: form,
+                      slots: {
+                        step: SiteForwardForm(h, { props: { service, replaced, familiar: mail?.familiar ?? null } }),
+                      },
+                    }),
                 ),
               },
             }),

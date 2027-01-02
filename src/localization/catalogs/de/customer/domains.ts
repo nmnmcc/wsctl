@@ -95,6 +95,8 @@ export const domains: CustomerTexts["domains"] = {
   },
   dns: {
     keptAt: (servers: string) => `Einträge liegen bei ${servers}`,
+    keptHere: (company) => `Einträge liegen auf den Nameservern von ${company}`,
+    changedFor: "Das Team ändert sie auf Anfrage",
     keptElsewhere: "Die Einträge liegen dort, wo die Nameserver sind, nicht hier",
     kind: "Typ",
     name: "Name",
@@ -222,6 +224,7 @@ export const domains: CustomerTexts["domains"] = {
     renewal: "Preis der Verlängerung",
     from: "Berechnet ab",
     registrant: "Inhaberdaten unverändert; änderbar unter Kontakte",
+    onlyIn: (currency) => `Annahme nur durch ein Konto, das in ${currency} zahlt`,
     accept: "Übernehmen",
     decline: "Ablehnen",
     declineQuestion: (domain) => `${domain} ablehnen`,

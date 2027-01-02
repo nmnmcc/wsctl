@@ -179,8 +179,11 @@ export const Dns = Html.component({
                   h.p(
                     Array.isReadonlyArrayEmpty(nameservers)
                       ? own.keptElsewhere
-                      : own.keptAt(format.list(Array.map(nameservers, format.host))),
+                      : isLedHere(domain)
+                        ? own.keptHere(visit.site.companyName)
+                        : own.keptAt(format.list(Array.map(nameservers, format.host))),
                   ),
+                  isLedHere(domain) && site === null && h.p(own.changedFor),
                   site !== null
                     ? h.p(
                         h.a

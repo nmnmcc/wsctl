@@ -298,6 +298,8 @@ record for `*.tokyo1.example.net`.
 - What a customer chooses has 3 to 63 characters. An address belongs to one service, and is free again once that has ended. Those
   that people would take for yours, such as `www` or `login`, nobody gets.
 - Nothing else can be ordered for a name below yours, so nobody comes by the address of somebody else with another product.
+- A change to another plan keeps the address. The page where the plan is changed says so, and leads to
+  [another domain for the website](integrations.md#another-domain-for-a-website).
 - Take a domain that you use for nothing else. Browsers let websites below one domain set cookies for each other, and what
   one customer does there falls back on the name.
 
@@ -2672,7 +2674,8 @@ A plan with less space than the website uses can be seen and not chosen, as far 
 and how much is used. Where an option adds space, nothing is compared. Staff can change to such a plan all the same.
 
 - **In the same cycle**, the rest of the paid time is worked out by days, at the new price and at the old. The customer pays
-  the difference now and the new price from the next renewal on.
+  the difference now and the new price from the next renewal on. What the code of a promotion took off the old plan stays
+  with them, as both are counted at their prices.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
 With the code of a [promotion](#promotions) for changes of services, the customer pays less for the change itself.
@@ -3349,9 +3352,10 @@ never. Once the account has closed, **Erasure date** in the menu changes it.
 
 Owners close their account themselves in **Profile**, once nothing is left in it: no service or domain that runs, no order
 or invoice that waits, no credit, no payout on its way and no open dispute about a payment. Until then the page lists what
-is still there, with the day on which it ends if that is set, and leads to each. They confirm that it is them, and get a
-mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account. With the same
-form they can ask you to [erase](security.md#what-customers-can-do-themselves) what is stored about them.
+is still there, with the day on which it ends if that is set, and leads to each. **End all services and domains** there has
+every service and domain end with the time that is paid for, where you let customers end services at all. They confirm that it
+is them, and get a mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account.
+With the same form they can ask you to [erase](security.md#what-customers-can-do-themselves) what is stored about them.
 
 To forget a customer for good, [erase](security.md#erasing-a-customer) them once the account has closed.
 

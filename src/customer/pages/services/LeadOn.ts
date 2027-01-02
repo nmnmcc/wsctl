@@ -68,6 +68,8 @@ export const LeadOn = Html.component({
     serviceId: ServiceId,
     /** Whether the website has mail that whoever looks may see. */
     hasMail: Schema.Boolean,
+    /** Whether they may write to the support. */
+    asks: Schema.Boolean,
   }),
   /** What was chosen. Until then it is all that the domain is able to. */
   model: Schema.Struct({ lead: Schema.NullOr(Lead) }),
@@ -90,7 +92,7 @@ export const LeadOn = Html.component({
       const { newDomain: own } = texts.services;
       const { forwarding: mailTexts } = texts.domains;
       const { common } = words.messages;
-      const { hasMail, id, name, site } = h.props;
+      const { asks, hasMail, id, name, serviceId, site } = h.props;
       const { forwarding, mail, zone } = h.queries;
       const isKnown =
         !AsyncResult.isInitial(zone) &&
@@ -147,8 +149,11 @@ export const LeadOn = Html.component({
           isElsewhere && OwnServers(h, { props: { id, name } }),
           ...(isKnown
             ? LeadParts(h, words, texts, {
+                asks,
                 can,
                 lead,
+                name,
+                serviceId,
                 site,
                 onChosen: (next) => ({ _tag: "Chosen" as const, lead: next }),
               })

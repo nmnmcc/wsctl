@@ -262,7 +262,7 @@ export const common: Common = {
     state: "状態",
     valid: "有効",
     expired: "有効期限切れ",
-    unusable: "使用されていません",
+    unusable: "決済サービスは使用されていません",
     name: "名前",
     way: "決済サービス",
     anyWay: "指定なし",

@@ -180,6 +180,7 @@ export const billing: CustomerTexts["billing"] = {
     left: "Método de pago guardado",
     chargedNow: "Cobro inmediato",
     perInvoice: "Se elige en cada factura",
+    noneAdded: "Ninguna forma de pago para añadir: cada factura indica cómo se paga",
     empty: "Ningún método de pago",
     charges: "Cobros",
     noCharges: "Ningún cobro",

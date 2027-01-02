@@ -181,7 +181,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
 
       const typed = (name: string | RegExp) => inFront.getByRole("textbox", { name });
       const edits = (address: string) => main.getByRole("link", { name: `Edit: ${address}` });
+      const focus = page.locator(":focus");
       yield* follow(page, "New");
+      yield* asked(() =>
+        typed(/^Address/u)
+          .and(focus)
+          .waitFor(),
+      );
       yield* asked(() => typed(/^Address/u).fill("orders"));
       yield* asked(() => typed(/^Password/u).fill(password));
       yield* looksRight;
@@ -192,6 +198,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
 
       yield* follow(page, "New");
       yield* asked(() => inFront.getByRole("link", { name: "Forward" }).click());
+      yield* asked(() =>
+        typed(/^Address/u)
+          .and(focus)
+          .waitFor(),
+      );
       yield* asked(() => typed(/^Address/u).fill("team"));
       yield* asked(() => typed(/^Targets/u).fill("lena@example.com\nkim@example.com"));
       // Kim is nobody of the account, and is asked before anything comes.
@@ -289,6 +300,21 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* follow(page, "Access");
       yield* asked(() => main.getByRole("heading", { name: "Sign-in details" }).waitFor());
       yield* looksRight;
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("read before they pay for a new domain that it does not lead to their website, if it does not", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const name = "toechter-backen.com";
+      // No registrar is connected here, so nothing can lead it on.
+      yield* go(page, `/sites/toechter.example/domains/new?name=${name}`);
+      const told = page.locator("main .notice", { hasText: `${name} will not lead to toechter.example` });
+      yield* asked(() => told.waitFor());
+      yield* looksRightOn(page, problems);
+      yield* asked(() => told.getByRole("link", { name: "New ticket" }).click());
+      yield* asked(() => page.waitForURL("**/tickets/new?*"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -815,6 +841,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* looksRightOn(page, problems);
 
       const { page: other, problems: others } = yield* arriving(heir);
+      // It is the first thing that they see here, as somebody waits for their answer.
+      yield* go(other, "/");
+      yield* asked(() => other.getByRole("link", { name: domain }).first().waitFor());
+      yield* looksRightOn(other, others);
       yield* go(other, "/domains");
       yield* follow(other, domain);
       const inFront = other.getByRole("dialog");

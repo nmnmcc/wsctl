@@ -110,6 +110,7 @@ export const blankAddress = (country: CountryCode | null): Written => ({
 interface CountryCell<Whole> extends Omit<Form.Cell<string, Whole>, "set"> {
   /** What is different with another country, and with what one pays there, as far as that is known. */
   readonly set: (country: string, currency: string | undefined) => Whole;
+  readonly hint?: string | undefined;
   /** Why the country that it has will be refused, if that is known. */
   readonly refused?: string | undefined;
 }
@@ -118,7 +119,7 @@ export const CountryField = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
-  { path, refused, set, value }: CountryCell<Whole>,
+  { hint, path, refused, set, value }: CountryCell<Whole>,
 ) => {
   const { companyCountry, format, language } = words;
   /** Many customers are where the operator is, so that country is found first. */
@@ -138,6 +139,7 @@ export const CountryField = <M, Whole extends object>(
         },
         {
           label: words.messages.common.country,
+          hint,
           autocomplete: "country",
           refused,
           options: Array.sort(countries(format, codes), isElsewhere),

@@ -207,7 +207,7 @@ const Adding = Html.component({
         );
 
       const rest = () => {
-        const website = { site, serviceId: service.id, hasMail: rights.mail };
+        const website = { site, serviceId: service.id, hasMail: rights.mail, asks: rights.may("support") };
         if (source === "own") {
           return Option.match(chosen, {
             onNone: () => null,

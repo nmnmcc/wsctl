@@ -7,6 +7,7 @@ export const entrance: CustomerTexts["entrance"] = {
     known: "使用既有帳戶登入",
     currency: "貨幣",
     currencyHint: "之後無法變更",
+    pricesIn: (currency) => `價格貨幣：${currency}`,
     create: "註冊",
     elsewhere: (provider: string) => `使用 ${provider} 登入`,
     emailHint: "其他地址需驗證",

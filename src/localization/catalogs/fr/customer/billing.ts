@@ -177,6 +177,7 @@ export const billing: CustomerTexts["billing"] = {
     left: "Moyen de paiement enregistré",
     chargedNow: "Prélèvement immédiat",
     perInvoice: "Choix à chaque facture",
+    noneAdded: "Aucun moyen de paiement à ajouter : chaque facture indique comment la payer",
     empty: "Aucun moyen de paiement",
     charges: "Prélèvements",
     noCharges: "Aucun prélèvement",

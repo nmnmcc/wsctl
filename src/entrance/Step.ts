@@ -13,7 +13,7 @@ const Place = Html.ref("Place", "div");
 class FocusFirst extends Command.Service<FocusFirst>()("FocusFirst", { args: {} }) {
   static readonly layer = this.toLayer(() =>
     Renderer.Refs.use((refs) => refs.lookup(Place)).pipe(
-      Effect.map(Option.map((place) => (place.querySelector("input") ?? place).focus())),
+      Effect.map(Option.map((place) => (place.querySelector<HTMLElement>("input, select, textarea") ?? place).focus())),
       Effect.asVoid,
     ),
   );

@@ -83,6 +83,7 @@ export const store: CustomerTexts["store"] = {
     title: "Bestellung",
     subtotal: "Zwischensumme",
     due: "Zu zahlen",
+    byDomain: "Hängt von der Domain ab",
     referral: (code: string) => `Empfohlen von ${code}`,
     year: "Summe für 12 Monate",
   },

@@ -153,6 +153,9 @@ const Frame = Html.component({
         .children(Prose(h, text.text));
     const above = [
       site.pages !== "open" && Notice(h, "warn", h.p(frame.closedToOthers)),
+      session !== null &&
+        Navigation.cannotOrder(session, route) &&
+        Notice(h, "info", h.p(frame.cannotOrder(session.name))),
       closingSoon !== null &&
         BareNotice(h, "info").children(
           Icon(h, "schedule"),
@@ -172,7 +175,11 @@ const Frame = Html.component({
       // The page about the network has all of it.
       route._tag !== "Status" &&
         CurrentIssues(h, {
-          props: { closed: visit.closedIssues, shown: route._tag === "NetworkIssue" ? route.params.id : null },
+          props: {
+            closed: visit.closedIssues,
+            shown: route._tag === "NetworkIssue" ? route.params.id : null,
+            service: route._tag === "Service" ? route.params.id : route._tag === "Site" ? route.params.domain : null,
+          },
         }),
       around("header", own.header),
     ] as const;

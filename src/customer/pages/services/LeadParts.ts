@@ -1,24 +1,36 @@
 /** Where a domain goes on to that is there for a website: how whoever visits it gets there, and the mail to it. */
 import type { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { SelectField } from "#components/Control";
 import { Part } from "#components/Record";
 import { Settled } from "#components/Settled";
+import { Notice } from "#components/Show";
 import type { Wording } from "#components/Words";
+import type { ServiceId } from "#domain/Ids";
 import type { Lead, WebLead } from "#domain/SiteLeads";
 import type { HostName } from "#domain/Text";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+
+import { CustomerRoute } from "../../routes.ts";
 
 export const LeadParts = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
   {
+    asks,
     can,
     lead,
+    name,
     onChosen,
+    serviceId,
     site,
   }: {
+    readonly name: HostName;
+    readonly serviceId: ServiceId;
+    /** Whether whoever looks may write to the support. */
+    readonly asks: boolean;
     /** Which of both the domain is able to. */
     readonly can: { readonly web: boolean; readonly mail: boolean };
     readonly lead: Lead;
@@ -32,6 +44,18 @@ export const LeadParts = <M>(
   const host = words.format.host(site);
   const none = { value: "none", label: own.none } as const;
   return [
+    // Whoever gets a domain for a website expects to see the website there.
+    !can.web &&
+      Notice(
+        h,
+        "warn",
+        h.p((can.mail ? own.visitsLost : own.allLost)(words.format.host(name), host)),
+        asks &&
+          LinkButton(h, {
+            label: texts.titles.NewTicket,
+            href: CustomerRoute.NewTicket.href({ search: { service: serviceId } }),
+          }),
+      ),
     Part(
       h,
       { title: leads.title },

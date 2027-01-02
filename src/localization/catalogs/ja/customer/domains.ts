@@ -91,6 +91,8 @@ export const domains: CustomerTexts["domains"] = {
   },
   dns: {
     keptAt: (servers: string) => `レコードの管理先は ${servers}`,
+    keptHere: (company) => `レコードは ${company} のネームサーバーで管理されています`,
+    changedFor: "変更はサポートへの依頼で行います",
     keptElsewhere: "レコードはここではなく、ネームサーバーのある場所で管理されています",
     kind: "種類",
     name: "名前",
@@ -212,6 +214,7 @@ export const domains: CustomerTexts["domains"] = {
     renewal: "更新料金",
     from: "請求開始日",
     registrant: "登録者は変更なし（「連絡先」で変更可能）",
+    onlyIn: (currency) => `${currency} で支払うアカウントのみが受け取れます`,
     accept: "譲り受ける",
     decline: "辞退する",
     declineQuestion: (domain) => `${domain} の譲受を辞退`,

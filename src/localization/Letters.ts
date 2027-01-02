@@ -181,6 +181,7 @@ export type Said =
   | "accept_apart"
   | "account_made"
   | "apart"
+  | "approves"
   | "ask_code"
   | "beyond"
   | "books_stay"
@@ -372,6 +373,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ],
   ResetPassword: [rows("email", maybe("device"), maybe("origin"), "until"), say("password_stays"), link],
   SignInCode: [code, rows("until", "device", maybe("origin")), say("ask_code")],
+  PasswordCode: [code, rows("until", "device", maybe("origin")), say("ask_code")],
+  ConfirmationCode: [say("approves"), code, rows("until", "device", maybe("origin")), say("ask_code")],
   AccountCode: [code, rows("email", "until", "device", maybe("origin")), say("ask_code")],
   PhoneCode: [code, rows("until"), say("phone_code")],
   MailCodesOff: [rows("device", maybe("origin")), say("open_ways")],

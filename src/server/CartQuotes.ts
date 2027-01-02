@@ -12,6 +12,7 @@ import type { ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 import * as Tax from "#domain/Tax";
+import { isGiven } from "#domain/TemporaryAddress";
 import { counted } from "#localization/Counted";
 
 import * as BundlePrices from "./BundlePrices.ts";
@@ -461,15 +462,19 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     currency,
     taxedIn: null,
     taxesFollowAddress: false,
-    products: Array.zipWith(wanted.products, products, ({ cycle, productId }, priced) => ({
+    products: Array.zipWith(wanted.products, products, ({ cycle, domain, productId }, priced) => ({
       productId,
       cycle,
       ...Result.match(priced, {
-        onFailure: (refusal) => ({ refusal, lines: [], period: null, fields: [] }),
+        onFailure: (refusal) => ({ refusal, lines: [], period: null, isOwnDomain: false, fields: [] }),
         onSuccess: ({ entries: own, fields, item }) => ({
           refusal: null,
           lines: linesOf(own),
           period: item.period ?? null,
+          isOwnDomain:
+            domain !== null &&
+            !isGiven(item.product, domain) &&
+            !Array.some(wanted.domains, ({ name }) => name === domain),
           fields,
         }),
       }),
