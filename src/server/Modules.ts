@@ -46,6 +46,7 @@ import {
   ServingKind,
   ModuleSettings,
   OpenSettings,
+  type PanelPlan,
   type ModuleView,
   type Named,
   type PanelView,
@@ -66,7 +67,7 @@ import type { FileStoreModule } from "./modules/FileStore.ts";
 import type { ByDebit, Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
 import { isModuleError, type ModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
-import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts";
+import { audit, inquiry, Office, officeWording, operation, requireKnown } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { type AccountModules, type ModuleOf, type OpenedOf, registrarOf, Registry } from "./plugins/Registry.ts";
 import { Reach } from "./security/Reach.ts";
@@ -131,12 +132,19 @@ const accountOf = (settings: Module["settings"]) => Schema.toCodecJson(Schema.St
 
 const WithSettings = Schema.Struct({ settings: Schema.JsonObject });
 
-/** Settings as a form sends them, in the JSON in which they are stored. */
-const jsonOf = (settings: ModuleSettings) =>
-  Schema.encodeEffect(Schema.toCodecJson(ModuleSettings))(settings).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(Schema.JsonObject)),
-    Effect.orDie,
+/** Settings as somebody sends them for a module, in the JSON in which they are stored. */
+const sentTo = ({ fields }: Pick<Module, "fields">, settings: ModuleSettings) =>
+  Effect.andThen(
+    requireKnown(settings, Array.map(fields, Struct.get("name")), "settings"),
+    Schema.encodeEffect(Schema.toCodecJson(ModuleSettings))(settings).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(Schema.JsonObject)),
+      Effect.orDie,
+    ),
   );
+
+/** What is stored of the settings that a module has. Another version of its plugin may have had others as well. */
+const inUseBy = <A>({ fields }: Pick<Module, "fields">, settings: Readonly<Record<string, A>>) =>
+  Record.filter(settings, (_, name) => Array.some(fields, (field) => field.name === name));
 
 /** The settings that are addresses, for which the secrets are. */
 const placesIn = (fields: Module["fields"]) => Array.filter(fields, ({ input }) => isPlace(input));
@@ -251,7 +259,7 @@ export const accepted = (
   /** What stays as it is, whatever is sent. */
   stay: Schema.JsonObject = {},
 ) =>
-  Effect.flatMap(jsonOf(given), (json) =>
+  Effect.flatMap(sentTo(module, given), (json) =>
     completed(
       Option.map(before, (settings) => ({ settings })),
       Struct.assign(json, stay),
@@ -469,13 +477,15 @@ export const saveIf = Effect.fn("Modules.save")(function* <Kind extends AccountK
   { enabled, name, settings: entered }: ModuleInput,
   fits: (opened: OpenedOf<Kind>) => Effect.Effect<void, Fits, FitsNeeds>,
 ) {
-  const given = yield* jsonOf(entered);
   yield* saveModule(
     kind,
     name,
     {
       next: (module, before) =>
-        Effect.map(completed(before, given, module), (settings): Account => ({ enabled, settings })),
+        sentTo(module, entered).pipe(
+          Effect.flatMap((given) => completed(before, given, module)),
+          Effect.map((settings): Account => ({ enabled, settings })),
+        ),
       isSame: false,
       fits,
       formerFor: null,
@@ -530,7 +540,6 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
   setting: string,
   { endsOn, former, value }: SecretInput,
 ) {
-  const given = yield* jsonOf({ [setting]: value });
   yield* saveModule(
     kind,
     name,
@@ -542,10 +551,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
         );
         return {
           enabled,
-          settings: yield* checked(
-            module,
-            Record.union(settings, given, (_, entered) => entered),
-          ),
+          settings: yield* checked(module, Struct.assign(settings, { [setting]: Redacted.value(value) })),
         };
       }),
       isSame: true,
@@ -587,12 +593,12 @@ const isMuteAs = (kind: AccountKind, name: ModuleName) =>
 
 /** What a form shows of settings that are stored: those that are no secrets, and the names of the secrets. */
 export const shown = Effect.fnUntraced(function* (
-  { secrets }: Pick<AccountModule<unknown, unknown>, "secrets">,
+  { fields, secrets }: Pick<AccountModule<unknown, unknown>, "fields" | "secrets">,
   settings: Schema.JsonObject,
 ) {
   const open = yield* Effect.orDie(
     Schema.decodeEffect(Schema.toCodecJson(OpenSettings))(
-      Record.filter(settings, (_, key) => !Array.contains(secrets, key)),
+      Record.filter(inUseBy({ fields }, settings), (_, key) => !Array.contains(secrets, key)),
     ),
   );
   return { settings: open, secrets: Array.filter(secrets, (secret) => settings[secret] !== undefined) };
@@ -729,8 +735,15 @@ export const fileStoreList = Effect.flatMap(Registry, ({ fileStore }) =>
 /** What a product tells its panel, checked by the panel and as it is stored. */
 export const checkedPlan = Effect.fn("Modules.checkedPlan")(function* (name: ModuleName, settings: ModuleSettings) {
   const module = yield* moduleIn((yield* Registry).panel, name);
-  return yield* checked(module, yield* jsonOf(settings));
+  return yield* checked(module, yield* sentTo(module, settings));
 });
+
+/** What a product tells its panel, as far as that still asks for it. */
+export const planInUse = (plan: PanelPlan): Effect.Effect<PanelPlan, never, Registry> =>
+  Registry.useSync(({ panel }) => {
+    const module = panel.get(plan.name);
+    return module === undefined ? plan : { ...plan, settings: inUseBy(module, plan.settings) };
+  });
 
 /** A module for something new, such as a server of a panel. One whose plugin is off is asked for nothing new. */
 const newlyUsed = Effect.fnUntraced(function* <M extends Module>(
@@ -1271,8 +1284,8 @@ export const attempt = Effect.fn("Modules.attempt")(function* <Kind extends Acco
   entered: ModuleSettings,
 ) {
   const modules: AccountModules = yield* Registry;
-  const given = yield* jsonOf(entered);
   const module = yield* moduleIn(modules[kind], name);
+  const given = yield* sentTo(module, entered);
   const settings = yield* completed(yield* ifReadable(settingsOf(`${kind}:${name}`)), given, module);
   return yield* stepsOf(name, yield* module.open(settings), askings[kind]);
 });

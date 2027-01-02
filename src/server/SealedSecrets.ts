@@ -130,7 +130,7 @@ const renewed = Effect.fnUntraced(function* (purpose: Kept, was: Uint8Array) {
 
 /** Seals with the first key what others have sealed in one place, and tells how much that was. */
 const resealed = Effect.fnUntraced(function* ({ keeping, purpose, sealed, table }: Place) {
-  const { stream } = yield* Database;
+  const { stream, transaction } = yield* Database;
   const client = yield* SqlClient.SqlClient;
   const { names } = yield* Vault;
   const others = Array.map(Array.drop(names, 1), (name) => sql`${name}`);
@@ -143,7 +143,7 @@ const resealed = Effect.fnUntraced(function* ({ keeping, purpose, sealed, table 
       where ${table}.ctid = fresh.at and ${sealed} = fresh.was
       returning 1
     `);
-    return (yield* client.unsafe(text, params)).length;
+    return (yield* transaction(client.unsafe(text, params))).length;
   });
   return yield* stream(sql`
     select ${table}.ctid::text as at, ${sealed} as sealed from ${table}

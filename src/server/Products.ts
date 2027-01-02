@@ -63,7 +63,7 @@ import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Licenses from "./Licenses.ts";
 import * as Modules from "./Modules.ts";
-import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
+import { asked, audit, first, inPart, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
 import * as PanelPackages from "./PanelPackages.ts";
 import * as PriceSpans from "./PriceSpans.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
@@ -142,7 +142,10 @@ const Plan = Schema.toCodecJson(PanelPlan);
 
 /** What a product tells its panel, which says what is wrong with it now, and not when the first account is made. */
 const planColumns = ({ name, settings }: PanelPlan) =>
-  Effect.map(Modules.checkedPlan(name, settings), (moduleSettings) => ({ module: name, moduleSettings }));
+  Modules.checkedPlan(name, settings).pipe(
+    inPart("delivery.plan"),
+    Effect.map((moduleSettings) => ({ module: name, moduleSettings })),
+  );
 
 /** What each way to deliver a product sets. The others are cleared. */
 const deliveryColumns = (delivery: Delivery) => {
@@ -181,7 +184,7 @@ const deliveryOf = Effect.fnUntraced(function* ({
   if (Predicate.isNotNull(certificate)) return Delivery.make({ _tag: "Certificate", ...certificate });
   if (Predicate.isNull(name)) return Delivery.make({ _tag: needsNothing ? "Nothing" : "Staff" });
   const plan = yield* Effect.orDie(Schema.decodeEffect(Plan)({ name, settings }));
-  return Delivery.make({ _tag: "Account", plan, serverGroup });
+  return Delivery.make({ _tag: "Account", plan: yield* Modules.planInUse(plan), serverGroup });
 });
 
 /** When a product is paid, unless its payments say more about that. */

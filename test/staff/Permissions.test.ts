@@ -65,7 +65,7 @@ describe("The table of permissions", () => {
     assert.deepStrictEqual(told(["customers"], ["customers"]), []);
     assert.deepStrictEqual(told([], ["billing", "billing.change"]), [["Billing", "None", "Change"]]);
     assert.deepStrictEqual(told(["services"], ["services", "services.passwords"]), [
-      ["Passwords and transfer codes", "Off", "On"],
+      ["Passwords, transfer codes and license keys", "Off", "On"],
     ]);
     // To report events is no part of anything that can be looked at.
     const withSteps = Array.filter(PermissionArea.literals, (area) => area !== "events");

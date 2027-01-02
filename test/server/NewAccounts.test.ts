@@ -1,15 +1,16 @@
 /** What a panel answers of an account that it has made, where it knows better than what it was told. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { DateTime, Effect, Layer, Redacted, Schema, Struct } from "effect";
 
 import { OwnAmount } from "#domain/OwnAmount";
-import { HostName } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
 import * as Setting from "#plugin/Setting";
 import { operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Servers from "#server/Servers";
+import * as Users from "#server/Users";
 
 import * as World from "../support/world.ts";
 
@@ -60,6 +61,37 @@ const plugin = Plugin.make({
 });
 
 const installed = World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [plugin])));
+
+/** What a panel is told of the address of whoever has an account with such a way in. */
+const toldOf = (login: Partial<Parameters<typeof Users.add>[0]>) =>
+  Effect.gen(function* () {
+    const email = Email.make("nora@example.com");
+    const { id: ownerId } = yield* operation(Users.add({ email, name: "Nora", language: "en", ...login }));
+    const { id: customerId } = yield* World.addCustomer("Nora", { email, ownerId });
+    const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 0 } }));
+    const { owner } = yield* World.onAccount(customerId, Provisioning.accountOf(service));
+    return Struct.pick(owner, ["isConfirmed", "isProven"]);
+  });
+
+layer(World.layer, { buildPerTest: true })("The address of a customer, as a panel is told of it", (test) => {
+  test.effect("is confirmed once somebody has shown that they read what is sent there", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* toldOf({ verifiedAt: yield* DateTime.now }), { isConfirmed: true, isProven: true });
+    }),
+  );
+
+  test.effect("is not confirmed as long as nobody was there, though it can be nobody else's", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* toldOf({}), { isConfirmed: false, isProven: true });
+    }),
+  );
+
+  test.effect("may be anybody's if somebody has signed up with it", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* toldOf({ passwordHash: "one" }), { isConfirmed: false, isProven: false });
+    }),
+  );
+});
 
 layer(installed)("An account that its panel names itself", (test) => {
   test.effect("has the name, the password and the address that the panel gave it", () =>

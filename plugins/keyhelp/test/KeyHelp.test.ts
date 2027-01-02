@@ -198,6 +198,8 @@ layer(database())("KeyHelp", (it) => {
         (yield* enter(panel, account)).href,
         "https://panel.example.net/index.php?sso_request=a&sso_token=b",
       );
+      const strange = yield* open({ "GET /login/name/joshop": json({ url: "javascript:void(0)" }) });
+      assert.strictEqual((yield* failureOf(enter(strange.panel, account))).reason, "Unreachable");
     }),
   );
 

@@ -46,7 +46,7 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes.answer": "答复争议",
     "billing.disputes.close": "放弃争议",
     "billing.balances": "支付平台余额",
-    "services.passwords": "密码与转移码",
+    "services.passwords": "密码、转移码与许可证密钥",
     "services.commands": "面板与注册商操作",
     "projects.all": "全部项目",
     "projects.create": "创建项目",

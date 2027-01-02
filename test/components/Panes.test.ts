@@ -6,8 +6,7 @@ import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { nextAfter, Panes, standingOf, withStanding } from "#components/Panes";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
@@ -58,7 +57,7 @@ const Page = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })("What is open", (test) => {

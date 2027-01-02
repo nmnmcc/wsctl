@@ -9,6 +9,7 @@ import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { keptFactsWith, withGaps } from "#components/CustomFields";
+import { inFront } from "#components/Deeds";
 import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -471,11 +472,14 @@ export const Service = Html.component({
                 onEmit: { Finished: () => Message.Finished() },
               }),
               CustomerFront(h, customer.id, {
-                props: { name: "deed", title: Option.isNone(asked) ? null : translate(asked.value.label) },
+                props: { name: inFront, title: Option.isNone(asked) ? null : translate(asked.value.label) },
                 slots: {
                   form: Option.isNone(asked)
                     ? null
-                    : DeedForm(h, { key: asked.value.name, props: { id, deed: asked.value } }),
+                    : DeedForm(h, {
+                        key: asked.value.name,
+                        props: { id, deed: asked.value, back: StaffRoute.Service.href({ params: { id } }) },
+                      }),
                 },
               }),
             ),

@@ -20,10 +20,12 @@ import * as Licenses from "#server/Licenses";
 import { inquiry, operation } from "#server/Operation";
 import * as Products from "#server/Products";
 import * as Provisioning from "#server/Provisioning";
+import * as Search from "#server/Search";
 import * as Services from "#server/Services";
 import * as SigningKeys from "#server/SigningKeys";
+import * as Staff from "#server/Staff";
 
-import { answerOf } from "../support/desk.ts";
+import { addAdmin, answerOf, asAdmin } from "../support/desk.ts";
 import { ended } from "../support/program.ts";
 import * as World from "../support/world.ts";
 
@@ -86,6 +88,8 @@ layer(World.layer, { buildPerTest: true })("A license for software", (test) => {
         iss: "https://my.example",
         nonce: "b7e1c0d2",
         key,
+        domain: "shop.example",
+        directory: "/srv/shop",
         state: "active",
         product: { id: productId, name: "Plan 1" },
         customer: "Engines",
@@ -99,13 +103,14 @@ layer(World.layer, { buildPerTest: true })("A license for software", (test) => {
         assert.strictEqual(yield* stateAt(key, same), "active");
       }
       const other = yield* ask(key, "copy.example", { ip: "203.0.113.4" });
-      World.isWith(other, { state: "elsewhere", features: {}, addons: [] });
+      // An answer says about which place it is, so that it is of no use at another one.
+      World.isWith(other, { state: "elsewhere", domain: "copy.example", features: {}, addons: [] });
       // It asks again soon, as the license may have been released by then.
       assert.strictEqual(other.exp - other.iat, 60 * 60);
       yield* TestClock.adjust(Duration.seconds(1));
       assert.strictEqual(yield* stateAt(key), "active");
 
-      const license = yield* Effect.fromNullishOr(yield* inquiry(Licenses.staffView(id)));
+      const license = yield* Effect.fromNullishOr(yield* inquiry(Licenses.staffView(id, { seesKey: true })));
       World.isWith(license, { key, binds: ["domain"], movesLeft: 1 });
       assert.strictEqual(license.place?.domain, "shop.example");
       assert.deepStrictEqual(
@@ -141,6 +146,25 @@ layer(World.layer, { buildPerTest: true })("A license for software", (test) => {
       assert.strictEqual(yield* stateAt(free.key, "one.example"), "active");
       assert.strictEqual(yield* stateAt(free.key, "two.example"), "active");
       assert.strictEqual(yield* release(free, true), "license_unbound");
+    }),
+  );
+
+  test.effect("has a key that all of it finds, and no part of it", () =>
+    Effect.gen(function* () {
+      const { key } = yield* bought();
+      // Somebody has to be able to do everything before another one can do less.
+      yield* addAdmin("Ada");
+      const roleId = yield* operation(Staff.addRole({ name: "Support", permissions: ["services"], leavesOut: [] }));
+      const support = asAdmin(yield* addAdmin("Noor", [], { roleId }));
+      const found = (q: string) =>
+        Effect.map(support(inquiry(Search.find({ q }))), (groups) =>
+          Array.flatMap(groups, ({ entries }) => Array.map(entries, Struct.get("_tag"))),
+        );
+      // Customers write it to the support. Its parts would tell it piece by piece to whoever may not read it.
+      assert.deepStrictEqual(yield* found(key), ["Service"]);
+      assert.deepStrictEqual(yield* found(` ${String.toLowerCase(key)} `), ["Service"]);
+      assert.deepStrictEqual(yield* found(String.slice(0, 12)(key)), []);
+      assert.deepStrictEqual(yield* found(String.takeRight(11)(key)), []);
     }),
   );
 
@@ -351,6 +375,8 @@ layer(answering, { buildPerTest: true })("The program of the guide", (test) => {
       // It has just tried in vain, and leaves wsctl alone for a while.
       assert.strictEqual(yield* start("shop.example"), null);
       assert.strictEqual(yield* start("shop.example", { days: 1 }), "active");
+      // What it has kept is about one place, and is no answer at another one, whoever has put the file there.
+      assert.strictEqual(yield* start("copy.example", { days: 2, url: away }), null);
       assert.strictEqual(yield* start("shop.example", { days: 5, url: away }), "active");
       assert.strictEqual(yield* start("shop.example", { days: 8, url: away }), null);
       yield* files.remove(path.join(place, "kept.json"));

@@ -204,7 +204,7 @@ layer(database())("What a website is made of at cPanel", (it) => {
         { id: "f32e", schedule: "0 3 * * 1", command: "php cron.php" },
         { id: "a11c", schedule: "0 3 * * 1", command: "php cron.php" },
       ]);
-      yield* schedule.add(account, { schedule: "0 3 * * 1", command: "php cron.php" });
+      yield* schedule.add(account, { schedule: "0 3 * * 1", command: Redacted.make("php cron.php") });
       yield* schedule.remove(account, "a11c");
       yield* schedule.remove(account, "gone");
       assert.deepStrictEqual(Array.drop(yield* asked, 1), [
@@ -216,7 +216,8 @@ layer(database())("What a website is made of at cPanel", (it) => {
       const failing = yield* open({ add_line: cron([{ status: 0, statusmsg: "Cron is not for this account." }]) });
       assert.deepStrictEqual(
         yield* failureOf(
-          failing.tools.schedule?.add(account, { schedule: "* * * * *", command: "php cron.php" }) ?? Effect.void,
+          failing.tools.schedule?.add(account, { schedule: "* * * * *", command: Redacted.make("php cron.php") }) ??
+            Effect.void,
         ),
         { reason: "Refused", detail: "Cron is not for this account." },
       );

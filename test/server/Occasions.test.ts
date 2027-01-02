@@ -72,7 +72,9 @@ layer(World.layer, { buildPerTest: true })("What began something", (test) => {
       yield* World.liveThrough("2025-02-01");
       // Neither has paid, so both services are suspended on the same day.
       yield* begun(World.liveThrough("2025-03-01"));
-      const suspended = yield* Effect.forEach(ids, (id) => opened("Activity", { about: id, event: "ServiceActed" }));
+      const suspended = yield* Effect.forEach(ids, (id) =>
+        opened("Activity", { about: id, event: "ServiceSuspended" }),
+      );
       const occasions = Array.map(suspended, Struct.get("occasion"));
       assert.notInclude(occasions, null);
       assert.lengthOf(Array.dedupe(occasions), ids.length);

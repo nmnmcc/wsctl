@@ -96,12 +96,12 @@ layer(World.layer, { buildPerTest: true })("What a registry asks", (test) => {
       assert.isFalse(isTaken({}));
       assert.strictEqual(
         yield* refusalOf(order(id, american, { us_purpose: "P1" })),
-        "field_answer us_nexus domains.0",
+        "field_answer us_nexus domains.0.answers.us_nexus",
       );
       assert.isFalse(isTaken({ us_nexus: "C99", us_purpose: "P1" }));
       assert.strictEqual(
         yield* refusalOf(order(id, american, { us_nexus: "C99", us_purpose: "P1" })),
-        "field_answer us_nexus domains.0",
+        "field_answer us_nexus domains.0.answers.us_nexus",
       );
       assert.isTrue(isTaken(nonprofit));
       assert.strictEqual(yield* refusalOf(order(id, american, nonprofit)), "done");
@@ -112,7 +112,10 @@ layer(World.layer, { buildPerTest: true })("What a registry asks", (test) => {
     Effect.gen(function* () {
       yield* operation(World.addExtension(".us", { registrar: "namecheap" }));
       const { id } = yield* World.addCustomer();
-      assert.strictEqual(yield* refusalOf(order(id, american, foreign)), "field_answer us_nexus_country domains.0");
+      assert.strictEqual(
+        yield* refusalOf(order(id, american, foreign)),
+        "field_answer us_nexus_country domains.0.answers.us_nexus_country",
+      );
       assert.strictEqual(yield* refusalOf(order(id, american, { ...foreign, us_nexus_country: "DE" })), "done");
       assert.strictEqual(yield* refusalOf(order(id, HostName.make("another.us"), nonprofit)), "done");
     }),
@@ -122,7 +125,10 @@ layer(World.layer, { buildPerTest: true })("What a registry asks", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const plain = HostName.make("example.com");
-      assert.strictEqual(yield* refusalOf(order(id, plain, nonprofit)), "field_unknown us_nexus domains.0");
+      assert.strictEqual(
+        yield* refusalOf(order(id, plain, nonprofit)),
+        "field_unknown us_nexus domains.0.answers.us_nexus",
+      );
       assert.strictEqual(yield* refusalOf(order(id, plain, {})), "done");
     }),
   );
@@ -269,10 +275,13 @@ layer(World.layer, { buildPerTest: true })("What an operator asks", (test) => {
         ["us_nexus", "us_purpose", "permit", "is_local", "is_known", "how"],
       );
 
-      assert.strictEqual(yield* refusalOf(order(id, american, nonprofit)), "field_answer permit domains.0");
+      assert.strictEqual(
+        yield* refusalOf(order(id, american, nonprofit)),
+        "field_answer permit domains.0.answers.permit",
+      );
       assert.strictEqual(
         yield* refusalOf(order(id, american, { ...nonprofit, permit: "12" })),
-        "field_answer permit domains.0",
+        "field_answer permit domains.0.answers.permit",
       );
       const filled = { ...nonprofit, permit: "DE12", is_local: false, is_known: false, how: "XX1" };
       const { invoice } = yield* order(id, american, filled);
@@ -326,7 +335,7 @@ layer(World.layer, { buildPerTest: true })("What an operator asks", (test) => {
       );
       assert.strictEqual(
         yield* refusalOf(order(id, american, { us_nexus: "C21", us_purpose: "P1" })),
-        "field_answer us_purpose domains.0",
+        "field_answer us_purpose domains.0.answers.us_purpose",
       );
       const { asked, questions } = yield* inquiry(Extensions.questionsOf(us));
       assert.deepStrictEqual(
@@ -341,7 +350,7 @@ layer(World.layer, { buildPerTest: true })("What an operator asks", (test) => {
       yield* operation(World.addExtension(".us", { registrar: null }));
       yield* ask(own("permit", { required: "always", parameter: "permit" }));
       const { id } = yield* World.addCustomer();
-      assert.strictEqual(yield* refusalOf(order(id, american, {})), "field_answer permit domains.0");
+      assert.strictEqual(yield* refusalOf(order(id, american, {})), "field_answer permit domains.0.answers.permit");
       yield* order(id, american, { permit: "DE12" });
       const domain = yield* World.onlyDomain;
       const { registryFields } = yield* inquiry(ofAccount(id)(Domains.view(domain.id)));

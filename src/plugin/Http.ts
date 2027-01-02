@@ -14,6 +14,7 @@ export {
   type Identity,
   isSuccess,
   json,
+  Link,
   opened,
   patiently,
   unreadable,

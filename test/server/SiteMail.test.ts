@@ -89,6 +89,23 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
     }),
   );
 
+  test.effect("is changed by one at a time, as a panel counts for nobody who comes as the operator", () =>
+    Effect.gen(function* () {
+      const { as, subject } = yield* setting;
+      const answers = yield* Effect.forEach(
+        ["sales", "orders"],
+        (name) =>
+          Effect.match(as(SiteMail.addMailbox(subject, { ...mailbox, name })), {
+            onSuccess: () => "done",
+            onFailure: (refusal) => ("rule" in refusal ? refusal.rule : refusal._tag),
+          }),
+        { concurrency: "unbounded" },
+      );
+      assert.sameMembers(answers, ["done", "action_in_progress"]);
+      assert.lengthOf((yield* as(SiteMail.view(subject))).mailboxes, 2);
+    }),
+  );
+
   test.effect("can still be looked at while the service is suspended, and is not changed then", () =>
     Effect.gen(function* () {
       const { as, subject } = yield* setting;

@@ -35,13 +35,14 @@ const Locations = Schema.Array(
   }),
 );
 const Users = Schema.Array(Schema.Struct({ id: Schema.Int, roles: Schema.Array(Schema.String) }));
-const Link = Schema.Struct({ url: Schema.URLFromString });
+const Link = Schema.Struct({ url: Http.Link });
 
 const Databases = Schema.Array(Schema.Struct({ database: Schema.String, sizeBytes: Schema.Finite }));
 const DatabaseUsers = Schema.Array(Schema.Struct({ dbuser: Schema.String }));
 const DatabaseServer = Schema.Struct({ address: Schema.String, unixSocket: Schema.Boolean });
 
-const urlIn = Schema.decodeOption(Schema.URLFromString);
+/** Where a WordPress says that it is, which is what is in its database. What is no address on the web is none. */
+const urlIn = Schema.decodeOption(Http.Link);
 
 const part = encodeURIComponent;
 

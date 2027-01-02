@@ -11,8 +11,7 @@ import { QuestionFields } from "#components/CustomFields";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { type AskedField, FieldKey, Question, questionOf } from "#domain/CustomFields";
@@ -64,7 +63,7 @@ const AnswerPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 const clients = Layer.mergeAll(

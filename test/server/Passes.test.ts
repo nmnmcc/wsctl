@@ -61,9 +61,7 @@ const deeds = (customerId: CustomerId) =>
   Effect.map(
     Database.use(({ read }) => read.query.activities.findMany({ where: { customerId }, orderBy: { id: "asc" } })),
     Array.flatMap(({ activity, actor }) =>
-      String.startsWith("Pass")(activity._tag) || (activity._tag === "ServiceActed" && activity.action === "login")
-        ? [[actor, activity._tag]]
-        : [],
+      String.startsWith("Pass")(activity._tag) || activity._tag === "PanelEntered" ? [[actor, activity._tag]] : [],
     ),
   );
 

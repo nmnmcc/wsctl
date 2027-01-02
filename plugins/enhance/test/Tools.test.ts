@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { database, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
+import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Redacted, Schema, String } from "effect";
 
 import { enhance } from "../src/Enhance.ts";
@@ -101,6 +101,10 @@ layer(database())("What a website is made of at Enhance", (it) => {
       });
       assert(chosen.wordpress.signIn !== undefined);
       assert.strictEqual((yield* chosen.wordpress.signIn(account, app)).search, "?sso=chosen");
+      // Where a WordPress signs somebody in is up to what is in its database, and is an address on the web or nothing.
+      const strange = yield* open({ ...answers, [`GET ${wp}/users/1/sso`]: json("javascript:void(0)") });
+      assert(strange.wordpress.signIn !== undefined);
+      assert.strictEqual((yield* failureOf(strange.wordpress.signIn(account, app))).reason, "Unreachable");
       const none = yield* open({ [`GET ${site}/apps`]: json({ items: [] }) });
       assert.deepStrictEqual(yield* none.wordpress.all(account), []);
     }),

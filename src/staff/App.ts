@@ -13,8 +13,7 @@ import { stepping } from "#components/Behind";
 import { IconButton, LinkIconButton } from "#components/Button";
 import { CaptchaNotice } from "#components/CaptchaNotice";
 import { StaffEntrance } from "#components/Entrance";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { AskAgain, Leave } from "#components/Leave";
@@ -627,7 +626,7 @@ const Provided = Component.provide(Frame, [
   LookNormally.layer,
   Layer.mergeAll(Answering.layer, Sheets.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,
-  GoingOn.layer,
+  framing,
   stepping,
 ]);
 

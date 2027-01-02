@@ -817,7 +817,8 @@ echo "whsec_$(openssl rand -base64 32)"
 ```
 
 A product names the **Plan**, which goes to your system as you write it. Then tick what your system can do besides: **Takes new
-passwords**, **Signs customers in**, and **Tells what is used**.
+passwords**, **Signs customers in**, and **Tells what is used**. A program that makes products through the [API](api.md) finds what each of these is called there,
+and the same for every other panel, in the answer of `GET /api/staff/panels`.
 
 Each call is a `POST` of JSON, signed like a [webhook](notifications.md#check-the-signature), with the same headers. Check the
 signature before you do anything. Each call has these fields:
@@ -846,6 +847,10 @@ signature before you do anything. Each call has these fields:
 `options` has what the customer chose, by the **Name at the panel** of each [option](#options-that-change-a-setting), which can be
 any name here, and `fields` what they filled into the custom fields that have such a name. `customer` has `name`, `company`,
 `email`, `isEmailConfirmed`, `language` and `country`.
+
+`isEmailConfirmed` is `true` once the customer has shown that they read the mails that go to `email`. Until then it can be
+[the address of somebody else](security.md#whose-an-address-is), so do not take whoever has it in your system for this customer. wsctl does not call
+again when they confirm it. A [webhook](notifications.md) hears of it with the event `EmailVerified`.
 
 **What to answer.** Any status from 200 to 299 says that it is done. The rest of the answer is JSON:
 
@@ -1246,7 +1251,7 @@ what. It names a task by its times, as a command can have a password in it. Whil
 | HestiaCP     | The access key needs all permissions, or besides those that wsctl uses already `v-list-databases`, `v-add-database`, `v-delete-database`, `v-change-database-password`, `v-list-web-domain`, `v-add-web-domain-ftp`, `v-delete-web-domain-ftp`, `v-change-web-domain-ftp-password`, `v-list-web-templates-backend`, `v-change-web-domain-backend-tpl`, `v-list-cron-jobs`, `v-add-cron-job` and `v-delete-cron-job`. A version of PHP is a template such as `PHP-8_3`. A command with a backslash is refused, as HestiaCP could not list it |
 | ISPConfig    | Nobody makes more of these than the client template allows, or has a task run more often. A template can allow only tasks that open an address. Where it limits the space of databases, customers make them in ISPConfig, as each needs its part. The PHP of the server itself is in the list without its version                                                                                                                                                                                                                           |
 | KeyHelp      | Nobody makes more of these than the hosting plan allows. The first version of PHP in the list is that of the server, which changes with the server. An account for FTP can be made once KeyHelp has set up the user, some minutes after the order                                                                                                                                                                                                                                                                                           |
-| Plesk        | Names of databases and of accounts for FTP are free once on the whole server. Plesk does not tell how large a database is, and does not document what its WP Toolkit and its scheduler answer to programs. One version of PHP can be there several times, for each way in which Plesk runs it                                                                                                                                                                                                                                               |
+| Plesk        | Names of databases and of accounts for FTP are free once on the whole server. Plesk does not tell how large a database is, and does not document what its WP Toolkit and its scheduler answer to programs. One version of PHP can be there several times, for each way in which Plesk runs it. The one inside the web server is left out, where PHP runs as the user of all websites                                                                                                                                                        |
 
 CyberPanel, InterWorx and Virtualmin have none of it here: their customers do this in the panel. None of this was ever tried with a real panel.
 
@@ -1814,7 +1819,7 @@ a domain with a generic extension stays where it is, which is for 60 days after 
 **Send transfer code** mails somebody of the account a link that is good for as many days as you say, with which they see the
 code without signing in. The mail itself never has the code. The link shows it as often as it is asked for, up to 20 times a day,
 and the log says from which address. It ends with **Revoke link**, with the next link, and as soon as another customer has the
-domain. Sending it needs the permission **Passwords and transfer codes**.
+domain. Sending it needs the permission **Passwords, transfer codes and license keys**.
 
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
 the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.

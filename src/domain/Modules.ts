@@ -565,8 +565,9 @@ export const PanelView = Schema.Struct({
 export type PanelView = typeof PanelView.Type;
 
 /**
- * The panel that sets up a product, with what it is told about its accounts, which its plugin checks. A setting that is left out
- * is blank.
+ * The panel that sets up a product, with what it is told about its accounts, which its plugin checks. Each panel has settings of
+ * its own, which `GET /api/staff/panels` lists as its `fields`. One that is left out is blank, and one that the panel does not
+ * have is refused.
  */
 export const PanelPlan = Schema.Struct({ name: ModuleName, settings: OpenSettings });
 export type PanelPlan = typeof PanelPlan.Type;

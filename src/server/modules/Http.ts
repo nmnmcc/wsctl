@@ -282,6 +282,14 @@ export const unreadable =
     return isSuccess(answer) ? undocumented : unreachable(unanswered("statusOfApi", { status: `${status}` }));
   };
 
+/**
+ * An address that another system gives for a person to follow. Only the web is meant: an address can also hold a script,
+ * and whoever writes into a website of a customer says some of them.
+ */
+export const Link = Schema.URLFromString.check(
+  Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
+);
+
 /** Reads an answer in JSON. */
 export const json =
   <S extends Schema.Constraint>(schema: S) =>

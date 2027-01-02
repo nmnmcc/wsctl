@@ -370,7 +370,7 @@ layer(World.layer, { buildPerTest: true })("The history of what a customer has",
           Array.map(entries, ({ activity }) => activity._tag),
         );
       const all = yield* read(ContactPermission.literals, website.id);
-      assert.includeMembers(all, ["UpgradeApplied", "ServiceActed"]);
+      assert.includeMembers(all, ["UpgradeApplied", "ServiceChanged"]);
       assert.deepStrictEqual(yield* read(["support"], website.id), []);
       const ofOrder = yield* read(["orders"], order.id);
       assert.deepStrictEqual(ofOrder, ["OrderAccepted", "OrderPlaced"]);
