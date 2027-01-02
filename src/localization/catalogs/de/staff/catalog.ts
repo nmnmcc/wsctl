@@ -386,7 +386,7 @@ export const catalog: StaffTexts["catalog"] = {
     oncePerCustomer: "Einmal pro Kundenkonto",
     newCustomersOnly: "Nur erste Bestellung",
     presentCustomersOnly: "Nur mit aktivem Dienst",
-    cycles: "Abrechnungszyklen",
+    cycles: "Abrechnungszeiträume",
     noneMeansAll: "Ohne Auswahl: alle",
     emptyMeansAll: "Leer: alle",
     appliesTo: "Gilt für",

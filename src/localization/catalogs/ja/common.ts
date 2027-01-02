@@ -365,6 +365,7 @@ export const common: Common = {
   street: "番地・建物名",
   address: "市区町村・番地・建物名",
   usualPart: "住所にない場合のみ空欄",
+  missingParts: (parts: string) => `未入力：${parts}`,
   phoneHint: "国内形式、または + と国番号",
   phoneRead: (number) => `${number} として保存`,
   place: {

@@ -16,7 +16,7 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { currencies, languageOptions, OwnZoneField } from "#components/Profile";
+import { currencyChoices, languageOptions, OwnZoneField } from "#components/Profile";
 import { shared, SharedClient } from "#components/SharedClient";
 import { Facts, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
@@ -246,7 +246,7 @@ export const Installation = Html.component({
                   fields.text(fields.cell("companyTaxId"), { label: setting.companyTaxId.label }),
                   fields.select(currency, {
                     label: setup.currencies.currency,
-                    options: Array.sortWith(currencies(words, codes), ({ label }) => label, format.order),
+                    options: Array.sortWith(currencyChoices(words, codes), ({ label }) => label, format.order),
                   }),
                   fields.optionalRate(fields.cell("vatRate"), { label: own.vat, none: own.noVat }),
                   // Whoever charges no tax has nothing to decide.

@@ -12,6 +12,7 @@ import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { NewLicenseKey } from "#domain/Licenses";
 import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
+import type { Money } from "#domain/Money";
 import * as Proration from "#domain/Proration";
 import { isFull } from "#domain/Servers";
 import {
@@ -956,6 +957,7 @@ export const ofEntry = {
     status: true,
     quantity: true,
     cycle: true,
+    firstAmount: true,
     recurringAmount: true,
     nextDue: true,
     completesOn: true,
@@ -979,15 +981,23 @@ export const nextPayment = (service: Dates & Pick<Service, "status">) => {
   return isBilledService(status) && !isPaidInFull(service) && !isOver ? nextDue : null;
 };
 
-export const entryOf = (
-  service: Listed,
-  { due }: Pick<ReturnType<typeof payerFrom>, "due">,
-  settings: Settings,
-): ServiceEntry => ({
+/** How staff, or customers in their own account, read what was agreed and what was settled for good. */
+type Reading = Pick<ReturnType<typeof payerFrom>, "due"> & Pick<ReturnType<typeof payerFrom>["whole"], "money">;
+
+/** What a service costs: each period, or all of it if it is paid for only once. */
+export const costOf = (
+  service: Pick<Service, "cycle" | "firstAmount" | "recurringAmount"> & Parameters<typeof itemTaxable>[0],
+  { due, money }: Reading,
+): Money =>
+  service.cycle === "onetime"
+    ? money(service.firstAmount, itemTaxable(service))
+    : due(service.recurringAmount, itemTaxable(service));
+
+export const entryOf = (service: Listed, reading: Reading, settings: Settings): ServiceEntry => ({
   ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]),
   waitsUntil: WithdrawalRights.waitsUntil(service, settings),
   ...serviceName(service),
-  recurring: due(service.recurringAmount, itemTaxable(service)),
+  recurring: costOf(service, reading),
   nextDue: nextPayment(service),
 });
 
@@ -1077,12 +1087,12 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   const taxedAs = yield* Taxes.ofDomains;
   const { customer, due, money, whole } = payerFrom(payer, yield* Taxes.now);
   // Customers read what they pay in the end, and staff what was agreed.
-  const paying = { due: customerId === undefined ? due : whole };
+  const paying = customerId === undefined ? { due, money } : whole;
   const [ending] = cancelRequests;
   const [change] = upgrades;
   const addresses = Array.map(yield* IpRanges.of(id), Struct.get("ip"));
   const own: ServiceView = {
-    ...entryOf(rest, paying, settings),
+    ...entryOf(service, paying, settings),
     order: rest.order === null ? null : Struct.pick(rest.order, ["id", "number"]),
     ...Struct.pick(rest, [
       "productId",

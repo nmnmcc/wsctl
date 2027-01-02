@@ -91,7 +91,7 @@ export const SearchField = Html.component({
     const kinds = isEnough(text) ? Option.getOrElse(AsyncResult.value(found), () => []) : [];
     /** Of each kind that has too many, nobody has counted more. */
     const count = pages.length + Number.sumAll(Array.map(kinds, Struct.get("count")));
-    const amount = words.format.number(count);
+    const amount = words.format.count(count);
     const isWhole = Array.every(kinds, (kind) => kind.count < mostOfKind);
     const hits = pipe(
       kinds,
@@ -221,7 +221,9 @@ export const SearchField = Html.component({
                       .class("palette-all")
                       .attr("type", "submit")
                       .children(
-                        count === 0 ? own.all : own.allOf(isWhole ? amount : own.atLeast(amount)),
+                        count === 0
+                          ? own.all
+                          : own.allOf(isWhole ? amount : { ...amount, text: own.atLeast(amount.text) }),
                         h.kbd(withCommand(texts, system, "Enter")),
                       ),
                 ),

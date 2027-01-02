@@ -7,7 +7,7 @@ export const account: CustomerTexts["account"] = {
     nameReading: { label: "姓名假名", hint: "平假名或片假名" },
     company: "公司",
     phone: "电话",
-    hasAddress: "地址",
+    ownAddress: "单独的地址",
     locked: "已锁定",
     taxId: "税号",
     taxIdHint: "增值税号带国家代码，如 DE 或 GB",

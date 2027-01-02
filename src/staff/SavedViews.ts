@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import { currencyOf, Part } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import { currencyChoices } from "#components/Profile";
 import { Rights } from "#components/Rights";
 import { Facts } from "#components/Show";
 import { Views } from "#components/Views";
@@ -94,12 +95,13 @@ interface Condition {
 
 /** What the parts of a filter ask, one by one. Whether the list can leave something out is known by what it understands. */
 const conditionsOf = (
-  { messages: { common, document } }: Wording,
+  words: Wording,
   { views: { operators } }: StaffTexts,
   parts: ReadonlyArray<Part>,
   takes: (name: string, value: string) => boolean,
-): ReadonlyArray<Condition> =>
-  Array.flatMap(parts, (part) =>
+): ReadonlyArray<Condition> => {
+  const { common, document } = words.messages;
+  return Array.flatMap(parts, (part) =>
     Part.match(part, {
       Text: ({ name }): ReadonlyArray<Condition> => [
         { label: common.search, ways: [{ operator: operators.holds.yes, name, isNot: false }], says: "text" },
@@ -117,11 +119,11 @@ const conditionsOf = (
           says: "day",
         },
       ],
-      Amount: ({ currencies, from, label, name, until }): ReadonlyArray<Condition> => [
+      Amount: ({ currencies: sold, from, label, name, until }): ReadonlyArray<Condition> => [
         {
           label: document.currency,
           ways: [{ operator: operators.is.yes, name, isNot: false }],
-          says: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
+          says: currencyChoices(words, sold),
         },
         {
           label,
@@ -150,6 +152,7 @@ const conditionsOf = (
       Lasting: (): ReadonlyArray<Condition> => [],
     }),
   );
+};
 
 /** What the list is asked with one of them. */
 interface Row {

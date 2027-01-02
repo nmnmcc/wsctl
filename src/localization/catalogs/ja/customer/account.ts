@@ -7,7 +7,7 @@ export const account: CustomerTexts["account"] = {
     nameReading: { label: "フリガナ", hint: "ひらがなでも入力可" },
     company: "会社名",
     phone: "電話番号",
-    hasAddress: "住所",
+    ownAddress: "専用の住所",
     locked: "変更不可",
     taxId: "納税者番号",
     taxIdHint: "VAT 番号は DE や GB などの国コード付き",

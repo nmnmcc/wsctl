@@ -212,16 +212,15 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
   );
   return Array.map(found, (service): OwnServiceEntry => {
     const { whole, ...paying } = payerFrom(service.customer, taxation);
-    const own = Services.entryOf(service, { due: whole }, settings);
-    const addons = Array.map(service.addons, (addon) => Services.entryOf(addon, { due: whole }, settings));
+    const own = Services.entryOf(service, whole, settings);
+    const addons = Array.map(service.addons, (addon) => Services.entryOf(addon, whole, settings));
     return {
       ...own,
       isWebsite: isWebsite(service),
       site: Array.some(sites, ({ id }) => id === service.id) ? service.domain : null,
       addons: Array.map(addons, Struct.pick(["product", "quantity"])),
       prices: pricesOf([service, ...service.addons], paying),
-      paidOnce:
-        service.cycle === "onetime" ? paying.total([{ amount: service.firstAmount, ...itemTaxable(service) }]) : null,
+      paidOnce: service.cycle === "onetime" ? own.recurring : null,
       space: spaceOf(service),
       certificate: certificateOf(service),
       cancellation: Option.getOrNull(Option.map(Array.head(service.cancelRequests), endingOf)),

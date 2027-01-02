@@ -237,6 +237,9 @@ export type CampaignForm = typeof CampaignForm.Type;
 export const CorrectionKind = Schema.Literals(["credit", "debit", "replace", "cancel"]);
 export type CorrectionKind = typeof CorrectionKind.Type;
 
+/** What is made for somebody who may not have an account yet. */
+export const ForNew = Schema.Literals(["NewDomain", "NewOrder", "NewService"]);
+
 /** The forms that can be in front of an order. */
 export const OrderForm = Schema.Literals(["accept", "refuse", "withdrawal", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
@@ -354,8 +357,18 @@ export const StaffRoute = Route.union({
       saving,
     },
   }),
-  /** With the address of whoever staff have looked for in vain. */
-  NewCustomer: Route.make("/admin/customers/new", { search: { email: text } }),
+  /**
+   * With the address or the name of whoever staff have looked for in vain, and with what they go on for them: something
+   * that is made, and the name of a domain that it is about.
+   */
+  NewCustomer: Route.make("/admin/customers/new", {
+    search: {
+      email: text,
+      name: text,
+      next: Schema.optionalKey(ForNew),
+      domain: Schema.optionalKey(HostName),
+    },
+  }),
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {

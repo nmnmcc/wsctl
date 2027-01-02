@@ -65,8 +65,11 @@ export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer,
     customer: { id, name },
     money: (amount: Amount): Money => ({ amount, currency }),
     due: (agreed: Agreed, what: Tax.Taxable): Money => ({ amount: dueOf(agreed, what), currency }),
-    /** The same as customers read it in their own account: what they pay in the end, with the taxes. */
-    whole: (agreed: Agreed, what: Tax.Taxable): Money => total([{ ...what, amount: dueOf(agreed, what) }]),
+    /** Both as customers read them in their own account: what they pay in the end, with the taxes. */
+    whole: {
+      money: (amount: Amount, what: Tax.Taxable): Money => total([{ ...what, amount }]),
+      due: (agreed: Agreed, what: Tax.Taxable): Money => total([{ ...what, amount: dueOf(agreed, what) }]),
+    },
     dueOf,
     total,
   };

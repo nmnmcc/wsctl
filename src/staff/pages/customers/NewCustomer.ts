@@ -1,10 +1,10 @@
 /** An account that staff make for a customer. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Option, pipe, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { blankAddress } from "#components/Address";
+import { ListPlaces } from "#components/Address";
 import { QuestionFields } from "#components/CustomFields";
 import { FormatField, ReceivingFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
@@ -19,6 +19,8 @@ import { receivesAsUsual } from "#domain/Electronic";
 import { CustomerId, type UserId } from "#domain/Ids";
 import { withAnswers } from "#domain/Questions";
 import * as TaxId from "#domain/TaxId";
+import { CountryCode } from "#domain/Text";
+import { languageIn } from "#localization/Negotiation";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -60,7 +62,7 @@ const Saying = saying(Said);
 
 const Message = UiSchema.TaggedEnum({ Added: { id: CustomerId }, Said: { said: Said } });
 
-const { Customer: address } = Router.navigable(StaffRoute);
+const { Customer: address, NewDomain, NewOrder, NewService } = Router.navigable(StaffRoute);
 
 export const NewCustomer = Html.component({
   name: "NewCustomer",
@@ -70,6 +72,7 @@ export const NewCustomer = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     fields: { query: ListFields, args: () => ({}) },
+    places: { query: ListPlaces, args: () => ({}) },
     groups: { query: ListGroups, args: () => ({}) },
     /** Nobody is asked about a number before all of it is there. */
     registered: {
@@ -84,7 +87,16 @@ export const NewCustomer = Html.component({
   .make({
     init: () => ({ taxId: "", country: "" }),
     update: {
-      Added: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+      Added: ($, { id }) => {
+        const { domain, next } = $.props.route.search;
+        const params = { params: { id } };
+        const ways = {
+          NewDomain: () => NewDomain.replace(params),
+          NewOrder: () => NewOrder.replace({ search: { customer: id, ...(domain === undefined ? {} : { domain }) } }),
+          NewService: () => NewService.replace(params),
+        };
+        return $.run((next === undefined ? address.push(params) : ways[next]()).pipe(Command.asNoop));
+      },
       Said: (_, { said }) => said,
     },
     view: (h, { country, taxId }) => {
@@ -92,6 +104,17 @@ export const NewCustomer = Html.component({
       const { common, entrance } = words.messages;
       const { add, profile } = texts.customers;
       const { companyCountry, currencies, einvoices, language } = visit.site;
+      const { domain, next } = h.props.route.search;
+      /** Where whoever adds nobody goes back to. */
+      const before =
+        next === undefined
+          ? StaffRoute.Customers.href()
+          : {
+              NewDomain: StaffRoute.Domains.href(),
+              NewOrder: StaffRoute.NewOrder.href({ search: domain === undefined ? {} : { domain } }),
+              NewService: StaffRoute.Services.href(),
+            }[next];
+      const home = Option.orElse(Schema.decodeOption(CountryCode)(country), () => Option.fromNullOr(companyCountry));
       const registered = pipe(
         AsyncResult.value(h.queries.registered),
         Option.flatMap(Option.fromNullOr),
@@ -109,24 +132,38 @@ export const NewCustomer = Html.component({
             Loaded(
               h,
               words,
-              AsyncResult.all({ asked: h.queries.fields, groups: h.queries.groups }),
-              ({ asked, groups }) =>
-                AddForm(h, {
+              AsyncResult.all({ asked: h.queries.fields, groups: h.queries.groups, places: h.queries.places }),
+              ({ asked, groups, places }) => {
+                /** What one pays with there, if that is sold in. */
+                const local = pipe(
+                  home,
+                  Option.flatMap((code) => Record.get(places.currencies, code)),
+                  Option.filter((code) => Array.some(currencies, (sold) => sold.code === code)),
+                );
+                // What nobody has chosen follows the country.
+                return AddForm(h, {
                   props: {
                     subject: null,
                     initial: {
                       questions: Array.map(asked, (field) => questionOf(field)),
-                      name: "",
+                      name: h.props.route.search.name ?? "",
                       reading: "",
                       company: registered?.name ?? "",
-                      address: isThere ? theirs : blankAddress(companyCountry),
+                      address: isThere ? theirs : { country: companyCountry ?? "", area: "" },
                       phone: null,
                       taxId: "",
-                      language,
+                      language: Option.match(home, {
+                        onNone: () => language,
+                        onSome: (code) => languageIn(code, language, words.languages),
+                      }),
                       timeZone: null,
                       marketing: "none",
                       email: h.props.route.search.email ?? "",
-                      currency: Option.match(Array.head(currencies), { onNone: () => "", onSome: ({ code }) => code }),
+                      currency: pipe(
+                        local,
+                        Option.orElse(() => Option.map(Array.head(currencies), ({ code }) => code)),
+                        Option.getOrElse(() => ""),
+                      ),
                       groupId: null,
                       receiving: receivesAsUsual,
                       isTold: true,
@@ -211,7 +248,7 @@ export const NewCustomer = Html.component({
                             ),
                           ),
                         ),
-                        fields.finish(common.save, StaffRoute.Customers.href()),
+                        fields.finish(common.save, before),
                       );
                     return Saying(h, {
                       props: { said: { taxId: value.taxId, country: where ?? "" } },
@@ -219,7 +256,8 @@ export const NewCustomer = Html.component({
                       view: () => KnownUser(h, { props: { email: value.email }, view: ({ known }) => body(known) }),
                     });
                   },
-                }),
+                });
+              },
             ),
           ),
       });

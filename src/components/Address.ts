@@ -1,12 +1,12 @@
 /** The fields of an address, as they are filled in where it is. */
-import { Array, Layer, Option, Order, Record, Schema } from "effect";
+import { Array, Layer, Option, Order, pipe, Record, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Address, type Region, type Whereabouts } from "#domain/Address";
 import { Language } from "#domain/Language";
-import { addressLines, formOf, isPostcodeOf, usualForm } from "#domain/Places";
+import { addressLines, formOf, type FormPart, isPostcodeOf, usualForm } from "#domain/Places";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
@@ -106,6 +106,10 @@ export const blankAddress = (country: CountryCode | null): Written => ({
   sortingCode: "",
   lines: [],
 });
+
+/** Whether more than the place of it was written, such as the street. */
+const isBegun = ({ district, lines, locality, postcode, sortingCode }: Written): boolean =>
+  Array.some([...lines, district, locality, postcode, sortingCode], String.isNonEmpty);
 
 interface CountryCell<Whole> extends Omit<Form.Cell<string, Whole>, "set"> {
   /** What is different with another country, and with what one pays there, as far as that is known. */
@@ -217,6 +221,9 @@ export const PartFields = <M, Whole extends object>(
 ) => {
   const { common, rule } = words.messages;
   const country = Schema.decodeOption(CountryCode)(address.value.country);
+  /** Whoever leaves something out may have forgotten it. Nobody has as long as nothing is there. */
+  const isForgotten = (each: FormPart) =>
+    each.part !== "lines" && each.isUsual && isBegun(address.value) && address.value[each.part] === "";
   return PlaceForm(h, {
     key: address.path,
     props: { country, language: words.language },
@@ -229,8 +236,8 @@ export const PartFields = <M, Whole extends object>(
         // While the server is asked, nothing below the address moves, and what was typed stays in sight.
         ...Option.match(Option.isSome(failure) ? place : Option.orElse(place, () => Option.as(country, usualForm)), {
           onNone: () => [],
-          onSome: ({ areas, parts, postcodes }) =>
-            Array.map(parts, (each) => {
+          onSome: ({ areas, parts, postcodes }) => {
+            const field = (each: FormPart) => {
               if (each.part === "lines") {
                 return fields.lines(Form.at(address, "lines"), {
                   // Where there is no field for the city, it is written before the street.
@@ -242,7 +249,7 @@ export const PartFields = <M, Whole extends object>(
               const options = {
                 label: common.place[each.name],
                 autocomplete: autocomplete[each.part],
-                hint: !isWanted && each.isUsual && cell.value === "" ? common.usualPart : undefined,
+                hint: !isWanted && isForgotten(each) ? common.usualPart : undefined,
                 isDemanded: isWanted && each.isUsual,
                 // One that was there already may stay, whatever it looks like.
                 refused:
@@ -253,7 +260,25 @@ export const PartFields = <M, Whole extends object>(
               return each.part === "area" && Array.isReadonlyArrayNonEmpty(areas)
                 ? areaSelect(fields, cell, areas, options)
                 : fields.text(cell, options);
-            }),
+            };
+            const forgotten = Array.flatMap(parts, (each) =>
+              each.part !== "lines" && isForgotten(each) ? [common.place[each.name]] : [],
+            );
+            return [
+              // What is as short as a postcode and a city stands beside each other.
+              ...pipe(
+                parts,
+                Array.match({
+                  onEmpty: () => [],
+                  onNonEmpty: Array.groupWith((one, other) => one.part !== "lines" && other.part !== "lines"),
+                }),
+                Array.map((beside) => h.div.class("columns columns-s").children(...Array.map(beside, field))),
+              ),
+              !isWanted &&
+                Array.isReadonlyArrayNonEmpty(forgotten) &&
+                Notice(h, "warn", common.missingParts(words.format.list(forgotten))).attr("role", "status"),
+            ];
+          },
         }),
       ),
   });
@@ -294,43 +319,55 @@ export const wholly = <Whole>({
   value: { ...blankAddress(null), ...value },
 });
 
-/** Where a customer is: their country, and the whole address if it has to be known or somebody wants to say it. */
+/** Where somebody is by what was written. Without a street and a city that is a country, or nothing at all. */
+const toldBy = (written: Written): typeof Whereabouts.Encoded | null => {
+  if (isBegun(written)) return written;
+  const { area, country } = written;
+  return country === "" ? null : { country, area };
+};
+
+/** Where a customer is: their country, and the rest of the address as far as it is known. */
 export const WhereFields = <M, Whole extends object>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
   { path, set, value }: Form.Cell<typeof Whereabouts.Encoded | null, Whole>,
   {
-    hasArea = false,
     isDemanded,
-    label,
+    wish,
   }: {
-    /** Whether the area is asked for beside the country, as taxes can depend on it. */
-    readonly hasArea?: boolean;
     readonly isDemanded: boolean;
-    readonly label: string;
+    /** What the box is called with which the whole address is asked for, where a country usually does. */
+    readonly wish?: string;
   },
 ) => {
   const known = value ?? { country: "", area: "" };
-  const where = wholly({ path, set, value: known });
-  const isWhole = known.lines !== undefined;
+  const isAsked = isDemanded || wish !== undefined;
+  const where = {
+    ...wholly({ path, set, value: known }),
+    set: (next: Written) => set(isAsked ? next : toldBy(next)),
+  };
+  const isWhole = wish === undefined || isDemanded || known.lines !== undefined;
   return h.div.class("stack").children(
     CountryField(h, words, fields, {
       ...Form.at(where, "country"),
-      set: (country) => set({ ...known, country, area: "" }),
+      // The areas of another country have other codes.
+      set: (country) =>
+        isAsked ? set({ ...known, country, area: "" }) : where.set({ ...where.value, country, area: "" }),
     }),
-    !isDemanded &&
+    wish !== undefined &&
+      !isDemanded &&
       fields.checkbox(
         {
           path: `${path}.isWhole`,
           value: isWhole,
-          set: (isWanted) =>
-            set(isWanted ? where.value : known.country === "" ? null : { country: known.country, area: known.area }),
+          set: (isWanted) => set(isWanted ? where.value : { country: known.country, area: known.area }),
         },
-        { label },
+        { label: wish },
       ),
-    hasArea && !isDemanded && !isWhole && AreaField(h, words, fields, { path, value: known, set }),
-    (isDemanded || isWhole) && PartFields(h, words, fields, where, isDemanded),
+    isWhole
+      ? PartFields(h, words, fields, where, isDemanded)
+      : AreaField(h, words, fields, { path, value: known, set }),
   );
 };
 

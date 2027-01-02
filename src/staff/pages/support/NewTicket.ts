@@ -46,6 +46,7 @@ import { ListCustomerInvoices, ListCustomerServices } from "../customers/Records
 import {
   colleaguesIn,
   departmentsIn,
+  isSeenBy,
   ListColleagues,
   ListDepartments,
   ListPlaceholders,
@@ -232,7 +233,11 @@ export const NewTicket = Html.component({
           h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.departments, (departments) => {
-              const only = departments.length === 1 ? (departments[0]?.id ?? "") : "";
+              // Who writes it down mostly goes on with it, where they help.
+              const near = Option.match(
+                Array.findFirst(departments, ({ id }) => isSeenBy(visit.session, departments, id)),
+                { onNone: () => "", onSome: Struct.get("id") },
+              );
               const questionsIn = (id: string) => Array.map(askedBy(departments, id), (field) => questionOf(field));
               return OpeningForm(h, {
                 props: {
@@ -240,8 +245,8 @@ export const NewTicket = Html.component({
                   subject: null,
                   initial: {
                     source,
-                    departmentId: only,
-                    questions: questionsIn(only),
+                    departmentId: near,
+                    questions: questionsIn(near),
                     subject: "",
                     message: "",
                     priority: "medium",

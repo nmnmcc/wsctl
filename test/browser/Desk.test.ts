@@ -2418,7 +2418,7 @@ layer(services, {
       const correcting = page.locator("main form");
       yield* asked(() => page.locator("main").getByRole("link", { name: /^INV-/u }).first().click());
       yield* asked(() => page.locator("main .head").getByRole("link", { name: "Correct" }).click());
-      yield* asked(() => correcting.getByRole("radio", { name: "Cancel", exact: true }).check());
+      yield* asked(() => correcting.getByRole("radio", { name: "Cancel invoice" }).check());
       yield* asked(() => page.waitForURL(/form=cancel/u));
       assert.isTrue(yield* asked(() => correcting.getByRole("radio", { name: "Cancel order" }).isChecked()));
       yield* asked(() => correcting.getByRole("listitem").filter({ hasText: title }).getByText("Cancelled").waitFor());
@@ -2652,12 +2652,10 @@ layer(services, {
       const main = page.locator("main");
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => main.locator('form [name="address.isWhole"]').uncheck());
       // Both have it then, so this comes after the test that counts how many accounts are alike.
       const email = "selma@example.com";
       yield* send(page, { name: "Selma Vogt", email }, /\/[\da-f-]{36}$/u);
       yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => main.locator('form [name="address.isWhole"]').uncheck());
       yield* asked(() => main.locator("form [name=name]").fill("Vogt Immobilien"));
       yield* asked(() => main.locator("form [name=email]").fill(email));
       yield* asked(() => main.getByText("Email address belongs to an existing user").waitFor());
@@ -3595,7 +3593,6 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator('main form [name="address.isWhole"]').uncheck());
       yield* send(page, { name: "Nora Blau", email: "nora@example.com" }, /\/[\da-f-]{36}$/u);
 
       const list = at("/admin/services?search=toechter.example&status=active");

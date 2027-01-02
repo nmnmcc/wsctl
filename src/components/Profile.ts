@@ -21,8 +21,9 @@ export const languageOptions = (offered: ReadonlyArray<Language>, current: Reado
 export const newsChoices = ({ messages }: Wording) =>
   Array.map(NewsChoice.literals, (value) => ({ value, label: messages.vocabulary.newsChoice[value] }));
 
-export const currencies = (words: Wording, codes: ReadonlyArray<{ readonly code: CurrencyCode }>) =>
-  Array.map(codes, ({ code }) => ({ value: code, label: `${words.format.currency(code)} (${code})` }));
+export const currencyChoices = (words: Wording, codes: ReadonlyArray<{ readonly code: CurrencyCode }>) =>
+  Array.map(codes, ({ code }) => ({ value: code, label: currencyName(words, code) }));
+export const currencyName = ({ format }: Wording, code: CurrencyCode): string => `${format.currency(code)} (${code})`;
 
 /** How a name is read. In Japan everybody is asked for that, and elsewhere only who has said it already. */
 export const ReadingField = <M, Whole extends object>(

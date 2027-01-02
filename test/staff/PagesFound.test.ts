@@ -51,6 +51,12 @@ describe("The pages that the search finds", () => {
     assert.deepStrictEqual(found("GUTSCHEIN"), found("gutschein"));
   });
 
+  it("are found by the name that they share in the menu", () => {
+    const shared = found(texts.frame.groups.payments);
+    assert.include(shared, "Zahlungsvorgänge, Abrechnung / Zahlungen");
+    assert.include(shared, "Zahlungseingänge, Abrechnung / Zahlungen");
+  });
+
   it("have where something is set, and what it is", () => {
     const named = texts.settings.setting.firstInvoiceDays.label;
     assert.isTrue(Array.some(found(named), String.endsWith(named)));

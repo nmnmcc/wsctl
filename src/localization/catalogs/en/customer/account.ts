@@ -7,7 +7,8 @@ export const account = {
     nameReading: { label: "Name in kana", hint: "Hiragana or katakana" },
     company: "Company",
     phone: "Phone",
-    hasAddress: "Address",
+    /** For a contact who is somewhere else than the customer. */
+    ownAddress: "Separate address",
     locked: "Locked",
     taxId: "Tax ID",
     taxIdHint: "VAT number with country code, such as DE or GB",

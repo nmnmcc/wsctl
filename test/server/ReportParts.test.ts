@@ -216,8 +216,9 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
         "February 2025 | USD | $10.00",
       ]);
       const [february] = yield* tableOf("recurring_months", { from: CalendarDate.make("2025-02-20") });
-      assert.strictEqual(february, "February 2025 | USD | $20.00", "a day of the month is enough to ask for it");
-      // Whoever has not paid is suspended by now. Beside that stands what it was at the end of January.
+      // Whoever has not paid is suspended by now, which shows at once, and not only when the next day is over.
+      assert.strictEqual(february, "February 2025 | USD | $10.00", "a day of the month is enough to ask for it");
+      // Beside that stands what it was at the end of January.
       assert.deepStrictEqual(Array.take(yield* headlinesOf("recurring"), 1), ["recurring | $10.00 | $20.00"]);
       const [late] = yield* World.unpaid(bob);
       yield* writing((writer) =>

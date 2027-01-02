@@ -38,7 +38,7 @@ import { FinishButton, Finishing } from "../planning/Finishing.ts";
 import { NewTodo, NewTodoButton } from "../planning/NewTodo.ts";
 import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
-import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
+import { aboutOf, CustomerCell, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
 import { Preview } from "./Preview.ts";
 import { Former, QueueActions, ScheduleWork } from "./QueueActions.ts";
@@ -293,7 +293,7 @@ export const Queue = Html.component({
                     name: own.kind,
                     cell: (row, entry) => row.span.class("words").children(kindOf(entry)),
                   },
-                  !hasBeside && { name: titles.Customer, cell: (_row, entry) => customerOf(reads, entry) },
+                  !hasBeside && { name: titles.Customer, cell: (row, entry) => CustomerCell(row, reads, visit, entry) },
                   !hasBeside && { name: texts.sales.state, cell: (row, entry) => stateOf(row, reads, entry) },
                   !hasBeside && { name: todos.assignee, cell: (_row, { assignee }) => assignee?.name ?? null },
                   !hasBeside && { name: own.since, isShort: true, cell: (row, { since }) => Recent(row, words, since) },

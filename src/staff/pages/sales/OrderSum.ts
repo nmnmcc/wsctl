@@ -45,7 +45,11 @@ export const Quoted = Html.component({
           ? undefined
           : {
               params: { id },
-              query: { language: words.language, ...(gateway === null ? {} : { gateway }) },
+              query: {
+                language: words.language,
+                ...(words.format.region === null ? {} : { region: words.format.region }),
+                ...(gateway === null ? {} : { gateway }),
+              },
               payload: cart,
             },
       debounce: "300 millis",

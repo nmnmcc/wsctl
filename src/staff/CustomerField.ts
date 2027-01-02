@@ -1,7 +1,7 @@
 /** The field in which staff choose a customer: they type a part of the name, and take one of those who match. */
 import { Array, Layer, Option, pipe, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
@@ -10,11 +10,13 @@ import { Lookup, type Offer } from "#components/Lookup";
 import { type Wording, Words } from "#components/Words";
 import type { CustomerCard, FoundCustomer } from "#domain/Accounts";
 import { CustomerId, InvoiceId } from "#domain/Ids";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "./Client.ts";
+import { ForNew, StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
+import { Visit } from "./Visit.ts";
 
 class FindCustomers extends UiHttpApi.QueryService<FindCustomers>()("staff/FindCustomers", {
   ...queries,
@@ -104,6 +106,9 @@ const offerOf =
 
 const isEmail = Schema.is(Email);
 
+const isSettled = (found: AsyncResult.AsyncResult<unknown, unknown>): boolean =>
+  AsyncResult.isSuccess(found) && !found.waiting;
+
 /**
  * What the field offers: whoever was found for the text, or the one who is chosen as long as nobody types. With a `stranger`
  * it takes an address too of whoever has no account, and says that of it.
@@ -140,34 +145,52 @@ const offering = (
   };
 };
 
+const { NewCustomer } = Router.navigable(StaffRoute);
+
+/** What is picked to add whoever was not found. It is no ID. */
+const adding = "new";
+
 /** The field on its own, where a way begins with a customer or goes on with another one. */
 export const WhichCustomer = Html.component({
   name: "WhichCustomer",
-  props: Schema.Struct({ chosen: Schema.optionalKey(CustomerId) }),
+  props: Schema.Struct({
+    chosen: Schema.optionalKey(CustomerId),
+    /** For what somebody without an account may get one here. */
+    adds: Schema.optionalKey(Schema.Struct({ next: ForNew, domain: Schema.optionalKey(HostName) })),
+  }),
   model: Schema.Struct({ search: Schema.String }),
   message: UiSchema.TaggedEnum({
     Typed: { text: Schema.String },
     Picked: { value: Schema.String, invoice: Schema.NullOr(InvoiceId) },
   }),
   events: UiSchema.TaggedEnum({ Picked: { id: CustomerId, invoice: Schema.NullOr(InvoiceId) } }),
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 }).make({
   init: () => ({ search: "" }),
   update: {
     Typed: (_, { text }) => ({ search: String.trim(text) }),
-    Picked: ($, { invoice, value }) =>
-      Option.match(decode(value), {
+    Picked: ($, { invoice, value }) => {
+      const { search } = $.model;
+      const { adds } = $.props;
+      if (value === adding && adds !== undefined) {
+        const who = isEmail(search) ? { email: search } : { name: search };
+        return $.run(NewCustomer.push({ search: { ...who, ...adds } }).pipe(Command.asNoop));
+      }
+      return Option.match(decode(value), {
         onNone: () => $.model,
         onSome: (id) => $.set({ search: "" }).emit({ _tag: "Picked", id, invoice }),
-      }),
+      });
+    },
   },
   view: (h, { search }) => {
-    const { texts } = h.reads;
-    const { chosen } = h.props;
+    const { texts, visit } = h.reads;
+    const { adds, chosen } = h.props;
     return CustomerCards(h, {
       props: { chosen: chosen ?? "", search },
       view: (cards) => {
         const { empty, found, isComing } = offering(h.reads, chosen ?? "", search, cards);
+        // Before the answer is there, nobody knows whether they have an account.
+        const isNew = adds !== undefined && visit.sees("NewCustomer") && search !== "" && isSettled(cards.found);
         return Lookup(h, {
           props: {
             about: {
@@ -175,7 +198,7 @@ export const WhichCustomer = Html.component({
               label: texts.titles.Customer,
               isRequired: true,
             },
-            options: found,
+            options: isNew ? [...found, { value: adding, label: search, detail: texts.titles.NewCustomer }] : found,
             value: chosen ?? null,
             empty,
             isComing,

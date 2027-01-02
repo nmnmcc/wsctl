@@ -195,6 +195,8 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
         ["Credited", -4000, 0],
         ["Paid", -2500, -2500],
       ]);
+      // What it was for is still to be read.
+      assert.deepStrictEqual(statement.lines[0]?.contents, [{ _tag: "Other", description: "Work" }]);
       assert.strictEqual(statement.closing.amount, yield* owedNow(id));
     }),
   );

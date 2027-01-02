@@ -9,7 +9,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Recent } from "#components/Show";
@@ -159,7 +159,7 @@ export const Credits = Html.component({
                   label: billing.balances.currency,
                   name: "currency",
                   value: search.currency,
-                  options: currencies(words, visit.site.currencies),
+                  options: currencyChoices(words, visit.site.currencies),
                 }),
               FilterOrder(sorting, {
                 name: titles.Customer,

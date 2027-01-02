@@ -15,7 +15,7 @@ import { describedIn } from "../../Reports.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { courseOf, lookOf, monthFrom, picturesOf } from "./Figures.ts";
+import { courseOf, hasBars, isTelling, lookOf, monthFrom, picturesOf } from "./Figures.ts";
 import { Drawing, ReportTable } from "./ReportTable.ts";
 
 export class GetReport extends UiHttpApi.QueryService<GetReport>()("staff/GetReport", {
@@ -96,11 +96,10 @@ export const ReportPart = Html.component({
             onSome: (period) => h.p.class("faint").children(format.span(period)),
           }),
         Loaded(h, words, h.queries.report, ({ isComplete, rows }) => {
-          const pictures = look === "picture" && isComplete ? picturesOf(report, rows) : [];
-          if ((look === "picture" ? pictures : rows).length === 0) {
-            return h.p.class("faint").children(own.empty);
-          }
-          return look === "picture"
+          if (rows.length === 0) return h.p.class("faint").children(own.empty);
+          const pictures = look === "picture" && isComplete ? Array.filter(picturesOf(report, rows), hasBars) : [];
+          // A single month is a number, and no picture.
+          return Array.some(pictures, isTelling)
             ? h.div.class("stack").children(
                 ...Array.map(pictures, (picture) =>
                   Drawing(h, h.reads, report, picture, {

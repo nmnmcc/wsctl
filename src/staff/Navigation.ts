@@ -682,7 +682,7 @@ export interface Here {
   readonly page: Page;
 }
 
-/** The list that something will be in which is made for a customer. */
+/** The list that something is or will be in whose address does not say so. */
 const listOf = (route: StaffRoute) => {
   switch (route._tag) {
     case "NewService":
@@ -694,6 +694,9 @@ const listOf = (route: StaffRoute) => {
       return StaffRoute.Billables;
     case "NewTransaction":
       return StaffRoute.Transactions;
+    // What a customer wants to have back is theirs until it is paid.
+    case "PayoutRequest":
+      return StaffRoute.Credits;
     default:
       return null;
   }

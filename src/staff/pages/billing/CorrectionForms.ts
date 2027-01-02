@@ -404,7 +404,7 @@ export const CorrectionForms = Html.component({
                     label: labels.company,
                     hint: instead(invoice.buyer.company, written.value.company),
                   }),
-                  WhereFields(h, words, fields, address, { isDemanded: false, label: labels.address }),
+                  WhereFields(h, words, fields, address, { isDemanded: false }),
                   place !== undefined && h.p.class("field-hint").children(place),
                   h.div.class("columns").children(
                     fields.text(

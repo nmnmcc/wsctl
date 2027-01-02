@@ -965,7 +965,8 @@ fieldset[disabled] .views {
     margin-block-start: 0.125rem;
     color: var(--strong);
   }
-  & > :is(span, p, div, ul):not([class]) {
+  & > :is(span, p, div, ul):not([class]),
+  & > .prose {
     flex: 1 1 12rem;
     min-inline-size: 0;
     overflow-wrap: anywhere;

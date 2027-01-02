@@ -231,10 +231,11 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       where: eq(disputes.state, "answer"),
       about: related("Payment", transactions.id),
       customerId: disputes.customerId,
-      text: searchable.transaction(transactions),
+      // Some know it by the payment that it is about.
+      text: sql`${searchable.dispute(disputes)} || ' ' || ${searchable.transaction(transactions)}`,
       since: disputes.createdAt,
       at: disputes.dueBy,
-      said: sql`'reason', ${disputes.reason}, 'cause', ${disputes.cause}`,
+      said: sql`'reference', ${disputes.reference}, 'reason', ${disputes.reason}, 'cause', ${disputes.cause}`,
     },
     Payout: {
       id: payoutRequests.id,
@@ -658,7 +659,7 @@ export const matches = Effect.fn("Workbench.matches")(function* ({ kind, ...filt
   if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* waiting({ ...filter, kinds })}
-      select id, about, coalesce(what ->> 'title', what ->> 'subject', what ->> 'name', what #>> '{asker,name}') as title from waiting
+      select id, about, coalesce(what ->> 'title', what ->> 'subject', what ->> 'name', what ->> 'reference', what #>> '{asker,name}') as title from waiting
       order by id desc limit ${most}`),
   );
   return yield* Effect.orDie(decodeMatches(rows));
@@ -690,7 +691,9 @@ const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
       ? what.asker.name
       : Waiting.guards.TaxReturn(what) || Waiting.guards.DebitFile(what)
         ? what.name
-        : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
+        : Waiting.guards.Dispute(what)
+          ? what.reference
+          : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
   return { assignee, work: { kind, about, subject } };
 });
 

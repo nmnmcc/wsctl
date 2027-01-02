@@ -10,6 +10,7 @@ import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 
 import { queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -122,7 +123,7 @@ export const ServerStorage = Html.component({
                     : name;
                 },
               },
-              { name: texts.titles.Customer, cell: ({ customer }) => customer.name },
+              { name: texts.titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
               { name: texts.titles.Product, cell: ({ product }) => translate(product) },
               {
                 name: own.storageUsed,

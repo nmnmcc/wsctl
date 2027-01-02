@@ -11,7 +11,7 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
@@ -104,7 +104,7 @@ export const Corrections = Html.component({
                 label: billing.balances.currency,
                 name: "currency",
                 value: filter.currency,
-                options: currencies(words, visit.site.currencies),
+                options: currencyChoices(words, visit.site.currencies),
               }),
             ]
           : []),

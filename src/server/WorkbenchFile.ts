@@ -61,7 +61,7 @@ const saidOf = (wording: Wording, { contents, record, what }: QueueEntry): Said 
     Invoices: ({ total }) => ({ subject, amount: total }),
     Domain: () => ({ subject }),
     Dispute: (dispute) => ({
-      subject,
+      subject: dispute.reference,
       amount: record?._tag === "Payment" ? record.amount : undefined,
       reason: disputeReason(messages, dispute),
     }),

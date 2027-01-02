@@ -38,6 +38,10 @@ export const languageFor = <L extends Language>(
   );
 };
 
+/** The same for somebody of whom only the country is known, by the language that most people there read. */
+export const languageIn = <L extends Language>(country: CountryCode, fallback: L, offered: ReadonlyArray<L>): L =>
+  languageFor([new Intl.Locale("und", { region: country }).maximize().baseName], fallback, offered);
+
 const spoken = (locale: Intl.Locale): string => {
   const { language, script } = locale.maximize();
   return `${language}-${script ?? ""}`;

@@ -66,6 +66,8 @@ export const Hit = Schema.TaggedUnion({
     isExpired: Schema.Boolean,
     /** Whom it is for, with an account or without. */
     recipient: Schema.String,
+    /** The account that it is for, if they have one. */
+    customer: Schema.NullOr(CustomerName),
   },
   Ticket: {
     id: TicketId,
@@ -73,6 +75,8 @@ export const Hit = Schema.TaggedUnion({
     subject: Schema.String,
     status: TicketStatus,
     requester: Schema.String,
+    /** The account of whoever asks, who can also have none. */
+    customer: Schema.NullOr(CustomerName),
   },
   Project: {
     id: ProjectId,
@@ -122,6 +126,9 @@ export const holderOf: (hit: Hit) => string | null = Hit.match({
   Mistake: () => null,
   Article: () => null,
 });
+
+/** The account that a record belongs to, or is, if there is one. */
+export const accountOf = (hit: Hit): typeof CustomerName.Type | null => ("customer" in hit ? hit.customer : null);
 
 /** The customer whom a record is about, whether it is theirs or they are it. */
 export const customerOf = (hit: Hit): string | null => (hit._tag === "Customer" ? hit.customer.name : holderOf(hit));

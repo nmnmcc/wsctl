@@ -158,7 +158,6 @@ export const Account = Html.component({
                 WhereFields(h, words, fields, fields.cell("address"), {
                   // Once it is known, nobody is asked whether.
                   isDemanded: demands(visit.site, "address") || addressIn(account.address) !== null,
-                  label: profile.hasAddress,
                 }),
               ),
               open(

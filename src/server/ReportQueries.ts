@@ -555,13 +555,67 @@ const leaves = (question: Question) => {
   )`;
 };
 
-/** The months of the period of which figures were kept. */
-const isKeptIn = ({ from, until }: Question) =>
-  sql`${monthlyFigures.month} between date_trunc('month', ${from}::date)::date and ${until}`;
-const keptOf = (question: Question) =>
-  sql`from ${monthlyFigures}
-    join ${currencies} on ${currencies.code} = ${monthlyFigures.currency}
-    where ${isKeptIn(question)}`;
+/** Whether a month is in the period, for which a day of it is enough. */
+const isIn = (month: SQLWrapper, { from, until }: Question) =>
+  sql`${month} between date_trunc('month', ${from}::date)::date and ${until}`;
+
+/** What is overdue today, in the currency of whoever owes it. */
+export const overdueOf = ({ today }: Pick<Question, "today">) =>
+  sql`overdue as (
+    select ${customers.currency} as currency, ${outstanding} as amount
+    from ${invoices}
+    join ${customers} on ${customers.id} = ${invoices.customerId}
+    where ${invoices.status} = 'unpaid' and ${lateBy(today)} > 0
+  )`;
+
+/** What some amounts come to in the currency of the row. */
+export const sumIn = (rows: SQL) =>
+  sql`coalesce((select round(sum(amount)) from ${rows} and currency = ${currencies.code}), 0)`;
+
+/** All that customers pay again and again, with what it costs in a month. */
+const linesOf = (question: Question) =>
+  sql`lines as (
+    select ${sourceOf(services)} as source, ${itemName} as name,
+      ${customers.currency} as currency, ${monthly(services, itemTaxed, question)} as amount
+    from ${services}
+    left join ${products} on ${products.id} = ${services.productId}
+    join ${customers} on ${customers.id} = ${services.customerId}
+    ${theirGroup}
+    where ${isRecurring(services)}
+    union all
+    select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
+      ${due(priceOn(domains.nextInvoice), domainTaxed(question), question.relieved)} / (12 * ${domains.years}) + coalesce((
+        select sum(${due(domainExtras.recurringAmount, domainTaxed(question), question.relieved)}) / 12
+        from ${domainExtras}
+        where ${domainExtras.domainId} = ${domains.id} and ${domainExtras.status} = 'active' and ${domainExtras.endsOn} is null
+      ), 0)
+    from ${domains}
+    join ${customers} on ${customers.id} = ${domains.customerId}
+    ${theirGroup}
+    where ${domains.status} = 'active' and ${domains.autoRenew}
+  )`;
+
+/**
+ * A figure at the end of each month, and for the month that goes on as it is at this moment, with the amounts of
+ * `now`. A currency of which nothing is left is still there if it once had something.
+ */
+const monthByMonth = (question: Question, kept: AnyColumn, now: SQL) => {
+  const thisMonth = sql`${CalendarDate.startOfMonth(question.today)}::date`;
+  return sql`figures (month, currency, amount) as (
+    select ${monthlyFigures.month}, ${monthlyFigures.currency}, ${kept}
+    from ${monthlyFigures}
+    where ${isIn(monthlyFigures.month, question)} and ${monthlyFigures.month} < ${thisMonth} and ${kept} is not null
+    union all
+    select ${thisMonth}, ${currencies.code}, ${sumIn(sql`${now} where true`)}
+    from ${currencies}
+    where ${isIn(thisMonth, question)} and (
+      exists (select from ${now} where currency = ${currencies.code})
+      or exists (select from ${monthlyFigures} where ${monthlyFigures.currency} = ${currencies.code} and ${kept} is not null)
+    )
+  )`;
+};
+const ofFigures = sql`from figures join ${currencies} on ${currencies.code} = figures.currency
+  order by figures.month, ${currencies.code}`;
 
 /** By how much another plan makes what a service costs in a month more, or less. */
 const changeOf = (question: Question) => {
@@ -681,26 +735,7 @@ const queries: { readonly [Name in ReportName]: (question: Question) => Query<Na
       order by ${currencies.code}, coalesce(invoiced.amount, 0) desc, product_id, name`,
   }),
   recurring: (question) => ({
-    given: sql`lines as (
-      select ${sourceOf(services)} as source, ${itemName} as name,
-        ${customers.currency} as currency, ${monthly(services, itemTaxed, question)} as amount
-      from ${services}
-      left join ${products} on ${products.id} = ${services.productId}
-      join ${customers} on ${customers.id} = ${services.customerId}
-      ${theirGroup}
-      where ${isRecurring(services)}
-      union all
-      select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-        ${due(priceOn(domains.nextInvoice), domainTaxed(question), question.relieved)} / (12 * ${domains.years}) + coalesce((
-          select sum(${due(domainExtras.recurringAmount, domainTaxed(question), question.relieved)}) / 12
-          from ${domainExtras}
-          where ${domainExtras.domainId} = ${domains.id} and ${domainExtras.status} = 'active' and ${domainExtras.endsOn} is null
-        ), 0)
-      from ${domains}
-      join ${customers} on ${customers.id} = ${domains.customerId}
-      ${theirGroup}
-      where ${domains.status} = 'active' and ${domains.autoRenew}
-    )`,
+    given: linesOf(question),
     columns: {
       source: sql`lines.source`,
       product: sql`lines.name`,
@@ -715,9 +750,9 @@ const queries: { readonly [Name in ReportName]: (question: Question) => Query<Na
       order by ${currencies.code}, sum(lines.amount) desc, lines.name`,
   }),
   recurring_months: (question) => ({
-    columns: { month: monthlyFigures.month, currency, monthly: money(sql`${monthlyFigures.recurring}`) },
-    from: sql`${keptOf(question)} and ${monthlyFigures.recurring} is not null
-      order by ${monthlyFigures.month}, ${currencies.code}`,
+    given: sql`${linesOf(question)}, ${monthByMonth(question, monthlyFigures.recurring, sql`lines`)}`,
+    columns: { month: sql`figures.month`, currency, monthly: money(sql`figures.amount`) },
+    from: ofFigures,
   }),
   recurring_changes: (question) => {
     const isInPeriod = (day: AnyColumn) => sql`${day} between ${question.from} and ${question.until}`;
@@ -893,7 +928,7 @@ const queries: { readonly [Name in ReportName]: (question: Question) => Query<Na
     from: sql`from ${monthlyFigures}
       join ${currencies} on ${currencies.code} = ${monthlyFigures.currency}
       left join paid on paid.month = ${monthlyFigures.month} and paid.currency = ${currencies.code}
-      where ${isKeptIn(question)} and ${monthlyFigures.expected} is not null
+      where ${isIn(monthlyFigures.month, question)} and ${monthlyFigures.expected} is not null
       order by ${monthlyFigures.month}, ${currencies.code}`,
   }),
   year_on_year: (question) => {
@@ -1076,9 +1111,9 @@ const queries: { readonly [Name in ReportName]: (question: Question) => Query<Na
       order by place, ${currencies.code}`,
   }),
   overdue_months: (question) => ({
-    columns: { month: monthlyFigures.month, currency, overdue: money(sql`${monthlyFigures.overdue}`) },
-    from: sql`${keptOf(question)} and ${monthlyFigures.overdue} is not null
-      order by ${monthlyFigures.month}, ${currencies.code}`,
+    given: sql`${overdueOf(question)}, ${monthByMonth(question, monthlyFigures.overdue, sql`overdue`)}`,
+    columns: { month: sql`figures.month`, currency, overdue: money(sql`figures.amount`) },
+    from: ofFigures,
   }),
   customers: (question) => ({
     given: sql`${months(question)},

@@ -16,6 +16,7 @@ import { SpanName, usualSpans } from "#domain/Spans";
 
 import { Button, IconButton } from "./Button.ts";
 import { Input, SearchInput, Select } from "./Control.ts";
+import { currencyChoices } from "./Profile.ts";
 import { Choose } from "./Rereading.ts";
 import { Lasting, PatchAddress } from "./Searching.ts";
 import { Words } from "./Words.ts";
@@ -279,9 +280,10 @@ const Bar = Html.component({
         ),
     ],
     view: (h, { byDays, isUnfolded, typed }) => {
+      const { words } = h.reads;
       const { isBrief, parts } = h.props;
       const texts = Array.filter(parts, Part.guards.Text);
-      const { format, messages, today } = h.reads.words;
+      const { format, messages, today } = words;
       const { common } = messages;
       const field = (name: string, label: string) => ({ id: h.id(name), name, label, isRequired: false });
       const named = <C extends View.Content<typeof Message.Type>>(name: string, label: string, control: C) =>
@@ -419,15 +421,15 @@ const Bar = Html.component({
             isByDays && day(common.spans.until, until),
           ];
         },
-        Amount: ({ currencies, from, label, name, until, value }) => {
-          const chosen = currencyOf({ currencies, from, until, value });
+        Amount: ({ currencies: sold, from, label, name, until, value }) => {
+          const chosen = currencyOf({ currencies: sold, from, until, value });
           return [
             choice(
               name,
               label,
               {
                 value: Option.getOrUndefined(Option.map(chosen, ({ code }) => code)),
-                options: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
+                options: currencyChoices(words, sold),
               },
               // Amounts of one currency say nothing in another one.
               (code) =>

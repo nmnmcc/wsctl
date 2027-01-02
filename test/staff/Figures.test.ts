@@ -11,6 +11,7 @@ import { describing } from "#localization/Reports";
 import { changeOf } from "#staff/Change";
 import {
   courseOf,
+  hasBars,
   isSaidBefore,
   isTelling,
   isUpright,
@@ -24,6 +25,8 @@ import {
 
 const euro: Currency = { code: CurrencyCode.make("EUR"), decimals: 2 };
 const yen: Currency = { code: CurrencyCode.make("JPY"), decimals: 0 };
+
+const dollar: Currency = { code: CurrencyCode.make("USD"), decimals: 2 };
 
 const month = (day: string): Cell => ({ _tag: "Month", value: CalendarDate.make(day) });
 const text = (value: string): Cell => ({ _tag: "Text", value });
@@ -80,6 +83,8 @@ describe("The figures of a report", () => {
     assert.deepStrictEqual(isWorthIt(Array.take(rows, 2)), [false, false]);
     // Months in which nothing happened say no more.
     assert.deepStrictEqual(isWorthIt([income("2026-01-01", euro, 0), income("2026-02-01", euro, 0)]), [false]);
+    const some = [...rows, income("2026-02-01", yen, -500), income("2026-01-01", dollar, 0)];
+    assert.deepStrictEqual(Array.map(picturesOf(look("income"), some), hasBars), [true, true, false]);
   });
 
   it("are drawn from the largest to the smallest, and not all of them", () => {

@@ -10,7 +10,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status } from "#components/Show";
@@ -19,6 +19,7 @@ import { type BillableEntry, BillableOrder, type BillableShelf } from "#domain/B
 
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
+import { CustomerLink } from "../../Links.ts";
 import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
@@ -117,7 +118,7 @@ export const Billables = Html.component({
                 label: billing.balances.currency,
                 name: "currency",
                 value: filter.currency,
-                options: currencies(words, visit.site.currencies),
+                options: currencyChoices(words, visit.site.currencies),
               }),
             ]
           : []),
@@ -215,7 +216,7 @@ export const Billables = Html.component({
                     first: { name: document.description },
                     total: Option.match(sums, { onNone: () => [], onSome: Struct.get("costs") }),
                     columns: [
-                      { name: titles.Customer, cell: (_row, { customer }) => customer.name },
+                      { name: titles.Customer, cell: (row, { customer }) => CustomerLink(row, words, visit, customer) },
                       {
                         name: document.quantity,
                         isNumber: true,

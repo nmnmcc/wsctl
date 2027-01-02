@@ -9,6 +9,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { currencyChoices } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Empty, Notice, Status } from "#components/Show";
 import { Rows } from "#components/Table";
@@ -94,7 +95,7 @@ export const Ways = Html.component({
           view: (sent) => {
             const fields = Fields.of(h, words, sent);
             const groups = Option.getOrElse(AsyncResult.value(h.queries.groups), () => []);
-            const codes = Array.map(currencies, ({ code }) => ({ value: code, label: code }));
+            const codes = currencyChoices(words, currencies);
             const standard = Array.findFirst(currencies, ({ isDefault }) => isDefault);
             return fields.form(
               fields.translated(fields.cell("name"), { label: own.name, hint: own.nameHint(translate(label)) }),

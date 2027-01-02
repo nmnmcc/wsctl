@@ -17,6 +17,7 @@ import type {
   ServiceName,
   UserName,
 } from "#domain/Reference";
+import { accountOf, type Hit, holderOf } from "#domain/Search";
 import type { StaffServiceView } from "#domain/Services";
 import type { TicketName } from "#domain/Support";
 import type { HostName } from "#domain/Text";
@@ -63,6 +64,12 @@ export const CustomerLink = <M>(
   name === ""
     ? h.span.class("faint").children(words.messages.common.erased)
     : link(h, sees("Customer"), StaffRoute.Customer.href({ params: { id } }), name);
+
+/** Whose a record is that was found, or whom it is about: an account, or somebody who has none. */
+export const HolderLink = <M>(h: Html.H<M>, words: Wording, reader: Reader, hit: Hit) => {
+  const customer = accountOf(hit);
+  return customer === null ? holderOf(hit) : CustomerLink(h, words, reader, customer);
+};
 
 /** Someone who signs in on the side of customers. */
 export const UserLink = <M>(h: Html.H<M>, { sees }: Reader, { id, name }: typeof UserName.Type) =>

@@ -75,7 +75,15 @@ const known = (texts: StaffTexts, words: Wording, visit: Seeing): ReadonlyArray<
   });
   return Array.flatten([
     Array.flatMap(Navigation.sectionsFor(session, site), ({ area, icon, pages }) =>
-      Array.flatMap(pages, (one) => Array.map(Navigation.allOf(one), (each) => page(each, icon, frame.areas[area]))),
+      Array.flatMap(pages, (one) =>
+        Array.map(Navigation.allOf(one), (each) => {
+          if (one.group === undefined) return page(each, icon, frame.areas[area]);
+          // The menu and the heading have the name that it shares with others.
+          const shared = Navigation.pageName(texts, one);
+          const found = page(each, icon, `${frame.areas[area]} / ${shared}`);
+          return { ...found, topics: `${found.topics} ${shared}` };
+        }),
+      ),
     ),
     Array.flatMap(Navigation.setupFor(session, site), ({ places }) =>
       Array.map(places, (place) => ({

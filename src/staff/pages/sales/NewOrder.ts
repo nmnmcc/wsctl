@@ -169,7 +169,10 @@ export const NewOrder = Html.component({
           h,
           { title: titles.Customer },
           WhichCustomer(h, {
-            props: id === undefined ? {} : { chosen: id },
+            props: {
+              ...(id === undefined ? {} : { chosen: id }),
+              adds: { next: "NewOrder", ...(wanted === undefined ? {} : { domain: wanted }) },
+            },
             onEmit: { Picked: (picked) => Message.Chosen({ id: picked.id }) },
           }),
           known !== null &&

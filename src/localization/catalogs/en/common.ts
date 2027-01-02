@@ -406,6 +406,8 @@ export const common = {
   address: "Address",
   /** Beside a part of an address that is still empty. Nobody can know that every address has it. */
   usualPart: "Empty only if the address has none",
+  /** Above all those that are empty of an address that somebody has begun, by what they are called. */
+  missingParts: (parts: string) => `Missing: ${parts}`,
   phoneHint: "National, or with + and country code",
   /** How a number without a calling code was understood. */
   phoneRead: (number: string) => `Saved as ${number}`,

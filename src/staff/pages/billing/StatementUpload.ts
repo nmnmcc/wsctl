@@ -10,7 +10,7 @@ import * as Fields from "#components/Fields";
 import { Files } from "#components/Files";
 import * as Form from "#components/Form";
 import { Icon } from "#components/Icon";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import { Facts, Notice } from "#components/Show";
 import { failed, Finish, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Table } from "#components/Table";
@@ -323,7 +323,7 @@ export const StatementUpload = Html.component({
                 !Array.contains(columns, "currency") &&
                   fields.optionalSelect(Form.at(cell, "currency"), {
                     label: balances.currency,
-                    options: currencies(words, visit.site.currencies),
+                    options: currencyChoices(words, visit.site.currencies),
                   }),
                 fields.select(Form.at(cell, "days"), { label: texts.imports.days, options: dayChoices }),
                 fields.select(Form.at(cell, "decimal"), { label: texts.imports.decimal, options: decimalChoices }),

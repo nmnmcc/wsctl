@@ -412,7 +412,8 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 ### Orders that staff place
 
 **New order** places one for a customer, such as on the phone. It is on the page of the customer, in the menu that makes
-something new and above the list of orders. Its first field is the customer. Below that stand their country, their currency, the
+something new and above the list of orders. Its first field is the customer. Whoever has no account yet gets one from there:
+type their name or email address, take **New customer**, and the order goes on once they are saved. Below that stand their country, their currency, the
 taxes that they pay and what they have to pay already. It works like the store, and goes further:
 
 - **Add product or bundle** finds one by its name or its group, hidden ones too, and `Enter` takes it. A
@@ -3512,7 +3513,7 @@ are only there for the whole, as are the returns below **Taxes**. What goes [out
 
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
-each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
+each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month, and is so far in this one. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
 month. A [plugin](plugins.md#a-report) can bring reports of your own. They stand under **From plugins**, with the
 same periods, sums, pictures and files.
@@ -3538,7 +3539,7 @@ Some reports look ahead or compare:
 - **Expiring without renewal** has the domains that expire within 30 days without anybody having paid for more, and the stored
   cards that expire by the end of the next month.
 - **Monthly recurring revenue** has what each product, add-on and domain extension brings in a month, and its share. Below it
-  stand the months before, what changed it this month, and what will: orders that nobody has paid or set up, plans that
+  stand the months before and this one so far, what changed it this month, and what will: orders that nobody has paid or set up, plans that
   change, and services whose end was asked for. How it was at the end of a month nobody can tell later, as prices change, so
   the daily work writes it down. The months begin with the one in which wsctl did. Above it stand what it is now beside the end of
   last month, what came and what went this month, and what it will be at the end of the next one if all that is planned happens, in

@@ -293,9 +293,12 @@ export const picturesOf = (report: Look, rows: ReadonlyArray<Row>): ReadonlyArra
   );
 };
 
+/** Whether there is a bar in a picture. A currency can have been used once, and not since. */
+export const hasBars = ({ series }: Picture): boolean =>
+  Array.some(series, (each) => Array.some(each.values, (value) => value !== 0));
+
 /** Whether a picture says more than the sums above it. One bar alone does not, nor does nothing at all. */
-export const isTelling = ({ categories, series }: Picture): boolean =>
-  categories.length > 1 && Array.some(series, (each) => Array.some(each.values, (value) => value !== 0));
+export const isTelling = (picture: Picture): boolean => picture.categories.length > 1 && hasBars(picture);
 
 /** Whether the bars stand side by side, as time goes on. Names need more room, and are below each other. */
 export const isUpright = ({ categories }: Picture): boolean => Array.some(categories, ({ _tag }) => _tag === "Month");

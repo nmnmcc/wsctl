@@ -10,8 +10,10 @@ import { Front } from "#components/Front";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 
 import { customerQueries, WhichCustomer } from "./CustomerField.ts";
-import { StaffRoute } from "./routes.ts";
+import { ForNew, StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
+
+const isForNew = Schema.is(ForNew);
 
 const Message = UiSchema.TaggedEnum({ Chosen: { id: CustomerId, invoice: Schema.NullOr(InvoiceId) } });
 
@@ -52,7 +54,10 @@ export const ForWhom = Html.component({
         props: { title: isOpen ? title : null, name: "edit" },
         slots: {
           form: isOpen
-            ? WhichCustomer(h, { onEmit: { Picked: ({ id, invoice }) => Message.Chosen({ id, invoice }) } })
+            ? WhichCustomer(h, {
+                props: isForNew(of) ? { adds: { next: of } } : {},
+                onEmit: { Picked: ({ id, invoice }) => Message.Chosen({ id, invoice }) },
+              })
             : null,
         },
       });

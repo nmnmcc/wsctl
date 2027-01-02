@@ -150,6 +150,9 @@ export const Dispute = Html.component({
         const mayAnswer = canAnswer && visit.may("billing.disputes.answer");
         const mayAccept = dispute.isAnsweredHere && state === "answer" && visit.may("billing.disputes.close");
 
+        /** Whether the answer is given where no way leads from here. */
+        const isOnlyThere = state === "answer" && !dispute.isAnsweredHere && dispute.link === null;
+
         const { accepts, files } = dispute;
         // The bank takes one file for each thing that it can show.
         const free = Array.difference(EvidenceKind.literals, Array.map(files, Struct.get("kind")));
@@ -328,7 +331,11 @@ export const Dispute = Html.component({
                         href: StaffRoute.Dispute.href({ params, search: { form: "accept" } }),
                       }),
                   ],
-                  notices: [Sticking(h, customer.id), outcome !== null && Notice(h, "info", own.outcome[outcome])],
+                  notices: [
+                    Sticking(h, customer.id),
+                    outcome !== null && Notice(h, "info", own.outcome[outcome]),
+                    isOnlyThere && Notice(h, "info", own.atProvider),
+                  ],
                   figures: Figures(h, [
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [

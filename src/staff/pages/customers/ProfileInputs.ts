@@ -6,7 +6,7 @@ import { WhereFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
-import { currencies, languageOptions, newsChoices, ReadingField, ZoneField } from "#components/Profile";
+import { currencyChoices, languageOptions, newsChoices, ReadingField, ZoneField } from "#components/Profile";
 import { Settled } from "#components/Settled";
 import { type GroupView, located, NewCustomer } from "#domain/Accounts";
 import { withQuestions } from "#domain/Questions";
@@ -57,14 +57,10 @@ export const contactFields = <M, Whole extends object>(
 
 export const AddressInputs = <M, Whole extends object>(
   h: Html.H<M>,
-  { texts, words }: Reads,
+  { words }: Reads,
   fields: Fields.Fields<M, Whole>,
   part: Part<Whole, "address">,
-) =>
-  WhereFields(h, words, fields, Form.at(part, "address"), {
-    isDemanded: false,
-    label: texts.customers.fields.hasAddress,
-  });
+) => WhereFields(h, words, fields, Form.at(part, "address"), { isDemanded: false });
 
 export const billingFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -100,7 +96,7 @@ export const billingFields = <M, Whole extends object>(
       : fields.select(Form.at(part, "currency"), {
           label: own.currency,
           hint: own.currencyHint,
-          options: currencies(words, visit.site.currencies),
+          options: currencyChoices(words, visit.site.currencies),
         }),
   ] as const;
 };

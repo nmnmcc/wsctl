@@ -411,7 +411,10 @@ export const ServiceEntry = Schema.Struct({
   waitsUntil,
   quantity: Schema.Int,
   cycle: Cycle,
-  /** What each period costs. A customer reads it with the taxes, and staff read what was agreed. */
+  /**
+   * What each period costs, or all of it if it is paid for only once. A customer reads it with the taxes, and staff read
+   * what was agreed.
+   */
   recurring: Money,
   /** The first day that is not paid for, if there is more to pay. */
   nextDue: Schema.NullOr(CalendarDate),

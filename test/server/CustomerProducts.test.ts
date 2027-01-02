@@ -80,6 +80,21 @@ layer(World.layer, { buildPerTest: true })("The products of a customer", (test) 
     }),
   );
 
+  test.effect("cost what was paid for them, if that was paid once", () =>
+    Effect.gen(function* () {
+      const { customer } = yield* World.holding();
+      const work = yield* World.addProduct({ prices: { onetime: 4900 } });
+      const move = yield* World.running(customer.id, work, {
+        products: [{ ...World.cartProduct(work), cycle: "onetime" }],
+      });
+      const { entries } = yield* inquiry(CustomerProducts.list(customer.id, { cycle: "onetime" }));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ id, recurring }) => `${id} ${recurring.amount}`),
+        [`${move.id} 4900`],
+      );
+    }),
+  );
+
   test.effect("cost together what renews by itself", () =>
     Effect.gen(function* () {
       const { domain, id } = yield* furnished;

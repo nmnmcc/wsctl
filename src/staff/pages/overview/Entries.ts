@@ -14,6 +14,7 @@ import { purchasesName } from "#localization/Purchases";
 import { todoTitle } from "#localization/TodoTitle";
 
 import { HitBadge, joined, shown } from "../../Hits.ts";
+import { HolderLink, type Reader } from "../../Links.ts";
 import { neededNames } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { workName } from "../logs/TroubleText.ts";
@@ -44,7 +45,10 @@ export const placeOf = (
       }),
     }),
     Domain: () => ({ name: found.name, href: StaffRoute.DomainFindings.href() }),
-    Dispute: () => ({ name: found.name, href: StaffRoute.Dispute.href({ params: { id: DisputeId.make(id) } }) }),
+    Dispute: ({ reference: name }) => ({
+      name,
+      href: StaffRoute.Dispute.href({ params: { id: DisputeId.make(id) } }),
+    }),
     Payout: ({ amount }) => ({
       name: texts.billing.payouts.title(words.format.money(amount)),
       href: StaffRoute.PayoutRequest.href({ params: { id: PayoutRequestId.make(id) } }),
@@ -109,6 +113,12 @@ export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry
     : record === null
       ? null
       : customerIn(record);
+
+/** The same with the way there. */
+export const CustomerCell = <M>(h: Html.H<M>, reads: Reads, reader: Reader, entry: QueueEntry) =>
+  entry.record === null || Waiting.guards.Invoices(entry.what)
+    ? customerOf(reads, entry)
+    : HolderLink(h, reads.words, reader, entry.record);
 
 /** How it stands, as far as that says more than that it waits. */
 export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what }: QueueEntry) => {

@@ -12,10 +12,11 @@ import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { holderOf, isEnough, mostOfKind } from "#domain/Search";
+import { isEnough, mostOfKind } from "#domain/Search";
 
 import { queries } from "../../Client.ts";
 import { amountOf, HitBadge, kindNames, nounOfHit, shown } from "../../Hits.ts";
+import { HolderLink } from "../../Links.ts";
 import { countOf, Pager } from "../../Pager.ts";
 import { pagesFound } from "../../PagesFound.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -129,7 +130,11 @@ export const Search = Html.component({
                                   },
                                 },
                                 { name: texts.overview.queue.kind, isShort: true, cell: ({ hit }) => nouns[hit._tag] },
-                                { name: texts.titles.Customer, cell: ({ hit }) => holderOf(hit) },
+                                {
+                                  name: texts.titles.Customer,
+                                  cell: ({ hit }) =>
+                                    hit._tag === "Customer" ? null : HolderLink(h, words, visit, hit),
+                                },
                                 {
                                   name: texts.customers.list.status,
                                   cell: ({ hit }) => HitBadge(h, { texts, words }, hit),

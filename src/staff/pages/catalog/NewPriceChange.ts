@@ -10,7 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import { Part } from "#components/Record";
 import { told } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
@@ -188,7 +188,7 @@ const PriceFields = <M>(
     h.div
       .class("columns")
       .children(
-        fields.select(Form.at(change, "currency"), { label: own.currency, options: currencies(words, offered) }),
+        fields.select(Form.at(change, "currency"), { label: own.currency, options: currencyChoices(words, offered) }),
         currency !== null &&
           fields.optionalAmount(Form.at(change, "present"), currency, { label: own.present, hint: own.presentHint }),
       ),

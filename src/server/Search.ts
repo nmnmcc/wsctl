@@ -51,7 +51,6 @@ import { statesOf } from "./OrderStates.ts";
 import * as Projects from "./Projects.ts";
 import { publicationOf } from "./Readers.ts";
 import {
-  itemTaxable,
   ofCustomer,
   ofInvoice,
   ofMistake,
@@ -62,6 +61,7 @@ import {
   payerFrom,
   serviceName,
 } from "./Reference.ts";
+import * as Services from "./Services.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as Taxes from "./Taxes.ts";
@@ -161,22 +161,28 @@ export const places = {
       const { read } = yield* Database;
       const found = yield* read.query.services.findMany({
         where: { id: { in: Array.map(ids, (id) => ServiceId.make(id)) } },
-        columns: { id: true, domain: true, custom: true, status: true, cycle: true, recurringAmount: true },
+        columns: {
+          id: true,
+          domain: true,
+          custom: true,
+          status: true,
+          cycle: true,
+          firstAmount: true,
+          recurringAmount: true,
+        },
         extras: { hasFailed },
         with: { product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } }, customer: ofPayer },
       });
       const taxation = yield* Taxes.now;
-      return Array.map(
-        found,
-        ({ customer: payer, cycle, hasFailed: isUnmade, recurringAmount, status, ...service }) => {
-          const { customer, due } = payerFrom(payer, taxation);
-          const recurring = due(recurringAmount, itemTaxable(service));
-          return [
-            service.id,
-            { _tag: "Service", service: serviceName(service), status, hasFailed: isUnmade, recurring, cycle, customer },
-          ];
-        },
-      );
+      return Array.map(found, ({ customer: payer, hasFailed: isUnmade, ...service }) => {
+        const { customer, ...paying } = payerFrom(payer, taxation);
+        const { cycle, id, status } = service;
+        const recurring = Services.costOf(service, paying);
+        return [
+          id,
+          { _tag: "Service", service: serviceName(service), status, hasFailed: isUnmade, recurring, cycle, customer },
+        ];
+      });
     }),
   }),
   Domain: place({
@@ -251,7 +257,7 @@ export const places = {
       const found = yield* read.query.quotes.findMany({
         where: { id: { in: Array.map(ids, (id) => QuoteId.make(id)) } },
         columns: { id: true, number: true, subject: true, stage: true, prospect: true, validUntil: true },
-        with: { customer: { columns: { name: true } } },
+        with: { customer: { columns: { id: true, name: true } } },
       });
       return Array.map(found, ({ customer, prospect, validUntil, ...quote }) => [
         quote.id,
@@ -260,6 +266,7 @@ export const places = {
           ...quote,
           isExpired: CalendarDate.isBefore(validUntil, today),
           recipient: customer?.name ?? prospect?.name ?? "",
+          customer,
         },
       ]);
     }),
@@ -275,11 +282,11 @@ export const places = {
       const found = yield* read.query.tickets.findMany({
         where: { id: { in: Array.map(ids, (id) => TicketId.make(id)) } },
         columns: { id: true, number: true, subject: true, guestName: true },
-        with: { customer: { columns: { name: true } }, state: Support.state },
+        with: { customer: { columns: { id: true, name: true } }, state: Support.state },
       });
       return Array.map(found, ({ customer, guestName, state: status, ...ticket }) => [
         ticket.id,
-        { _tag: "Ticket", ...ticket, status, requester: customer?.name ?? guestName ?? "" },
+        { _tag: "Ticket", ...ticket, status, requester: customer?.name ?? guestName ?? "", customer },
       ]);
     }),
   }),

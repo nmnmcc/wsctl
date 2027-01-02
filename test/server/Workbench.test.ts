@@ -206,6 +206,9 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       assert.sameMembers(yield* kindsFor(ada, { due: "week" }), [...late, "Todo", "Dispute"]);
       assert.sameMembers(yield* kindsFor(ada, { groupId: vips }), ["Invoices", "Order", "Order", "Service"]);
       assert.sameMembers(yield* kindsFor(ada, { search: "quill" }), ["Dispute", "Cancellation", "Ticket", "Failure"]);
+      // It is called what its own page and the provider call it.
+      assert.deepStrictEqual(yield* kindsFor(ada, { search: "du_1" }), ["Dispute"]);
+      assert.isTrue(Array.some(yield* fileFor(ada), ([, subject]) => subject === "du_1"));
       const counts = yield* inquiry(Workbench.counts({ groupId: vips })).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(
         Array.filter(counts, ({ count }) => count > 0),

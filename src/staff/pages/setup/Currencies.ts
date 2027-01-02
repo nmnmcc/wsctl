@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { currencies as named } from "#components/Profile";
+import { currencyChoices as named } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";

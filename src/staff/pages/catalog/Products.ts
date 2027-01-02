@@ -11,6 +11,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import * as Order from "#components/Order";
 import { Page } from "#components/Page";
+import { currencyChoices, currencyName } from "#components/Profile";
 import { Figures, Head, Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
@@ -160,9 +161,10 @@ export const Products = Html.component({
                       label: catalog.packages.currency,
                       name: "currency",
                       value: wantedIn,
-                      none: usual,
-                      options: Array.flatMap(currencies, ({ code }) =>
-                        code === usual ? [] : [{ value: code, label: code }],
+                      none: currencyName(words, usual),
+                      options: currencyChoices(
+                        words,
+                        Array.filter(currencies, ({ code }) => code !== usual),
                       ),
                     }),
                   ],

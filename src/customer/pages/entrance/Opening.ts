@@ -9,7 +9,7 @@ import type { Fields } from "#components/Fields";
 import { at, type Cell, inLines, inNotation, orNone } from "#components/Form";
 import { Icon } from "#components/Icon";
 import { dialled } from "#components/Phone";
-import { currencies, ReadingField } from "#components/Profile";
+import { currencyChoices, ReadingField } from "#components/Profile";
 import { Choose } from "#components/Rereading";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
@@ -177,7 +177,7 @@ export const PlaceFields = <M, Whole extends object>(
         fields.select(at(account, "currency"), {
           label: register.currency,
           hint: register.currencyHint,
-          options: currencies(words, site.currencies),
+          options: currencyChoices(words, site.currencies),
         }),
     ),
     demands(site, "address") && PartFields(h, words, fields, wholly(at(account, "address")), true),

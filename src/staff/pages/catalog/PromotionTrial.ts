@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { PlaceForm } from "#components/Address";
 import { Field, Segments, SelectField, Several, TextField } from "#components/Control";
 import { Loaded } from "#components/Loaded";
-import { currencies as namesOf } from "#components/Profile";
+import { currencyChoices as namesOf } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Facts, Notice } from "#components/Show";
 import { Rows } from "#components/Table";

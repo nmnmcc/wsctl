@@ -10,7 +10,7 @@ export const customers: StaffTexts["customers"] = {
     readingHint: "Hiragana ou katakana",
     company: "Entreprise",
     phone: "Téléphone",
-    hasAddress: "Adresse",
+    ownAddress: "Adresse propre",
     taxId: "Numéro fiscal ou de TVA",
     taxIdHint: "Numéro de TVA avec code pays, tel que DE ou GB",
     language: "Langue",
@@ -63,7 +63,7 @@ export const customers: StaffTexts["customers"] = {
     join: "Ajouter à un groupe",
     noGroup: "Aucun groupe",
     open: "Non fermé",
-    due: "Échéance",
+    due: "Prochain renouvellement",
     dueIn: (n: Count) =>
       plural(n, { one: `sous ${n.text} jour`, many: `sous ${n.text} de jours`, other: `sous ${n.text} jours` }),
     joinedIn: (n: Count) =>

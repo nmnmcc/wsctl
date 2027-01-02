@@ -13,6 +13,7 @@ import type { Sorting } from "#domain/Page";
 import { BareCheck } from "./Control.ts";
 import { Fitting } from "./Fitting.ts";
 import { Icon } from "./Icon.ts";
+import { InSight } from "./InSight.ts";
 import { IsBeside, opening } from "./Panes.ts";
 import { PartLink } from "./Record.ts";
 import { PatchAddress, staying } from "./Searching.ts";
@@ -82,21 +83,6 @@ export interface Group {
 type Draw = (h: H, chosen: ReadonlyArray<string> | null) => View.Content<Message, Scope.Scope>;
 
 const Row = Html.ref("Row", "a");
-
-const Here = Html.ref("Here", "span");
-const Sight = UiSchema.TaggedEnum({ Seen: {} });
-
-/** Scrolls the list to the row that is open beside it, whoever opened that. A list can be longer than the window. */
-const InSight = Html.component({
-  name: "InSight",
-  props: Schema.Struct({}),
-  model: Schema.Null,
-  message: Sight,
-}).make({
-  init: ($) => $.set(null).run(HtmlCommand.scrollIntoView(Here, () => Sight.Seen(), { block: "nearest" })),
-  update: { Seen: () => null },
-  parts: (p) => ({ name: p.part("span", (b) => b.ref(Here)) }),
-});
 
 /** The keys of a list. Those that it has no use for are left to what is open beside it. */
 const keysOf = ({ canAssign, canChoose }: { readonly canAssign: boolean; readonly canChoose: boolean }) =>
@@ -474,9 +460,10 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
                           .children(
                             row.id === open
-                              ? InSight(within, {
+                              ? // A list can be longer than the window, and anybody can have opened the row.
+                                InSight(within, {
                                   key: row.id,
-                                  props: {},
+                                  props: { block: "nearest" },
                                   view: (here) => here.name(within.span).children(Stated(within, title(row))),
                                 })
                               : Stated(within, title(row)),

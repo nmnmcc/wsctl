@@ -10,6 +10,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { currencyChoices } from "#components/Profile";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day } from "#components/Show";
@@ -21,6 +22,7 @@ import { gatewayChoices } from "#localization/Cells";
 import { purchasesName } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
@@ -55,6 +57,10 @@ const isGrouped = ({ group, status }: Pick<Search, "group" | "status">) => group
 
 /** From how many days on people ask what is late for long. */
 const long = [7, 14, 30, 60, 90];
+
+/** What has no tab is looked for among all of them. */
+const Untabbed = InvoiceStatus.pick(["paid", "cancelled", "refunded"]);
+const isUntabbed = Schema.is(Untabbed);
 
 const Message = UiSchema.TaggedEnum({ Exported: {} });
 
@@ -105,10 +111,11 @@ export const Invoices = Html.component({
           props: { label: titles.GatherInvoices, href: StaffRoute.GatherInvoices.href({ params: { id } }) },
         });
 
+      const isOfAll = filter.status === undefined || isUntabbed(filter.status);
       const shelf = (name: InvoiceShelf | undefined, label: string) => ({
         label,
         count: Option.getOrUndefined(Option.map(sums, ({ counts }) => format.number(counts[name ?? "all"]))),
-        isCurrent: filter.status === name,
+        isCurrent: name === undefined ? isOfAll : filter.status === name,
         href: StaffRoute.Invoices.href({
           search: {
             ...Struct.omit(filter, ["assignee", "group", "lateBy", "status"]),
@@ -149,7 +156,7 @@ export const Invoices = Html.component({
                 label: billing.balances.currency,
                 name: "currency",
                 value: filter.currency,
-                options: Array.map(visit.site.currencies, ({ code }) => ({ value: code, label: code })),
+                options: currencyChoices(words, visit.site.currencies),
               }),
             ]
           : []),
@@ -224,6 +231,13 @@ export const Invoices = Html.component({
             Filter(
               h,
               ...parts,
+              isOfAll &&
+                FilterChoice({
+                  label: sales.state,
+                  name: "status",
+                  value: filter.status,
+                  options: Array.map(Untabbed.literals, (value) => ({ value, label: vocabulary.invoiceStatus[value] })),
+                }),
               filter.status === "overdue" && lateBy,
               filter.status === "overdue" && whose,
               filter.status === "overdue" &&
@@ -293,7 +307,10 @@ export const Invoices = Html.component({
                         isProforma ? Status(row, "quiet", vocabulary.documentKind.proforma) : null,
                       ],
                       columns: [
-                        { name: titles.Customer, cell: (_row, { customer }) => customer.name },
+                        {
+                          name: titles.Customer,
+                          cell: (row, { customer }) => CustomerLink(row, words, visit, customer),
+                        },
                         filter.status === "overdue"
                           ? { name: own.contents, cell: (_row, { about }) => purchasesName(words, about) }
                           : {

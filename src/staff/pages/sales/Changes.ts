@@ -271,7 +271,10 @@ export const Changes = Html.component({
                         open: isWide ? open : undefined,
                         empty: own.none,
                         columns: [
-                          { name: titles.Customer, cell: (_, { customer }) => customer.name },
+                          {
+                            name: titles.Customer,
+                            cell: (row, { customer }) => CustomerLink(row, words, visit, customer),
+                          },
                           {
                             name: titles.Service,
                             cell: (_, { service }) => (service.domain === null ? null : format.host(service.domain)),

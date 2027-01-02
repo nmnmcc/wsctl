@@ -447,6 +447,8 @@ const Keeper = Html.component({
 
 /** Where they write, or begin the next message. */
 const Place = Html.ref("Place", "section");
+/** What begins the next one. */
+const Next = Html.ref("Next", "button");
 
 /** Draws it, within its composition. */
 const Composer = Html.component({
@@ -467,10 +469,10 @@ const Composer = Html.component({
       message._tag === "Chose"
         ? { chosen: nextChosen(message.choice, $.model.chosen) }
         : message._tag === "Sent"
-          ? // The field was as long as its text, so without it the page is much shorter.
-            $.send(Desk, message).run(
-              HtmlCommand.ScrollIntoView.make({ ref: Place, options: { block: "nearest" } }).pipe(Command.asNoop),
-            )
+          ? $.send(Desk, message)
+              // The field was as long as its text, so without it the page is much shorter.
+              .run(HtmlCommand.ScrollIntoView.make({ ref: Place, options: { block: "nearest" } }).pipe(Command.asNoop))
+              .run(HtmlCommand.Focus.make({ ref: Next }).pipe(Command.asNoop))
           : $.send(Desk, message),
     view: (h, { chosen }) => {
       const { begun, count, gathered, isBlank: isEmpty, isOpen, seen } = h.reads.desk;
@@ -508,7 +510,7 @@ const Composer = Html.component({
           .class("row")
           .attr("aria-label", about.write)
           .children(
-            Button(h, { label: about.answer, onPress: Done.Began({ internal: false }) }),
+            Button(h, { label: about.answer, onPress: Done.Began({ internal: false }) }).ref(Next),
             Button(h, { label: about.note, onPress: Done.Began({ internal: true }) }),
           );
       const writing = () =>

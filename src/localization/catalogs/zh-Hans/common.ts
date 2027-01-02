@@ -363,6 +363,7 @@ export const common: Common = {
   street: "街道地址",
   address: "地址",
   usualPart: "仅在地址中没有时留空",
+  missingParts: (parts: string) => `缺少：${parts}`,
   phoneHint: "国内格式，或 + 与国际区号",
   phoneRead: (number) => `将保存为 ${number}`,
   place: {

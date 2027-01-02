@@ -61,7 +61,7 @@ export const Waiting = Schema.TaggedUnion({
   /** The registrar says something else about a domain than wsctl. */
   Domain: {},
   /** The bank waits for an answer about a payment. */
-  Dispute: { reason: Schema.String, cause: Schema.NullOr(DisputeCause) },
+  Dispute: { reference: Schema.String, reason: Schema.String, cause: Schema.NullOr(DisputeCause) },
   /** A customer wants to have money on a bank account. */
   Payout: { source: PayoutSource, amount: Money },
   /** A customer wants to know what is kept about them, or to have it erased. */

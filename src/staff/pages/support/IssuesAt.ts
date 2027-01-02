@@ -45,12 +45,10 @@ export const IssuesAt = Html.component({
             return Notice(
               h,
               phase === "current" ? "warn" : "info",
-              h.div(
-                visit.sees("NetworkIssue")
-                  ? h.a.attr("href", StaffRoute.NetworkIssue.href({ params: { id } })).children(name)
-                  : h.strong(name),
-                h.div.class("small").children(phase === "current" ? own.since(at) : own.planned(at)),
-              ),
+              visit.sees("NetworkIssue")
+                ? h.a.attr("href", StaffRoute.NetworkIssue.href({ params: { id } })).children(name)
+                : h.strong(name),
+              h.span.class("small").children(phase === "current" ? own.since(at) : own.planned(at)),
               // Those who ask because of the same get the same answer.
               phase === "current" &&
                 h.a

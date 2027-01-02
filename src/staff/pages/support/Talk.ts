@@ -110,6 +110,15 @@ const { Ticket: address } = Router.navigable(StaffRoute);
 const unsentOf = (drafts: Drafts["own"]): Unsent | null =>
   Option.getOrNull(Array.findFirst(Array.map(drafts, Struct.get("unsent")), Predicate.isNotNull));
 
+/** What whoever asked has said last, unless it is all that was said so far. */
+const lastAsked = (replies: ReadonlyArray<StaffReplyView>) =>
+  pipe(
+    isLatestFirst(replies) ? Array.reverse(replies) : replies,
+    Array.drop(1),
+    Array.findLast(({ author }) => author !== "staff"),
+    Option.match({ onNone: () => null, onSome: Struct.get("id") }),
+  );
+
 export const Talk = Html.component({
   name: "Talk",
   props: Schema.Struct({
@@ -134,6 +143,8 @@ export const Talk = Html.component({
     asked: Schema.NullOr(TicketEdit),
     /** Whether they do not see it any more, so that nothing of it is kept. */
     isGone: Schema.Boolean,
+    /** The message with which they begin to read. What comes later moves nothing while they write. */
+    opensAt: Schema.NullOr(TicketReplyId),
   }),
   message: Message,
   reads: {
@@ -160,6 +171,7 @@ export const Talk = Html.component({
       wish: Wish.none,
       asked: null,
       isGone: false,
+      opensAt: lastAsked($.props.ticket.replies),
     }),
     update: ($, message) => {
       const { model } = $;
@@ -255,7 +267,7 @@ export const Talk = Html.component({
       });
     },
     subscriptions: ({ props }) => [undone(props.ticket.id, () => Message.TookBack())],
-    view: (h, { asked, isGone, unsent, wish }) => {
+    view: (h, { asked, isGone, opensAt, unsent, wish }) => {
       const { answering, around, going, rights, texts, visit, words } = h.reads;
       const { beside } = around;
       const { composer, plans, ticket: own, tickets } = texts.support;
@@ -482,6 +494,8 @@ export const Talk = Html.component({
         Conversation(h, words, replies, {
           voice: voiceOf,
           isWaiting: ({ held }) => held,
+          // On a page of its own the title comes first.
+          opensAt: beside === null ? null : opensAt,
           href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
           actions: (reply) =>
             MessageMenu(h, {

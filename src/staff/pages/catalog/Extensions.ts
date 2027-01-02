@@ -11,6 +11,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { currencyChoices, currencyName } from "#components/Profile";
 import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Empty, Moment, Notice, Status } from "#components/Show";
@@ -174,8 +175,8 @@ export const Extensions = Html.component({
               label: own.currency,
               name: "currency",
               value: code,
-              none: standard?.code ?? "",
-              options: Array.map(Array.drop(visit.site.currencies, 1), (one) => ({ value: one.code, label: one.code })),
+              none: standard === undefined ? "" : currencyName(words, standard.code),
+              options: currencyChoices(words, Array.drop(visit.site.currencies, 1)),
             }),
           ),
           Several(

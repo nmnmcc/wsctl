@@ -302,6 +302,9 @@ with it. **Export** has the customers that the list shows, on all its pages.
 - Write the VAT number of a company, and the [tax authority](billing.md#reverse-charge) is asked as soon as it is
   whole. The field says whether it is valid, and the company and its address are filled in if the authority tells them. What
   you have written yourself stays.
+- The language and the currency are those of the country, where you have them, until you choose others.
+- The country alone is enough of an address. Once more of it is written, the form names what usually belongs to one there
+  and is missing. It is saved as it is all the same.
 - If somebody signs in with the email address already, the form shows their accounts, and the new customer is only saved
   once you tick **Link to this user**: they then have both accounts, and read what is meant for either.
 - **Sign-in** has the switch for the mail by which they choose a password. Somebody who has one is welcomed instead. Without the mail

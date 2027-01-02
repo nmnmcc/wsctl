@@ -8,6 +8,7 @@ import type { TicketTalk } from "#domain/Projects";
 import { isLatestFirst, type ReplyView } from "#domain/Support";
 
 import { Attached } from "./Attached.ts";
+import { InSight } from "./InSight.ts";
 import { Prose, Unlinked } from "./Prose.ts";
 import { Moment } from "./Show.ts";
 import { Unfold } from "./Unfold.ts";
@@ -38,11 +39,14 @@ export const Conversation = <
     below,
     href,
     isWaiting,
+    opensAt = null,
     voice,
   }: {
     readonly voice: (reply: A) => Voice;
     /** Whether something is still to be decided about a message, so that it is never folded up. */
     readonly isWaiting: (reply: A) => boolean;
+    /** The message with which whoever opens the conversation begins to read, if that is not where it begins. */
+    readonly opensAt?: A["id"] | null;
     /** Where a file can be had. */
     readonly href: (file: AttachmentId) => string;
     /** What can be done with a message, or nothing. */
@@ -60,19 +64,21 @@ export const Conversation = <
       .key(reply.id)
       .class(`message message-${side}`)
       .children(
-        h.div
-          .class("row-apart")
-          .children(
-            h.div
-              .class("row")
-              .children(
-                h.strong(name),
-                role !== null && h.span.class(side === "note" ? "badge badge-warn" : "faint small").children(role),
-              ),
-            h.div
-              .class("message-end")
-              .children(h.span.class("faint small").children(Moment(h, words, reply.createdAt)), actions(reply)),
+        h.div.class("row-apart").children(
+          h.div.class("row").children(
+            reply.id === opensAt
+              ? InSight(h, {
+                  key: reply.id,
+                  props: { block: "start" },
+                  view: (here) => here.name(h.span).children(h.strong(name)),
+                })
+              : h.strong(name),
+            role !== null && h.span.class(side === "note" ? "badge badge-warn" : "faint small").children(role),
           ),
+          h.div
+            .class("message-end")
+            .children(h.span.class("faint small").children(Moment(h, words, reply.createdAt)), actions(reply)),
+        ),
         reply.notation === "plain"
           ? h.p.class("written").children(reply.message)
           : reply.author === "staff"

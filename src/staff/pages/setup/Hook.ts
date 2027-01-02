@@ -23,6 +23,7 @@ import { endonymOf } from "#domain/Language";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -234,7 +235,10 @@ export const Hook = Html.component({
                       isShort: true,
                       cell: (row, { createdAt }) => Recent(row, words, createdAt),
                     },
-                    { name: texts.titles.Customer, cell: (_row, { customer }) => customer?.name ?? null },
+                    {
+                      name: texts.titles.Customer,
+                      cell: (row, { customer }) => customer && CustomerLink(row, words, visit, customer),
+                    },
                     { name: own.attempts, isNumber: true, cell: (_row, { attempts }) => format.number(attempts) },
                     {
                       name: own.state,

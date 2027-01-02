@@ -376,6 +376,7 @@ export const common: Common = {
   street: "Endereço (rua, número e complemento)",
   address: "Endereço",
   usualPart: "Vazio só se o endereço não tiver",
+  missingParts: (parts: string) => `Falta: ${parts}`,
   phoneHint: "Nacional ou com + e código do país",
   phoneRead: (number) => `Salvo como ${number}`,
   place: {

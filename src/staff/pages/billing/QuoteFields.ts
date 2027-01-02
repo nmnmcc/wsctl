@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import { WhereFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { currencies, languageOptions } from "#components/Profile";
+import { currencyChoices, languageOptions } from "#components/Profile";
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
 import { Amount, allocate, times } from "#domain/Amount";
@@ -122,7 +122,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         fields.text(Form.at(prospect, "company"), { label: labels.company }),
         fields.select(Form.at(cell, "currency"), {
           label: labels.currency,
-          options: currencies(words, site.currencies),
+          options: currencyChoices(words, site.currencies),
         }),
         fields.select(Form.at(prospect, "language"), {
           label: labels.language,
@@ -135,7 +135,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         words,
         fields,
         { ...address, set: (where) => address.set(where ?? nowhere) },
-        { isDemanded: false, label: own.withAddress, hasArea: true },
+        { isDemanded: false, wish: own.withAddress },
       ),
     );
   };

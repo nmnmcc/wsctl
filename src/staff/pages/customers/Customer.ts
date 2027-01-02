@@ -249,7 +249,7 @@ export const Customer = Html.component({
             rows,
             columns: [
               { name: titles.Order, cell: (order) => OrderLink(h, visit, order) },
-              { name: sales.orders.contents, cell: ({ contents }) => contentsName(words, contents) },
+              { name: sales.orders.contents, room: 14, cell: ({ contents }) => contentsName(words, contents) },
               { name: sales.orderedOn, cell: ({ placedOn }) => Day(h, words, placedOn) },
               { name: sales.state, cell: ({ state }) => StateBadge(h, { texts, words }, state) },
               {
@@ -407,7 +407,11 @@ export const Customer = Html.component({
               rows,
               columns: [
                 { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
-                { name: sales.orders.contents, cell: ({ about }) => Breaking(h, purchasesName(words, about)) },
+                {
+                  name: sales.orders.contents,
+                  room: 14,
+                  cell: ({ about }) => Breaking(h, purchasesName(words, about)),
+                },
                 { name: messages.document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
                 { name: messages.document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
                 { name: sales.state, cell: (invoice) => InvoiceState(h, words, texts, invoice) },

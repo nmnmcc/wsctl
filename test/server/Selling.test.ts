@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, Effect, Schema, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -18,7 +18,7 @@ import {
   SoldCart,
   type SoldProduct,
 } from "#domain/Selling";
-import { Slug } from "#domain/Text";
+import { CountryCode, Slug } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
 import * as Bundles from "#server/Bundles";
 import { Writer } from "#server/database/Database";
@@ -128,6 +128,17 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
           [9700, 12, null],
           [1900, 24, null],
         ],
+      );
+
+      // Who reads it need not write days as the customer does.
+      const times = (reader: SaleReading) =>
+        Effect.map(reading(id, Selling.quote(cart, reader)), ({ products }) =>
+          String.replaceAll(/\s/gu, " ")(products[0]?.lines[0]?.details[1] ?? ""),
+        );
+      assert.strictEqual(yield* times({ language: "en" }), "15 Jan 2025 – 14 Jan 2026");
+      assert.strictEqual(
+        yield* times({ language: "en", region: CountryCode.make("US") }),
+        "Jan 15, 2025 – Jan 14, 2026",
       );
 
       yield* sell(id, { products: [agreed], domains: [domain] });

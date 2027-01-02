@@ -52,25 +52,24 @@ export const StickyNotes = Html.component({
       const { notes: result } = h.queries;
       const notes: ReadonlyArray<NoteView> = Option.getOrElse(AsyncResult.value(result), Array.empty);
       return h.div.class("sticky-notes stack stack-s", AsyncResult.isInitial(result) && "sticky-coming").children(
-        ...Array.map(notes, ({ author, createdAt, id, text }) =>
-          h.aside
+        ...Array.map(notes, ({ author, createdAt, id, text }) => {
+          const byline = own.byline(author?.name ?? null, words.format.instant(createdAt));
+          return h.aside
             .key(id)
-            .class("notice notice-warn stack stack-s")
+            .class("notice notice-warn")
             .attr("aria-label", own.stickyNote)
             .children(
-              h.p
-                .class("with-icon faint")
-                .children(
-                  Icon(h, "flag"),
-                  !isInForm && visit.sees("CustomerNotes")
-                    ? h.a
-                        .attr("href", StaffRoute.CustomerNotes.href({ params: { id: customerId } }))
-                        .children(own.byline(author?.name ?? null, words.format.instant(createdAt)))
-                    : h.span(own.byline(author?.name ?? null, words.format.instant(createdAt))),
-                ),
+              Icon(h, "flag"),
               Prose(h, text),
-            ),
-        ),
+              h.span
+                .class("faint small")
+                .children(
+                  !isInForm && visit.sees("CustomerNotes")
+                    ? h.a.attr("href", StaffRoute.CustomerNotes.href({ params: { id: customerId } })).children(byline)
+                    : byline,
+                ),
+            );
+        }),
       );
     },
   })

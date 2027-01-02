@@ -73,6 +73,7 @@ import { converted as convertedThen, worths } from "./Worths.ts";
 /** Reports that say what customers pay again and again. */
 const ofRecurring: ReadonlyArray<ReportName> = [
   "recurring",
+  "recurring_months",
   "recurring_changes",
   "recurring_planned",
   "forecast",

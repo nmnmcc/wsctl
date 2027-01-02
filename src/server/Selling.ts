@@ -187,11 +187,14 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
 /** What an order would cost, in the words of a reader who need not be the customer. */
 export const quote = Effect.fn("Selling.quote")(function* (
   { reduction, ...cart }: SoldCart,
-  { gateway, language }: SaleReading,
+  { gateway, language, region }: SaleReading,
 ) {
   const { settings } = yield* Office;
   const { buyer: usual, currency } = yield* sellingTo;
-  const buyer = { ...usual, wording: yield* wordingFor({ language, region: null, timeZone: null }, settings) };
+  const buyer = {
+    ...usual,
+    wording: yield* wordingFor({ language, region: region ?? null, timeZone: null }, settings),
+  };
   const promotion = yield* reducing(reduction, buyer);
   const wanted = { ...cart, renewals: [], renewedServices: [], renewedNames: [], promotion };
   const quoted = yield* Renewals.quoted(wanted, buyer);

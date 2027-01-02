@@ -261,7 +261,7 @@ export const WhoFields = <M, Whole extends object>(
     readonly country: CountryCode | null;
     /** Whether invoices are written to the contact, if that is said here. For that they need an address. */
     readonly payer: { readonly cell: Form.Cell<boolean, Whole>; readonly label: string } | null;
-    readonly labels: Readonly<Record<"company" | "hasAddress" | "phone" | "taxId", string>>;
+    readonly labels: Readonly<Record<"company" | "ownAddress" | "phone" | "taxId", string>>;
   },
 ) => {
   const address = Form.at(whole, "address");
@@ -271,7 +271,7 @@ export const WhoFields = <M, Whole extends object>(
     payer !== null && fields.checkbox(payer.cell, { label: payer.label, isSwitch: true }),
     payer?.cell.value === true && address.value !== null
       ? AddressFields(h, words, fields, { ...address, value: address.value })
-      : OptionalAddressFields(h, words, fields, address, { blank, label: labels.hasAddress }),
+      : OptionalAddressFields(h, words, fields, address, { blank, label: labels.ownAddress }),
     h.div
       .class("form-pairs")
       .children(

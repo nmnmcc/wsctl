@@ -33,7 +33,7 @@ see the ticket. If they do not, the form says so while you write, and leads to w
 **Support → Tickets** opens with those that need a reply. Beside them are your own, those that nobody takes care of,
 those that wait for the customer, all open ones and the closed ones, each with how many there are.
 
-**Split** has the list at one side and the ticket that is open at the other: its messages, the field for your answer, its
+**Split** has the list at one side and the ticket that is open at the other: its messages, where it opens at the last one of whoever asked, the field for your answer, its
 properties, and what you need to know of the customer. Nothing is opened for you in a narrow window, where the list is alone
 and each ticket has its own page. `J` and `K` lead to the next ticket and to the one before. A ticket that you have dealt with
 stays open until you go on, even if it is not in the list any more. **Hand over**, **Close** and the menu of the ticket are there
@@ -220,8 +220,8 @@ the `note` of `POST /api/staff/tickets/{id}/replies`.
 
 ## Opening a ticket for somebody
 
-Staff can write first, to a customer or to somebody without an account, with **New ticket**. They say who takes care of the
-ticket, and beside the form stand what the customer has and owes, and the tickets of theirs that are open. Below **Send the
+Staff can write first, to a customer or to somebody without an account, with **New ticket**. Its department is
+the one that you help in, as long as you choose no other. You say who takes care of the ticket, and beside the form stand what the customer has and owes, and the tickets of theirs that are open. Below **Send the
 message by email** is the address that it goes to.
 
 What somebody has said on the phone is a ticket too. Choose **Phone** as the **Source**: the message is a note then, nobody

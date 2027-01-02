@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Option, Struct } from "effect";
+import { Array, Option, pipe, Record, String, Struct } from "effect";
 
 import { type PluginPage, PluginPageName } from "#domain/PluginPages";
 import { RulesPage } from "#domain/Settings";
@@ -58,6 +58,21 @@ describe("The menu of staff", () => {
 
   it("has everything else about a customer below the customers", () => {
     assert.deepStrictEqual(above("notes"), Option.some(["Customers"]));
+  });
+
+  it("has a place for every record, which the title of its page leads back to", () => {
+    const astray = pipe(
+      Record.toEntries(StaffRoute.routes),
+      Array.filter(([, { path }]) => String.endsWith("/:id")(path)),
+      Array.filter(([, { path }]) =>
+        Option.exists(
+          aboveAt(String.replace(":id", "01981b6c-0000-7000-8000-000000000001")(path)),
+          Array.isReadonlyArrayEmpty,
+        ),
+      ),
+      Array.map(([name]) => name),
+    );
+    assert.deepStrictEqual(astray, []);
   });
 
   it("calls the views of what waits by one name, and has each to-do below theirs", () => {

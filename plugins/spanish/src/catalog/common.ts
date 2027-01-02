@@ -373,6 +373,7 @@ export const common: SharedMessages["common"] = {
   street: "Calle y número",
   address: "Dirección",
   usualPart: "Vacío solo si la dirección no lo tiene",
+  missingParts: (parts: string) => `Falta: ${parts}`,
   phoneHint: "Nacional, o con + y el prefijo del país",
   phoneRead: (number) => `Guardado como ${number}`,
   place: {

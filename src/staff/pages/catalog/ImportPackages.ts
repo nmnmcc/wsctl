@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { currencyChoices } from "#components/Profile";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
@@ -258,7 +259,7 @@ export const ImportPackages = Html.component({
                           fields.select(fields.cell("currency"), {
                             label: own.currency,
                             hint: catalog.products.priceHint,
-                            options: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
+                            options: currencyChoices(words, currencies),
                           }),
                       ),
                       fields.group(

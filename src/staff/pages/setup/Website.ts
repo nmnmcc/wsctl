@@ -13,7 +13,7 @@ import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -124,7 +124,7 @@ export const Website = Html.component({
         label: own.currency,
         isRequired: true,
         value: currency ?? "usual",
-        options: [{ value: "usual", label: own.usualCurrency }, ...currencies(words, site.currencies)],
+        options: [{ value: "usual", label: own.usualCurrency }, ...currencyChoices(words, site.currencies)],
         onPick: (picked) => choose({ currency: picked === "usual" ? null : picked }),
       });
 

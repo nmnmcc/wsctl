@@ -730,7 +730,7 @@ const details = Effect.fnUntraced(function* (
   const { customer, due: agreedNow, money, whole, ...paying } = payerFrom(domain.customer, yield* Taxes.now);
   const what = (yield* Taxes.ofDomains)(domain.name);
   // Customers read what they pay in the end, and staff what was agreed.
-  const due = customerId === undefined ? agreedNow : whole;
+  const due = customerId === undefined ? agreedNow : whole.due;
   const renewalFor =
     customerId === undefined ? (agreed: Agreed) => agreedNow(agreed, what) : wholeRenewal(paying, what, domain);
   const { settings, today } = yield* Office;

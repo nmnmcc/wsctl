@@ -21,7 +21,7 @@ import { Registrant } from "./Registrant.ts";
 import { RegistryField } from "./RegistryFields.ts";
 import { CartQuote, StoreExtension } from "./Store.ts";
 import { Policy } from "./Tax.ts";
-import { Notes, OptionalLine } from "./Text.ts";
+import { CountryCode, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { ServiceOption } from "./Upgrades.ts";
 import { usually } from "./Usual.ts";
@@ -126,8 +126,13 @@ export const Sale = Schema.Struct({
 });
 export type Sale = typeof Sale.Type;
 
-/** What is said of an order before it is priced: in which language, and how the customer wants to pay, if that is known. */
-export const SaleReading = Schema.Struct({ language: Language, gateway: Schema.optionalKey(GatewayName) });
+/** What is said of an order before it is priced: who reads it, and how the customer wants to pay, if that is known. */
+export const SaleReading = Schema.Struct({
+  language: Language,
+  /** Whose way to write days and amounts the reader is used to, for what the answer says in words. */
+  region: Schema.optionalKey(CountryCode),
+  gateway: Schema.optionalKey(GatewayName),
+});
 export type SaleReading = typeof SaleReading.Type;
 
 /** What an order would cost, and until when its invoice would have to be paid. */

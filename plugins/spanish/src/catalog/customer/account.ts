@@ -7,7 +7,7 @@ export const account: CustomerTexts["account"] = {
     nameReading: { label: "Nombre en kana", hint: "Hiragana o katakana" },
     company: "Empresa",
     phone: "Teléfono",
-    hasAddress: "Dirección",
+    ownAddress: "Dirección propia",
     locked: "Bloqueado",
     taxId: "Número de identificación fiscal",
     taxIdHint: "Número de IVA con código de país, como DE o GB",

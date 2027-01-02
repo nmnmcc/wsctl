@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import type { ExpenseInput } from "#domain/Expenses";
 import type { Currency } from "#domain/Money";
@@ -49,7 +49,7 @@ export const ExpenseFields = <M, Whole extends object>(
       offered.length > 1 &&
         fields.select(Form.at(expense, "currency"), {
           label: billing.balances.currency,
-          options: currencies(words, offered),
+          options: currencyChoices(words, offered),
         }),
       ...wayFields({ texts, words }, fields, Form.at(expense, "gateway")),
       fields.optionalText(Form.at(expense, "account"), {

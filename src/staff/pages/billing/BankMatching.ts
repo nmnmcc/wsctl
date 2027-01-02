@@ -20,7 +20,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
-import { InvoiceNumber, type Reader } from "../../Links.ts";
+import { CustomerLink, InvoiceNumber, type Reader } from "../../Links.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -132,7 +132,7 @@ const columnsOf = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, reader: R
           ? texts.billing.bank.credit
           : InvoiceNumber(h, words, reader, { ...target, number: target.number ?? texts.billing.invoices.draft }),
     },
-    { name: texts.titles.Customer, cell: ({ customer }: BankTarget) => customer.name },
+    { name: texts.titles.Customer, cell: ({ customer }: BankTarget) => CustomerLink(h, words, reader, customer) },
     {
       name: words.messages.document.balance,
       isNumber: true,

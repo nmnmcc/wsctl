@@ -10,7 +10,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { currencies } from "#components/Profile";
+import { currencyChoices } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
 import { Table } from "#components/Table";
@@ -110,7 +110,7 @@ export const Transactions = Html.component({
                 label: billing.balances.currency,
                 name: "currency",
                 value: filter.currency,
-                options: currencies(words, visit.site.currencies),
+                options: currencyChoices(words, visit.site.currencies),
               }),
             ]
           : []),

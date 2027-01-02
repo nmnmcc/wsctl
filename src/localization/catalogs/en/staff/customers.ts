@@ -9,7 +9,8 @@ export const customers = {
     readingHint: "Hiragana or katakana",
     company: "Company",
     phone: "Phone",
-    hasAddress: "Address",
+    /** For a contact who is somewhere else than the customer. */
+    ownAddress: "Separate address",
     taxId: "Tax ID",
     taxIdHint: "VAT number with country code, such as DE or GB",
     language: "Language",
@@ -62,7 +63,7 @@ export const customers = {
     join: "Add to group",
     noGroup: "No group",
     open: "Not closed",
-    due: "Due",
+    due: "Next renewal",
     dueIn: (n: Count) => plural(n, { one: `within ${n.text} day`, other: `within ${n.text} days` }),
     joinedIn: (n: Count) => plural(n, { one: `in the last ${n.text} day`, other: `in the last ${n.text} days` }),
   },
