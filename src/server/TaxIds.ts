@@ -350,17 +350,27 @@ export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pi
 });
 
 /**
- * Has the authority asked about a number that was entered, unless it is confirmed, or was just before there was an
- * account. The daily work asks for what is left out.
+ * Has the authority asked about a number that was entered, unless it is confirmed. The daily work asks for what is left
+ * out. What was found just before is kept instead, which is the answer.
  */
-export const order = Effect.fn("TaxIds.order")(function* (owner: Owner & TaxId.Confirmable) {
+const consider = Effect.fnUntraced(function* (owner: Owner & TaxId.Confirmable) {
   const number = numberOf(owner);
-  if (Option.isNone(number) || Option.isSome(TaxId.confirmed(owner))) return;
-  const vouched = Option.flatten(yield* Cache.getSuccess(yield* Vouched, number.value.text));
+  if (Option.isNone(number) || Option.isSome(TaxId.confirmed(owner))) return false;
+  const { text } = number.value;
+  const vouched = Option.flatten(yield* Cache.getSuccess(yield* Vouched, text));
   if (Option.isSome(vouched)) {
-    yield* settle(owner.id, number.value, vouched.value);
-    return;
+    yield* withAccount(owner.id)(record(text, vouched.value));
+    return true;
   }
-  if (!(yield* isKnowable(number.value))) return;
-  if (yield* Limits.isWithin(["taxId", owner.id], questions)) yield* askAuthority(owner.id, number.value.text);
+  const isAsked = (yield* isKnowable(number.value)) && (yield* Limits.isWithin(["taxId", owner.id], questions));
+  if (isAsked) yield* askAuthority(owner.id, text);
+  return false;
+});
+
+/** Sees to the number of an account that has just begun, which has no invoices yet. */
+export const begin = Effect.fn("TaxIds.begin")(consider);
+
+/** Sees to a number that was entered for an account, and to the invoices that were waiting for an answer. */
+export const order = Effect.fn("TaxIds.order")(function* (owner: Owner & TaxId.Confirmable) {
+  if (yield* consider(owner)) yield* withAccount(owner.id)(Rewriting.relieve());
 });

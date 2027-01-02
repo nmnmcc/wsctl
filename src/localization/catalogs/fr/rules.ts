@@ -547,6 +547,7 @@ export const denial: Messages["denial"] = {
   outdated: "Modifié depuis la lecture",
   unauthorized: {
     unknown: "Non connecté",
+    no_key: "Aucune clé ; sa place est dans l’en-tête Authorization: Bearer …",
     malformed: "Clé incomplète ou émise ailleurs",
     expired: "Clé expirée",
     not_for_keys: "Appel réservé aux personnes connectées, pas aux clés",

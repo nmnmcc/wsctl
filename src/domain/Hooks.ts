@@ -36,6 +36,7 @@ import { Code, CountryCode, Email, HostName, Line } from "./Text.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { folded } from "./Unicode.ts";
+import { usually } from "./Usual.ts";
 import {
   ActorKind,
   DomainStatus,
@@ -795,25 +796,25 @@ const some = <S extends Schema.Constraint>(one: S) => Schema.Array(one).check(Sc
  */
 export const HookConditions = Schema.Struct({
   /** Only what concerns the customers of these groups. */
-  groups: some(CustomerGroupId),
+  groups: some(CustomerGroupId).pipe(usually([])),
   /** Only what concerns customers whose address is in one of these. To choose any, you need `customers`. */
-  countries: some(CountryCode),
-  departments: some(DepartmentId),
+  countries: some(CountryCode).pipe(usually([])),
+  departments: some(DepartmentId).pipe(usually([])),
   /**
    * What stands in the subject of the ticket. One of the entries has to be there, with each of its words, whatever its
    * case and accents.
    */
-  words: Schema.Array(Line).check(Schema.isMaxLength(50)),
-  priorities: some(Priority),
-  ticketStatuses: some(TicketStatusId),
-  products: some(ProductId),
-  orderStatuses: some(OrderStatus),
-  invoiceStatuses: some(InvoiceStatus),
-  serviceStatuses: some(ServiceStatus),
-  domainStatuses: some(DomainStatus),
+  words: Schema.Array(Line).check(Schema.isMaxLength(50)).pipe(usually([])),
+  priorities: some(Priority).pipe(usually([])),
+  ticketStatuses: some(TicketStatusId).pipe(usually([])),
+  products: some(ProductId).pipe(usually([])),
+  orderStatuses: some(OrderStatus).pipe(usually([])),
+  invoiceStatuses: some(InvoiceStatus).pipe(usually([])),
+  serviceStatuses: some(ServiceStatus).pipe(usually([])),
+  domainStatuses: some(DomainStatus).pipe(usually([])),
   /** In the currency of the operator. Amounts in others are converted. */
-  atLeast: Schema.NullOr(PositiveOwnAmount),
-  atMost: Schema.NullOr(PositiveOwnAmount),
+  atLeast: Schema.NullOr(PositiveOwnAmount).pipe(usually(null)),
+  atMost: Schema.NullOr(PositiveOwnAmount).pipe(usually(null)),
 }).check(
   Schema.makeFilter(
     ({ atLeast, atMost }) =>
@@ -823,21 +824,7 @@ export const HookConditions = Schema.Struct({
 );
 export type HookConditions = typeof HookConditions.Type;
 
-export const unconditional: HookConditions = {
-  groups: [],
-  countries: [],
-  departments: [],
-  words: [],
-  priorities: [],
-  ticketStatuses: [],
-  products: [],
-  orderStatuses: [],
-  invoiceStatuses: [],
-  serviceStatuses: [],
-  domainStatuses: [],
-  atLeast: null,
-  atMost: null,
-};
+export const unconditional: HookConditions = HookConditions.make({});
 
 /** How often each event has happened within the last 30 days. One that is not named has not. */
 export const EventCounts = Schema.Array(Schema.Struct({ event: EventName, count: Schema.Int }));
@@ -996,7 +983,8 @@ export const HookInput = Schema.Struct({
   enabled: Schema.Boolean,
   /** Without any it tells nothing until one is chosen. */
   events: Schema.Array(EventName).check(Schema.isUnique()),
-  conditions: HookConditions,
+  /** What is left out narrows nothing down. */
+  conditions: HookConditions.pipe(usually({})),
   /** Whether programs also get the address, the language, the country and the wishes of the customer. */
   withContact: Schema.Boolean,
   /** The language of messages for people. */

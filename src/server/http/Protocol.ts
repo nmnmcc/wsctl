@@ -12,7 +12,6 @@ import {
   Duration,
   Effect,
   ErrorReporter,
-  Function,
   Iterable,
   Layer,
   Match,
@@ -23,8 +22,6 @@ import {
   Redacted,
   Result,
   Schema,
-  SchemaAST,
-  SchemaIssue,
   String,
   Struct,
   type Types,
@@ -67,6 +64,7 @@ import { office } from "../Operation.ts";
 import { answeringTo } from "../Sent.ts";
 import { Site } from "../Site.ts";
 import { catalogFor, readableByCustomers, wordingFor } from "../Wording.ts";
+import { misfitsIn } from "./Misfits.ts";
 import { languageOf, readingOf } from "./Reader.ts";
 import { heeded } from "./Unchanged.ts";
 import { address } from "./Whence.ts";
@@ -128,38 +126,31 @@ const readable = 64 * 1024;
 /** So many problems are told of at most. */
 const told = 100;
 
-/** Whoever has sent a name that is not known learns which ones are. */
-const problemsOf = SchemaIssue.makeFormatterStandardSchemaV1({
-  leafHook: (issue) =>
-    issue._tag === "UnexpectedKey" && SchemaAST.isObjects(issue.ast)
-      ? `Unknown. Known are ${Array.join(Array.map(issue.ast.propertySignatures, Function.flow(Struct.get("name"), globalThis.String)), ", ")}`
-      : SchemaIssue.defaultLeafHook(issue),
-});
-
 const json = "application/json";
 
 /** What a text says, if it is JSON. */
 const jsonIn = <E>(text: Effect.Effect<string, E>): Effect.Effect<unknown> =>
   Effect.orElseSucceed(Effect.flatMap(text, Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))), () => null);
 
-/** All that is wrong with a body in JSON. The error that it was refused with only has the first problem. */
+/** All that is wrong with a request. The error that it was refused with only has the first problem of a body. */
 const allOf = Effect.fnUntraced(function* (error: HttpApiError.HttpApiSchemaError, { payload }: HttpApiEndpoint.Top) {
+  const { issue } = error.cause;
+  if (error.kind === "Query") return misfitsIn(issue, yield* HttpServerRequest.ParsedSearchParams);
   const taken = payload.get(json);
-  if (error.kind !== "Payload" || taken === undefined) return error.cause.issue;
+  if (error.kind !== "Payload" || taken === undefined) return misfitsIn(issue, undefined);
   const { text } = yield* HttpServerRequest.HttpServerRequest;
   const body = yield* text;
-  if (body.length > readable) return error.cause.issue;
+  if (String.isEmpty(String.trim(body))) return [{ path: [], message: "This call needs a body in JSON" }];
+  if (body.length > readable) return misfitsIn(issue, undefined);
   const schema = Schema.make<Schema.Codec<unknown>>(Schema.Union(taken.schemas).ast);
-  return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(body).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(schema, { ...exactly, errors: "all" })),
-    Effect.match({ onFailure: ({ issue }) => issue, onSuccess: () => error.cause.issue }),
+  const sent = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(body);
+  return yield* Schema.decodeUnknownEffect(schema, { ...exactly, errors: "all" })(sent).pipe(
+    Effect.match({ onFailure: (whole) => misfitsIn(whole.issue, sent), onSuccess: () => misfitsIn(issue, sent) }),
   );
 });
 
-const keyOf = (segment: PropertyKey | { readonly key: PropertyKey }) => {
-  const key = Predicate.isObject(segment) ? segment.key : segment;
-  return Predicate.isNumber(key) ? key : `${Predicate.isSymbol(key) ? key.description : key}`;
-};
+const written = (key: PropertyKey) =>
+  Predicate.isNumber(key) ? key : `${Predicate.isSymbol(key) ? key.description : key}`;
 
 type Misfits = NonNullable<HttpApiError.BadRequestProblem["errors"]>;
 
@@ -179,9 +170,9 @@ const refusal = (errors: Misfits) => {
 /** Says of a request that does not fit its schema where it does not, beginning with the part of the request. */
 const misfit = (error: HttpApiError.HttpApiSchemaError, endpoint: HttpApiEndpoint.Top) =>
   Effect.gen(function* () {
-    const { issues } = problemsOf(yield* Effect.orElseSucceed(allOf(error, endpoint), () => error.cause.issue));
-    const placed = Array.map(issues, ({ message, path = [] }) => ({
-      path: [String.toLowerCase(error.kind), ...Array.map(path, keyOf)],
+    const misfits = yield* Effect.orElseSucceed(allOf(error, endpoint), () => misfitsIn(error.cause.issue, undefined));
+    const placed = Array.map(misfits, ({ message, path }) => ({
+      path: [String.toLowerCase(error.kind), ...Array.map(path, written)],
       message,
     }));
     // What has several forms fits none of them, and is one place all the same.

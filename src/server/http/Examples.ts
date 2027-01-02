@@ -6,6 +6,8 @@
 import { Array, Option, pipe, Predicate, Record, Schema, SchemaAST, String, Struct } from "effect";
 
 import { exactly } from "#domain/api/Protocol";
+import { ProductInput } from "#domain/Products";
+import { ServerInput } from "#domain/Servers";
 import { Settings, SettingsForm } from "#domain/Settings";
 
 type Json = Schema.Json;
@@ -112,6 +114,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   companyEmail: ["billing@example.com"],
   companyName: ["Example Hosting"],
   companyTaxId: ["DE136695976"],
+  conditions: [{ countries: ["DE"], atLeast: 10_000 }],
   contact: ["Kim Lee"],
   "content.text": ["First steps"],
   "correction.number": ["CN-1024"],
@@ -385,7 +388,13 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   privacyUrl: ["https://my.example.com/pages/privacy"],
   problem: ["CERT_HAS_EXPIRED"],
   product: [{ en: "Web hosting" }, "Web hosting"],
+  "product.label": [{ en: "Most popular" }],
+  "product.nameservers": [["ns1.example.net", "ns2.example.net"]],
+  "product.requireDomain": [true],
+  "product.taxable": [true],
+  "product.temporaryUnder": ["server1.example.com"],
   "product.text": ["Web hosting"],
+  "product.ways": [["stripe"]],
   productDescription: ["Web hosting for a year, which was set up at once"],
   program: ["Accounting"],
   "project.name": ["New website"],
@@ -454,7 +463,17 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "sender.name": ["Example Hosting"],
   senderName: ["Example Hosting"],
   server: ["Server 1"],
+  "server.checks": [["web", "mail", "panel"]],
+  "server.location": ["Frankfurt"],
+  "server.maxAccounts": [200],
+  "server.maxStorage": [90],
+  "server.monthlyCost": [12_000],
   "server.name": ["Server 1"],
+  "server.nameservers": [["ns1.example.net", "ns2.example.net"]],
+  "server.port": [2087],
+  "server.statusUrl": ["https://server1.example.com/status.json"],
+  "server.username": ["root"],
+  "server.verified": [true],
   serverName: ["Server 1"],
   "service.product": [{ en: "Web hosting" }],
   "service.status": ["active"],
@@ -599,7 +618,7 @@ const plain: ReadonlyArray<Json> = [
 ];
 
 /** What contains itself ends here. */
-const deepest = 12;
+const deepest = 13;
 
 const takes = (ast: SchemaAST.AST): ((value: Json) => boolean) => {
   const decode = Schema.decodeUnknownOption(Schema.make<Schema.Codec<unknown>>(ast), exactly);
@@ -611,7 +630,7 @@ export const singular = (name: string): string =>
   pipe(name, String.replace(/ies$/, "y"), String.replace(/(?<=ss|x)es$|(?<!s)s$/, ""));
 
 /** The names of the fields that lead to a value, the last first. */
-type Names = ReadonlyArray<string>;
+export type Names = ReadonlyArray<string>;
 
 const valueFor = (ast: SchemaAST.AST, names: Names): Option.Option<Json> => {
   const isTaken = takes(ast);
@@ -668,6 +687,59 @@ const composed = (ast: SchemaAST.AST, names: Names): Option.Option<Json> => {
   }
 };
 
+/** What a call is about: what all calls of its group are, and what its address names last. */
+export const aboutOf = (noun: string, path: string): Names => [
+  singular(noun),
+  ...pipe(
+    String.split("/")(path),
+    Array.findLast((step) => !String.startsWith(":")(step)),
+    Option.map((step) => singular(String.snakeToCamel(String.kebabToSnake(step)))),
+    Option.toArray,
+  ),
+];
+
+/** What an integration begins with. Most of what there is to say of these is left out, as it is where they are made by hand. */
+const product = {
+  place: { groupId: id, slug: "business" },
+  name: { en: "Business" },
+  tagline: { en: "For companies with more than one site" },
+  kind: "hosting",
+  delivery: { _tag: "Account", plan: { name: "cpanel", settings: { package: "business" } }, serverGroup: "shared" },
+  payment: {
+    _tag: "Recurring",
+    prices: [
+      { currency: "EUR", cycle: "monthly", price: 1200, setupFee: 0 },
+      { currency: "EUR", cycle: "annually", price: 12_000, setupFee: 0 },
+    ],
+    billingDay: null,
+    chargeNextDays: 0,
+    periods: null,
+    renewAhead: null,
+  },
+  requireDomain: true,
+  status: "listed",
+} as const satisfies typeof ProductInput.Encoded;
+const server = {
+  name: "Server 1",
+  hostname: "server1.example.com",
+  ip: "203.0.113.10",
+  module: "cpanel",
+  username: "root",
+  secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+  nameservers: ["ns1.example.net", "ns2.example.net"],
+  maxAccounts: 200,
+  groupName: "shared",
+} as const;
+
+const wholes = new Map<SchemaAST.AST, Json>([
+  [ProductInput.ast, product],
+  [ServerInput.ast, server],
+]);
+
 /** `about` is what the whole is, such as an `order`, by which its own fields get what they stand for. */
-export const exampleOf = (schema: Schema.Constraint, about = ""): Option.Option<Json> =>
-  valueFor(Schema.toCodecJson(schema).ast, about === "" ? [] : [about]);
+export const exampleOf = (schema: Schema.Constraint, about: Names = []): Option.Option<Json> => {
+  const { ast } = Schema.toCodecJson(schema);
+  return Option.orElse(Option.filter(Option.fromUndefinedOr(wholes.get(schema.ast)), takes(ast)), () =>
+    valueFor(ast, about),
+  );
+};

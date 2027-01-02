@@ -543,6 +543,7 @@ export const denial: Messages["denial"] = {
   outdated: "Changed since it was read",
   unauthorized: {
     unknown: "Not signed in",
+    no_key: "No key; it belongs in the header Authorization: Bearer …",
     malformed: "Key incomplete or not issued here",
     expired: "Key expired",
     not_for_keys: "Call for somebody signed in, not for keys",

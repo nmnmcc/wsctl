@@ -568,6 +568,7 @@ export const ProgramRule = Schema.Literals([
   "task_without_rule",
 ]);
 
+/** Why something is not possible. Programs go by the name, which stays the same whatever the sentence says. */
 export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);
 export type Rule = typeof Rule.Type;
 
@@ -642,8 +643,10 @@ export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: uni
 
 /** Why wsctl does not know who calls. */
 export const Stranger = Schema.Literals([
-  /** There is neither a session nor a key, or none that wsctl knows any more. */
+  /** There is no session, or neither the session nor the key is one that wsctl knows any more. */
   "unknown",
+  /** A program has come without a key in the header `Authorization`, or without `Bearer` before it. */
+  "no_key",
   /** What was sent as a key is none of wsctl, or was not copied as a whole. */
   "malformed",
   /** The key was made for a time that is over. */

@@ -39,12 +39,14 @@ import {
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath, openapiPaths } from "#domain/api/StaffSide";
+import { Rule } from "#domain/Errors";
 import { Event } from "#domain/Hooks";
+import { catalogs } from "#localization/Catalogs";
 
 import packageJson from "../../../package.json" with { type: "json" };
 import { Site } from "../Site.ts";
 import * as CallRules from "./CallRules.ts";
-import { exampleOf, singular } from "./Examples.ts";
+import { aboutOf, exampleOf, type Names } from "./Examples.ts";
 import { wordsOfPart, wordsOfQuery } from "./Filters.ts";
 import { type Comments, modulesIn, remarks } from "./Remarks.ts";
 import { readAt } from "./Unchanged.ts";
@@ -278,7 +280,7 @@ const json = "application/json";
 const shown = <A extends { readonly content?: OpenApi.OpenApiSpecContent }>(
   body: A,
   schemas: Iterable<Schema.Constraint>,
-  about: string,
+  about: Names,
 ): A => {
   const media = body.content?.[json];
   const example = Option.flatMap(Array.head(Array.fromIterable(schemas)), (schema) => exampleOf(schema, about));
@@ -290,6 +292,12 @@ const shown = <A extends { readonly content?: OpenApi.OpenApiSpecContent }>(
 const Binary = Schema.Struct({ format: Schema.Literal("binary") });
 const isBinary = Schema.is(Binary);
 
+/** What each rule says to whoever meets it. Its name alone says little. */
+const sayings = Array.join(
+  Array.map(Rule.literals, (rule) => `- ${named(rule)}: ${catalogs.en.rule[rule]}`),
+  "\n",
+);
+
 /** What comes back, in words: with what a call can be refused, and that there is no body where there is none. */
 const answered = (
   status: string,
@@ -297,7 +305,7 @@ const answered = (
   rules: ReadonlyArray<string>,
 ): string =>
   status === "409" && Array.isReadonlyArrayNonEmpty(rules)
-    ? `A rule forbids it, which is one of these: ${Array.join(Array.map(rules, named), ", ")}.`
+    ? `A rule forbids it, which is one of these: ${Array.join(Array.map(rules, named), ", ")}. \`Rule\` has what each of them says.`
     : content === undefined
       ? "There is no body."
       : description;
@@ -532,7 +540,7 @@ export const contract = Effect.fnUntraced(function* (
         query: numbersIn(endpoint.query),
       };
       const bodies = endpoint.payload.get(json)?.schemas ?? [];
-      const about = singular(nounOf(group.identifier));
+      const about = aboutOf(nounOf(group.identifier), endpoint.path);
       const rules = rulesOf(`${group.identifier}.${endpoint.identifier}`);
       const called = `${String.capitalize(group.identifier)}${String.capitalize(endpoint.identifier)}`;
       described.push({
@@ -603,7 +611,8 @@ export const contract = Effect.fnUntraced(function* (
 
   const schemas = Record.map(components.schemas, (schema, label) => {
     const at = places[label] ?? `Errors.${label}`;
-    return within(saying(explained(schema, said.fieldsOf(at)), said.schemas[at]), label);
+    const words = at === "Errors.Rule" ? `${said.schemas[at]}\n\n${sayings}` : said.schemas[at];
+    return within(saying(explained(schema, said.fieldsOf(at)), words), label);
   });
   const webhooks = { event: { post: within(event(), "Sent") } };
   const all = [...Record.toEntries(schemas), ...made];

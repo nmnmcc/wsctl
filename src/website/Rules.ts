@@ -41,12 +41,17 @@ const below = (node: Node): ReadonlyArray<unknown> => {
   return node.type === "Property" ? [node["value"]] : Record.values(node);
 };
 
-/** All nodes of a part of the source. Types say nothing of what a program does. */
+/** Whether a node only says what there can be: a type, or a choice of some of the rules. */
+const isType = (node: Node): boolean => {
+  const callee = node.type === "CallExpression" ? node["callee"] : undefined;
+  const picks = isNode(callee) && callee.type === "MemberExpression" && said(callee["property"]) === "pick";
+  return /^TS(?!As|Satisfies)/u.test(node.type) || (picks && said(callee["object"]) === "Rule");
+};
+
+/** All nodes of a part of the source. What there can be says nothing of what a program does. */
 const nodesIn = (value: unknown): ReadonlyArray<Node> => {
   if (Array.isArray(value)) return Array.flatMap(value, nodesIn);
-  return isNode(value) && !/^TS(?!As|Satisfies)/u.test(value.type)
-    ? [value, ...Array.flatMap(below(value), nodesIn)]
-    : [];
+  return isNode(value) && !isType(value) ? [value, ...Array.flatMap(below(value), nodesIn)] : [];
 };
 
 /** Something of a module, or all of it as `*`. */
@@ -202,6 +207,12 @@ const handlersIn = (modules: ReadonlyMap<string, Module>, file: string, { body, 
     });
   });
 
+/** What makes the services that ask a mail server. Whoever uses one names nothing of that. */
+const makers = new Map<string, Place>([
+  ["mail/Mailer.ts Mailer", { module: "mail/Smtp.ts", name: "layer" }],
+  ["mail/Mailboxes.ts Mailboxes", { module: "mail/Imap.ts", name: "layer" }],
+]);
+
 /** What only passes on what the database has said, which `storedRules` tells better. */
 const passing = "database/Database.ts";
 
@@ -227,7 +238,10 @@ export const rules = Effect.gen(function* () {
     const all = Array.empty<Use>();
     const follow = (use: Use): void => {
       all.push(use);
-      for (const { module, name } of use.uses) {
+      const made = Array.getSomes(
+        Array.map(use.uses, ({ module, name }) => Option.fromUndefinedOr(makers.get(`${module} ${name}`))),
+      );
+      for (const { module, name } of [...use.uses, ...made]) {
         const place = `${module} ${name}`;
         const next = module === passing || seen.has(place) ? undefined : modules.get(module)?.declared.get(name);
         seen.add(place);

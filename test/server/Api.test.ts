@@ -1917,6 +1917,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       // Whoever has no key at all is told that one is wanted.
       const stranger = yield* send("/api/staff/customers", { isProgram: true });
       assert.deepStrictEqual([stranger.status, stranger.headers.get("www-authenticate")], [401, "Bearer"]);
+      World.isWith(yield* jsonOf(stranger), { why: "no_key" });
+      // So is whoever has put it elsewhere, and a person whose session is over only has to sign in.
+      const bare = yield* send("/api/staff/customers", { isProgram: true, headers: { authorization: "wsctl_abc" } });
+      World.isWith(yield* jsonOf(bare), { why: "no_key" });
+      World.isWith(yield* Effect.flatMap(send("/api/staff/customers"), jsonOf), { why: "unknown" });
     }),
   );
 
@@ -1941,10 +1946,50 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       // What can be asked for or left out has two forms, and is told once with both.
       const [status, ...others] = yield* misfitsOf(yield* send("/api/staff/customers?status=y", { headers }));
       assert.deepStrictEqual(others, []);
-      assert.match(status?.message ?? "", /Expected "active" .*"open"$/u);
+      assert.match(
+        status?.message ?? "",
+        /^Expected one of active, .*, open\. With - before it, it asks for all others$/u,
+      );
       // A list of many wrong items has no answer that is longer still.
       const many = { method: "POST", body: { ids: Array.replicate("x", 10_000), change: null } };
       assert.lengthOf(yield* problems("/api/staff/domains/many", many), 100);
+    }),
+  );
+
+  test.effect("says what belongs there in the words of whoever calls", () =>
+    Effect.gen(function* () {
+      const headers = yield* staffSession(yield* makeAdmin("clerk", ["all"]));
+      const said = Effect.fnUntraced(function* (path: string, sent: Sent = {}) {
+        const answer = yield* send(path, { ...sent, headers: { ...sent.headers, ...headers } });
+        assert.strictEqual(answer.status, 400, path);
+        return Array.map(yield* misfitsOf(answer), ({ message, place }) => `${place}: ${message}`);
+      });
+      const hooks = "/api/staff/hooks";
+      const hook = { name: "Shop", events: ["InvoicePayed"], enabled: "yes" };
+      const unfit = yield* said(hooks, posting(hook));
+      const events = Array.filter(unfit, String.startsWith("payload.events.0"));
+      assert.lengthOf(events, 1);
+      // Nobody reads hundreds of names to find out which one they have written wrongly.
+      assert.match(
+        events[0] ?? "",
+        /^payload\.events\.0: Expected one of \d{3} names, which the reference has\. Did you mean InvoicePaid\?$/u,
+      );
+      assert.include(unfit, "payload.destination: Required");
+      // Whoever wants to hear of every customer leaves the conditions out.
+      assert.isEmpty(Array.filter(unfit, String.includes("conditions")));
+      const destination = Array.findFirst(
+        yield* said(hooks, posting({ ...hook, destination: { _tag: "Progam" } })),
+        String.startsWith("payload.destination"),
+      );
+      assert.match(
+        Option.getOrElse(destination, () => ""),
+        /: Expected an object, whose _tag is one of .*Program.*\. Did you mean Program\?$/u,
+      );
+      assert.deepStrictEqual(yield* said("/api/staff/invoices?status=unpiad&customerId=7"), [
+        "query.customerId: Expected an ID",
+        "query.status: Expected one of draft, unpaid, paid, cancelled, refunded, overdue, held, refused. Did you mean unpaid? With - before it, it asks for all others",
+      ]);
+      assert.deepStrictEqual(yield* said(hooks, { method: "POST" }), ["payload: This call needs a body in JSON"]);
     }),
   );
 
@@ -1998,6 +2043,50 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         { place: "payload", message: "This call takes no body" },
       ]);
       assert.strictEqual((yield* send(looks, { ...posting({}), headers })).status, 204);
+    }),
+  );
+
+  test.effect("adds a product and a server by what nobody can do without, and has the rest as with most", () =>
+    Effect.gen(function* () {
+      const headers = yield* staffSession(yield* makeAdmin("clerk", ["all"]));
+      const view = (path: string) => Effect.flatMap(send(`/api/staff/${path}`, { headers }), jsonOf);
+      const add = Effect.fnUntraced(function* (path: string, body: Schema.Json) {
+        const answer = yield* send(`/api/staff/${path}`, { ...posting(body), headers });
+        return yield* bodyOf(answer, Schema.String);
+      });
+      const { read } = yield* Database;
+      const { id: groupId } = yield* known(read.query.productGroups.findFirst({ columns: { id: true } }));
+      const product = yield* add("products", {
+        place: { groupId, slug: "small" },
+        name: { en: "Small" },
+        kind: "hosting",
+        delivery: { _tag: "Staff" },
+        payment: { _tag: "Free" },
+        requireDomain: true,
+        status: "draft",
+      });
+      World.isWith(yield* view(`products/${product}`), {
+        quantities: "one",
+        setup: "payment",
+        taxable: true,
+        withdrawable: "throughout",
+        stock: null,
+        addons: [],
+      });
+      const server = yield* add("servers", {
+        name: "Two",
+        hostname: "two.example.com",
+        username: "root",
+        module: "cpanel",
+        secret: "hidden",
+      });
+      World.isWith(yield* view(`servers/${server}`), {
+        port: null,
+        verified: true,
+        maxAccounts: null,
+        disabled: false,
+        checks: ["panel"],
+      });
     }),
   );
 

@@ -8,6 +8,7 @@ import { HttpApi } from "effect/http-api";
 import { CustomerAccess, needOfCustomer, needOfStaff, StaffAccess } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
+import { catalogs } from "#localization/Catalogs";
 import { unknown } from "#server/http/CallRules";
 import * as Contract from "#server/http/Contract";
 import { filler } from "#server/http/Examples";
@@ -182,6 +183,8 @@ layer(NodeServices.layer)("The description of the API", (it) => {
         ),
       );
       assert.include(responses["409"]?.description, "`in_use`");
+      const { components } = yield* Schema.decodeUnknownEffect(Document)(whole);
+      assert.include(components.schemas["Rule"]?.["description"], `- \`in_use\`: ${catalogs.en.rule.in_use}`);
       assert.strictEqual(responses["204"]?.description, "There is no body.");
     }),
   );

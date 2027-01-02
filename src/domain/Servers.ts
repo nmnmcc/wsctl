@@ -10,6 +10,7 @@ import { OwnAmount } from "./OwnAmount.ts";
 import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { usually } from "./Usual.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** The SHA-256 fingerprint of a certificate, as Node.js writes it: pairs of hexadecimal digits with colons between them. */
@@ -113,8 +114,28 @@ const entering = {
   fingerprint: Schema.optionalKey(Schema.NullOr(Fingerprint)),
 };
 
-/** The panel of a server stays the same, as its accounts are known by the name they have there. */
-export const ServerInput = Schema.Struct({ ...server, ...entering });
+/**
+ * A new server. The panel of a server stays the same, as its accounts are known by the name they have there. What is left out is
+ * as with most of them: its certificate has to be valid, it takes accounts without a limit, and it is asked whether its panel
+ * answers.
+ */
+export const ServerInput = Schema.Struct({
+  ...server,
+  ...entering,
+  ip: server.ip.pipe(usually("")),
+  port: server.port.pipe(usually(null)),
+  verified: server.verified.pipe(usually(true)),
+  nameservers: server.nameservers.pipe(usually([])),
+  maxAccounts: server.maxAccounts.pipe(usually(null)),
+  maxStorage: server.maxStorage.pipe(usually(null)),
+  disabled: server.disabled.pipe(usually(false)),
+  groupName: server.groupName.pipe(usually("")),
+  location: server.location.pipe(usually("")),
+  monthlyCost: server.monthlyCost.pipe(usually(null)),
+  publicName: server.publicName.pipe(usually("")),
+  checks: server.checks.pipe(usually(["panel"])),
+  statusUrl: server.statusUrl.pipe(usually(null)),
+});
 export type ServerInput = typeof ServerInput.Type;
 
 /** Where a server is and how wsctl gets in, which can be tried before the server is added. */

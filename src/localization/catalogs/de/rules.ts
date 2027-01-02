@@ -544,6 +544,7 @@ export const denial: Messages["denial"] = {
   outdated: "Seit dem Abruf geändert",
   unauthorized: {
     unknown: "Nicht angemeldet",
+    no_key: "Kein Schlüssel; er gehört in den Header Authorization: Bearer …",
     malformed: "Schlüssel unvollständig oder nicht von hier",
     expired: "Schlüssel abgelaufen",
     not_for_keys: "Aufruf nur für Angemeldete, nicht für Schlüssel",

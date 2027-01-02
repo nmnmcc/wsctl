@@ -542,6 +542,7 @@ export const denial: Messages["denial"] = {
   outdated: "Alterado depois da leitura",
   unauthorized: {
     unknown: "Sem sessão iniciada",
+    no_key: "Sem chave; ela vai no cabeçalho Authorization: Bearer …",
     malformed: "Chave incompleta ou de outro sistema",
     expired: "Chave expirada",
     not_for_keys: "Chamada só para quem iniciou sessão, não para chaves",

@@ -95,6 +95,11 @@ const withServices = Effect.map(
       Effect.provideContext(effect, services),
 );
 
+/** Of whoever shows nothing. Browsers say where a request comes from, so whoever does not is a program. */
+const unkeyed = Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>
+  Effect.fail(new Unauthorized(headers["sec-fetch-site"] === undefined ? { why: "no_key" } : {})),
+);
+
 const staffIdentity = Layer.effect(
   StaffIdentity,
   Effect.map(withServices, (supplied) =>
@@ -109,7 +114,7 @@ const staffIdentity = Layer.effect(
         }),
       key: (httpEffect, { credential: key }) =>
         Effect.gen(function* () {
-          if (Redacted.value(key) === "") return yield* new Unauthorized();
+          if (Redacted.value(key) === "") return yield* unkeyed;
           const ip = yield* address;
           const known = yield* supplied(Keys.ofStaff(key, ip));
           return yield* Effect.provideService(httpEffect, StaffCaller, { ...known, token: null, ip });
@@ -248,7 +253,7 @@ const customerIdentity = Layer.effect(
         }),
       key: (httpEffect, { credential: key }) =>
         Effect.gen(function* () {
-          if (Redacted.value(key) === "") return yield* new Unauthorized();
+          if (Redacted.value(key) === "") return yield* unkeyed;
           const ip = yield* address;
           const session = yield* supplied(Keys.ofCustomer(key, ip));
           return yield* Effect.provideService(httpEffect, CustomerCaller, { session, token: null, ip });

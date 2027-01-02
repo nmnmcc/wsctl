@@ -19,6 +19,7 @@ import { CertificateOffer } from "./SiteCertificates.ts";
 import { Taxable } from "./Tax.ts";
 import { HostName, Line, OptionalLine, Slug } from "./Text.ts";
 import { languagesOf, MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { usually } from "./Usual.ts";
 import {
   ExchangeBy,
   PayType,
@@ -186,8 +187,37 @@ const more = {
 export const ProductEdit = Schema.Struct({ ...parts, ...more });
 export type ProductEdit = typeof ProductEdit.Type;
 
-/** A new product. */
-export const ProductInput = Schema.Struct({ ...ProductEdit.fields, status: ProductStatus });
+/**
+ * A new product. What is left out is as with most of them: it is sold one at a time and set up once it is paid, its price is
+ * taxed, and private customers can withdraw from it for the whole time. Nothing goes with it, and it does not end by itself.
+ */
+export const ProductInput = Schema.Struct({
+  ...ProductEdit.fields,
+  status: ProductStatus,
+  tagline: parts.tagline.pipe(usually({})),
+  label: parts.label.pipe(usually({})),
+  description: parts.description.pipe(usually({})),
+  pictureId: parts.pictureId.pipe(usually(null)),
+  suspendsParent: parts.suspendsParent.pipe(usually(false)),
+  reducedUntil: parts.reducedUntil.pipe(usually(null)),
+  ways: parts.ways.pipe(usually([])),
+  quantities: parts.quantities.pipe(usually("one")),
+  setup: parts.setup.pipe(usually("payment")),
+  temporaryUnder: parts.temporaryUnder.pipe(usually(null)),
+  nameservers: parts.nameservers.pipe(usually([])),
+  taxable: parts.taxable.pipe(usually(true)),
+  taxClassId: parts.taxClassId.pipe(usually(null)),
+  withdrawable: parts.withdrawable.pipe(usually("throughout")),
+  includedDomain: parts.includedDomain.pipe(usually(null)),
+  welcomeTemplateId: parts.welcomeTemplateId.pipe(usually(null)),
+  termDays: parts.termDays.pipe(usually(null)),
+  farewellTemplateId: parts.farewellTemplateId.pipe(usually(null)),
+  upgrades: parts.upgrades.pipe(usually([])),
+  addons: parts.addons.pipe(usually([])),
+  parents: parts.parents.pipe(usually([])),
+  optionGroups: parts.optionGroups.pipe(usually([])),
+  recommended: parts.recommended.pipe(usually([])),
+});
 export type ProductInput = typeof ProductInput.Type;
 
 /**

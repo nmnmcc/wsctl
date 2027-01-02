@@ -19,7 +19,7 @@ import { Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 
 import { nounOf } from "./Contract.ts";
-import { exampleOf, singular } from "./Examples.ts";
+import { aboutOf, exampleOf } from "./Examples.ts";
 
 const Invoice = Schema.toCodecJson(OwnInvoiceView);
 
@@ -27,7 +27,7 @@ const Invoice = Schema.toCodecJson(OwnInvoiceView);
  * An invoice that is to be paid. The example in the reference has one of everything, also of what never comes together,
  * such as a payment that is under way and another way to pay.
  */
-const invoice = exampleOf(OwnInvoiceView, "invoice").pipe(
+const invoice = exampleOf(OwnInvoiceView, ["invoice"]).pipe(
   Option.flatMap(Schema.decodeOption(Invoice)),
   Option.map((one) => ({
     ...one,
@@ -79,7 +79,7 @@ HttpApi.reflect(Api, {
     const example = () =>
       instead[`${group.identifier}.${endpoint.identifier}`] ??
       Option.flatMap(Array.head(Array.fromIterable(successes.values())), ([schema]) =>
-        exampleOf(schema, singular(nounOf(group.identifier))),
+        exampleOf(schema, aboutOf(nounOf(group.identifier), endpoint.path)),
       );
     routes.push(
       HttpRouter.route(

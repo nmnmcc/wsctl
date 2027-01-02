@@ -538,6 +538,7 @@ export const denial: Messages["denial"] = {
   outdated: "读取后已有更改",
   unauthorized: {
     unknown: "未登录",
+    no_key: "缺少密钥；请放在请求头 Authorization: Bearer … 中",
     malformed: "密钥不完整或并非由本系统签发",
     expired: "密钥已过期",
     not_for_keys: "此调用仅供已登录的人使用，密钥不可用",

@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 /** Made anew for each kind, as the description of the API tells them apart by that. */
-const id = () => Schema.String.check(Schema.isUUID(7));
+const id = () => Schema.String.check(Schema.isUUID(7, { expected: "an ID" }));
 
 export const ActivityId = id().pipe(Schema.brand("ActivityId"));
 export type ActivityId = typeof ActivityId.Type;

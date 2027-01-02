@@ -557,6 +557,7 @@ export const denial: Messages["denial"] = {
   outdated: "Ha cambiado desde que se leyó",
   unauthorized: {
     unknown: "Sesión no iniciada",
+    no_key: "Falta la clave; va en la cabecera Authorization: Bearer …",
     malformed: "Clave incompleta o no emitida aquí",
     expired: "Clave caducada",
     not_for_keys: "Llamada solo para quien ha iniciado sesión, no para claves",

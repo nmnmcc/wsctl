@@ -28,7 +28,7 @@ import { hooks } from "#localization/catalogs/en/staff/hooks";
 import { permissions } from "#localization/catalogs/en/staff/permissions";
 import type { RulesOf } from "#server/http/CallRules";
 import { accessOf, dictionary, nounOf, phraseOf, summaryOf, takesKey, versionFor } from "#server/http/Contract";
-import { exampleOf, singular } from "#server/http/Examples";
+import { aboutOf, exampleOf, type Names, singular } from "#server/http/Examples";
 import { wordsOfQuery } from "#server/http/Filters";
 import { type Comments, remarks, silent } from "#server/http/Remarks";
 
@@ -122,7 +122,7 @@ const indented = Schema.encodeOption(Schema.fromJsonString(Schema.Json, { space:
 
 /** An example of something that is sent or answered, by what it is about. */
 const exemplified =
-  (about: string) =>
+  (about: Names) =>
   (label: string, schema: Schema.Constraint): ReadonlyArray<Markdown.Block> =>
     Array.map(Option.toArray(Option.flatMap(exampleOf(schema, about), indented)), (example) =>
       coded(label, "an example", "json", example),
@@ -189,7 +189,7 @@ const endpoints = Effect.fnUntraced(function* (rulesOf: RulesOf) {
         onSome: (words) => `The header \`If-Match\` ${words}`,
       });
       const title = titleOf(group.identifier, identifier);
-      const example = exemplified(singular(nounOf(group.identifier)));
+      const example = exemplified(aboutOf(nounOf(group.identifier), path));
       const call = { name: identifier, method: String.toLowerCase(method), path };
       const about = said.ofCall(group.identifier, call);
       const taken = said.ofBody(group.identifier, call, "payload");
@@ -317,7 +317,7 @@ const events = Effect.map(dictionary, (known): ReadonlyArray<Page> => {
     path: `${eventRoot}-${area}/`,
     names: Array.filter(EventName.literals, (event) => isOf(area, event)),
   }));
-  const example = exemplified("event");
+  const example = exemplified(["event"]);
   const whole: Page = {
     part: "api",
     group: sides.staff,

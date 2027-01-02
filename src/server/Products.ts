@@ -22,7 +22,7 @@ import {
   type ProductEdit,
   type ProductEntry,
   type ProductFilter,
-  type ProductInput,
+  ProductInput,
   type ProductPart,
   type ProductPublication,
   type ProductStart,
@@ -459,35 +459,15 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
   ...said
 }: Plain) {
   const { settings } = yield* Office;
-  return yield* add({
-    ...said,
-    place:
-      groupId === null ? null : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])) },
-    tagline: {},
-    label: {},
-    description,
-    pictureId: null,
-    suspendsParent: false,
-    reducedUntil: null,
-    ways: [],
-    quantities: "one",
-    setup: "payment",
-    temporaryUnder: null,
-    nameservers: [],
-    stock: null,
-    taxable: true,
-    taxClassId: null,
-    withdrawable: "throughout",
-    includedDomain: null,
-    welcomeTemplateId: null,
-    termDays: null,
-    farewellTemplateId: null,
-    upgrades: [],
-    addons: [],
-    parents: Array.map(parents, (parent) => ({ id: parent, atOrder: true })),
-    optionGroups: [],
-    recommended: [],
-  });
+  return yield* add(
+    ProductInput.make({
+      ...said,
+      place:
+        groupId === null ? null : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])) },
+      description,
+      parents: Array.map(parents, (parent) => ({ id: parent, atOrder: true })),
+    }),
+  );
 });
 
 /** The group where new products belong. One that is new as well can compare them by what their packages hold. */

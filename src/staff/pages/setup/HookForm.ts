@@ -220,7 +220,7 @@ const CountryChecks = <M, Whole extends object>(
   { format, language, messages: { common } }: Wording,
   own: StaffTexts["hooks"],
   fields: Fields.Fields<M, Whole>,
-  cell: Form.Cell<Values["conditions"]["countries"], Whole>,
+  cell: Form.Cell<HookConditions["countries"] | ReadonlyArray<string>, Whole>,
   present: HookConditions["countries"],
 ) =>
   PlaceForm(h, {
@@ -261,7 +261,9 @@ export const HookInputs = <M, Whole extends object>(
   const { format, messages, translate } = words;
   const { vocabulary } = messages;
   const events = Form.at(hook, "events");
-  const conditions = Form.at(hook, "conditions");
+  const narrowed = Form.at(hook, "conditions");
+  /** All that it can be narrowed down by, also what somebody has left out. */
+  const conditions = { ...narrowed, value: { ...unconditional, ...narrowed.value } };
   const concerns = (subject: Subject) => Array.some(events.value, (name) => subjectsOf(name)[subject]);
 
   const translated = (options: HookChoices["departments"] | HookChoices["products"]) =>

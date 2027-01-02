@@ -2,7 +2,9 @@
  * What a list can be asked about its entries: for those of whom something is true, or for all others. In an address
  * `closed` stands for those that are closed, and `-closed` for all but those.
  */
-import { Predicate, Schema, SchemaTransformation } from "effect";
+import { Predicate, Schema, type SchemaAST, SchemaTransformation } from "effect";
+
+import { isMarked } from "./Marks.ts";
 
 /** All of whom this is not true. */
 export interface AllBut<A> {
@@ -18,6 +20,8 @@ export const SomeDays = Schema.Int.check(
   }),
 );
 
+const mark = "wsctl/all-but";
+
 /** What can be asked for, or left out. */
 export const orAllBut = <A, E extends number | string>(value: Schema.Codec<A, E>) =>
   Schema.Union([
@@ -32,7 +36,10 @@ export const orAllBut = <A, E extends number | string>(value: Schema.Codec<A, E>
       ),
     ),
     value,
-  ]);
+  ]).annotate({ [mark]: true });
+
+/** Whether a schema is one of those, for whoever has to say what it takes. */
+export const canLeaveOut = (ast: SchemaAST.AST): boolean => isMarked(ast, mark);
 
 export const isAllBut = <A>(asked: A | AllBut<A>): asked is AllBut<A> => Predicate.hasProperty(asked, "allBut");
 
