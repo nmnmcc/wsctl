@@ -49,8 +49,7 @@ import { matching, searchableOf } from "./database/Words.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, auditWork, first, known, Office, officeWording } from "./Operation.ts";
 import { publicationOf } from "./Readers.ts";
-import { ticketsSeen } from "./Sight.ts";
-import { permitted } from "./Staff.ts";
+import { ticketsSeen } from "./TicketSight.ts";
 import { languagesWritten } from "./Wording.ts";
 
 interface Texts {
@@ -169,12 +168,6 @@ const noteTogether = Effect.fnUntraced(function* (
   );
 });
 
-/** Which tickets whoever acts may see, or nothing if they see none. */
-const isTheirs = Effect.gen(function* () {
-  const may = yield* permitted;
-  return may("support") ? yield* ticketsSeen : sql`false`;
-});
-
 /** A ticket that whoever acts may see. */
 const seen = Effect.fnUntraced(function* (isMeant: SQL) {
   const writer = yield* Writer;
@@ -183,7 +176,7 @@ const seen = Effect.fnUntraced(function* (isMeant: SQL) {
       writer
         .select({ id: tickets.id })
         .from(tickets)
-        .where(and(isMeant, yield* isTheirs)),
+        .where(and(isMeant, yield* ticketsSeen)),
     ),
   );
 });
@@ -430,7 +423,7 @@ const isMeant = Effect.fnUntraced(function* (filter: Omit<ArticleFilter, "before
   const states = yield* inState;
   const { categoryId, language, readers, search = "", state, ticketId, writer } = filter;
   const isOf = Effect.map(
-    isTheirs,
+    ticketsSeen,
     (areSeen) => (of: TicketId) =>
       exists(
         read
@@ -593,7 +586,7 @@ export const view = Effect.fn("Articles.view")(function* (id: ArticleId) {
       .from(articleTickets)
       .innerJoin(tickets, eq(tickets.id, articleTickets.ticketId))
       .leftJoin(customers, eq(customers.id, tickets.customerId))
-      .where(and(eq(articleTickets.articleId, id), yield* isTheirs))
+      .where(and(eq(articleTickets.articleId, id), yield* ticketsSeen))
       .orderBy(desc(tickets.id)),
     whileOutdated: settings.outdatedArticles,
   } satisfies ArticleRecord;

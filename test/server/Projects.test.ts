@@ -462,6 +462,41 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
     }),
   );
 
+  test.effect("have only those tickets for a member that they see", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const [billing, technology] = [yield* Desk.addDepartment("Billing"), yield* Desk.addDepartment("Technology")];
+      const { id: customerId } = yield* World.addCustomer("Lena");
+      const [ours, theirs] = [yield* Desk.open(customerId, billing), yield* Desk.open(customerId, technology)];
+      const permissions = ["projects", "projects.all", "projects.create", "projects.edit"] as const;
+      const memberOf = Effect.fnUntraced(function* (name: string, more: ReadonlyArray<Permission>) {
+        const held = [...permissions, ...more];
+        return { id: yield* Desk.addColleague(name, held, [billing]), permissions: held };
+      });
+      const [ben, kim] = [yield* memberOf("Ben", ["support"]), yield* memberOf("Kim", [])];
+      const id = yield* begin(ada, { customerId, ticketId: theirs.id });
+      const ticketsFor = (member: Projects.Member) =>
+        seen(member, (who) => Projects.view(id, who)).pipe(
+          Effect.map(({ tickets }) => tickets && Array.map(tickets, Struct.get("number"))),
+        );
+      const link = (member: Projects.Member, ticket: typeof ours.id) =>
+        Desk.answerOf(by(member, (who) => Projects.linkTicket(id, ticket, who)));
+
+      // Nobody reaches a ticket of another department by what it is linked with.
+      assert.deepStrictEqual(yield* ticketsFor(ben), []);
+      assert.strictEqual(yield* link(ben, theirs.id), "NotFound");
+      assert.strictEqual(yield* Desk.answerOf(by(ben, (who) => Projects.unlinkTicket(id, theirs.id, who))), "NotFound");
+      assert.strictEqual(yield* Desk.answerOf(begin(ben, { customerId, ticketId: theirs.id })), "NotFound");
+      assert.strictEqual(yield* link(kim, ours.id), "NotFound", "she sees no tickets at all");
+
+      yield* by(ben, (who) => Projects.linkTicket(id, ours.id, who));
+      assert.deepStrictEqual(yield* ticketsFor(ben), [ours.number]);
+      assert.deepStrictEqual(yield* ticketsFor(ada), [theirs.number, ours.number]);
+      assert.isNull(yield* ticketsFor(kim));
+    }),
+  );
+
   test.effect("are billed only to their own customer", () =>
     Effect.gen(function* () {
       yield* switchOn;

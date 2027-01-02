@@ -22,7 +22,7 @@ import * as Outlook from "./Outlook.ts";
 import { invoiceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import { self } from "./Staff.ts";
-import * as Support from "./Support.ts";
+import * as TicketSight from "./TicketSight.ts";
 import * as Traits from "./Traits.ts";
 import * as Usage from "./Usage.ts";
 
@@ -92,10 +92,8 @@ const lastDone = Effect.fnUntraced(function* (id: ServiceId, action: ServiceActi
 /** The tickets about a service that are not done, as far as whoever asks sees them. */
 const ticketsOf = Effect.fnUntraced(function* (id: ServiceId) {
   const { read } = yield* Database;
-  const { permissions } = yield* self;
-  if (!grants(permissions, "support")) return [];
   return yield* read.query.tickets.findMany({
-    where: { serviceId: id, state: { meaning: { ne: "done" } }, ...Support.seenBy(yield* Support.colleague) },
+    where: { serviceId: id, state: { meaning: { ne: "done" } }, ...(yield* TicketSight.seen) },
     columns: { id: true, number: true },
     orderBy: { lastReplyAt: "desc" },
     limit: 3,

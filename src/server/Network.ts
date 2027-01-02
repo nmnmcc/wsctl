@@ -45,7 +45,8 @@ import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import { health, healthOf } from "./Servers.ts";
 import { self } from "./Staff.ts";
-import { askedDuring, colleague, seenBy, sighted } from "./Support.ts";
+import { askedDuring, colleague, sighted } from "./Support.ts";
+import * as TicketSight from "./TicketSight.ts";
 
 const log = Effect.fnUntraced(function* (change: "RecordDeleted" | "RecordSaved", title: Translated) {
   const { translate } = yield* officeWording;
@@ -371,11 +372,10 @@ const shownBeside = 10;
 /** What was asked while something was wrong and may be about that, as far as whoever looks sees these tickets. */
 const askedMeanwhile = Effect.fnUntraced(function* (trouble: Parameters<typeof askedDuring>[0]) {
   const { read } = yield* Database;
-  if (!grants((yield* self).permissions, "support")) return [];
   const opened = yield* read.query.tickets.findMany({
     columns: { id: true, number: true, subject: true },
     with: { state: true },
-    where: { AND: [seenBy(yield* colleague), askedDuring(trouble)] },
+    where: { AND: [yield* TicketSight.seen, askedDuring(trouble)] },
     orderBy: { id: "desc" },
     limit: shownBeside,
   });

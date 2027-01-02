@@ -98,6 +98,7 @@ import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as TaskLists from "./TaskLists.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TicketSight from "./TicketSight.ts";
 
 const {
   invoiceItems,
@@ -394,6 +395,17 @@ const listedTerms = Effect.fnUntraced(function* (list: TaskLists.TaskList | null
   return { _tag: way, amount: listed.value.price, invoicing: "done" } satisfies ProjectTerms;
 });
 
+/** A ticket that whoever acts may see. For anybody else there is none to be linked. */
+const ticketOf = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  return yield* asked(
+    read.query.tickets.findFirst({
+      where: { id, ...(yield* TicketSight.seen) },
+      columns: { customerId: true, number: true, serviceId: true },
+    }),
+  );
+});
+
 export const create = Effect.fn("Projects.create")(function* (
   { costs, invoiceId, tasks, ticketId, ...input }: ProjectInput,
   member: Member,
@@ -402,7 +414,7 @@ export const create = Effect.fn("Projects.create")(function* (
   const writer = yield* Writer;
   if (costs !== null && !grants(member.permissions, "projects.bill")) return yield* refuse("costs_of_billing");
   if (input.customerId !== null) yield* lockAccounts([input.customerId]);
-  const ticket = ticketId === null ? null : yield* asked(writer.query.tickets.findFirst({ where: { id: ticketId } }));
+  const ticket = ticketId === null ? null : yield* ticketOf(ticketId);
   if (ticket !== null) yield* sameCustomer(input, ticket.customerId);
   const { taskListId } = input;
   const list =
@@ -1018,7 +1030,7 @@ export const linkTicket = Effect.fn("Projects.linkTicket")(function* (
 ) {
   const writer = yield* Writer;
   const project = yield* locked(id, member);
-  const ticket = yield* asked(writer.query.tickets.findFirst({ where: { id: ticketId } }));
+  const ticket = yield* ticketOf(ticketId);
   yield* sameCustomer(project, ticket.customerId);
   yield* writer.insert(projectTickets).values({ projectId: id, ticketId }).onConflictDoNothing();
   yield* record(project, { _tag: "ProjectTicketLinked", ...named(project), ticket: ticket.number });
@@ -1031,7 +1043,7 @@ export const unlinkTicket = Effect.fn("Projects.unlinkTicket")(function* (
 ) {
   const writer = yield* Writer;
   const project = yield* locked(id, member);
-  const ticket = yield* asked(writer.query.tickets.findFirst({ where: { id: ticketId } }));
+  const ticket = yield* ticketOf(ticketId);
   yield* asked(
     first(
       writer
@@ -1210,7 +1222,12 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
         time: { orderBy: latest, with: { admin: colleague, billable } },
         messages: { orderBy: { id: "desc" }, with: Authors.ofAuthor },
         files: { orderBy: { id: "desc" }, with: { ...Authors.ofAuthor, message: { columns: { toCustomer: true } } } },
-        tickets: { columns: { id: true, number: true, subject: true }, with: { state }, orderBy: { id: "desc" } },
+        tickets: {
+          where: yield* TicketSight.seen,
+          columns: { id: true, number: true, subject: true },
+          with: { state },
+          orderBy: { id: "desc" },
+        },
       },
     }),
   );
@@ -1280,9 +1297,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
         Struct.pick(["id", "name", "size", "scan"]),
       ),
     })),
-    before: grants(member.permissions, "support")
-      ? yield* Support.talksOf(id, Support.isSeenBy(yield* Support.colleague))
-      : [],
+    before: yield* Support.talksOf(id, yield* TicketSight.isSeen),
     files: Array.map(project.files, (file) => ({
       ...addedBy(customer)(file),
       adminId: file.adminId,

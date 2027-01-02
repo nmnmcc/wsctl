@@ -25,9 +25,6 @@ import * as Projects from "./Projects.ts";
 import { permitted } from "./Staff.ts";
 import * as Support from "./Support.ts";
 
-/** Which tickets whoever acts sees, as a condition on their table. Nothing is said if these are all. */
-export const ticketsSeen = Effect.flatMap(Actor, ({ _tag }) => (_tag === "System" ? Effect.undefined : Support.isSeen));
-
 /** Whether whoever acts sees the record that an entry names. Nothing, if they may look at none of its kind. */
 const sightOf = <E, R>(
   table: typeof projects | typeof tickets,

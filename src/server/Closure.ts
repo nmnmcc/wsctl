@@ -33,8 +33,8 @@ import { mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { Account, accountMoney, asked, auditAccount, Office } from "./Operation.ts";
 import { invoiceName, ofProduct, serviceName } from "./Reference.ts";
-import * as Sight from "./Sight.ts";
 import { permitted, requireOwn } from "./Staff.ts";
+import { ticketsSeen } from "./TicketSight.ts";
 
 const { customers } = tables;
 
@@ -110,7 +110,7 @@ export const view = Effect.gen(function* () {
     .select({ rows: count() })
     .from(tickets)
     .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
-    .where(and(eq(tickets.customerId, customerId), ne(ticketStatuses.meaning, "done"), yield* Sight.ticketsSeen));
+    .where(and(eq(tickets.customerId, customerId), ne(ticketStatuses.meaning, "done"), yield* ticketsSeen));
   return {
     firstDay: firstDayOf(found, today),
     services: Array.map(found.services, (service) => ({

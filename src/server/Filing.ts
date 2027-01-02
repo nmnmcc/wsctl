@@ -87,6 +87,7 @@ import {
   withCopies,
 } from "./Support.ts";
 import * as TicketFields from "./TicketFields.ts";
+import * as TicketSight from "./TicketSight.ts";
 
 const {
   articleTickets,
@@ -404,7 +405,9 @@ export const involve = Effect.fn("Filing.involve")(function* (
 /** The customer who has asked, if a ticket is of one. */
 const holderOf = Effect.fnUntraced(function* (id: TicketId) {
   const { read } = yield* Database;
-  const { customerId } = yield* asked(read.query.tickets.findFirst({ where: { id }, columns: { customerId: true } }));
+  const { customerId } = yield* asked(
+    read.query.tickets.findFirst({ where: { id, ...(yield* TicketSight.seen) }, columns: { customerId: true } }),
+  );
   return customerId;
 });
 
@@ -413,16 +416,6 @@ export const foreseeMove = Effect.fn("Filing.foreseeMove")(function* (id: Ticket
   const holder = yield* inquiry(holderOf(id));
   const both = Predicate.isNull(holder) ? [owner.customerId] : [holder, owner.customerId];
   return yield* foreseen(both, move(id, owner));
-});
-
-/** Those of some tickets that whoever asks sees. */
-const ticketsSeen = Effect.fnUntraced(function* (ids: ReadonlyArray<TicketId>) {
-  const { read } = yield* Database;
-  const found = yield* read.query.tickets.findMany({
-    where: { id: { in: [...ids] }, ...seenBy(yield* colleague) },
-    columns: { id: true },
-  });
-  return Array.map(found, Struct.get("id"));
 });
 
 /** Deletes a ticket with all that was said in it. */
@@ -863,7 +856,7 @@ const block = (id: TicketId) =>
 /** What goes with some tickets. */
 export const foreseeRemoval = Effect.fn("Filing.foreseeRemoval")(function* ({ tickets: ids }: SomeTickets) {
   const { read } = yield* Database;
-  const seen = yield* ticketsSeen(ids);
+  const seen = yield* TicketSight.among(ids);
   const { received, sent } = mailsOf(seen);
   const theirs = inArray(ticketReplies.ticketId, seen);
   const counts = yield* Effect.all({

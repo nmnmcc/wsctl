@@ -20,8 +20,8 @@ import {
   transactions,
 } from "./database/schema/index.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
-import * as Sight from "./Sight.ts";
 import { permitted } from "./Staff.ts";
+import { ticketsSeen } from "./TicketSight.ts";
 
 /** Quotes that are not decided yet. */
 const undecided = QuoteStage.pick(["draft", "delivered", "on_hold"]).literals;
@@ -118,7 +118,7 @@ export const ofCustomer = Effect.gen(function* () {
     sql`jsonb_build_object('months', (extract(year from ${age}) * 12 + extract(month from ${age}))::int)`,
     ...(may("billing") ? [money] : []),
     ...(may("services") ? [holdings] : []),
-    ...(may("support") ? [asked(yield* Sight.ticketsSeen)] : []),
+    ...(may("support") ? [asked(yield* ticketsSeen)] : []),
   ];
   const [found] = yield* Stream.runCollect(
     stream(sql`select ${sql.join(parts, sql` || `)} as totals from ${customers} where ${customers.id} = ${id}`),

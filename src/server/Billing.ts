@@ -67,6 +67,7 @@ import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxReporting from "./TaxReporting.ts";
+import * as TicketSight from "./TicketSight.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
 /** Runs an effect on the locked account of the customer whose invoice it is. */
@@ -395,6 +396,11 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     Array.zipWith(invoice.items, rates, (item, taxRate) => ({ ...item, code: "", fields: [], taxRate })),
     yield* wordingOf(invoice),
   );
+  const tickets = Array.dedupeWith(
+    [...Array.fromNullishOr(invoice.objection), ...Array.fromNullishOr(invoice.agreedIn), ...invoice.tickets],
+    (one, other) => one.id === other.id,
+  );
+  const seen = yield* TicketSight.among(Array.map(tickets, Struct.get("id")));
   return {
     ...(yield* viewOf(invoice)),
     customer: entryOf(invoice).customer,
@@ -408,10 +414,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       ...order,
       isPending: Array.some(waiting, ({ id: each }) => each === order.id),
     })),
-    tickets: Array.dedupeWith(
-      [...Array.fromNullishOr(invoice.objection), ...Array.fromNullishOr(invoice.agreedIn), ...invoice.tickets],
-      (one, other) => one.id === other.id,
-    ),
+    tickets: Array.filter(tickets, ({ id: each }) => Array.contains(seen, each)),
     lines: Array.map(Array.zip(invoice.items, told), ([item, { period, quantity, taxRate, unitPrice, what }]) => ({
       taxRate,
       ...Struct.pick(item, [

@@ -4,7 +4,7 @@ import { Array, Effect, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, DepartmentId, InvoiceId } from "#domain/Ids";
+import type { AdminId, CustomerId, DepartmentId, InvoiceId } from "#domain/Ids";
 import type { Objection } from "#domain/Objections";
 import * as Billing from "#server/Billing";
 import * as Filing from "#server/Filing";
@@ -16,7 +16,7 @@ import * as Rewriting from "#server/Rewriting";
 import * as Settings from "#server/Settings";
 import * as Support from "#server/Support";
 
-import { addAdmin, addDepartment, answerOf, asAdmin, staffView, view } from "../support/desk.ts";
+import { addAdmin, addColleague, addDepartment, answerOf, asAdmin, staffView, view } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const wrong: Objection = {
@@ -93,6 +93,16 @@ layer(World.layer, { buildPerTest: true })("An objection to an invoice", (test) 
       World.isWith(yield* inquiry(Billing.staffView(id)), {
         tickets: [{ id: ticketId, number, subject }],
       });
+      // Nobody reads on an invoice what a ticket is called that they do not see.
+      const elsewhere = yield* addDepartment("Technology");
+      const ticketsFor = (who: AdminId) =>
+        inquiry(Billing.staffView(id)).pipe(
+          asAdmin(who),
+          Effect.map(({ tickets }) => Array.map(tickets, Struct.get("number"))),
+        );
+      assert.deepStrictEqual(yield* ticketsFor(ada), [number]);
+      assert.deepStrictEqual(yield* ticketsFor(yield* addAdmin("Ben", [elsewhere])), []);
+      assert.deepStrictEqual(yield* ticketsFor(yield* addColleague("Kim", ["billing"])), []);
 
       // The first notice would be sent on the 16th.
       yield* World.liveThrough("2025-02-21");
