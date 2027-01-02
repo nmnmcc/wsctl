@@ -1,5 +1,5 @@
 /** What a website is made of, as Enhance keeps it: WordPress, accounts for FTP, and its PHP. */
-import { Failure, type Panel } from "@nmnmcc/wsctl/plugin";
+import { Failure, Http, type Panel } from "@nmnmcc/wsctl/plugin";
 import { Array, Effect, Number, Option, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
@@ -24,7 +24,7 @@ interface Connection {
 const Apps = Schema.Struct({
   items: Schema.Array(Schema.Struct({ id: Schema.optional(Schema.String), app: Schema.String })),
 });
-const Info = Schema.Struct({ version: Schema.String, site_url: Schema.URLFromString });
+const Info = Schema.Struct({ version: Schema.String, site_url: Http.Link });
 const Version = Schema.Struct({ version: Schema.String });
 const User = Schema.Struct({ id: Schema.Int });
 const Users = Schema.Struct({ items: Schema.Array(User) });
@@ -100,7 +100,7 @@ export const toolsOf = (
             ),
           ),
         );
-        return yield* ask(get(`${users}/${chosen.id}/sso`), Schema.URLFromString);
+        return yield* ask(get(`${users}/${chosen.id}/sso`), Http.Link);
       }),
       update: Effect.fn("Enhance.updateWordPress")(function* (account, id) {
         // Without a version it brings the newest one.

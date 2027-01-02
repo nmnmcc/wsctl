@@ -29,7 +29,9 @@ const places = {
     {"id":"a1","filePath":"domains/example.com/public_html","host":"example.com","webPath":"","wordpress":null},
     {"id":"b2","filePath":"domains/example.com/public_html/blog","host":"example.com","webPath":"blog",
       "wordpress":{"siteURL":"https://example.com/blog","title":"News","version":"6.8.3","error":""}},
-    {"id":"c3","filePath":"domains/shop.example.com/public_html","host":"shop.example.com","webPath":""}
+    {"id":"c3","filePath":"domains/shop.example.com/public_html","host":"shop.example.com","webPath":""},
+    {"id":"d4","filePath":"domains/example.com/public_html/old","host":"example.com","webPath":"old",
+      "wordpress":{"siteURL":"javascript:void(0)","title":"Old","version":"6.8.3","error":""}}
   ]`,
 };
 
@@ -62,6 +64,14 @@ layer(database())("What a website is made of at DirectAdmin", (it) => {
       const [first] = yield* received;
       assert.strictEqual(first?.url.search, "?domain=example.com");
       assert.strictEqual(first?.headers["authorization"], `Basic ${btoa("reseller|joshop:TOKEN123")}`);
+      // Whoever writes into the database of a WordPress says where it is, and that is an address on the web or nothing.
+      const strange = yield* open({
+        "GET /api/wordpress/locations": places,
+        "GET /api/wordpress/locations/b2/users": { body: '[{"id":2,"roles":["administrator"]}]' },
+        "POST /api/wordpress/locations/b2/users/2/sso-login": { body: '{"url":"javascript:void(0)"}' },
+      });
+      assert(strange.wordpress.signIn !== undefined);
+      assert.strictEqual((yield* failureOf(strange.wordpress.signIn(account, "b2"))).reason, "Unreachable");
       const taken = yield* open({
         "GET /api/wordpress/locations": places,
         "POST /api/wordpress/install-quick": { status: 490, body: '{"type":"WORDPRESS_ALREADY_INSTALLED"}' },

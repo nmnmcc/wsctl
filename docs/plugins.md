@@ -518,6 +518,9 @@ already is no failure. Creating needs the most care: an account of the same name
 an address of its own and the panel knows it by then, `create` returns that as well, so that the customer reads it in the first mail. `Panel.once`,
 `Panel.limitsOf` and `Panel.personFor` do what most panels need for that.
 
+An address that the panel gives for a person to follow, such as the one of `login` or of a WordPress, is read with `Http.Link`. It
+takes only an address on the web: what a WordPress says of itself is what somebody wrote into its database.
+
 ## A registrar
 
 `Registrar.make` takes the settings, the `abilities` that the registrar has beyond what all have, what its registries ask
