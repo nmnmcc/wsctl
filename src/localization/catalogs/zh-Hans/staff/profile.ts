@@ -45,7 +45,8 @@ export const profile: StaffTexts["profile"] = {
     templates: {
       accounting: "会计导出",
       prices: "网站价格",
-      monitoring: "服务器监控",
+      status: "查看服务器状态",
+      events: "报告事件",
       tickets: "工单统计",
     },
   },

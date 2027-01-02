@@ -45,7 +45,8 @@ export const profile: StaffTexts["profile"] = {
     templates: {
       accounting: "会計データの書き出し",
       prices: "ウェブサイト用の価格",
-      monitoring: "サーバーの監視",
+      status: "サーバーの状態の確認",
+      events: "イベントの報告",
       tickets: "お問い合わせの統計",
     },
   },

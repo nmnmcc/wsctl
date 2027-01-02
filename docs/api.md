@@ -40,7 +40,7 @@ account, and press **New key**:
 - **Validity** is 30, 90 or 365 days, or until you delete it. A program that is told `expired` needs a new one.
 - **Permissions** takes [the same permissions as a role](security.md#roles), in the same table: a row for each part of wsctl, with
   boxes for **View**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Template** fills it in
-  for what keys are often made for, such as **Accounting export** or **Prices for a website**, and you can change every box after that.
+  for what keys are often made for, such as **Accounting export**, **Prices for a website** or **Report events**, and you can change every box after that.
   **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
   on a website needs **View** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Allowed networks** takes addresses or networks. Enter them if the program has a fixed place.
