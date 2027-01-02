@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b1744cbb-108c-4dc7-884d-cef50daa1e35",
+  "prevIds": [
+    "21b17fd1-4986-4aac-8ae8-fe26d964d5ec"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ip_ranges",
+        "lowest"
+      ],
+      "writes": [
+        "s|col|public.ip_ranges.lowest",
+        "n|col|public.ip_ranges.lowest",
+        "e|col|public.ip_ranges.lowest"
+      ],
+      "reads": [
+        "n|tbl|public.ip_ranges",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ip_ranges",
+        "highest"
+      ],
+      "writes": [
+        "s|col|public.ip_ranges.highest",
+        "n|col|public.ip_ranges.highest",
+        "e|col|public.ip_ranges.highest"
+      ],
+      "reads": [
+        "n|tbl|public.ip_ranges",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "lowest",
+        "type": "inet",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ip_ranges",
+        "name": "highest",
+        "type": "inet",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

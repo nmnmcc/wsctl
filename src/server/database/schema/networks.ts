@@ -21,6 +21,9 @@ export const ipRanges = snakeCase.table(
     /** Nothing for the first and the last one that a machine can have. */
     first: ipAddress(),
     last: ipAddress(),
+    /** The ends of what is given out, with those that are meant if none was entered. Two ranges never have the same between them. */
+    lowest: ipAddress().notNull(),
+    highest: ipAddress().notNull(),
     /** Those between them that no service gets by itself. */
     kept: json(Schema.Array(IpAddress)).notNull(),
   },
