@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Exit, Layer, Logger, Redacted, Ref } from "effect";
+import { Array, DateTime, Effect, Exit, Fiber, Layer, Logger, Redacted, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
@@ -9,7 +9,7 @@ import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
-import { restorations } from "#server/database/schema/index";
+import { leases, restorations } from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import * as Health from "#server/Health";
 import { Jobs, type Lane, maxAttempts, Unsettled } from "#server/Jobs";
@@ -38,6 +38,9 @@ const paid = Effect.gen(function* () {
   assert(service !== undefined);
   return { customerId, invoice, service, job: { _tag: "Provision", serviceId: service.id, work: "create" } } as const;
 });
+
+/** A second goes by for whoever waits, while the database has its own time. */
+const passing = Effect.andThen(TestClock.adjust("1 second"), TestClock.withLive(Effect.sleep("20 millis")));
 
 layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
   test.effect("are tried again when another system does not answer, and given up in the end", () =>
@@ -189,12 +192,29 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { job, service } = yield* paid;
-      const exits = yield* Effect.all(Array.replicate(Effect.exit(World.handle(job, 1)), 6), {
-        concurrency: "unbounded",
-      });
-      assert.isTrue(Array.some(exits, Exit.isSuccess));
+      const exits = yield* Effect.raceFirst(
+        Effect.all(Array.replicate(Effect.exit(World.handle(job, 1)), 6), { concurrency: "unbounded" }),
+        Effect.forever(passing),
+      );
+      assert.isTrue(Array.every(exits, Exit.isSuccess));
       assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com"]);
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
+    }),
+  );
+
+  test.effect("wait for each other at the same service, which is no try that failed", () =>
+    Effect.gen(function* () {
+      const { job, service } = yield* paid;
+      const { read, transaction } = yield* Database;
+      yield* World.leaveLease(`service:${service.id}`, 1);
+      const fiber = yield* Effect.forkChild(Effect.exit(World.handle(job, 1)));
+      yield* Effect.repeat(passing, { times: 5 });
+      assert.isUndefined(fiber.pollUnsafe(), "It is still its turn to come");
+      yield* transaction(Writer.use((writer) => writer.delete(leases)));
+      const exit = yield* Effect.raceFirst(Fiber.join(fiber), Effect.forever(passing));
+      assert.isTrue(Exit.isSuccess(exit));
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
+      assert.isEmpty(yield* read.query.attempts.findMany());
     }),
   );
 

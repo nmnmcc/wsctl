@@ -5,7 +5,7 @@
  */
 import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
-import { NotFound, Refused, type Rule } from "#domain/Errors";
+import { isRefused, NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
 import { hearing } from "#domain/Hearing";
 import type { AdminId, DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
@@ -187,10 +187,19 @@ const perform = Job.match({
   Prune: () => Backups.prune,
 });
 
+/** Whether somebody else, such as another job, works on the same thing just now. */
+const isBusy = (error: unknown): boolean => isRefused(error) && error.rule === "action_in_progress";
+
 const attempted = Effect.fnUntraced(function* (job: Job, { attempt }: Turn) {
   // It comes once more only to be given up.
   if (attempt > maxAttempts) return yield* new Cut();
-  return yield* perform(job);
+  // What works on the same thing mostly has done so in a moment. What takes longer does not keep a worker waiting, and a
+  // plugin does not hear of something again every second.
+  return yield* Effect.retry(perform(job), {
+    while: (error) => job._tag !== "Hear" && isBusy(error),
+    schedule: Schedule.spaced("1 second"),
+    times: 60,
+  });
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -350,6 +359,8 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
     });
     yield* about(Effect.annotateLogs(Effect.logWarning("A job will be tried again"), { reason }));
     yield* about(Effect.logDebug("Why a job will be tried again", cause));
+    // It has waited for its turn, and nothing has failed of which anybody has to know.
+    if (isBusy(Option.getOrUndefined(Cause.findErrorOption(cause)))) return yield* new Unsettled();
     const at = yield* DateTime.now;
     const known = { names: yield* JobStore.namesOf(job), task: taskOf(job), matter: matterOf(job), subject };
     yield* onItsOwn(operation(Attempts.add(id, known, [{ at, took, trouble }])), "A try of a job was not written down");
