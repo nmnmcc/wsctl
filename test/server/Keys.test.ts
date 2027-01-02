@@ -105,7 +105,7 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
         assert.strictEqual(yield* refusal(wrong), "malformed");
       }
       assert.strictEqual(yield* refusal(Redacted.value((yield* Tokens.makeKey).token)), "unknown");
-      assert.strictEqual(yield* refusal(""), "unknown");
+      assert.strictEqual(yield* refusal(""), "no_key");
 
       yield* TestClock.adjust("89 days");
       assert.strictEqual((yield* show(key)).status, 200);
@@ -118,12 +118,12 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
     Effect.gen(function* () {
       const key = Redacted.value((yield* make({})).key);
       // Customers have keys of their own for the one. At the other a person signs in.
-      for (const [path, why] of [
-        ["/api/services", "other_side"],
-        ["/api/self", "not_for_keys"],
+      for (const [path, why, without] of [
+        ["/api/services", "other_side", "no_key"],
+        ["/api/self", "not_for_keys", "unknown"],
       ] as const) {
         assert.strictEqual(yield* whyAt(path, { authorization: `Bearer ${key}` }), why);
-        assert.strictEqual(yield* whyAt(path, {}), "unknown");
+        assert.strictEqual(yield* whyAt(path, {}), without);
       }
     }),
   );

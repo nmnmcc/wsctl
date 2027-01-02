@@ -365,7 +365,8 @@ layer(World.layer, { buildPerTest: true })("An invoice for a time", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({ proformaNumbers: { format: "PF-{NUMBER}", restarts: "never" } });
       const { customerId, invoice } = yield* renewed;
-      yield* operation(Billing.withOwnerOf(invoice.id)(Billing.edit(invoice.id, input(700))));
+      const edited = { ...input(700), due: invoice.dueOn };
+      yield* operation(Billing.withOwnerOf(invoice.id)(Billing.edit(invoice.id, edited)));
       yield* World.liveThrough("2025-02-09");
       const open = yield* World.unpaid(customerId);
       assert.deepStrictEqual(Array.map(open, Struct.get("total")), [Amount.make(700), Amount.make(1000)]);
