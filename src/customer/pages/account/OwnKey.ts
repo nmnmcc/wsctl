@@ -103,13 +103,11 @@ export const OwnKey = Html.component({
                 ],
               }),
               Front(h, {
-                props: {
-                  title: search.form === undefined || !mayReplace ? null : own.replacing(description),
-                  name: "form",
-                },
+                // Once it is replaced, the new key is still to be read there.
+                props: { title: search.form === undefined ? null : own.replacing(description), name: "form" },
                 slots: {
                   form:
-                    search.form === undefined || !mayReplace
+                    search.form === undefined
                       ? null
                       : Replacing(h, {
                           props: {

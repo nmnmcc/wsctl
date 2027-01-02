@@ -4,7 +4,7 @@ import { HttpApiClientError } from "effect/http-api";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { askedFor, Brought, DoPluginDeed, Placed, ReadPluginPage, sectionsOn } from "#components/PluginPages";
+import { askedFor, Brought, doneBy, Placed, ReadPluginPage, sectionsOn } from "#components/PluginPages";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import type { RecordId, Related } from "#domain/Matter";
@@ -27,7 +27,7 @@ const asking = ReadPluginPage.toLayer(
   ),
 );
 
-const doing = DoPluginDeed.toLayer(
+const doing = doneBy(
   Effect.map(
     StaffClient,
     ({ pluginPages }) =>

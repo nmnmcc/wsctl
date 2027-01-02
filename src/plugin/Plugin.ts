@@ -136,8 +136,9 @@ export interface ReportWords<Columns> {
 
 /**
  * The words of something that can be done on a page: what its button says,
- * what comes of it, what it asks for, and what its answer is called if it has
- * one. wsctl asks by itself whether somebody means what cannot be taken back.
+ * what comes of it, what it asks for, and what the secret is called if it
+ * answers with one. wsctl asks by itself whether somebody means what cannot be
+ * taken back.
  *
  * @since 0.1.0
  */
@@ -149,7 +150,11 @@ export type PageDeedWords<D> = {
     ? { readonly settings?: {} }
     : { readonly settings: { readonly [Name in keyof Fields]: SettingWords } }
   : {}) &
-  (D extends { readonly answers: infer With } ? ([With] extends [null] ? {} : { readonly answer: string }) : {});
+  (D extends { readonly answers: "secret" | null }
+    ? [D["answers"]] extends [null]
+      ? {}
+      : { readonly answer: string }
+    : {});
 
 /** Of the parts of a page, those with names for what is in them. */
 type WithColumns<Parts> = {
