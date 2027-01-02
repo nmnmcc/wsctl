@@ -1303,10 +1303,11 @@ nothing on it would react, so `serve` does not start with them and `doctor` says
 In all three it is `migrate` that brings the tables up to date, those of the [plugins](writing-plugins.md#tables) after those of
 wsctl. It does nothing if they are, so to add or update a plugin is an update too. It may run while wsctl does:
 
-1. Everyone can go on reading. Whoever wants to write waits until it is done.
+1. Whoever is in the middle of writing something comes to an end with it. After that, whoever wants to write waits until the
+   update is done, while everyone can go on reading.
 2. It makes a [backup](#go-back) of the database and of the files.
-3. It changes the tables. If anything goes wrong, all of it is undone, the command says why, and the version that runs goes on
-   as if nothing had been.
+3. It changes the tables. Until that is done, whoever wants to read waits as well. If anything goes wrong, all of it is
+   undone, the command says why, and the version that runs goes on as if nothing had been.
 4. Then the version that ran ends by itself, with code 78, as it does not know the new tables. What it was in the middle of
    fails, and is not half done.
 

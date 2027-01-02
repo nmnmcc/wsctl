@@ -136,7 +136,10 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
     HttpApiEndpoint.get("pageChoices", "/page-choices", { success: PageChoices, error }),
     /** A page with its draft in every language, and all of its versions. */
     HttpApiEndpoint.get("page", "/pages/:id", { params: ownPage, success: OwnPageRecord, error }),
-    /** Changes the address of a page, for whom it is and where it is linked, which holds at once. */
+    /**
+     * Changes the address of a page, for whom it is and where it is linked, which holds at once. A page that so far only
+     * customers read and that becomes the terms of service or the page about privacy is a draft until it is published.
+     */
     HttpApiEndpoint.put("placePage", "/pages/:id/placement", {
       params: ownPage,
       payload: PagePlacement,
@@ -147,7 +150,10 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       NeedsOfStaff,
       "content.change",
     ),
-    /** Publishes the draft of a page as its next version. One that says the same as the last is shown again as it is. */
+    /**
+     * Publishes the draft of a page as its next version. One that says the same as the last is shown again as it is, unless the
+     * page has become the terms of service or the page about privacy since.
+     */
     HttpApiEndpoint.post("publishPage", "/pages/:id/publications", { params: ownPage, error }).annotate(
       NeedsOfStaff,
       "content.change",

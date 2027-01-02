@@ -1,8 +1,8 @@
 /**
  * Takes an installation from one version of wsctl or of a plugin to another, and back.
  *
- * Whoever serves goes on while the tables are brought up to date, and only what wants to write waits. First there is a
- * backup, then the tables change, all in one transaction: if anything fails, it was as if nobody had tried. When it
+ * Whoever serves goes on meanwhile. First there is a backup, and only what wants to write waits. Then the tables change, and
+ * what wants to read waits as well. All of it is one transaction: if anything fails, it was as if nobody had tried. When it
  * is done, those who serve with the version before end by themselves, as `Requirements.overtaken` says.
  *
  * Such a backup is a directory in `WSCTL_DATA_DIR/backups` with what the archives of `Backups` hold as well. Its files are
@@ -15,7 +15,7 @@ import { madeAtOf, nameOf as archiveOf } from "#domain/Backups";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { Actor, system } from "./Actor.ts";
-import { Database, lostRace, Writer } from "./database/Database.ts";
+import { Database, Writer } from "./database/Database.ts";
 import { Dumper } from "./database/Dumper.ts";
 import * as Postgres from "./database/Postgres.ts";
 import { versions } from "./database/schema/index.ts";
@@ -106,18 +106,51 @@ const prune = Effect.gen(function* () {
   );
 }).pipe(Effect.catchTag("PlatformError", (error) => Effect.logWarning("Old backups could not be removed", error)));
 
+/**
+ * Locks all tables one after the other, and first of all the one with which everybody begins who changes something. So
+ * whoever has begun comes to an end, and whoever has not waits without a lock. Who only reads has no such beginning, nor has
+ * who works with the database from outside of wsctl. They may hold a table while they wait for another that is locked here
+ * already. Nobody could go on then, so whoever waits for the update is ended, as they would be once it is done.
+ */
+const lockAll = (mode: "exclusive" | "access exclusive") =>
+  SqlClient.SqlClient.use(
+    (sql) => sql`
+      do $$
+      declare
+        one record;
+      begin
+        for one in
+          select format('%I.%I', schemaname, tablename) as name from pg_tables
+          where schemaname !~ '^pg_' and schemaname <> 'information_schema'
+          order by (schemaname, tablename) <> ('public', 'versions')
+        loop
+          loop
+            begin
+              execute format('lock table %s in ${sql.literal(mode)} mode', one.name);
+              exit;
+            exception when deadlock_detected or lock_not_available then
+              perform pg_terminate_backend(pid) from pg_locks
+              where not granted and pg_backend_pid() = any (pg_blocking_pids(pid));
+            end;
+          end loop;
+        end loop;
+      end $$
+    `,
+  );
+
 /** Everyone can go on reading. Whoever wants to write waits until the transaction ends. */
-const writersWait = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient;
-  yield* sql`
-    do $$ begin
-      execute (
-        select 'lock table ' || string_agg(format('%I.%I', schemaname, tablename), ', ') || ' in exclusive mode'
-        from pg_tables where schemaname !~ '^pg_' and schemaname <> 'information_schema'
-      );
-    end $$
-  `.pipe(sql.withTransaction, Effect.retry({ while: lostRace, times: 5 }));
-});
+const writersWait = lockAll("exclusive");
+
+/**
+ * Nobody can read any more either, as PostgreSQL alters no table that somebody reads. It locks the tables of a query one after
+ * the other before it does anything else, so nothing can come before them. For that reason the update waits for no longer
+ * at a time than half of what it takes PostgreSQL to look for a deadlock by itself, which would end either side.
+ */
+const readersWait = SqlClient.SqlClient.use((sql) =>
+  sql`
+    select set_config('lock_timeout', (setting::int / 2)::text, true) from pg_settings where name = 'deadlock_timeout'
+  `.pipe(Effect.andThen(lockAll("access exclusive")), Effect.andThen(sql`set local lock_timeout to default`)),
+);
 
 /**
  * Ends what others are in the middle of, as they would go on with it in tables that they do not know. They are told of
@@ -171,6 +204,7 @@ export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyA
 
     yield* writersWait;
     const backup = yield* backUp;
+    yield* readersWait;
     const forgotten = yield* Migrations.run(named);
     const [before] = yield* latest;
     const from = before === undefined ? null : cameFrom(before, running);

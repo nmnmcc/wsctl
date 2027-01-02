@@ -1063,7 +1063,8 @@ In **Settings → Bot protection** you choose:
 - The forms: placing an order, searching for domains, making an account, writing without an account or asking for a link to that, opening a ticket,
   and signing in together with asking for a code. An order with which an account is made counts as both.
 - **Applies to**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never
-  asked.
+  asked. The key of a customer counts for nothing where nobody needs an account, which is signing in, making an account and
+  writing without one: there a program with it is asked like any visitor, so that one account frees nobody of the puzzle.
 
 Nobody is asked as long as no form is chosen.
 

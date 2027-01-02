@@ -134,6 +134,14 @@ export const explain = <E>(error: E): Effect.Effect<never, Exclude<E, Failure> |
     ? Effect.fail(error)
     : Option.match(refusalOf(error), { onNone: () => Effect.die(error), onSome: Effect.flip });
 
+/**
+ * The first lock of everyone who changes something, taken while they hold no other. An update takes it before all others as
+ * well, and has it to itself. So it waits only for changes that are under way and need nothing from it, and whoever comes
+ * later waits with nothing in hand that it could want. A transaction that sees the database as it is at one moment does so
+ * from its first query on, and this is none.
+ */
+export const entering = SqlClient.SqlClient.use((sql) => sql`lock table versions in row share mode`);
+
 /** Changes the database as part of a transaction. */
 export class Writer extends Context.Service<
   Writer,
@@ -170,6 +178,7 @@ export class Database extends Context.Service<
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const client = yield* Queries;
+      const enter = Effect.provideService(entering, SqlClient.SqlClient, sql);
       return Database.of({
         read: client,
         stream: (query) => {
@@ -177,7 +186,8 @@ export class Database extends Context.Service<
           return Stream.orDie(sql.unsafe(text, params).stream);
         },
         transaction: (operation) =>
-          operation.pipe(
+          enter.pipe(
+            Effect.andThen(operation),
             Effect.provideService(Writer, client),
             repeatable,
             sql.withTransaction,
