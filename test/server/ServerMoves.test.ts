@@ -110,6 +110,17 @@ layer(World.layer, { buildPerTest: true })("Services whose accounts are at anoth
     }),
   );
 
+  test.effect("never get an account that a reseller has made there", () =>
+    Effect.gen(function* () {
+      const { add, from, to } = yield* setting;
+      const joe = yield* add("joe");
+      yield* World.strayAccount("joe", { reseller: "agency" });
+      assert.deepStrictEqual(yield* found(from.id, to.id), [["joe", "relocation_account_missing"]]);
+      const { moved } = yield* ServerMoves.move(from.id, { toId: to.id, services: [joe], isMailed: false });
+      assert.strictEqual(moved, 0);
+    }),
+  );
+
   test.effect("tell their customers the new server, unless the domain leads elsewhere anyway", () =>
     Effect.gen(function* () {
       const { add, from, to } = yield* setting;

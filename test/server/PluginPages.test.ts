@@ -230,6 +230,25 @@ layer(world, { buildPerTest: true })("A page of a plugin for staff", (test) => {
     }),
   );
 
+  test.effect("is about a ticket only for whoever sees that", () =>
+    Effect.gen(function* () {
+      const asker = "our-phones:asker";
+      const { customer } = yield* holding("Ada Lovelace", shop);
+      const billing = yield* Desk.addDepartment("Billing");
+      const technology = yield* Desk.addDepartment("Technology");
+      const { id } = yield* Desk.open(customer.id, billing);
+      const [ben, kim] = yield* Effect.all([
+        Effect.flatMap(Desk.addColleague("Ben", ["support.change"], [billing]), ofStaff),
+        Effect.flatMap(Desk.addColleague("Kim", ["support.change"], [technology]), ofStaff),
+      ]);
+      assert.strictEqual(yield* ben.status(asker, id), 200);
+      assert.strictEqual((yield* ben.does(asker, "ring", { id })).status, 200);
+      assert.strictEqual(yield* kim.status(asker, id), 404, "the ticket is that of another department");
+      assert.strictEqual((yield* kim.does(asker, "ring", { id })).status, 404);
+      assert.deepStrictEqual(yield* Ref.get(told), [`ring ${id}`]);
+    }),
+  );
+
   test.effect("speaks through the connector of its plugin, and is there while that is in use", () =>
     Effect.gen(function* () {
       const lines = "our-phones:lines";

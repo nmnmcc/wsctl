@@ -1027,23 +1027,54 @@ The list says until when each one is kept.
 
 Whoever gets to the place of your backups can read everything in them but the sealed secrets. To prevent that, have wsctl
 encrypt each backup for a public key of [age](https://age-encryption.org). Nobody can read one without the private key then, not even
-wsctl. **Create key pair** in the settings makes both in your browser and shows the private key once. wsctl never gets it. Or make them with the
-program yourself, and enter the public key:
+wsctl. Keep it where neither a fire nor a thief takes it together with the server, and better in two places. **Without it, all encrypted
+backups are worthless**, and nobody can help.
+
+So wsctl encrypts only for a key whose private half you have shown to have. **Encryption** on the page of the backups does both:
+
+1. **Create key pair** makes a key in your browser and shows the private one once. **Download** saves it as `backup-key.txt`, as
+   `age-keygen --output backup-key.txt` does. If you have a key already, leave this out.
+2. Put the private key where you will keep it, and choose **Private key stored**. It is gone from the page then.
+3. Take it from where you keep it, paste it, and choose **Confirm**. You can paste the whole file.
+
+The private key does not leave your browser: wsctl encrypts a short text for the public key, the browser opens it with the
+private one, and only what was in it goes back. If it does not fit, nothing changes.
+
+To never have the private key on a computer with a browser, open **With age on another computer**, enter the public key, and run the command
+that you see where the private key is. It prints one line, which you enter as the response within a day.
+
+The names of these backups end in `.tar.age`. What you change holds from the next backup on. With another key, keep the old
+one for as long as there are backups from before.
+
+##### Do you still have the key?
+
+Keys get lost later too. The page says when the private key was last confirmed, and so do **Operations → Status → Health** and
+`wsctl status`. **Encryption** confirms the same key again in the same way, at any time. Do that once in a while with the copy
+that you would use after an accident, and after you have moved it. wsctl cannot do that for you, and no test that it makes by itself says
+anything about your key.
+
+A program does the same through the [API](api.md), here with a [key](api.md#a-key) that has all permissions of its owner. Nothing but
+`age` reads the private key:
 
 ```bash
-age-keygen --output backup-key.txt
-```
+RECIPIENT=$(age-keygen -y backup-key.txt)
+ANSWER=$(curl --silent "$WSCTL/api/staff/backups/seal/challenge" --header "Authorization: Bearer $KEY" \
+  --json "{ \"recipient\": \"$RECIPIENT\" }" | jq --raw-output .sealed | age --decrypt --identity backup-key.txt)
 
-Keep the private key where neither a fire nor a thief takes it together with the server, and better in two places. **Without it, all encrypted
-backups are worthless**, and nobody can help. The names of these backups end in `.tar.age`. What you change holds from the next backup on.
+curl --request PUT "$WSCTL/api/staff/backups/seal" --header "Authorization: Bearer $KEY" \
+  --json "{ \"recipient\": \"$RECIPIENT\", \"answer\": \"$ANSWER\" }"
+```
 
 #### Tested every week
 
 Once a week, wsctl reads a backup that it has just made from its place, as you would after an accident, and restores it into a
 second database beside its own, which has the same name with `_test` at the end. It counts customers, invoices and files, looks whether a
 file is missing that the database names, and removes the second database again. The page shows what came of it, and **Operations → Status → Health** reports
-a test that failed. An encrypted backup is tested as well: wsctl encrypts each one for a second key too, which is only in its memory
-and is gone when the test is over.
+a test that failed.
+
+**The test does not use your private key**, as wsctl does not have it. It encrypts a backup that it is about to test for a second key
+too, which is only in its memory and is gone when the test is over. So the test passes just as well if you have lost yours.
+[Confirm your key](#do-you-still-have-the-key) for that.
 
 PostgreSQL does whatever a backup says, so wsctl tests only what it has written itself. If the file at that place is another one by then,
 the test fails, and nothing of it gets to PostgreSQL. wsctl also marks the second database as its own. If you have a
@@ -1055,8 +1086,8 @@ For the test, the user of the database has to be allowed to make one. If yours i
 sudo -u postgres psql --command 'alter role wsctl createdb'
 ```
 
-The test shows that the archive is whole and that PostgreSQL takes it. It does not show that you have the secret key and the
-private key of the backups. For that, [try it yourself](#try-it).
+The test shows that the archive is whole and that PostgreSQL takes it. It does not show that you have the
+[secret key](configuration.md#the-secret-key) either. To be sure of everything at once, [try it yourself](#try-it).
 
 #### The place
 
@@ -1153,7 +1184,7 @@ of wsctl that made the backup and with every later one, and only into an empty d
    ssh backups@nas.example.com cat backups/wsctl-20261221T030000Z.tar | wsctl restore -
    ```
 
-4. Start wsctl. Everybody can sign in again, but **wsctl does not work by itself yet**: it sends no mails, calls no panel,
+4. Start wsctl. Everybody is signed out and can sign in again, but **wsctl does not work by itself yet**: it sends no mails, calls no panel,
    charges nobody and does no daily work. All pages for staff say so.
 5. Think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on
@@ -1161,6 +1192,8 @@ of wsctl that made the backup and with every later one, and only into an empty d
    - Payments that the payment providers took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
+   - Whoever was locked out since then gets in again: passwords count as they were, administrators and contacts who were removed are
+     there, and so are API keys and the access of other programs. Take it from them again, and change a password that somebody knew.
    - Jobs that waited when the backup was made are done once work goes on, so a mail may go out a second time. Look through
      [what waits](#work-in-the-background) and delete what was done.
 6. Choose **Resume work** on **Operations → Status → Health**. Only administrators who may do everything can, and the activity log keeps who did.

@@ -974,13 +974,13 @@ const isInForce = (is: boolean) => turn("GET /cluster/firewall/options", yes(is 
 const rule = (guest: string, parameters: Turn["parameters"]) =>
   turn(`POST ${guest}/firewall/rules`, yes(), { ...parameters, enable: "1", comment: "wsctl" });
 /** The firewall of a guest that had none, which stops nothing but what wsctl stops. */
-const switchedOn = (guest: string) =>
+const switchedOn = (guest: string, confines = false) =>
   turn(`PUT ${guest}/firewall/options`, yes(), {
     enable: "1",
     dhcp: "1",
     policy_in: "ACCEPT",
     policy_out: "ACCEPT",
-    macfilter: "0",
+    macfilter: confines ? "1" : "0",
   });
 
 const letThrough = (hypervisor: Panel.Panel, passes: Partial<Panel.MachineConnections>) =>
@@ -1226,13 +1226,31 @@ layer(database())("What can be done to a guest", (it) => {
         [
           listing(guestIn("pve1", "qemu")),
           stateOf(guest, "running"),
-          turn(`GET ${guest}/config`, yes('{"cores":2,"memory":"2048","net0":"virtio=BC:24:11:0A:0B:0C,firewall=1"}')),
+          turn(
+            `GET ${guest}/config`,
+            yes(
+              '{"cores":2,"memory":"2048","net0":"virtio=BC:24:11:0A:0B:0C,firewall=1","ipconfig0":"ip=203.0.113.3/24"}',
+            ),
+          ),
           rulesOf(guest, '{"pos":0,"type":"out","action":"DROP","comment":"wsctl"}'),
           isOn(guest, true),
           isInForce(true),
           turn(`POST ${guest}/snapshot/wsctl-1767225600/rollback`, yes(`"${task("qmrollback")}"`)),
           ending("qmrollback"),
-          turn(`PUT ${guest}/config`, yes(), { cores: "2", memory: "2048" }),
+          // That day it had another address as well, which somebody else can have by now.
+          turn(
+            `GET ${guest}/config`,
+            yes(
+              '{"cores":8,"net0":"virtio=BC:24:11:0A:0B:0C","ipconfig0":"ip=203.0.113.9/24","net16":"virtio=BC:24:11:0A:0B:0D","ipconfig16":"ip=203.0.113.4/24"}',
+            ),
+          ),
+          turn(`PUT ${guest}/config`, yes(), {
+            cores: "2",
+            memory: "2048",
+            net0: "virtio=BC:24:11:0A:0B:0C,firewall=1",
+            ipconfig0: "ip=203.0.113.3/24",
+            delete: "net16,ipconfig16",
+          }),
           isInForce(true),
           rulesOf(guest, '{"pos":0,"type":"out","action":"DROP","comment":"wsctl"}'),
           rule(guest, { type: "out", action: "DROP" }),
@@ -1397,7 +1415,7 @@ layer(database())("The addresses that the operator gives a guest", (it) => {
           letIn(inContainer, "ipfilter-net0", "203.0.113.3"),
           letIn(inContainer, "ipfilter-net0", "2001:db8::3"),
           isOn(inContainer, false),
-          switchedOn(inContainer),
+          switchedOn(inContainer, true),
           turn(`PUT ${inContainer}/config`, yes(), {
             net0: "name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,ip=203.0.113.3/24,gw=203.0.113.1,ip6=2001:db8::3/64,gw6=fe80::1,firewall=1",
           }),
@@ -1426,7 +1444,7 @@ layer(database())("The addresses that the operator gives a guest", (it) => {
           listMade(inContainer, "ipfilter-net16"),
           letIn(inContainer, "ipfilter-net16", "203.0.113.4"),
           isOn(inContainer, true),
-          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1", macfilter: "1" }),
           turn(`PUT ${inContainer}/config`, yes(), {
             net0: first,
             net16: "name=eth16,bridge=vmbr1,rate=10,type=veth,firewall=1,ip=203.0.113.4/24",
@@ -1443,7 +1461,7 @@ layer(database())("The addresses that the operator gives a guest", (it) => {
           letIn(inContainer, "ipfilter-net0", "203.0.113.9"),
           letOut(inContainer, "ipfilter-net0", "203.0.113.3"),
           isOn(inContainer, true),
-          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1", macfilter: "1" }),
           turn(`PUT ${inContainer}/config`, yes(), {
             net0: `${firstCard},firewall=1,ip=203.0.113.9/24,gw=203.0.113.1`,
             delete: "net16",
