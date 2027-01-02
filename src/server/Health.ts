@@ -219,7 +219,7 @@ const looked = Effect.gen(function* () {
   const paused = yield* Restorations.standing;
   const tested = yield* Backups.lastTest;
   const found: Looked = {
-    WorkPaused: paused === null ? null : [{ _tag: "WorkPaused", madeAt: paused.madeAt }],
+    WorkPaused: paused === undefined ? null : [{ _tag: "WorkPaused", madeAt: paused.madeAt }],
     SecretsLost: Array.isReadonlyArrayNonEmpty(lost) ? [{ _tag: "SecretsLost", secrets: lost }] : [],
     KeyReplaced: Array.isReadonlyArrayNonEmpty(old)
       ? [{ _tag: "KeyReplaced", secrets: old }]

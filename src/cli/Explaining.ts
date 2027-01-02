@@ -10,7 +10,7 @@ import { ModuleError } from "#server/modules/ModuleError";
 import { NotEnrolled } from "#server/plugins/Enrolment";
 import { NotInstalled } from "#server/plugins/Installed";
 import { Unready } from "#server/Requirements";
-import { Occupied, Unrestored } from "#server/Restorations";
+import { Occupied, Unrestored } from "#server/Restoring";
 import { NoWayBack, Unchanged } from "#server/Versions";
 
 import { codeOf, codes, Ended } from "./Ending.ts";

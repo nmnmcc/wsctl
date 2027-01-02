@@ -328,7 +328,7 @@ const PlanInFront = Html.component({
                 h.section.class("stack").children(
                   h.h3(own.sealing),
                   fields.optionalText(sealedFor, { label: own.publicKey, hint: own.sealHint }),
-                  fields.drawn(sealedFor, (within, tell) =>
+                  fields.drawn(form.whole, (within, tell) =>
                     SealKey(within, {
                       props: Struct.pick(own, ["makeSeal", "privateKey", "privateOnce"]),
                       onEmit: { Made: ({ recipient }) => tell(sealedFor.set(recipient)) },

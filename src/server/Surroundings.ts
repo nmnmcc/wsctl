@@ -45,7 +45,7 @@ export const namedForStaff = ({ permissions }: StaffSession) =>
   Effect.all({
     modules: Modules.named,
     reports: PluginReports.knownTo(permissions),
-    isPaused: Effect.map(Restorations.standing, Predicate.isNotNull),
+    isPaused: Effect.map(Restorations.standing, Predicate.isNotUndefined),
   });
 
 export const siteView = (settings: Settings, named: Named, standing: SiteClosings.Standing) =>

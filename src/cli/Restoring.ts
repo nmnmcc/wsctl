@@ -3,7 +3,7 @@ import { Array, Console, Effect, FileSystem, Option, Redacted, Result, Stdio, St
 
 import { refused } from "#server/modules/ModuleError";
 import * as Requirements from "#server/Requirements";
-import * as Restorations from "#server/Restorations";
+import * as Restoring from "#server/Restoring";
 
 import { format } from "./Answering.ts";
 
@@ -24,7 +24,7 @@ export const restore = (asked: { readonly backup: string; readonly key: Option.O
       "PlatformError",
       ({ message }) => Stream.fromEffect(refused(message)),
     );
-    const { files: brought, madeAt, taken } = yield* Restorations.restore(content, identities);
+    const { files: brought, madeAt, taken } = yield* Restoring.restore(content, identities);
     const { instantWithZone, number } = yield* format;
     const lacks = Array.filter(yield* Requirements.checks, ({ ok }) => !ok);
     yield* Console.log(

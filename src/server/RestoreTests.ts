@@ -2,15 +2,13 @@
  * Restores a backup beside the database in use, into one that is there for nothing else and only for as long as that takes.
  * A backup that nobody has ever restored is only hoped to be one.
  */
-import { PgClient } from "@effect/sql-pg";
-import { Array, Effect, FileSystem, HashSet, Layer, Path, type Redacted, Ref, Stream } from "effect";
+import { Array, Effect, FileSystem, HashSet, Path, type Redacted, Ref, Stream } from "effect";
 
 import type { Restored } from "#domain/Backups";
 
 import * as Archive from "./Archive.ts";
 import { Database } from "./database/Database.ts";
 import { Dumper } from "./database/Dumper.ts";
-import * as Postgres from "./database/Postgres.ts";
 import { customers, invoices } from "./database/schema/index.ts";
 import type { Kept } from "./stores/Stores.ts";
 import * as Stores from "./stores/Stores.ts";
@@ -49,8 +47,6 @@ export const restored = Effect.fn("RestoreTests.restored")(function* (
       ),
     file: (file, _size, bytes) => Effect.andThen(Stream.runDrain(bytes), Ref.update(there, Array.append(file))),
   });
-  const url = yield* Dumper.use(({ restoreBeside }) => restoreBeside(dump));
-  const client = PgClient.layer({ url, maxConnections: 1, applicationName: Postgres.applicationName });
-  const database = yield* Layer.build(Layer.provide(Postgres.layer, client));
-  return yield* Effect.provideContext(count(yield* Ref.get(there), asked), database);
+  const beside = yield* Dumper.use(({ restoreBeside }) => restoreBeside(dump));
+  return yield* Effect.provideService(count(yield* Ref.get(there), asked), Database, beside);
 }, Effect.scoped);

@@ -2,7 +2,7 @@
 import { Layer } from "effect";
 
 import { Actor, system } from "#server/Actor";
-import { Dumper } from "#server/database/Dumper";
+import * as PgDump from "#server/database/PgDump";
 import * as Postgres from "#server/database/Postgres";
 import * as Antivirus from "#server/modules/Antivirus";
 import * as Installed from "#server/plugins/Installed";
@@ -28,7 +28,7 @@ const core = Program.core.pipe(
       Storage.layer,
       Antivirus.layer,
       Ssh.layer,
-      Dumper.layer,
+      PgDump.layer,
       Postgres.layer,
       Tries.layer,
     ),

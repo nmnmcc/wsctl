@@ -115,7 +115,7 @@ import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
 import { leaving } from "#server/database/Changes";
 import { Database, Writer } from "#server/database/Database";
-import { Dumper } from "#server/database/Dumper";
+import * as PgDump from "#server/database/PgDump";
 import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
@@ -1673,7 +1673,7 @@ const dumper = Layer.unwrap(
     const [current] = yield* Effect.orDie(client<{ readonly name: string }>`SELECT current_database() AS name`);
     const url = new URL(Redacted.value(yield* Config.Redacted("WSCTL_TEST_DATABASE_URL")));
     url.pathname = `/${current?.name ?? ""}`;
-    return Dumper.layerOf(Redacted.make(url.href));
+    return PgDump.layerOf(Redacted.make(url.href));
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 
