@@ -329,7 +329,10 @@ export const DomainView = Schema.Struct({
   ...Struct.omit(DomainEntry.fields, ["together"]),
   kind: DomainKind,
   order: Schema.NullOr(OrderName),
-  registeredOn: CalendarDate,
+  /** The day on which it was ordered. Nothing if it was registered here without an order, or if nobody knows any more. */
+  orderedOn: Schema.NullOr(CalendarDate),
+  /** The day on which it was registered here. Nothing if it was not yet or never, or if it came from another registrar. */
+  registeredOn: Schema.NullOr(CalendarDate),
   registrant: Registrant,
   /** The address of the registrant, line by line as it is written there, without the country. */
   postal: Schema.Array(Schema.String),

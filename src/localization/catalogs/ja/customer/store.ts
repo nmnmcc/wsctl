@@ -199,6 +199,7 @@ export const store: CustomerTexts["store"] = {
       },
       none: "なし",
       passed: "問題なし",
+      open: "現在のレジストラで解除が必要（ご注文後も可）",
       failed: "移管不可",
       payment: "お支払い",
       until: "移管期限",

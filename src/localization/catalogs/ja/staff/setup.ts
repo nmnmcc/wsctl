@@ -1477,6 +1477,7 @@ export const setup: StaffTexts["setup"] = {
       total: "合計",
       transfer: "振込先の情報",
       unpaid: "未払いの合計",
+      unreserved: "未確保のドメイン",
       until: "終了日時",
       used: "使用量",
       mailbox: "メールボックス",

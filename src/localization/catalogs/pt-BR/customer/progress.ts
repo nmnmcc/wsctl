@@ -8,6 +8,7 @@ export const progress: CustomerTexts["progress"] = {
   payment: (amount) => `Pagamento de ${amount}`,
   review: (order) => `Análise do pedido ${order}`,
   domain: (target) => `Apontamento do domínio para ${target}`,
+  unlock: (domain) => `Remoção do bloqueio de transferência de ${domain} no registrador atual`,
   waiting: "Não iniciado",
   missing: "Ausente",
   underWay: "Em andamento",

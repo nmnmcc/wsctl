@@ -226,6 +226,7 @@ export const store: CustomerTexts["store"] = {
       },
       none: "Nenhum",
       passed: "Aprovada",
+      open: "A remover no registrador atual, mesmo depois do pedido",
       failed: "Reprovada",
       payment: "Pagamento",
       until: "Transferido até",

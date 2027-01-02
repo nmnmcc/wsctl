@@ -1884,6 +1884,10 @@ registry whether it is locked, when it was registered and transferred last, and 
 domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, or from which
 day on the domain can move, and the order cannot go on. Where the registry does not tell, it goes on without the table.
 
+Nearly every domain has a **transfer lock** that its owner takes off at the present registrar. The order does not wait for that
+either. Until it is done, the order and the page of the domain say **Locked**, and the page has it among what is left to do for
+the customer. The mail **Order confirmation** names it as well.
+
 Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
 say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason

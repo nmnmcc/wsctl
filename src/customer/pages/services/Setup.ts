@@ -22,6 +22,7 @@ import { GetInvoice } from "../billing/OwnInvoice.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { GetTransfer, Payee, Remarks } from "../billing/Transferring.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
+import { cancelling } from "../orders/OrderContents.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { priceName, Prices } from "../products/Cells.ts";
 import { FindDirections } from "../store/Queries.ts";
@@ -114,7 +115,7 @@ export const Setup = Html.component({
                       subject: order.id,
                       label: texts.orders.cancel,
                       success: texts.orders.cancelled,
-                      doubt: { question: texts.orders.cancel, consequence: texts.orders.withInvoice },
+                      doubt: cancelling(words, texts, order),
                     },
                   }),
               ],
@@ -157,15 +158,16 @@ export const Setup = Html.component({
               directions: Option.getOrElse(AsyncResult.value(h.queries.directions), () => []),
             }),
             transfer !== null && Remarks(h, words, transfer),
-            h.div.class("columns columns-l").children(
-              transfer !== null &&
-                Part(h, { title: moduleName(transfer.way.gateway, words.naming) }, Payee(h, words, texts, transfer)),
-              server !== null &&
-                Array.isReadonlyArrayNonEmpty(server.nameservers) &&
-                Part(h, { title: own.nameservers }, Hosts(h, words, server.nameservers)),
-              // Until it runs nothing but its order has a history.
-              History(h, { props: { about: service.order?.id ?? id } }),
-            ),
+            h.div
+              .class("columns columns-l")
+              .children(
+                transfer !== null &&
+                  Part(h, { title: moduleName(transfer.way.gateway, words.naming) }, Payee(h, words, texts, transfer)),
+                server !== null &&
+                  Array.isReadonlyArrayNonEmpty(server.nameservers) &&
+                  Part(h, { title: own.nameservers }, Hosts(h, words, server.nameservers)),
+                History(h, { props: { about: id } }),
+              ),
           ),
       });
     },

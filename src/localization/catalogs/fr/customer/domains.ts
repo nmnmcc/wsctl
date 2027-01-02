@@ -24,6 +24,7 @@ export const domains: CustomerTexts["domains"] = {
   overview: {
     registrant: "Titulaire",
     registered: "Enregistré",
+    never: "Jamais",
     expires: "Enregistré jusqu’au",
     order: "Commande",
     expiredFor: (n: Count) =>

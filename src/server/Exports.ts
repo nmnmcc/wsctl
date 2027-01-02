@@ -49,6 +49,7 @@ import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
 import * as Disputes from "./Disputes.ts";
 import * as DomainList from "./DomainList.ts";
+import { registrationDay } from "./Domains.ts";
 import { priceOn } from "./IncludedDomains.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Modules from "./Modules.ts";
@@ -175,7 +176,7 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
         domain: domains.name,
         status: domains.status,
         registrar: domains.registrar,
-        registeredOn: domains.registeredOn,
+        registeredOn: registrationDay,
         expiresOn: domains.expiresOn,
         nextDue: domains.nextDue,
         autoRenew: domains.autoRenew,

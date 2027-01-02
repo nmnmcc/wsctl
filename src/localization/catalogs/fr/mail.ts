@@ -127,6 +127,11 @@ export const mail: Messages["mail"] = {
     let_in: "connexion autorisée depuis un autre appareil, sans la deuxième étape",
   },
   onceArrived: "Nous procéderons à la mise en service dès réception du paiement.",
+  beforeTransfer: {
+    lock: (domains) =>
+      `Avant le transfert de ${domains}, tout verrou de transfert doit être levé auprès du bureau d’enregistrement actuel.`,
+    code: (domains) => `Le code de transfert de ${domains} manque encore et se saisit sur la page du domaine.`,
+  },
   runsOncePaid: "Le service reprend dès réception du paiement. Un virement peut prendre quelques jours.",
   leavesBefore:
     "Pour éviter le nouveau prix : résilier avant ce jour ou désactiver le renouvellement, sur la page du produit.",

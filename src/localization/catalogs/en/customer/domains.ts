@@ -24,6 +24,8 @@ export const domains = {
   overview: {
     registrant: "Registrant",
     registered: "Registered",
+    /** When a domain was registered that was ordered and cancelled. */
+    never: "Never",
     expires: "Registered until",
     order: "Order",
     expiredFor: (n: Count) => plural(n, { one: `Expired for ${n.text} day`, other: `Expired for ${n.text} days` }),

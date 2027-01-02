@@ -212,6 +212,7 @@ export const store: CustomerTexts["store"] = {
       },
       none: "Keine",
       passed: "Bestanden",
+      open: "Beim bisherigen Registrar aufzuheben, auch nach der Bestellung",
       failed: "Nicht bestanden",
       payment: "Zahlung",
       until: "Transferiert bis",

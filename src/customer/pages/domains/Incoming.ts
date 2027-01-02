@@ -8,13 +8,14 @@ import { LinkButton } from "#components/Button";
 import { SettingLines } from "#components/Lines";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Moment } from "#components/Show";
+import { Day, Moment, Notice } from "#components/Show";
 import { InvoiceBadge, OwnDomainBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { nameOf } from "#domain/Registrant";
+import { isLocked } from "#domain/Whois";
 import { priceWithTerm } from "#localization/Priced";
 
 import { History } from "../../History.ts";
@@ -23,9 +24,11 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
+import { cancelling } from "../orders/OrderContents.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { priceName } from "../products/Cells.ts";
 import { RenewalSwitch } from "../renewals/AutoRenewal.ts";
+import { LookUpDomain } from "../store/Queries.ts";
 import { Running } from "../withdrawals/Running.ts";
 import { hrefOf } from "./Address.ts";
 import { LockSwitch } from "./Deeds.ts";
@@ -46,6 +49,11 @@ export const Incoming = Html.component({
           ? { params: { id: domain.order.id } }
           : undefined,
     },
+    // Whether it is locked where it is now, which nobody but its registry knows.
+    record: {
+      query: LookUpDomain,
+      args: ({ props: { domain } }) => (domain.transfer === null ? undefined : { params: { name: domain.name } }),
+    },
   },
 })
   .make({
@@ -56,7 +64,7 @@ export const Incoming = Html.component({
       const { format, messages } = words;
       const { forwarding, incoming: own, overview, parts, settings } = texts.domains;
       const { domain } = h.props;
-      const { autoRenew, extras, goesOnTo, id, kind, name, nameservers, recurring, registeredOn, registrant } = domain;
+      const { autoRenew, extras, goesOnTo, id, kind, name, nameservers, orderedOn, recurring, registrant } = domain;
       const { locksThen, status, underWay, years } = domain;
       const rights = rightsOf(visit, domain);
       const { can, may } = rights;
@@ -70,6 +78,20 @@ export const Incoming = Html.component({
           .attrs({ href, "aria-label": messages.common.about(messages.common.edit, what) })
           .children(messages.common.edit);
       const isUnpaid = invoice !== null && stageOf(order) === "payment";
+      const record = Option.getOrNull(AsyncResult.value(h.queries.record));
+      const { transfer } = domain;
+      /** What nobody but the customer can do before it moves here. */
+      const theirs = [
+        ...(transfer === null || record?._tag !== "Registered"
+          ? []
+          : [
+              {
+                what: texts.progress.unlock(host),
+                open: isLocked(record, words.today) ? messages.registry.whois.movable.locked : null,
+              },
+            ]),
+        ...(transfer?.lacksCode === true ? [{ what: texts.store.domain.authCode, open: texts.progress.missing }] : []),
+      ];
 
       return Page(h, {
         props: { title: host, isPrivate: true },
@@ -99,14 +121,14 @@ export const Incoming = Html.component({
                       subject: order.id,
                       label: texts.orders.cancel,
                       success: texts.orders.cancelled,
-                      doubt: { question: texts.orders.cancel, consequence: texts.orders.withInvoice },
+                      doubt: cancelling(words, texts, order),
                     },
                   }),
               ],
             }),
             Figures(h, [
               [overview.registrant, underWay === null ? nameOf(registrant) : null],
-              [own.asked, underWay === null ? Day(h, words, registeredOn) : null],
+              [own.asked, underWay === null ? dayOf(orderedOn) : null],
               [own.from, underWay?.from ?? null],
               [own.begun, underWay === null ? null : Moment(h, words, underWay.begunAt)],
               [own.comesBy, dayOf(underWay?.comesBy ?? null)],
@@ -123,10 +145,22 @@ export const Incoming = Html.component({
               ],
               [priceName(texts, visit), priceWithTerm(words, recurring, years)],
             ]),
-            domain.transfer !== null &&
-              isAsked(domain.transfer) &&
+            // Whoever still waits for the end of a period reads it there.
+            isUnpaid &&
+              order?.waitsFor === null &&
+              kind === "register" &&
+              Notice(
+                h,
+                "info",
+                h.div(
+                  h.p(h.strong(texts.orders.onceArrived)),
+                  h.p.class("small").children(messages.document.withdrawal.unreserved(host)),
+                ),
+              ),
+            transfer !== null &&
+              isAsked(transfer) &&
               may("domains.change") &&
-              TransferCode(h, words, texts, { id, isUrgent: !isUnpaid, transfer: domain.transfer }),
+              TransferCode(h, words, texts, { id, isUrgent: !isUnpaid, transfer }),
             Running(h, { props: { about: id } }),
             underWay === null
               ? Progress(h, words, texts, {
@@ -135,7 +169,7 @@ export const Incoming = Html.component({
                   last: messages.vocabulary.domainKind[kind],
                   what: own.task[kind](host),
                   waitsUntil: domain.waitsUntil,
-                  missing: domain.transfer?.lacksCode === true ? texts.store.domain.authCode : null,
+                  own: theirs,
                 })
               : Timeline(
                   h,
@@ -144,7 +178,7 @@ export const Incoming = Html.component({
                     ? messages.vocabulary.domainStatus[status]
                     : own.steps[underWay.progress.step],
                   [
-                    [own.asked, registeredOn],
+                    [own.asked, orderedOn],
                     [own.begun, format.dayOf(underWay.begunAt)],
                     [own.comesBy, underWay.comesBy],
                     [overview.renewal(format.money(recurring)), autoRenew ? underWay.expiresThen : null],
@@ -230,11 +264,10 @@ export const Incoming = Html.component({
                       ]),
                 ]),
               ),
-              // Until it is here nothing but its order has a history.
-              History(h, { props: { about: domain.order?.id ?? id } }),
+              History(h, { props: { about: id } }),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetOrder.layer, BeginTransfer.layer]));
+  .pipe(Component.provide([GetOrder.layer, BeginTransfer.layer, LookUpDomain.layer]));

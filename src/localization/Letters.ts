@@ -415,6 +415,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
     rows(maybe("balance"), maybe("dueOn"), maybe("beginsOn")),
     transfer,
     event,
+    plain(given("unreserved", "{{unreserved}}")),
+    plain(given("todo", "{{todo}}")),
     link,
     plain(given("withdrawal", "{{withdrawal}}")),
   ],

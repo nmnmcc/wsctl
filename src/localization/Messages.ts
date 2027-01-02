@@ -661,6 +661,8 @@ export interface MailWords {
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;
+  /** What only whoever has a domain can do before it moves here. */
+  readonly beforeTransfer: Readonly<Record<"lock" | "code", (domains: string) => string>>;
   /** What comes of paying for something that is suspended. */
   readonly runsOncePaid: string;
   /** What somebody can do who does not want a new price. */

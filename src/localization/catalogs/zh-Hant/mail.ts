@@ -126,6 +126,10 @@ export const mail: Messages["mail"] = {
     let_in: "由其他裝置核准的登入，未經第二步驗證",
   },
   onceArrived: "入帳後即為您開通。",
+  beforeTransfer: {
+    lock: (domains) => `轉移 ${domains} 之前，需在目前註冊商處解除轉移鎖。`,
+    code: (domains) => `尚缺 ${domains} 的轉移碼，可在網域頁面填寫。`,
+  },
   runsOncePaid: "入帳後服務即恢復。銀行轉帳可能需要幾天。",
   leavesBefore: "如不接受新價格，請在該日之前於產品頁面取消服務或關閉續費。",
   respite: {

@@ -22,6 +22,7 @@ export const domains: CustomerTexts["domains"] = {
   overview: {
     registrant: "註冊人",
     registered: "註冊日期",
+    never: "從未註冊",
     expires: "註冊至",
     order: "訂單",
     expiredFor: (n: Count) => `已過期 ${n.text} 天`,

@@ -227,6 +227,7 @@ export const store: CustomerTexts["store"] = {
       },
       none: "Aucun",
       passed: "Réussie",
+      open: "À lever auprès du bureau d’enregistrement actuel, même après la commande",
       failed: "Échouée",
       payment: "Paiement",
       until: "Transféré au plus tard",

@@ -2,7 +2,7 @@
  * An order: how it stands, how it is paid, what is in it with what each costs, and what happened to it. Whoever orders
  * comes here at once, so all that is left to do for them is here as well.
  */
-import { Array, Effect, Option, Schema, Stream } from "effect";
+import { Array, Effect, Option, Schema, Stream, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
@@ -32,13 +32,15 @@ import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
 import { GetTransfer, Payee, Remarks, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
+import { LookUpDomain } from "../store/Queries.ts";
 import { Recommendations } from "../store/Recommendations.ts";
 import { Ask } from "../support/Ask.ts";
 import { Running } from "../withdrawals/Running.ts";
+import { Unreserved } from "../withdrawals/Told.ts";
 import { FirstKeys, GetKeys, hasNoKey } from "./FirstKeys.ts";
 import { OrderMenu } from "./GetOrder.ts";
 import { NotesForm } from "./NotesForm.ts";
-import { OrderContents } from "./OrderContents.ts";
+import { cancelling, OrderContents } from "./OrderContents.ts";
 import { OrderState } from "./OrderState.ts";
 
 /** An order while somebody looks at it who has just placed it: it goes on by itself once it is paid. */
@@ -180,12 +182,18 @@ export const Order = Html.component({
                 : transfer === null
                   ? own.onceArrived
                   : own.afterTransfer(format.money(transfer.amount));
+            // Whoever waits for the end of a period reads below what nobody keeps for them until then.
+            const unreserved =
+              order.waitsFor === null
+                ? Array.filter(order.domains, ({ kind, status: now }) => kind === "register" && now === "pending")
+                : [];
             return Notice(
               h,
               "info",
               h.div(
                 h.p(h.strong(own.received)),
                 h.p.class("small").children(order.change === null ? onceIn : texts.services.plan.oncePaid),
+                Unreserved(h, words, Array.map(unreserved, Struct.get("name"))),
               ),
             );
           }
@@ -248,7 +256,7 @@ export const Order = Html.component({
                             label: own.cancel,
                             icon: "close",
                             isBad: true,
-                            doubt: { question: own.cancel, consequence: own.withInvoice },
+                            doubt: cancelling(words, texts, order),
                             success: own.cancelled,
                           },
                       ],
@@ -397,5 +405,12 @@ export const Order = Html.component({
     },
   })
   .pipe(
-    Component.provide([WatchOrder.layer, WatchInvoice.layer, GetTransfer.layer, WithdrawTransfer.layer, GetKeys.layer]),
+    Component.provide([
+      WatchOrder.layer,
+      WatchInvoice.layer,
+      GetTransfer.layer,
+      WithdrawTransfer.layer,
+      GetKeys.layer,
+      LookUpDomain.layer,
+    ]),
   );

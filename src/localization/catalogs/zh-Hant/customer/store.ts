@@ -199,6 +199,7 @@ export const store: CustomerTexts["store"] = {
       },
       none: "無",
       passed: "通過",
+      open: "需在目前註冊商處解除，下單後也可",
       failed: "未通過",
       payment: "付款",
       until: "轉入期限",

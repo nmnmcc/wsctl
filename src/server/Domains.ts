@@ -1,6 +1,6 @@
 /** The records of domains. The registrars are spoken to by jobs. */
-import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
-import { Array, BigDecimal, Effect, Function, Option, Predicate, Schema, String, Struct } from "effect";
+import { and, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { Array, BigDecimal, DateTime, Effect, Function, Option, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -28,7 +28,15 @@ import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import type { Taxable } from "#domain/Tax";
 import { type HostName, isInternational, upwards } from "#domain/Text";
-import { type DomainExtra, DomainField, isComingDomain, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
+import {
+  type DomainExtra,
+  DomainField,
+  isComingDomain,
+  isLiveDomain,
+  isOpenDomain,
+  LiveDomainStatus,
+  OpenDomainStatus,
+} from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -204,6 +212,26 @@ export const lacksCode = ({
 /** What the extension of a domain says of its transfer. */
 export const termsOf = ({ extension: tld }: Pick<Domain, "extension">) =>
   Database.use(({ read }) => known(read.query.tlds.findFirst({ columns: { authCodeRequired: true }, where: { tld } })));
+
+/**
+ * Since when a domain is registered, and when it was ordered. The same day stands for both in its record: that of its order
+ * until it is registered, as well as for what was registered elsewhere or never came.
+ */
+export const daysOf = (
+  { endedOn, kind, registeredOn: day, status }: Pick<Domain, "endedOn" | "kind" | "registeredOn" | "status">,
+  orderedOn: CalendarDate.CalendarDate | null,
+) => {
+  const isOnItsWay = status === "pending" || isComingDomain(status);
+  // What was brought in without an order and is over was registered, even if nobody knows until when.
+  const neverCame = isOnItsWay || (endedOn === null && !isOpenDomain(status) && orderedOn !== null);
+  return kind === "register" && !neverCame ? { orderedOn, registeredOn: day } : { orderedOn: day, registeredOn: null };
+};
+
+/** The same day of its registration for a file that is made by the database. */
+export const registrationDay = sql`case when ${tables.domains.kind} = 'register' and (
+  ${inArray(tables.domains.status, LiveDomainStatus.literals)} or ${tables.domains.endedOn} is not null
+  or (not ${inArray(tables.domains.status, OpenDomainStatus.literals)} and ${tables.domains.orderId} is null)
+) then ${tables.domains.registeredOn} end`;
 
 /** Whether the transfer of a domain begins with its code, as it is paid for or accepted, or began before. */
 export const isTransferDue = ({ codeAskedAt, transferFailure }: Pick<Domain, "codeAskedAt" | "transferFailure">) =>
@@ -716,7 +744,7 @@ const details = Effect.fnUntraced(function* (
         ...withPlanned,
         ...withIncluding,
         customer: ofPayer,
-        order: { columns: { ...ofOrder.columns, ...WithdrawalRights.ofWait.columns } },
+        order: { columns: { ...ofOrder.columns, ...WithdrawalRights.ofWait.columns, createdAt: true } },
         notices: {
           columns: { domainId: false, mailId: false },
           with: {
@@ -734,6 +762,8 @@ const details = Effect.fnUntraced(function* (
   const renewalFor =
     customerId === undefined ? (agreed: Agreed) => agreedNow(agreed, what) : wholeRenewal(paying, what, domain);
   const { settings, today } = yield* Office;
+  const placedOn =
+    domain.order === null ? null : CalendarDate.ofInstant(DateTime.setZone(domain.order.createdAt, settings.timeZone));
   const isOffered = yield* offeredAt(domain.registrar);
   const inclusion = inclusionOf(domain, renewalFor(domain.recurringAmount));
   const own: DomainView = {
@@ -746,10 +776,10 @@ const details = Effect.fnUntraced(function* (
       "autoRenew",
       "years",
       "kind",
-      "registeredOn",
       "registrant",
       "priceGuaranteedUntil",
     ]),
+    ...daysOf(domain, placedOn),
     order: domain.order === null ? null : Struct.pick(domain.order, ["id", "number"]),
     waitsUntil: WithdrawalRights.waitsUntil(domain, settings),
     nameservers: (isExpected(domain) ? domain.arrival.nameservers : null) ?? domain.nameservers,
