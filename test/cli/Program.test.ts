@@ -54,4 +54,13 @@ layer(NodeServices.layer)("The program for a machine without Docker", (test) => 
       assert.strictEqual(code, 0);
     }),
   );
+
+  // Postfix, which runs it for each mail, does not say where the home of the user is.
+  test.effect("keeps what Node.js has compiled in the home of that user, whoever calls it", () =>
+    Effect.gen(function* () {
+      const { code, out } = yield* called("wsctl", ["receive"], { node: `echo "$NODE_COMPILE_CACHE"` });
+      assert.match(out, /wsctl\/\.cache\/wsctl\n$/);
+      assert.strictEqual(code, 0);
+    }),
+  );
 });
