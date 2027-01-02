@@ -235,7 +235,8 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       assert.deepStrictEqual(yield* seenAs(["projects", "support"]), [{ number: ticket.number, said: beginning }]);
 
       // Whoever does not read the ticket does not read it here either.
-      assert.deepStrictEqual(yield* seenBy(ada, "projects", "projects.all"), []);
+      const mayOnly = ["projects", "projects.all"] as const;
+      assert.deepStrictEqual(yield* seenBy(yield* Desk.addColleague("Kim", mayOnly, [desk]), ...mayOnly), []);
       assert.deepStrictEqual(yield* seenAs(["projects"]), []);
       const elsewhere = yield* Desk.addDepartment("Sales");
       const bob = yield* Desk.addAdmin("Bob", [elsewhere]);
