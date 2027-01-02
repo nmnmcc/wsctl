@@ -160,8 +160,8 @@ what that is:
 - Every statement that changes a table leaves a note in the table `changes`, by a trigger. It does not matter who runs it.
 - Before a kept answer is given, wsctl asks whether there are notes about its tables.
 
-What comes from elsewhere, such as from a panel, is marked with `beyond`, and such an answer is never kept, unless it is
-made `lately`: then that part of it may be a minute old. `http/Keeping.ts`
+What comes from elsewhere, such as from a panel, is marked with `beyond`, and such an answer is never kept. What every
+page needs is looked at now and then instead, and noted in the database, as `HealthNotes.ts` does for the menu. `http/Keeping.ts`
 keeps answers by address and by the few headers that may decide about them. Whoever makes the answer cannot see the other
 headers.
 

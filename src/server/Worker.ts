@@ -39,6 +39,7 @@ import * as DomainWork from "./DomainWork.ts";
 import * as Downloads from "./Downloads.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
 import * as Failures from "./Failures.ts";
+import * as HealthNotes from "./HealthNotes.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Installations from "./Installations.ts";
@@ -425,6 +426,8 @@ const everyMoment = every(Duration.seconds(5));
 /** Does jobs as long as the program runs, or as soon as somebody lets it after a backup was restored. */
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
+    // Nobody notices it, and whoever has restored a backup reads how this machine is, and not the one before it.
+    yield* everyMinute(HealthNotes.look, "It was not noted how wsctl is");
     yield* Restorations.awaited;
     yield* Effect.forEach(
       Array.flatMap(workers, ([lane, count]) => Array.replicate(lane, count)),

@@ -508,8 +508,8 @@ stands on:
 - the clocks of wsctl and its database are a minute or more apart, which makes codes for signing in and links wrong. Let both
   machines take their time from the network.
 
-What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
-somebody looks. Of DKIM it says something only where wsctl knows the [selector](mail.md#whether-mails-count-as-genuine) of the key.
+wsctl looks at all of this every minute, and the menu beside every page says how much it has found. The mail server and the
+DNS are asked at most every five minutes. Of DKIM it says something only where wsctl knows the [selector](mail.md#whether-mails-count-as-genuine) of the key.
 
 The page has three lists:
 
@@ -517,7 +517,7 @@ The page has three lists:
 - **Connected systems** has every server and panel, registrar, payment provider and mail server, and whatever else wsctl
   speaks to: how it is now, when it was heard of last and how long its answer took. The bars are the half hours of the last
   day: black if it answered, red if it did not at least once, and grey if wsctl had nothing to ask it. Servers are asked
-  every minute, and the others whenever there is something to do there. **Check again** asks all of them at once, also the panel of each server.
+  every minute, and the others whenever there is something to do there. **Check again** asks all of them at once, also the panel of each server, and looks at this installation.
 - **This installation** has what wsctl looks at in itself, what is wrong first, and then the versions of wsctl and PostgreSQL,
   how large the database and all files are, how much of the disk is free, when the daily work ended the last time, when
   wsctl made its last backup, and when it was last [updated](#updates) and from which version. wsctl cannot know of the backups

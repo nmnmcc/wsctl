@@ -189,31 +189,37 @@ export const check = Effect.fn("Stores.check")(function* ({ storeId, storedAs }:
 export const discard = ({ storeId, storedAs }: Kept) =>
   Effect.flatMap(placeOf(storeId), (place) => place.remove(storedAs));
 
-/** For how long somebody who looks at the page waits for a store. */
+/** For how long a store is waited for that is only looked at. */
 const patience = "3 seconds";
 
-/** The places that take no files now, of those into which new ones go: a store by its name, or the machine without one. */
-export const closed = Effect.gen(function* () {
+/** The places into which new files go: a store by its name, or the machine without one. */
+export const receiving = Effect.gen(function* () {
   const { read } = yield* Database;
-  const homes = yield* Effect.orDie(
+  const chosen = yield* Effect.orDie(
     read
       .selectDistinct({ id: stores.id, name: stores.name })
       .from(fileHomes)
       .innerJoin(stores, eq(stores.id, fileHomes.storeId)),
   );
   const kinds = yield* Effect.orDie(read.$count(fileHomes));
-  const used = [...(kinds < FileKind.literals.length ? [{ id: null, name: null }] : []), ...homes];
-  const looked = yield* Effect.forEach(
-    used,
+  return [...(kinds < FileKind.literals.length ? [{ id: null, name: null }] : []), ...chosen];
+}).pipe(Effect.withSpan("Stores.receiving"));
+
+/** Each of them, and why it takes no files now, if it does not. */
+export const looks = Effect.flatMap(
+  receiving,
+  Effect.forEach(
     ({ id, name }) =>
       Effect.flatMap(placeOf(id), ({ look }) => look).pipe(
         Effect.timeoutOrElse({ duration: patience, orElse: () => unreachable("no answer") }),
-        Effect.match({ onFailure: ({ detail }) => [{ store: name, detail }], onSuccess: () => [] }),
+        Effect.match({
+          onFailure: ({ detail }) => ({ store: name, detail }),
+          onSuccess: () => ({ store: name, detail: null }),
+        }),
       ),
     { concurrency: 5 },
-  );
-  return Array.flatten(looked);
-}).pipe(Effect.withSpan("Stores.closed"));
+  ),
+).pipe(Effect.withSpan("Stores.looks"));
 
 const sameBytes = Array.makeEquivalence(Equivalence.strictEqual<number>());
 

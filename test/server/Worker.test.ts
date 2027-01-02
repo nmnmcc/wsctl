@@ -337,6 +337,7 @@ layer(World.layer, { buildPerTest: true })("What is done by time", (test) => {
     Effect.gen(function* () {
       const { transaction } = yield* Database;
       const madeAt = yield* DateTime.now;
+      yield* World.setRules({});
       yield* transaction(Writer.use((writer) => writer.insert(restorations).values({ madeAt })));
       const jobs = yield* Jobs;
       const begun = yield* Ref.make(Array.empty<Lane>());
@@ -348,6 +349,8 @@ layer(World.layer, { buildPerTest: true })("What is done by time", (test) => {
       assert.isEmpty(yield* Ref.get(begun));
       World.isWith(yield* Effect.flip(Daily.work({ tasks: null })), { rule: "work_paused" });
       World.isWith((yield* inquiry(Health.state)).findings[0], { _tag: "WorkPaused", madeAt });
+      // What the backup says of the machine that it is from holds for no other.
+      assert.include((yield* inquiry(Health.noted)).fine, "StorageClosed");
 
       yield* Restorations.resume;
       World.isWith(yield* Effect.flip(Restorations.resume), { _tag: "NotFound" });

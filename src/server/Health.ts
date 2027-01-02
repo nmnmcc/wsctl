@@ -20,25 +20,25 @@ import {
 } from "#domain/Health";
 import { keyStateAt } from "#domain/Keys";
 import { MailWay } from "#domain/MailAccounts";
-import { failedProofs, missingProofs } from "#domain/MailDomains";
+import { failedProofs } from "#domain/MailDomains";
 import type { ModuleName, ModuleView } from "#domain/Modules";
 import { grants } from "#domain/Permission";
 import { sectionOf } from "#domain/Settings";
 import { RuleName } from "#domain/SettingsVersions";
-import { ScannerState } from "#domain/Stores";
 import { isUnionOpen } from "#domain/TaxRules";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as Backups from "./Backups.ts";
 import * as Connections from "./Connections.ts";
 import * as DailyHistory from "./DailyHistory.ts";
-import { beyond, lately } from "./database/Changes.ts";
+import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DownloadVersions from "./DownloadVersions.ts";
 import * as Extensions from "./Extensions.ts";
 import { Footing } from "./Footing.ts";
 import * as Funds from "./Funds.ts";
+import * as HealthNotes from "./HealthNotes.ts";
 import { Jobs } from "./Jobs.ts";
 import { isTwoStep, withSteps } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
@@ -46,11 +46,7 @@ import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as Restorations from "./Restorations.ts";
-import * as SealedSecrets from "./SealedSecrets.ts";
-import { Vault } from "./security/Vault.ts";
 import * as SiteClosings from "./SiteClosings.ts";
-import * as Scans from "./stores/Scans.ts";
-import { Storage } from "./stores/Storage.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
@@ -127,24 +123,21 @@ const silentServers = Effect.gen(function* () {
   });
 });
 
-/** What the domains lack that mails come from, and how their last test mails did. Nothing where nobody knows anything. */
-const senders = Effect.gen(function* () {
-  const domains = yield* MailDomains.list;
-  const known = Array.filter(domains, ({ records }) => records !== null);
+/** How the last test mails did of the domains that mails come from. Nothing where nobody knows anything. */
+const trials = Effect.fnUntraced(function* (notes: ReadonlyArray<HealthNotes.HealthNote>) {
+  const domains = yield* MailDomains.tried;
   const tested = Array.filter(domains, ({ trial }) => trial !== null && trial.found !== null);
   const awaited = Array.filter(domains, ({ trial }) => trial !== null && trial.isRead);
+  const missingIn = (domain: string) =>
+    Array.flatMap(notes, ({ finding }) =>
+      finding?._tag === "SenderUnproven" && finding.domain === domain ? finding.lacks : [],
+    );
   return {
-    SenderUnproven: Array.isReadonlyArrayEmpty(known)
-      ? null
-      : Array.flatMap(known, ({ domain, records }) => {
-          const lacks = missingProofs({ records });
-          return Array.isReadonlyArrayEmpty(lacks) ? [] : [{ _tag: "SenderUnproven" as const, domain, lacks }];
-        }),
     SenderDoubted: Array.isReadonlyArrayEmpty(tested)
       ? null
-      : Array.flatMap(tested, ({ domain, records, trial }) => {
+      : Array.flatMap(tested, ({ domain, trial }) => {
           // What is not in the DNS cannot hold, and is said already.
-          const failed = Array.difference(failedProofs({ trial }), missingProofs({ records }));
+          const failed = Array.difference(failedProofs({ trial }), missingIn(domain));
           return Array.isReadonlyArrayNonEmpty(failed)
             ? [{ _tag: "SenderDoubted" as const, domain, broken: failed }]
             : [];
@@ -159,14 +152,11 @@ const senders = Effect.gen(function* () {
   };
 });
 
-/** Less of a disk than this should not be free, as a part of the whole. */
-const leastFree = 0.1;
-/** In seconds. The codes of authenticators are already wrong by then. */
-const mostApart = 60;
-
 /** What was found of each kind, or nothing where there was nothing to look at. */
 type Looked = {
-  readonly [Tag in CheckName]: ReadonlyArray<Extract<Finding, { readonly _tag: Tag }>> | null;
+  readonly [Tag in CheckName]: ReadonlyArray<
+    Tag extends HealthNotes.Elsewhere ? Finding : Extract<Finding, { readonly _tag: Tag }>
+  > | null;
 };
 
 /** The tasks of the daily work that wait until staff have them done. */
@@ -180,22 +170,14 @@ const heldBack = Effect.gen(function* () {
   });
 });
 
-/** Whether something could be written into the directory for backups, if there is to be one. */
-const backupDirectory = Effect.gen(function* () {
-  const { copies } = yield* Storage;
-  if (copies === null) return null;
-  return yield* Effect.match(copies.look, {
-    onFailure: ({ detail }) => [{ _tag: "BackupDirectoryClosed" as const, detail }],
-    onSuccess: () => [],
-  });
-});
-
-/** Looks at everything, the worst first. */
-const looked = Effect.gen(function* () {
+/** Looks at everything, with what was found elsewhere, the worst first. */
+const lookedWith = Effect.fnUntraced(function* (notes: ReadonlyArray<HealthNotes.HealthNote>) {
   const { read } = yield* Database;
   const { _tag: way } = yield* MailSending.way;
-  const server = way === "Server" ? yield* (yield* Footing).mailServer : null;
-  const { late } = yield* Jobs.use(({ backlog }) => backlog);
+  const foundElsewhere = (check: HealthNotes.Elsewhere): ReadonlyArray<Finding> | null => {
+    const own = Array.filter(notes, (note) => note.check === check);
+    return Array.isReadonlyArrayEmpty(own) ? null : Array.flatMap(own, ({ finding }) => Array.fromNullishOr(finding));
+  };
   const daily = yield* DailyHistory.state;
   const mails = yield* MailSending.failed;
   const returned = yield* MailSending.returned;
@@ -212,21 +194,13 @@ const looked = Effect.gen(function* () {
   const unsafe = yield* oneStepOnly;
   const backups = yield* Backups.state;
   const footing = yield* Footing;
-  const disk = yield* footing.disk;
-  const lead = Math.round(Math.abs(yield* footing.clockLead));
-  const { names } = yield* Vault;
-  const { lost, old } = yield* SealedSecrets.hanging;
   const funds = yield* Funds.short;
   const paused = yield* Restorations.standing;
   const tested = yield* Backups.lastTest;
   const found: Looked = {
     WorkPaused: paused === undefined ? null : [{ _tag: "WorkPaused", madeAt: paused.madeAt }],
-    SecretsLost: Array.isReadonlyArrayNonEmpty(lost) ? [{ _tag: "SecretsLost", secrets: lost }] : [],
-    KeyReplaced: Array.isReadonlyArrayNonEmpty(old)
-      ? [{ _tag: "KeyReplaced", secrets: old }]
-      : names.length === 1
-        ? null
-        : [],
+    SecretsLost: foundElsewhere("SecretsLost"),
+    KeyReplaced: foundElsewhere("KeyReplaced"),
     BackupLate:
       backups === null
         ? null
@@ -235,7 +209,7 @@ const looked = Effect.gen(function* () {
           : backups.madeAt === null
             ? null
             : [],
-    BackupDirectoryClosed: yield* backupDirectory,
+    BackupDirectoryClosed: foundElsewhere("BackupDirectoryClosed"),
     RestoreFailed:
       tested === null
         ? null
@@ -245,24 +219,16 @@ const looked = Effect.gen(function* () {
     ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,
-    JobsWaiting: late === null ? [] : [{ _tag: "JobsWaiting", ...late }],
-    StorageClosed: Array.map(yield* Stores.closed, (one) => ({ _tag: "StorageClosed", ...one })),
-    ScannerSilent: ScannerState.match(yield* Scans.state, {
-      None: () => null,
-      Answering: () => [],
-      Silent: ({ detail }) => [{ _tag: "ScannerSilent" as const, detail }],
-    }),
-    DiskFull: disk === null ? null : disk.free < disk.size * leastFree ? [{ _tag: "DiskFull", ...disk }] : [],
+    JobsWaiting: foundElsewhere("JobsWaiting"),
+    StorageClosed: foundElsewhere("StorageClosed"),
+    ScannerSilent: foundElsewhere("ScannerSilent"),
+    DiskFull: foundElsewhere("DiskFull"),
     MailsOnlyLogged: way === "Nowhere" ? [{ _tag: "MailsOnlyLogged" }] : [],
-    MailServerClosed:
-      server === null
-        ? null
-        : server.trouble === null
-          ? []
-          : [{ _tag: "MailServerClosed", address: server.address, detail: server.trouble }],
+    MailServerClosed: foundElsewhere("MailServerClosed"),
+    SenderUnproven: foundElsewhere("SenderUnproven"),
     MailsNotSent: mails > 0 ? [{ _tag: "MailsNotSent", mails }] : way === "Nowhere" ? null : [],
     MailsReturned: returned > 0 ? [{ _tag: "MailsReturned", mails: returned }] : null,
-    ...(yield* senders),
+    ...(yield* trials(notes)),
     WorkFailed: work > 0 ? [{ _tag: "WorkFailed", jobs: work }] : [],
     SystemSilent: Array.map(yield* silent, ({ calls, module }) => ({ _tag: "SystemSilent", module, calls })),
     UseUnknown: unknown === null ? null : unknown > 0 ? [{ _tag: "UseUnknown", services: unknown }] : [],
@@ -277,7 +243,7 @@ const looked = Effect.gen(function* () {
     VariableUnknown: Array.isReadonlyArrayNonEmpty(footing.unknownVariables)
       ? [{ _tag: "VariableUnknown", names: footing.unknownVariables }]
       : null,
-    ClocksApart: lead < mostApart ? [] : [{ _tag: "ClocksApart", seconds: lead }],
+    ClocksApart: foundElsewhere("ClocksApart"),
     TestMode: Array.map(tests, (module) => ({ _tag: "TestMode", module })),
     OneStepOnly: unsafe > 0 ? [{ _tag: "OneStepOnly", admins: unsafe }] : [],
   };
@@ -287,8 +253,10 @@ const looked = Effect.gen(function* () {
 const findingsOf = (found: Looked): ReadonlyArray<Finding> =>
   Array.flatMap(checks, (check): ReadonlyArray<Finding> => found[check] ?? []);
 
-/** How much there is to look after. Every page for staff asks for it, so it is not looked at anew for each of them. */
-export const problems = lately(Effect.map(looked, (found) => problemsIn(findingsOf(found)))).pipe(
+/** How much there is to look after. Every page for staff asks for it, and the database alone answers. */
+export const problems = HealthNotes.last.pipe(
+  Effect.flatMap(lookedWith),
+  Effect.map((found) => problemsIn(findingsOf(found))),
   Effect.withSpan("Health.problems"),
 );
 
@@ -314,7 +282,7 @@ export const program: Effect.Effect<Program, never, Database | Footing> = Effect
 }).pipe(Effect.withSpan("Health.program"));
 
 /** What the staff should look at, and what wsctl runs on. */
-export const state = Effect.gen(function* () {
+const stateWith = Effect.fnUntraced(function* (notes: ReadonlyArray<HealthNotes.HealthNote>) {
   // Neither the queue, nor the size of the database, nor what wsctl stands on is among what `Changes` knows of.
   yield* beyond;
   const footing = yield* Footing;
@@ -326,7 +294,7 @@ export const state = Effect.gen(function* () {
   const { bytes: fileBytes, files } = yield* Stores.total;
   const backups = yield* Backups.state;
   const daily = yield* DailyHistory.state;
-  const found = yield* looked;
+  const found = yield* lookedWith(notes);
   return {
     program: yield* program,
     findings: findingsOf(found),
@@ -342,7 +310,13 @@ export const state = Effect.gen(function* () {
       lastUpdate: yield* lastUpdate,
     },
   } satisfies Health;
-}).pipe(Effect.withSpan("Health.state"));
+});
+
+/** All of it as it is at this moment, for whoever asks by themselves, whether or not wsctl runs. */
+export const state = Effect.flatMap(HealthNotes.seen, stateWith).pipe(Effect.withSpan("Health.state"));
+
+/** The same as `problems` counts: what lies elsewhere is as it was the last time that wsctl looked. */
+export const noted = Effect.flatMap(HealthNotes.last, stateWith).pipe(Effect.withSpan("Health.noted"));
 
 /** The records of which a step consists, by what the log calls them. */
 const recordsOf = {

@@ -159,7 +159,9 @@ const Frame = Html.component({
     },
     problems: {
       query: CountProblems,
-      args: ({ reads: { visit } }) => (visit.sees("Health") ? {} : undefined),
+      // Whoever comes back from there has it counted again, so that it is never from before what they have read.
+      args: ({ props: { route }, reads: { visit } }) =>
+        route._tag !== "Health" && visit.sees("Health") ? {} : undefined,
     },
   },
 }).make({

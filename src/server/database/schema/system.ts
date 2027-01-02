@@ -27,6 +27,7 @@ import { type Period, Rhythm } from "#domain/Dispatches";
 import { InvoiceSelection } from "#domain/Documents";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { JobAttempt } from "#domain/Failures";
+import { type CheckName, Finding } from "#domain/Health";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import {
   AdminId,
@@ -961,6 +962,22 @@ export const dispatchAdmins = snakeCase.table(
       .references(() => admins.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.dispatchId, t.adminId] }), index().on(t.adminId)],
+);
+
+/** What was last found of the health of wsctl that the database does not know by itself, such as of its disk. */
+export const healthNotes = snakeCase.table(
+  "health_notes",
+  {
+    check: text().$type<CheckName>().notNull(),
+    /** The store or the domain that was looked at, or blank where there is only one of what is looked at. */
+    subject: text().notNull(),
+    /** What is wrong, or nothing if all is well. */
+    finding: json(Finding),
+  },
+  (t) => [
+    primaryKey({ columns: [t.check, t.subject] }),
+    check("health_notes_finding", sql`${t.finding} ->> '_tag' = ${t.check}`),
+  ],
 );
 
 /** Has a program, a channel or someone told of what happens. Triggers keep what its conditions name from being deleted. */

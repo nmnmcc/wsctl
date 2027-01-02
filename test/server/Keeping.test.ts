@@ -6,7 +6,7 @@ import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { proofHeader } from "#domain/Captcha";
-import { beyond, Changes, lately, remembering } from "#server/database/Changes";
+import { Changes, remembering } from "#server/database/Changes";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Keeping from "#server/http/Keeping";
@@ -44,7 +44,6 @@ const routes = HttpRouter.addAll([
     "/company",
     Effect.flatMap(office, ({ settings }) => answered(settings.companyName)),
   ),
-  HttpRouter.route("GET", "/lately", Effect.flatMap(lately(Effect.andThen(beyond, groups)), answered)),
   HttpRouter.route("GET", "/headers", Effect.flatMap(headersSeen, answered)),
   HttpRouter.route("GET", "/limited", Effect.andThen(allow(["test"], { limit: 100, window: "1 hour" }), answered(""))),
   HttpRouter.route("GET", "/cookie", Effect.map(answered(""), HttpServerResponse.setCookieUnsafe("a", "b"))),
@@ -145,19 +144,6 @@ layer(services)("An answer", (test) => {
       assert.strictEqual(yield* ask("/company"), before);
       yield* TestClock.adjust("1 second");
       assert.notStrictEqual(yield* ask("/company"), before);
-    }),
-  );
-
-  test.effect("may have from elsewhere what was so within a minute, where that is enough", () =>
-    Effect.gen(function* () {
-      const before = yield* ask("/lately");
-      assert.strictEqual(yield* ask("/lately"), before);
-      yield* addGroup("Neighbours");
-      const after = yield* ask("/lately");
-      assert.include(after, "Neighbours");
-      assert.strictEqual(yield* ask("/lately"), after);
-      yield* TestClock.adjust("1 minute");
-      assert.notStrictEqual(yield* ask("/lately"), after);
     }),
   );
 

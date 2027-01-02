@@ -22,12 +22,12 @@ export class CountQueue extends UiHttpApi.QueryService<CountQueue>()("staff/Coun
 }) {}
 
 /**
- * How much is not well with the installation, for the menu. Finding that out takes longer than most pages do, so none waits
- * for it: the browser asks once the page is there, and again after a while, as it changes by itself.
+ * How much is not well with the installation, for the menu. Much has to be looked through for that, so no page waits for
+ * it: the browser asks once the page is there, and again after a while, as it changes by itself.
  */
 export class CountProblems extends UiHttpApi.QueryService<CountProblems>()("staff/CountProblems", {
   ...outside,
-  refetchInterval: "5 minutes",
+  refetchInterval: "1 minute",
   group: "overview",
   endpoint: "problems",
 }) {}

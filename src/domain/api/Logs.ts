@@ -202,12 +202,12 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       success: partOf(TimelineEntry, RecordId),
       error,
     }).annotate(NeedsOfStaff, "any"),
-    /** What the staff should look at, and what wsctl runs on. */
-    HttpApiEndpoint.get("health", "/health", { success: Health, error }).annotate(NeedsOfStaff, "logs"),
     /**
-     * How many things staff should look at, with each job that was given up as one of them. What is not in the database,
-     * such as how full the disk is, may be as it was a minute ago.
+     * What the staff should look at, and what wsctl runs on. What lies elsewhere than in the database, such as whether the
+     * mail server lets wsctl in, is looked at every minute and when somebody has everything checked.
      */
+    HttpApiEndpoint.get("health", "/health", { success: Health, error }).annotate(NeedsOfStaff, "logs"),
+    /** How many things staff should look at, as `GET /health` has them, with each job that was given up as one of them. */
     HttpApiEndpoint.get("problems", "/health/problems", { success: Schema.Int, error }).annotate(NeedsOfStaff, "logs"),
     /**
      * What wsctl depends on: what takes connections at the servers, their panels, and every connection that is on, with
@@ -218,8 +218,8 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       "logs",
     ),
     /**
-     * Looks at all of them now: at the servers as every minute, at their panels, and at the connections as the daily work
-     * does. Nobody gets a mail or a message by it.
+     * Looks at all of them now: at the servers and at what wsctl stands on as every minute, at the panels, and at the
+     * connections as the daily work does. Nobody gets a mail or a message by it.
      */
     HttpApiEndpoint.post("checkSystems", "/health/checks", { error }).annotate(NeedsOfStaff, "settings.change"),
     /** What is done, and what is still to be done, until customers can come. */

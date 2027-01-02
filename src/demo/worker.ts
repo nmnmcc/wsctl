@@ -25,6 +25,7 @@ import * as Amount from "#domain/Amount";
 import { usualDecimals } from "#domain/Money";
 import { CurrencyCode, Email } from "#domain/Text";
 import * as Pglite from "#server/database/Pglite";
+import * as HealthNotes from "#server/HealthNotes";
 import { Assets, fromBuild, Manifest } from "#server/http/Assets";
 import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 
@@ -151,7 +152,8 @@ const assets = Layer.effect(
 const printer = Layer.unwrap(Effect.map(Visitor, ({ files }) => Press.layer(files)));
 
 const world = Layer.unwrap(Effect.map(Visitor, ({ url }) => World.layer(url))).pipe(
-  Layer.provide([mailer, printer, assets]),
+  Layer.provide([printer, assets]),
+  Layer.provideMerge(mailer),
   Layer.provideMerge(awake),
   Layer.provideMerge(stored),
 );
@@ -163,6 +165,8 @@ const passed = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const before = DateTime.formatIso(yield* DateTime.now);
   yield* Time.passDay;
+  // Whoever looked while it passed saw the work of a whole day wait.
+  yield* HealthNotes.look;
   const [done] = yield* Effect.flatMap(
     sql`
       SELECT

@@ -11,6 +11,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { naming } from "./database/Search.ts";
+import * as HealthNotes from "./HealthNotes.ts";
 import { inquiry, Office, onItsOwn } from "./Operation.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Watching from "./Watching.ts";
@@ -184,9 +185,13 @@ export const isLettingIn = Effect.fn("Systems.isLettingIn")(function* (id: Serve
   return last !== undefined && !last.failed;
 });
 
-/** Looks at all of them at once. What is found is kept with each, and none that cannot be asked keeps another from it. */
+/**
+ * Looks at all of them at once, and at what wsctl itself stands on. What is found is kept with each, and none that cannot be
+ * asked keeps another from it.
+ */
 export const check = Effect.gen(function* () {
   yield* Watching.run;
+  yield* HealthNotes.look;
   const all = yield* inquiry(Database.use(({ read }) => read.query.servers.findMany({ columns: { id: true } })));
   yield* Effect.forEach(all, ({ id }) => onItsOwn(Provisioning.connection(id), "The panel of a server was not asked"), {
     concurrency: 4,

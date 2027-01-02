@@ -3,7 +3,7 @@ import { Array, type Context, DateTime, Duration, Effect, Layer, Option, Ref, St
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
-import { problemsIn, stepsLeft } from "#domain/Health";
+import { stepsLeft } from "#domain/Health";
 import { DailyRunId } from "#domain/Ids";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
@@ -15,6 +15,7 @@ import { tldPrices } from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
+import * as HealthNotes from "#server/HealthNotes";
 import { Jobs } from "#server/Jobs";
 import * as Keys from "#server/Keys";
 import * as Look from "#server/Look";
@@ -42,6 +43,19 @@ const copiedElsewhere = Backups.save({
   withStores: true,
   isTested: true,
 });
+/** Looks at everything on a machine that has so much of its disk free. */
+const lookWith = (free: number) =>
+  HealthNotes.look.pipe(
+    Effect.provideService(Footing, {
+      commit: null,
+      disk: Effect.succeed({ free, size: 100 }),
+      mailServer: Effect.succeed(null),
+      records: (domain) => Effect.succeedSome([{ proof: "DMARC", name: `_dmarc.${domain}`, text: null } as const]),
+      isProxyKnown: null,
+      unknownVariables: [],
+      clockLead: Effect.succeed(0),
+    }),
+  );
 const log = (module: string, response: string) =>
   Modules.log(Modules.nothing, { module, action: "ping", request: "", response, failed: response !== "", took: 20 });
 
@@ -264,21 +278,45 @@ layer(Layer.provideMerge(Changes.layer, World.layer), { buildPerTest: true })("T
     }),
   );
 
-  test.effect("is counted for the menu of every page, which is not looked at anew for each of them", () =>
+  test.effect("is counted for every page from the database alone, with what was found elsewhere the last time", () =>
     Effect.gen(function* () {
       const changes = yield* Changes;
-      const witnessed = <A, E, R>(answer: Effect.Effect<A, E, R>) =>
-        Effect.flatMap(changes.now, (since) => changes.witnessed(since, answer));
-      const [counted, evidence] = yield* witnessed(inquiry(Health.problems));
-      assert.strictEqual(counted, problemsIn(yield* findings));
-      assert.isTrue(counted > 0);
-      assert.isTrue(Option.exists(evidence, changes.holds));
-      // The page about it says what is so now.
-      assert.isTrue(Option.isNone((yield* witnessed(inquiry(Health.state)))[1]));
-
+      const counted = Effect.flatMap(changes.now, (since) => changes.witnessed(since, inquiry(Health.problems)));
+      const told = Effect.map(inquiry(Health.noted), ({ fine, findings: found }) => ({
+        fine,
+        found: Array.map(found, (one) => (one._tag === "SenderUnproven" ? one.domain : one._tag)),
+      }));
       yield* copiedElsewhere;
+      // What nobody has looked at yet is not called well.
+      assert.notInclude((yield* told).fine, "DiskFull");
+
+      yield* World.setRules({});
+      yield* operation(
+        Templates.deliver(
+          "Welcome",
+          { ...usualDelivery, senderAddress: Email.make("news@offers.example"), files: [] },
+          [],
+        ),
+      );
+      yield* lookWith(9);
+      const { found } = yield* told;
+      assert.includeMembers(found, ["DiskFull", "offers.example"]);
+      const [first, evidence] = yield* counted;
+      assert.strictEqual(first, found.length);
+      assert.isTrue(Option.exists(evidence, changes.holds));
+
+      // As long as nothing is another way, no answer that was made from it has to be made anew.
+      yield* lookWith(9);
       yield* changes.now;
-      assert.isFalse(Option.exists(evidence, changes.holds));
+      assert.isTrue(Option.exists(evidence, changes.holds));
+
+      yield* lookWith(90);
+      assert.include((yield* told).fine, "DiskFull");
+      assert.strictEqual((yield* counted)[0], first - 1);
+      // Nobody looks anew, but no mails come from there any more.
+      yield* operation(Templates.deliver("Welcome", { ...usualDelivery, files: [] }, []));
+      assert.notInclude((yield* told).found, "offers.example");
+      assert.strictEqual((yield* counted)[0], (yield* told).found.length);
     }),
   );
 
@@ -296,6 +334,7 @@ layer(Layer.provideMerge(Changes.layer, World.layer), { buildPerTest: true })("T
       assert.deepStrictEqual(yield* panels, [null]);
       yield* Systems.check;
       assert.deepStrictEqual([yield* panels, yield* silent], [["good"], 0]);
+      assert.include((yield* inquiry(Health.noted)).fine, "StorageClosed");
       yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "No answer." }));
       yield* Systems.check;
       assert.deepStrictEqual([yield* panels, (yield* silent) > 0], [["failing"], true]);

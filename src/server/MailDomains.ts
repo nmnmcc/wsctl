@@ -87,17 +87,28 @@ const trialOf = (trial: Trial | undefined, now: DateTime.Utc): MailTrial | null 
   };
 };
 
+/** Each of them with its last test mail, as far as the database knows it. */
+export const tried = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const all = yield* read.query.mailTrials.findMany();
+  return Array.map(yield* senders, ({ domain }) => ({
+    domain,
+    trial: trialOf(Array.findFirst(all, (one) => one.domain === domain).pipe(Option.getOrUndefined), now),
+  }));
+});
+
 /** All of them, with what is known of each. */
 export const list = Effect.gen(function* () {
   yield* beyond;
   const { read } = yield* Database;
   const { now } = yield* Office;
-  const trials = yield* read.query.mailTrials.findMany();
+  const all = yield* read.query.mailTrials.findMany();
   const addresses = Array.map(yield* readers, Struct.get("address"));
   return yield* Effect.forEach(
     yield* senders,
     Effect.fnUntraced(function* ({ address, domain, service }) {
-      const trial = Array.findFirst(trials, (one) => one.domain === domain).pipe(Option.getOrUndefined);
+      const trial = Array.findFirst(all, (one) => one.domain === domain).pipe(Option.getOrUndefined);
       return {
         domain,
         address,
