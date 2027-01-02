@@ -3,11 +3,12 @@ import { Array, type Context, DateTime, Duration, Effect, Layer, Option, Ref, St
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
-import { stepsLeft } from "#domain/Health";
+import { problemsIn, stepsLeft } from "#domain/Health";
 import { DailyRunId } from "#domain/Ids";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
 import * as Backups from "#server/Backups";
+import { Changes } from "#server/database/Changes";
 import { Database, Writer } from "#server/database/Database";
 import * as Queue from "#server/database/Queue";
 import { tldPrices } from "#server/database/schema/index";
@@ -44,7 +45,7 @@ const copiedElsewhere = Backups.save({
 const log = (module: string, response: string) =>
   Modules.log(Modules.nothing, { module, action: "ping", request: "", response, failed: response !== "", took: 20 });
 
-layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
+layer(Layer.provideMerge(Changes.layer, World.layer), { buildPerTest: true })("The health of wsctl", (test) => {
   test.effect("is as good as what it depends on", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -260,6 +261,24 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         { step: "server", isDone: true, lacks: [] },
         { step: "extensions", isDone: true, lacks: [] },
       ]);
+    }),
+  );
+
+  test.effect("is counted for the menu of every page, which is not looked at anew for each of them", () =>
+    Effect.gen(function* () {
+      const changes = yield* Changes;
+      const witnessed = <A, E, R>(answer: Effect.Effect<A, E, R>) =>
+        Effect.flatMap(changes.now, (since) => changes.witnessed(since, answer));
+      const [counted, evidence] = yield* witnessed(inquiry(Health.problems));
+      assert.strictEqual(counted, problemsIn(yield* findings));
+      assert.isTrue(counted > 0);
+      assert.isTrue(Option.exists(evidence, changes.holds));
+      // The page about it says what is so now.
+      assert.isTrue(Option.isNone((yield* witnessed(inquiry(Health.state)))[1]));
+
+      yield* copiedElsewhere;
+      yield* changes.now;
+      assert.isFalse(Option.exists(evidence, changes.holds));
     }),
   );
 

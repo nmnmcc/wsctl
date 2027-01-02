@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 
+import { problemsIn } from "#domain/Health";
 import { waitingOf } from "#staff/Waiting";
 
 describe("The numbers of the menu", () => {
@@ -20,15 +21,13 @@ describe("The numbers of the menu", () => {
   });
 
   it("have everything that is not well with the installation, and each job that has failed once", () => {
-    const { Health } = waitingOf(
-      { failures: 2 },
-      [],
-      [
-        { _tag: "BackupLate", isPlanned: false, madeAt: null },
-        { _tag: "WorkFailed", jobs: 2 },
-        { _tag: "VariableUnknown", names: ["WSCTL_PROT"] },
-      ],
-    );
+    const problems = problemsIn([
+      { _tag: "BackupLate", isPlanned: false, madeAt: null },
+      { _tag: "WorkFailed", jobs: 2 },
+      { _tag: "VariableUnknown", names: ["WSCTL_PROT"] },
+    ]);
+    assert.strictEqual(problems, 4);
+    const { Health } = waitingOf({ failures: 2 }, [], problems);
     assert.strictEqual(Health, 4);
   });
 });

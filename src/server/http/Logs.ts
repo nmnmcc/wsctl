@@ -68,6 +68,7 @@ export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
     numbered: ({ params }) => inquiry(Numbered.find(params.kind, params.number)),
     history: ({ params, query }) => inquiry(Timeline.of(params.kind, params.id, query)),
     health: () => inquiry(Health.state),
+    problems: () => inquiry(Health.problems),
     systems: () => inquiry(Systems.list),
     checkSystems: () => Systems.check,
     firstSteps: () => inquiry(Health.firstSteps),

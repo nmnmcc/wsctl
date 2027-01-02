@@ -205,6 +205,11 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     /** What the staff should look at, and what wsctl runs on. */
     HttpApiEndpoint.get("health", "/health", { success: Health, error }).annotate(NeedsOfStaff, "logs"),
     /**
+     * How many things staff should look at, with each job that was given up as one of them. What is not in the database,
+     * such as how full the disk is, may be as it was a minute ago.
+     */
+    HttpApiEndpoint.get("problems", "/health/problems", { success: Schema.Int, error }).annotate(NeedsOfStaff, "logs"),
+    /**
      * What wsctl depends on: what takes connections at the servers, their panels, and every connection that is on, with
      * how each has answered in the last 24 hours. Whoever refuses something has answered.
      */

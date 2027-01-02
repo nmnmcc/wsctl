@@ -30,6 +30,7 @@ import { SignOut } from "#components/SignOut";
 import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
 import type { SignInView } from "#domain/Credentials";
+import { problemsIn } from "#domain/Health";
 import { directionOf, endonymOf, Language } from "#domain/Language";
 import { manualAddress } from "#domain/Manual";
 import { Mode, StaffVisit } from "#domain/Site";
@@ -48,6 +49,7 @@ import { Notices } from "./Notices.ts";
 import * as Offline from "./Offline.ts";
 import { GetSignIn } from "./OwnSignIn.ts";
 import { show } from "./Pages.ts";
+import { GetHealth } from "./pages/overview/Findings.ts";
 import { ListOwnKeys } from "./pages/profile/Keys.ts";
 import { ListPlugins } from "./pages/setup/Parts.ts";
 import { Quiet } from "./Quiet.ts";
@@ -58,7 +60,7 @@ import * as Sheets from "./Sheets.ts";
 import { caps, KeyList, leadingFor, withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
-import { CountQueue, GetCounts, waitingOf, WatchHealth } from "./Waiting.ts";
+import { CountProblems, CountQueue, GetCounts, waitingOf } from "./Waiting.ts";
 
 const Area = Schema.Literals(Navigation.areas);
 
@@ -150,7 +152,13 @@ const Frame = Html.component({
         hasSeenAccount && visit.sees("OwnKeys") ? {} : undefined,
     },
     health: {
-      query: WatchHealth,
+      query: GetHealth,
+      // The page about it asks for the same, and there the menu says no other number.
+      args: ({ model: { hasSeenAccount }, props: { route }, reads: { visit } }) =>
+        (hasSeenAccount || route._tag === "Health") && visit.sees("Health") ? {} : undefined,
+    },
+    problems: {
+      query: CountProblems,
       args: ({ reads: { visit } }) => (visit.sees("Health") ? {} : undefined),
     },
   },
@@ -266,7 +274,11 @@ const Frame = Html.component({
     const waiting = waitingOf(
       Option.getOrElse(AsyncResult.value(h.queries.counts), () => ({})),
       Option.match(AsyncResult.value(h.queries.queue), { onNone: () => [], onSome: Struct.get("waiting") }),
-      Option.getOrUndefined(Option.map(AsyncResult.value(h.queries.health), Struct.get("findings"))),
+      Option.getOrUndefined(
+        route._tag === "Health"
+          ? Option.map(AsyncResult.value(h.queries.health), ({ findings }) => problemsIn(findings))
+          : AsyncResult.value(h.queries.problems),
+      ),
     );
     /** How much waits on some pages. */
     const countOf = (pages: ReadonlyArray<Pick<Navigation.Entry, "tag">>) =>
@@ -622,7 +634,8 @@ const Provided = Component.provide(Frame, [
   ListPlugins.layer,
   GetSignIn.layer,
   ListOwnKeys.layer,
-  WatchHealth.layer,
+  GetHealth.layer,
+  CountProblems.layer,
   LookNormally.layer,
   Layer.mergeAll(Answering.layer, Sheets.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,
