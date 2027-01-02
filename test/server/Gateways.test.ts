@@ -7,7 +7,7 @@ import { Base64 } from "effect/encoding";
 import { HttpEffect } from "effect/http";
 import { TestClock } from "effect/testing";
 
-import { Amount } from "#domain/Amount";
+import { Amount, Positive } from "#domain/Amount";
 import { customerCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
 import { type CustomerId, InvoiceId, type PayableId } from "#domain/Ids";
@@ -27,6 +27,7 @@ import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
 import * as Sessions from "#server/Sessions";
 import { returnPage } from "#server/Site";
+import * as Transactions from "#server/Transactions";
 
 import * as World from "../support/world.ts";
 
@@ -51,7 +52,11 @@ const notify = Effect.fnUntraced(function* (events: Reported, signature = "right
   return status;
 });
 
-const paid = (invoiceId: InvoiceId, amount: number, reference = "payment-1"): Reported[number] => ({
+const paid = (
+  invoiceId: InvoiceId,
+  amount: number,
+  reference = "payment-1",
+): Extract<Reported[number], { readonly _tag: "Paid" }> => ({
   _tag: "Paid",
   payableId: invoiceId,
   reference,
@@ -164,6 +169,40 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
       yield* World.liveThrough("2027-01-15");
       assert.deepStrictEqual(yield* written, all);
       assert.strictEqual(yield* World.mailsOf("StaffFailure"), 3);
+    }),
+  );
+
+  test.effect("of money whose worth the provider does not know wait for the staff, who find out and enter it", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* invoiced;
+      const late = { ...paid(id, 1000), amount: "0.0001 BTC", fee: null };
+      yield* notify([late]);
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0 });
+      assert.deepInclude((yield* World.invoiceNow(id)).hold, { _tag: "Payment", reference: "payment-1" });
+      const waiting = [["book", "Stripe payment-1", "payment_worth_unknown"]];
+      assert.deepStrictEqual(yield* written, waiting);
+      const [failure] = (yield* inquiry(Failures.list({}))).entries;
+      World.isWith(failure?.trouble, { _tag: "Rule", detail: "0.0001 BTC" });
+
+      const again = Effect.andThen(operation(Failures.retryAll({})), World.work);
+      yield* again;
+      assert.deepStrictEqual(yield* written, waiting, "it is still worth nobody knows what");
+      yield* World.onAccount(
+        customerId,
+        Transactions.pay(id, {
+          gateway: "stripe",
+          reference: "payment-1",
+          amount: Positive.make(900),
+          fee: Amount.make(0),
+          paidOn: World.begin,
+          note: "",
+          notify: false,
+        }),
+      );
+      yield* again;
+      yield* notify([late]);
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 900 });
+      assert.deepStrictEqual(yield* written, []);
     }),
   );
 

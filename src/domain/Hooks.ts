@@ -261,6 +261,7 @@ export const needsOfEvent = {
   CodeLinkSent: "services",
   CodeLinkWithdrawn: "services",
   DomainOrderSent: "services",
+  DomainOrderCodeShown: "services",
   DomainOrderDone: "services",
   DomainOrderDeclined: "services",
   DomainExtraOrdered: "services",

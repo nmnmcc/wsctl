@@ -3,7 +3,7 @@
  * which a registrar is told of it, so that a registrar asks for nothing that it
  * does not pass on.
  */
-import { Array, Option, pipe, Predicate, Record } from "effect";
+import { Array, Option, pipe, Predicate, Record, String } from "effect";
 
 import type { RegistryField, RegistryValues } from "#domain/RegistryFields";
 import { extensionOf, type HostName } from "#domain/Text";
@@ -66,8 +66,22 @@ export const toldOf = (attributes: Attributes, name: HostName, values: RegistryV
     ),
   );
 
+/**
+ * Parameters from several places. What comes later counts where a name is there again, in whatever capitals: many registrars
+ * do not tell these apart, and it is up to them which of two they take.
+ */
+export const together = <A>(...parts: ReadonlyArray<Readonly<Record<string, A>>>): Readonly<Record<string, A>> =>
+  pipe(
+    Array.flatMap(parts, (part) => Record.toEntries(part)),
+    Array.map((entry) => [String.toLowerCase(entry[0]), entry] as const),
+    Record.fromEntries,
+    Record.values,
+    Record.fromEntries,
+  );
+
 /** The same together with what only the operator asks, for a registrar that takes all of it in one place. */
-export const answersOf = (attributes: Attributes, name: HostName, { fields, parameters }: Answers) => ({
-  ...parameters,
-  ...toldOf(attributes, name, fields),
-});
+export const answersOf = (
+  attributes: Attributes,
+  name: HostName,
+  { fields, parameters }: Answers,
+): Readonly<Record<string, string>> => together(parameters, toldOf(attributes, name, fields));

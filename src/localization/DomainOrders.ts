@@ -1,7 +1,7 @@
-/** What is ordered for a domain, name by name: the same in the mail with the order as on its page. */
+/** What is ordered for a domain, name by name, in the mail with the order and on its page. */
 import { Array, pipe, String } from "effect";
 
-import type { DomainOrder, OrderedContact } from "#domain/DomainOrders";
+import type { DomainOrder, OrderedContact, OrderedSetup } from "#domain/DomainOrders";
 import { Role } from "#domain/Registrant";
 
 import type { Messages } from "./Messages.ts";
@@ -32,10 +32,10 @@ const person = (
 export const orderTitle = ({ format, messages }: Wording, { name, work }: Pick<DomainOrder, "name" | "work">): string =>
   messages.vocabulary.leftWork[work](format.host(name));
 
-export const orderFacts = (words: Wording, order: DomainOrder): ReadonlyArray<Fact> => {
-  const { format, messages } = words;
-  const { contactRole, domainExtra, domainFact, domainOrder } = messages.vocabulary;
-  const { expiresOn, expiresThen, name, setup, years } = order;
+/** What is to be done for which domain, and for how long. */
+export const orderFacts = ({ format, messages }: Wording, order: DomainOrder): ReadonlyArray<Fact> => {
+  const { domainFact, domainOrder } = messages.vocabulary;
+  const { expiresOn, expiresThen, name, years } = order;
   return [
     [domainOrder.domain, format.host(name)],
     // Registries know a name in other letters by this one.
@@ -43,23 +43,23 @@ export const orderFacts = (words: Wording, order: DomainOrder): ReadonlyArray<Fa
     [domainOrder.years, format.number(years)],
     ...(expiresOn === null ? [] : [[domainFact.expiresOn, format.day(expiresOn)] as const]),
     [domainOrder.expiresThen, format.day(expiresThen)],
-    ...(setup === null
-      ? []
-      : [
-          ...Array.map(setup.contacts, (contact): Fact => [
-            contact.roles.length === Role.literals.length
-              ? domainOrder.everyRole
-              : format.list(Array.map(contact.roles, (role) => contactRole[role])),
-            person(words, contact),
-          ]),
-          ...(Array.isReadonlyArrayEmpty(setup.nameservers)
-            ? []
-            : [[domainFact.nameservers, lines(...setup.nameservers)] as const]),
-          ...(setup.idProtection ? [[domainExtra.idProtection, messages.document.ticked] as const] : []),
-          ...Array.map(setup.answers, ({ name: asked, value }): Fact => [
-            words.translate(asked),
-            shownText(words, value),
-          ]),
-        ]),
+  ];
+};
+
+/** What the domain gets. */
+export const setupFacts = (words: Wording, setup: OrderedSetup): ReadonlyArray<Fact> => {
+  const { format, messages } = words;
+  const { contactRole, domainExtra, domainFact, domainOrder } = messages.vocabulary;
+  const { answers, contacts, idProtection, nameservers } = setup;
+  return [
+    ...Array.map(contacts, (contact): Fact => [
+      contact.roles.length === Role.literals.length
+        ? domainOrder.everyRole
+        : format.list(Array.map(contact.roles, (role) => contactRole[role])),
+      person(words, contact),
+    ]),
+    ...(Array.isReadonlyArrayEmpty(nameservers) ? [] : [[domainFact.nameservers, lines(...nameservers)] as const]),
+    ...(idProtection ? [[domainExtra.idProtection, messages.document.ticked] as const] : []),
+    ...Array.map(answers, ({ name, value }): Fact => [words.translate(name), shownText(words, value)]),
   ];
 };

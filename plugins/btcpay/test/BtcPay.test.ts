@@ -34,6 +34,7 @@ const id = "HMprBnL9BTXWuPvpoKBS6e";
 const invoicePath = `/api/v1/invoices/${id}`;
 const waysPath = `${invoicePath}/payment-methods`;
 const storePath = `/api/v1/stores/${store}`;
+const ratesPath = `${storePath}/rates`;
 
 /** An invoice of $123.45, as BTCPay Server describes it, which wsctl began for the payable. */
 const invoice = (status: string, others: Readonly<Record<string, Schema.Json>> = {}) =>
@@ -46,7 +47,7 @@ const invoice = (status: string, others: Readonly<Record<string, Schema.Json>> =
     type: "Standard",
     checkoutLink: `https://btcpay.example.com/i/${id}`,
     createdTime: 1_767_225_600,
-    expirationTime: 1_767_226_500,
+    expirationTime: inTime,
     monitoringExpiration: 1_767_312_900,
     status,
     additionalStatus: "None",
@@ -105,6 +106,19 @@ const paid = (payment: string, amount: number, method = "BTC", currency = "USD",
   kept: null,
   method,
 });
+/** A payment that came too late for the rate of its invoice, where nobody knows another one. */
+const unvalued = (payment: string, came: string, method = "BTC"): Event => ({
+  _tag: "Paid",
+  payableId,
+  reference: `${id}/${payment}`,
+  amount: came,
+  fee: null,
+  kept: null,
+  method,
+});
+/** Seconds within which an invoice can be paid, and after that. */
+const inTime = 1_767_226_500;
+const tooLate = 1_767_226_501;
 /** A payment that is settled, by its place among others. */
 const part = (payment: string, at: number, value: string): Came => ({ id: payment, at, value, status: "Settled" });
 
@@ -112,10 +126,18 @@ const failed = (reference: string, reason: string): Event => ({ _tag: "Failed", 
 const pending = (payment: string): Event => ({ _tag: "Pending", payableId, reference: `${id}/${payment}` });
 
 /** What BTCPay Server tells of an invoice and what came for it, when it is asked because of a notification. */
-const toldBy = Effect.fnUntraced(function* (answer: Reply, payments: Reply) {
-  const { gateway } = yield* play(btcpay, settings, { [`GET ${invoicePath}`]: answer, [`GET ${waysPath}`]: payments });
+const toldBy = Effect.fnUntraced(function* (answer: Reply, payments: Reply, rate?: Reply) {
+  const { gateway } = yield* play(btcpay, settings, {
+    [`GET ${invoicePath}`]: answer,
+    [`GET ${waysPath}`]: payments,
+    ...(rate && { [`GET ${ratesPath}`]: rate }),
+  });
   return yield* gateway.notified(yield* notice("InvoiceSettled"));
 });
+
+/** What a unit is worth in another currency now. */
+const rateNow = (pair: string, rate: string | null, errors: ReadonlyArray<string> = []) =>
+  json([{ currencyPair: pair, errors, rate }]);
 
 const Body = Schema.fromJsonString(Schema.Json);
 
@@ -442,27 +464,78 @@ layer(database())("BTCPay Server", (it) => {
     }),
   );
 
-  it.effect("books each of several payments as what it was worth, whenever it came", () =>
+  it.effect("books each of several payments as what it was worth when it came", () =>
     Effect.gen(function* () {
-      // Half of it came before the invoice expired, and the rest and more after that.
-      const half = { id: first, value: "0.0006", status: "Settled", at: 1 };
+      // Half of it came before the invoice expired, and the rest and more after that, when a bitcoin was worth less.
+      const half = { id: first, value: "0.0006", status: "Settled", at: inTime };
+      const now = rateNow("BTC_USD", "80000.0");
       const partial = invoice("Expired", { additionalStatus: "PaidPartial" });
       assert.deepStrictEqual(yield* toldBy(partial, ways(half)), [paid(first, 60_00)]);
-      const late = { id: second, value: "0.001", status: "Processing", at: 2 };
+      const late = { id: second, value: "0.001", status: "Processing", at: tooLate };
       const paidLate = invoice("Expired", { additionalStatus: "PaidLate" });
       assert.deepStrictEqual(yield* toldBy(paidLate, ways(late, half)), [paid(first, 60_00), pending(second)]);
-      assert.deepStrictEqual(yield* toldBy(paidLate, ways({ ...late, status: "Settled" }, half)), [
+      assert.deepStrictEqual(yield* toldBy(paidLate, ways({ ...late, status: "Settled" }, half), now), [
         paid(first, 60_00),
-        paid(second, 100_00),
+        paid(second, 80_00),
       ]);
       // One that came last can be settled first.
       assert.deepStrictEqual(
         yield* toldBy(
           invoice("Processing", { additionalStatus: "PaidOver" }),
           ways({ ...half, status: "Processing" }, { ...late, status: "Settled" }),
+          now,
         ),
-        [pending(first), paid(second, 100_00)],
+        [pending(first), paid(second, 80_00)],
       );
+    }),
+  );
+
+  it.effect("values what came too late by each currency as it is now, and by nothing else", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(btcpay, settings, {
+        [`GET ${invoicePath}`]: invoice("Expired", { additionalStatus: "PaidLate" }),
+        [`GET ${waysPath}`]: json([
+          way("BTC-CHAIN", [{ id: first, value: "0.0005", status: "Settled", at: tooLate }]),
+          way("BTC-LN", [{ id: hash("d"), value: "0.0001", status: "Settled", at: tooLate + 1 }]),
+          way("LTC-CHAIN", [{ id: third, value: "0.5", status: "Settled", at: tooLate + 2 }], "LTC", "80.5"),
+        ]),
+        [`GET ${ratesPath}`]: [rateNow("BTC_USD", "120000.0"), rateNow("LTC_USD", "70")],
+      });
+      assert.deepStrictEqual(yield* gateway.notified(yield* notice("InvoicePaymentSettled")), [
+        paid(first, 60_00),
+        paid(hash("d"), 12_00, "BTC Lightning"),
+        paid(third, 35_00, "LTC"),
+      ]);
+      assert.deepStrictEqual(
+        Array.filter(yield* calls, ([command]) => command === `GET ${ratesPath}`),
+        [
+          [`GET ${ratesPath}`, { currencyPair: "BTC_USD" }],
+          [`GET ${ratesPath}`, { currencyPair: "LTC_USD" }],
+        ],
+      );
+    }),
+  );
+
+  it.effect("leaves it to the staff what money is worth that came too late, if it does not know", () =>
+    Effect.gen(function* () {
+      const late = invoice("Expired", { additionalStatus: "PaidLate" });
+      const came = ways({ id: first, value: "0.00061", fee: "0.00001", status: "Settled", at: tooLate });
+      const forbidden = {
+        status: 403,
+        body: '{"code":"missing-permission","message":"Insufficient API Permissions."}',
+      };
+      const nowhere = rateNow("BTC_USD", null, ["No exchange answers."]);
+      for (const answer of [forbidden, nowhere]) {
+        assert.deepStrictEqual(yield* toldBy(late, came, answer), [unvalued(first, "0.0006 BTC")]);
+      }
+      // What came in time beside it keeps the rate at which the customer was asked for it.
+      const both = ways(part(second, inTime, "0.0006"), part(first, tooLate, "0.0006"));
+      assert.deepStrictEqual(yield* toldBy(late, both, forbidden), [
+        paid(second, 60_00),
+        unvalued(first, "0.0006 BTC"),
+      ]);
+      const away = { status: 503, body: '{"code":"generic-error","message":"Starting."}' };
+      assert.strictEqual((yield* failureOf(toldBy(late, came, away))).reason, "Unreachable");
     }),
   );
 

@@ -244,6 +244,7 @@ export const hooks: StaffTexts["hooks"] = {
     CodeLinkSent: "認証コードへのリンクの送信",
     CodeLinkWithdrawn: "認証コードへのリンクの取り消し",
     DomainOrderSent: "ドメイン作業の依頼の送信",
+    DomainOrderCodeShown: "ドメイン作業の依頼の認証コードの表示",
     DomainOrderDone: "ドメイン作業の依頼の完了",
     DomainOrderDeclined: "ドメイン作業の依頼の辞退",
     AutoRenewChanged: "自動更新の有効化・無効化",

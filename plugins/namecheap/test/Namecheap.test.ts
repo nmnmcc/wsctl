@@ -324,10 +324,19 @@ layer(database())("Namecheap", (it) => {
 
   it.effect("tells a registry what it asks beside the contacts, in the words of Namecheap", () =>
     Effect.gen(function* () {
-      const toldFor = Effect.fnUntraced(function* (domain: string, values: Readonly<Record<string, string | boolean>>) {
+      const toldFor = Effect.fnUntraced(function* (
+        domain: string,
+        values: Readonly<Record<string, string | boolean>>,
+        parameters: Readonly<Record<string, string>> = {},
+      ) {
         const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
-        yield* registrar.register({ ...registration, name: Registrar.HostName.make(domain), fields: valuesOf(values) });
-        const [, parameters] = yield* lastCall;
+        yield* registrar.register({
+          ...registration,
+          name: Registrar.HostName.make(domain),
+          fields: valuesOf(values),
+          parameters,
+        });
+        const [, sent] = yield* lastCall;
         const usual = [
           "DomainName",
           "Years",
@@ -336,7 +345,7 @@ layer(database())("Namecheap", (it) => {
           "WGEnabled",
           ...Record.keys(inTheirRoles),
         ];
-        return Record.filter(parameters, (_, parameter) => !Array.contains(usual, parameter));
+        return Record.filter(sent, (_, parameter) => !Array.contains(usual, parameter));
       });
       assert.deepStrictEqual(
         yield* toldFor("example.us", { us_nexus: "C31", us_nexus_country: "DE", us_purpose: "P1" }),
@@ -359,6 +368,13 @@ layer(database())("Namecheap", (it) => {
         ORGUKRegisteredfor: "Engines Ltd",
       });
       assert.deepStrictEqual(yield* toldFor("example.com", british), {});
+      // What stands for itself goes through, and changes nothing that is told anyway, whatever capitals it is written with.
+      const own = { Remark: "1", years: "9", registrantemailaddress: "eve@example.com", registrantNexus: "C12" };
+      assert.deepStrictEqual(yield* toldFor("example.us", { us_nexus: "C31" }, { ...own, apiuser: "eve" }), {
+        Remark: "1",
+        RegistrantNexus: "C31",
+      });
+      assert.deepStrictEqual(yield* toldFor("example.com", {}, { Command: "namecheap.domains.renew" }), {});
     }),
   );
 

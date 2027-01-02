@@ -219,6 +219,8 @@ const noReason = "Namecheap did not do it and gives no reason.";
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
 
+const { answersOf, together } = Registrar.Attributes;
+
 const yesOrNo = (answer: boolean): string => (answer ? "yes" : "no");
 
 /** Several things as `HostName1`, `Address1`, `HostName2` and so on. */
@@ -523,14 +525,15 @@ const connect = (http: Http.Http["Service"], limiter: RateLimiter.RateLimiter, s
     const answer = yield* Http.exchange(
       http.verifying,
       HttpClientRequest.post(`https://${host}/xml.response`).pipe(
-        HttpClientRequest.bodyUrlParams({
-          ApiUser: settings.apiUser,
-          ApiKey: settings.apiKey,
-          UserName: settings.account || settings.apiUser,
-          ClientIp: settings.clientIp,
-          Command: `namecheap.${command}`,
-          ...parameters,
-        }),
+        HttpClientRequest.bodyUrlParams(
+          together<UrlParams.Coercible>(parameters, {
+            ApiUser: settings.apiUser,
+            ApiKey: settings.apiKey,
+            UserName: settings.account || settings.apiUser,
+            ClientIp: settings.clientIp,
+            Command: `namecheap.${command}`,
+          }),
+        ),
       ),
     );
     const [{ status }] = yield* elements([], Outcome)(answer);
@@ -824,8 +827,7 @@ export const namecheap = Registrar.make({
               find(name),
               ask(
                 "domains.create",
-                {
-                  ...Registrar.Attributes.answersOf(attributes, name, answers),
+                together<UrlParams.Coercible>(answersOf(attributes, name, answers), {
                   DomainName: name,
                   Years: years,
                   Nameservers: Array.isReadonlyArrayEmpty(nameservers) ? undefined : Array.join(nameservers, ","),
@@ -834,7 +836,7 @@ export const namecheap = Registrar.make({
                   IdnCode: language === null ? undefined : languageCodes[language],
                   ...price,
                   ...contactsIn(contacts),
-                },
+                }),
                 ["DomainCreateResult"],
                 Creation,
               ),
@@ -909,12 +911,11 @@ export const namecheap = Registrar.make({
             const { CurrentAttributes: more = {} } = yield* contactsOf(name);
             yield* order(
               "domains.setContacts",
-              {
-                ...Record.filter(more, String.isNonEmpty),
-                ...Registrar.Attributes.answersOf(attributes, name, answers),
-                DomainName: name,
-                ...contactsIn(contacts),
-              },
+              together<UrlParams.Coercible>(
+                Record.filter(more, String.isNonEmpty),
+                answersOf(attributes, name, answers),
+                { DomainName: name, ...contactsIn(contacts) },
+              ),
               "DomainSetContactResult",
               "issuccess",
             );

@@ -504,12 +504,15 @@ an address of its own and the panel knows it by then, `create` returns that as w
 
 `Registrar.make` takes the settings, the `abilities` that the registrar has beyond what all have, what its registries ask
 (`fields`), and `open`. Every registrar can `check`, `register`, `transfer`, `renew` and `find` a domain, and change its
-name servers and its lock. An ability is a function of the same name besides these: the types ask for just those that
+name servers and its lock. If it makes name servers at the registry by itself, give it the ability `hosts` with a list of them: wsctl then
+leads no domain to one below the domain of another customer that is not there yet. An ability is a function of the same name besides these: the types ask for just those that
 `abilities` names, and wsctl offers customers and staff nothing else.
 
 An operator asks [questions of their own](integrations.md#questions-of-your-own) for an extension, and says what your registrar
 calls the answers. A registrar with the ability `parameters` gets them by these names, as `parameters` beside the `fields` of a
-registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one.
+registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one. If they go to the registrar
+among parameters of your own, put these after them with `Registrar.Attributes.together`: yours count then, also where a question has
+the name of one in other capitals, which many registrars do not tell apart.
 
 What the registry of an extension wants to know besides the contacts is data, not code:
 
@@ -624,7 +627,8 @@ What the provider tells is a list of events. `notified`, `returned`, `charge` an
 | `Lapsed`       | `token`                                                                                                      | A kept one can be charged no more                                    |
 
 `reference` is what the provider calls the payment, the refund or the dispute. wsctl books each once by it, however often the
-provider tells of it. Of a payment by card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is
+provider tells of it. If money has come and nobody can say what it is worth, such as a coin that came after its rate was over, the
+`amount` of `Paid` is what came, in words such as `0.0015 BTC`. wsctl books nothing then, and the staff find out and enter it. Of a payment by card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is
 not that of the customer.
 
 If a provider has no `returned`, or it answers with nothing, the customer reads that the payment is under way until a notification

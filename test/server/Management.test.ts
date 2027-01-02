@@ -25,7 +25,7 @@ import * as World from "../support/world.ts";
 const name = HostName.make("example.com");
 
 const asCustomer =
-  ({ customerId }: Domains.Domain) =>
+  ({ customerId }: Pick<Domains.Domain, "customerId">) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(World.ownerOf(customerId), (owner) =>
       Effect.provideService(effect, Actor, { ...owner, contactId: null, ip: "" }),
@@ -228,6 +228,48 @@ describe("Domains at their registrar", () => {
           ],
         );
         assert.strictEqual(yield* ruleOf(Management.removeHost(domain, HostInput.fields.label.make("ns1"))), "in_use");
+      }),
+    );
+
+    test.effect("lead below the domain of somebody else only to name servers that are there", () =>
+      Effect.gen(function* () {
+        const { domain: theirs } = yield* World.holding();
+        const own = HostName.make("hopper.com");
+        const inOrder = HostName.make("cobol.com");
+        const [ns1, ns2] = [HostName.make("ns1.example.com"), HostName.make("ns2.example.com")];
+        const { id } = yield* World.addCustomer("Grace Hopper");
+        const domains = [World.cartDomain(own), World.cartDomain(inOrder, { nameservers: [ns1, ns2] })];
+        const { invoice } = yield* World.order(id, { domains });
+        yield* World.pay(invoice, "two domains");
+        yield* World.work;
+        const domain = yield* Effect.fromOption(yield* inquiry(Domains.above(own)));
+        const before = (yield* World.knownAt(own)).nameservers;
+
+        // Otherwise the registry would get a name server below the domain of somebody who was not asked.
+        assert.strictEqual(yield* ruleOf(Management.setNameservers(domain, [ns1, ns2])), "nameserver_unknown");
+        const asGrace = Management.setNameservers(domain, [HostName.make("ns1.example.net"), ns1]).pipe(
+          asCustomer(domain),
+        );
+        assert.strictEqual(yield* ruleOf(asGrace), "nameserver_unknown");
+        assert.deepStrictEqual((yield* World.knownAt(own)).nameservers, before);
+        assert.isFalse(yield* heard("register cobol.com"));
+        assert.deepStrictEqual(Array.map(yield* World.failures, Struct.get("trouble")), [
+          { _tag: "Rule", rule: "nameserver_unknown", detail: "ns1.example.com" },
+        ]);
+
+        yield* Management.setHost(theirs, host("ns1", "203.0.113.1"));
+        assert.strictEqual(yield* ruleOf(Management.setNameservers(domain, [ns1, ns2])), "nameserver_unknown");
+        yield* Management.setHost(theirs, host("ns2", "203.0.113.2"));
+        yield* Management.setNameservers(domain, [ns1, ns2]);
+        assert.deepStrictEqual((yield* World.knownAt(own)).nameservers, [ns1, ns2]);
+
+        // Those below a domain of the same customer are nobody else's, and those of the operator are for all.
+        const below = [HostName.make("ns1.hopper.com"), HostName.make("ns2.hopper.com")] as const;
+        yield* Management.setNameservers(domain, below);
+        const ofOperator = [HostName.make("ns8.example.com"), HostName.make("ns9.example.com")] as const;
+        yield* World.setRules({ nameservers: ofOperator });
+        yield* Management.setNameservers(domain, ofOperator);
+        assert.deepStrictEqual((yield* World.knownAt(own)).nameservers, ofOperator);
       }),
     );
 

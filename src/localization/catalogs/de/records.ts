@@ -541,6 +541,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Link zum Transfercode der Domain ${format.host(domain)} an ${to} zurückgezogen`,
   DomainOrderSent: ({ domain, to, work }) =>
     `Auftrag an ${to} gesendet: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `${to} hat den Transfercode der Domain ${format.host(domain)} über den Link eines Auftrags abgerufen`,
   DomainOrderDone: ({ by, domain, work }) =>
     `${by} hat einen Auftrag erledigt: ${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>

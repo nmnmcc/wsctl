@@ -249,6 +249,7 @@ export const hooks: StaffTexts["hooks"] = {
     CodeLinkSent: "Link zu einem Transfercode gesendet",
     CodeLinkWithdrawn: "Link zu einem Transfercode zurückgezogen",
     DomainOrderSent: "Domainauftrag per E-Mail gesendet",
+    DomainOrderCodeShown: "Transfercode eines Domainauftrags abgerufen",
     DomainOrderDone: "Domainauftrag erledigt",
     DomainOrderDeclined: "Domainauftrag abgelehnt",
     AutoRenewChanged: "Automatische Verlängerung ein- oder ausgeschaltet",

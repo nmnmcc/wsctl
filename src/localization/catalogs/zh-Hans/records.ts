@@ -465,6 +465,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `已将域名 ${format.host(domain)} 的转移码链接发送至 ${to}，有效期至 ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) => `撤销了发送至 ${to} 的域名 ${format.host(domain)} 转移码链接`,
   DomainOrderSent: ({ domain, to, work }) => `向 ${to} 发送了委托：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) => `${to} 通过委托链接查看了域名 ${format.host(domain)} 的转移码`,
   DomainOrderDone: ({ by, domain, work }) => `${by} 完成了委托：${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
     `${by} 拒绝了委托：${vocabulary.leftWork[work](format.host(domain))}，${reason}`,

@@ -1217,6 +1217,12 @@ unless **Settings → Domains → Contact for all domains** names somebody. **Ed
 **Name servers** has those below the name of the domain itself with their addresses, and how many domains of the customer use each. **Edit** gives one
 other addresses.
 
+A domain is led to a name server below the domain of another customer only once the registry knows that name server, as far as the registrar
+lists them. Otherwise it could be made there below a domain whose owner was never asked. **Name server unknown to the
+registry** says so: the other customer, or you on the page of that domain, adds it under **Name servers** first. Your own name
+servers from the settings, extensions, products and servers need no such step, and domains at your registrar that wsctl does not know
+are not looked at.
+
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
 whose they are: yours, which are those that [a new domain would get](billing.md#name-servers); those of the registrar, if it keeps records for the domain; or those of another provider, which are
@@ -1482,14 +1488,19 @@ ticked nor deleted before, since the customer has paid for it. If the domain can
 If somebody outside does this for you, such as a registry or a partner whose system no program can ask, enter their address as **Orders
 by email to** on the page of the extension. They get a mail for each domain that is to be registered, transferred or renewed, in
 the language of your company, with everything that is needed: the name, the years, the contacts with their addresses, the name
-servers, and the [answers to your questions](#questions-of-your-own). The code of a transfer is not in the mail, but on the page behind its
-link, where whoever has the mail asks for it. There they also say what came of the order. **Completed**, with the day on which the
-domain expires, does the same as your own press of **Registered**. **Not possible**, with the reason, puts the order among the
+servers, and the [answers to your questions](#questions-of-your-own). Only the mail says for whom the domain is. The page behind its
+link has the name, the years and the day, and the code of a transfer for whoever asks for it there. The activity log says who has
+read the code.
+
+On that page they also say what came of the order. **Completed**, with the day on which the
+domain expires, does the same as your own press of **Registered**. wsctl takes their word for a day that is about what you have
+ordered: up to a month later, and for a transfer a year more, as the domain brings along what was paid for it elsewhere. If it
+really expires later than that, enter the day yourself. **Not possible**, with the reason, puts the order among the
 [failed jobs](operating.md#work-in-the-background), and the staff are told.
 
 Until then the page of the domain says who has the order and since when, and the to-do is in the list without a mail about it. It is due after three days, so that an order that nobody has answered
-stands out there. You can still do the work yourself, and then the link in the mail is over. **Send order again** makes a new link, and the former one is
-over. Changes of the registrant and the name servers stay with
+stands out there. The link works for 14 days, and no longer than its recipient is the one who gets the orders of the extension. It is over as well once you have done the
+work yourself, and **Send order again** makes a new one in its place. Changes of the registrant and the name servers stay with
 the staff.
 
 What a registrar has refused is in the same list, as somebody has to look after it in any case.
@@ -1516,7 +1527,8 @@ On the page **Certificate** of the service they say:
 
 - for which **names** it is. The domain of the service and the same with `www` are proposed.
 - where the **private key** is. wsctl makes one, or they paste a certificate request (CSR) from the server on which it is. Then
-  the key never leaves that server, and wsctl can install nothing.
+  the key never leaves that server, and wsctl can install nothing. A request is refused if anything in it is no host name, such as an IP
+  address or the name of a company where that of the domain belongs, as the authority reads all of it.
 - how they **prove** that the names are theirs: with a DNS record, with a file on the website, or with a mail to one of `admin`,
   `administrator`, `hostmaster`, `postmaster` and `webmaster` at the domain. The page then shows what has to be where, each part with a
   button that copies it. If a name is in a zone that wsctl keeps at a registrar, it enters the records itself. A name that
@@ -1965,7 +1977,8 @@ your own wallet. It needs BTCPay Server 2.4 or later. wsctl has never been tried
 network first.
 
 1. Enter the **Address** where customers open it, and the **Store ID** from Settings › General of the store.
-2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices and to view them. With
+2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices, to view them and to
+   view your stores. With
    the one to modify webhooks, wsctl makes the webhook as you save, and you can take it away after that. None that moves money is needed.
 3. Without that permission, add a webhook in the store for the address `https://my.example.com/api/gateways/btcpay/notifications`, with
    automatic redelivery and the events about payments that were received and settled, and invoices that are settled, expired or
@@ -1973,9 +1986,13 @@ network first.
 
 If BTCPay Server reaches wsctl at an address of a private network, allow that with its option `ssrfexceptions`.
 
-The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth then at the rate of BTCPay
-Server, so what comes late, in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
+The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth at the rate that the
+customer was shown, so what comes in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
 
+- The rate holds until the page of BTCPay Server expires. What comes after that is booked with what it is worth then, so nobody gains by
+  waiting for another rate. Without the permission to view your stores, or while no exchange answers, wsctl does not know it. The
+  payment is then under **Operations → Status → Health**: record it with what it was worth and with its reference, and choose **Try
+  again**.
 - You pay back at BTCPay Server, where the customer claims the money with a link, and note the refund in wsctl.
 - An invoice that you mark as settled there brings no money into wsctl. Record such a payment yourself.
 - A network fee that it adds to what a customer pays is not booked.

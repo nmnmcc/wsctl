@@ -481,6 +481,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CodeLinkWithdrawn: ({ domain, to }) =>
     `${to} に送ったドメイン ${format.host(domain)} の認証コードへのリンクを取り消し`,
   DomainOrderSent: ({ domain, to, work }) => `${to} に依頼を送信：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `${to} が依頼のリンクからドメイン ${format.host(domain)} の認証コードを表示`,
   DomainOrderDone: ({ by, domain, work }) => `${by} が依頼を完了：${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
     `${by} が依頼を辞退：${vocabulary.leftWork[work](format.host(domain))}（${reason}）`,

@@ -386,7 +386,8 @@ const leave = (subject: Subject, row: Row) => Effect.ignore(release(subject, row
 /** Has a certificate issued for the names that a customer wants, or once more for those that it has. */
 export const request = (subject: Subject, input: CertificateOrder) =>
   Effect.gen(function* () {
-    yield* Limits.allow(["certificate", subject.id], often);
+    const { id } = yield* inquiry(ofAccount(subject.customerId)(Services.serviceOf(subject.id)));
+    yield* Limits.allow(["certificate", id], often);
     const matter = yield* matterOf(input.matter).pipe(inPart("matter"));
     const before = yield* operation(
       withAccount(subject.customerId)(
