@@ -668,8 +668,11 @@ export const send = Effect.fn("send")(function* (
   yield* Effect.forEach(Record.toEntries(values), ([name, value]) =>
     asked(() => page.locator(`main form [name="${name}"]`).fill(value)),
   );
+  const button = page.locator("main form button[type=submit]");
+  // Whether there are terms is known once the form is there.
+  yield* asked(() => button.waitFor());
   if ((yield* asked(() => terms(page).count())) > 0) yield* agree(page);
-  yield* asked(() => page.locator("main form button[type=submit]").click());
+  yield* asked(() => button.click());
   yield* asked(() => page.waitForURL(next));
 });
 
