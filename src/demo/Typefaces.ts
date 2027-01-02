@@ -53,8 +53,13 @@ export const cut = Effect.fn("Typefaces.cut")(function* (directory: string) {
   yield* fs.makeDirectory(path.join(directory, "fonts"), { recursive: true });
 
   const subset = Effect.fnUntraced(function* (from: string, file: string, options: ReadonlyArray<string>) {
-    // Nothing is set vertically, and paper needs no hints for pixels.
-    const always = ["--layout-features=", "--no-hinting", `--output-file=${path.join(directory, file)}`];
+    // Nothing is set vertically, and paper needs no hints for pixels. What a font says of its license stays in it.
+    const always = [
+      "--layout-features=",
+      "--no-hinting",
+      "--name-IDs=*",
+      `--output-file=${path.join(directory, file)}`,
+    ];
     const command = ChildProcess.make("hb-subset", [from, ...always, ...options]);
     const code = yield* spawner.exitCode(command);
     if (code !== 0) return yield* new NotCut({ file, code });

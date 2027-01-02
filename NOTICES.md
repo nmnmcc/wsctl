@@ -2,7 +2,8 @@
 
 wsctl is under the license in [LICENSE](LICENSE). These parts of what it contains, or shows, were made by others, who want to
 be named with it. The packages that it runs with have their licenses beside them in `node_modules`, and those whose code is in the
-scripts of its pages have them in `dist/client/licenses.md`.
+scripts of its pages have them in `dist/client/licenses.txt`. The website has them in `licenses.txt`, and its demo in
+`demo/licenses.txt`.
 
 ## Formats of addresses
 

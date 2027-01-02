@@ -238,7 +238,7 @@ const ready = Effect.fnUntraced(function* (image: string) {
 const named = Effect.fnUntraced(function* (image: string) {
   const shown = (file: string) => does(["run", "--rm", "--entrypoint=cat", image, `/opt/wsctl/${file}`]);
   assert.include(yield* shown("NOTICES.md"), "https://github.com/google/libaddressinput");
-  assert.include(yield* shown("dist/client/licenses.md"), "@novnc/novnc");
+  assert.include(yield* shown("dist/client/licenses.txt"), "Mozilla Public License Version 2.0");
 });
 
 /** Does something with the image, if there is one. */
