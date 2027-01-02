@@ -627,10 +627,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const main = page.locator("main");
       const inFront = page.locator("dialog[open]");
       const old = { id: "1", name: "office", type: "RSA", fingerprint: "SHA256:47DEQpj8HBSa", addedAt: null };
-      // The panel of the sample keeps none that wsctl can change, so this is what it would be with another one.
+      // The panel of the sample keeps none that wsctl can change, so this is what it would be with another one. A website is
+      // asked for by its domain or by its ID.
       const kept = yield* Ref.make<ReadonlyArray<unknown>>([old]);
       yield* asked(() =>
-        page.route("**/api/sites/toechter.example", (route) =>
+        page.route(/\/api\/(?:sites\/toechter\.example|services\/[\da-f-]{36})$/u, (route) =>
           route
             .fetch()
             .then((response) =>
