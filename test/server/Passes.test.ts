@@ -45,7 +45,8 @@ const give = ({ customerId, id, ownerId }: Site, giver = ownerId, input: Partial
 const passesOf = ({ customerId, id }: Site) => inquiry(ofAccount(customerId)(Passes.list(id)));
 const withdraw = ({ id }: Site, customerId: CustomerId, pass: PassId) =>
   answerOf(World.onAccount(customerId, Passes.withdraw(id, pass)));
-const enter = (token: Redacted.Redacted) => answerOf(Passes.signIn(token, null));
+const enter = (token: Redacted.Redacted) =>
+  answerOf(Passes.signIn(token, null)).pipe(Effect.provideService(Actor, { _tag: "Guest", ip: "198.51.100.7" }));
 
 /** Gives a pass, and answers with what is in the link of its mail. */
 const linkOf = (...given: Parameters<typeof give>) => Effect.andThen(give(...given), World.lastLink);
@@ -78,11 +79,15 @@ layer(World.layer, { buildPerTest: true })("A pass for the panel of a website", 
       World.isWith(pass ?? {}, { email: nora, uses: 2, isOpen: true });
       assert.lengthOf(others, 0);
       const calls = yield* World.Outside.use((outside) => Ref.get(outside.calls));
-      assert.lengthOf(Array.filter(calls, String.startsWith("login ")), 2);
+      const [first = "", second = "", ...rest] = Array.filter(calls, String.startsWith("login "));
+      assert.match(first, / files $/);
+      // A panel can hold what it opens to the address of whoever comes.
+      assert.match(second, / null 198\.51\.100\.7$/);
+      assert.lengthOf(rest, 0);
       assert.deepStrictEqual(yield* deeds(mine.customerId), [
         ["customer", "PassGiven"],
         ["system", "PassUsed"],
-        ["system", "PassUsed"],
+        ["visitor", "PassUsed"],
       ]);
     }),
   );

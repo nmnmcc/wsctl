@@ -36,6 +36,7 @@ import {
   type AccessPointName,
   AccountKind,
   type AccountView,
+  blankSettings,
   type FileStoreView,
   type GatewayName,
   type GatewayView,
@@ -160,7 +161,9 @@ const checked = Effect.fnUntraced(function* (
   given: Schema.JsonObject,
 ) {
   const codec = accountOf(schema);
-  const whole = yield* Schema.decodeEffect(codec)({ settings: given }, { errors: "all" }).pipe(
+  // What is left out is blank, so that whoever knows a module from before it had some setting is not refused for that.
+  const filled = Struct.assign(blankSettings(fields), given);
+  const whole = yield* Schema.decodeEffect(codec)({ settings: filled }, { errors: "all" }).pipe(
     Effect.catchTag("SchemaError", ({ issue }) =>
       Effect.flatMap(inquiry(officeWording), ({ format, language }) => {
         const wrong = Array.dedupe(
@@ -931,8 +934,16 @@ const setUp = Effect.gen(function* () {
 /** Whether customers read which modules of a kind there are. */
 const isOpen = (kind: PlainKind) => kind === "authority" || kind === "secondStep";
 
+/** The panels at which the operator has servers. */
+const panelsInUse = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const used = yield* Effect.orDie(read.selectDistinct({ module: tables.servers.module }).from(tables.servers));
+  return new Set(Array.map(used, Struct.get("module")));
+});
+
 const known = Effect.gen(function* () {
   const registry = yield* Registry;
+  const atServers = yield* panelsInUse;
   const among = yield* setUp;
   const called = (kind: PlainKind): ReadonlyArray<readonly [ModuleName, Named]> =>
     Array.map(among<Module>(kind, registry[kind]), ({ label, name }) => [name, { kind, label }]);
@@ -945,7 +956,15 @@ const known = Effect.gen(function* () {
       ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
     ],
     closed: [
-      ...Array.flatMap(["panel", "fileStore", "theme", "language"] as const, (kind) =>
+      ...Array.map([...registry.panel.values()], ({ label, name, nature }): readonly [ModuleName, Named] => [
+        name,
+        {
+          kind: "panel",
+          label,
+          deeds: atServers.has(name) ? Array.map(nature.deeds, Struct.pick(["name", "label"])) : [],
+        },
+      ]),
+      ...Array.flatMap(["fileStore", "theme", "language"] as const, (kind) =>
         Array.map([...registry[kind].values()], ({ label, name }): readonly [ModuleName, Named] => [
           name,
           { kind, label },

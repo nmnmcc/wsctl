@@ -1,5 +1,5 @@
 /** Networks of the internet, from one address to all of them. */
-import { Array, type Option, pipe, Result, Schema, SchemaTransformation } from "effect";
+import { Array, Option, pipe, Result, Schema, SchemaTransformation, String } from "effect";
 import { IpInterface, IpNetwork, NetAddress } from "effect/net";
 
 import { expects } from "./Problem.ts";
@@ -37,6 +37,38 @@ const addressOf = (ip: string) => Result.map(NetAddress.ipFromString(ip), (addre
 /** The address of a visitor in the one form in which it is written down and compared. */
 export const visitorAt = (ip: string): Option.Option<string> =>
   Result.getSuccess(Result.map(addressOf(ip), NetAddress.formatIp));
+
+/**
+ * One address as people write it, kept in the one form in which addresses are written down and compared. What is none
+ * stays as it is, and the check says so.
+ */
+export const IpAddress = Schema.String.pipe(
+  Schema.decode(
+    SchemaTransformation.transform({
+      decode: (text: string) => Option.getOrElse(visitorAt(String.trim(text)), () => text),
+      encode: (ip: string) => ip,
+    }),
+  ),
+).check(Schema.makeFilter((text) => Result.isSuccess(NetAddress.ipFromString(text)), expects("ip_address")));
+
+/** The place of an address among all others of its version. */
+export const placeOf = (address: NetAddress.IpAddress): bigint =>
+  Array.reduce<number, bigint>(
+    NetAddress.isIpv4Address(address) ? NetAddress.ipv4ToOctets(address) : NetAddress.ipv6ToOctets(address),
+    0n,
+    (place, octet) => place * 256n + BigInt(octet),
+  );
+
+/** The address at a place, of the same version as another one. */
+export const addressAt = (place: bigint, like: NetAddress.IpAddress): NetAddress.IpAddress => {
+  const size = NetAddress.width(like) / 8;
+  const octets = Uint8Array.from({ length: size }, (_, index) =>
+    Number((place >> BigInt(8 * (size - 1 - index))) & 255n),
+  );
+  return NetAddress.isIpv4Address(like)
+    ? NetAddress.ipv4FromBytesUnsafe(octets)
+    : NetAddress.ipv6FromBytesUnsafe(octets);
+};
 
 /** Whether an address is in one of the networks. */
 export const isWithin = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>

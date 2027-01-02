@@ -58,6 +58,8 @@ const Hosted = Schema.Struct({ virtualservers: Schema.Array(Schema.Struct({ vser
 
 const Created = Schema.Struct({ vserverid: Id });
 const Info = Schema.Struct({ clientid: Id });
+/** The two halves of a key that signs a client in. */
+const Pass = Schema.Struct({ hasha: Schema.NonEmptyString, hashb: Schema.NonEmptyString });
 const Status = Schema.Struct({ statusmsg: Schema.Literals(["online", "offline", "disabled"]) });
 
 /** What wsctl keeps of a machine. */
@@ -87,7 +89,7 @@ const isOf =
   ({ email }: { readonly email: string }): boolean =>
     String.toLowerCase(email) === String.toLowerCase(owner.email);
 
-const keptOf = ({ data }: Panel.Account) =>
+const keptOf = ({ data }: Panel.Held) =>
   Schema.decodeUnknownEffect(Kept)(data).pipe(
     Effect.catchTag("SchemaError", () => Failure.refused("It is not known which machine the service has.")),
   );
@@ -129,7 +131,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
 
   /** The machine of a service, which has to exist and belong to its client. */
-  const existing = Effect.fn("SolusVm1.existing")(function* (account: Panel.Account) {
+  const existing = Effect.fn("SolusVm1.existing")(function* (account: Panel.Held) {
     const { clientid, vserverid } = yield* keptOf(account);
     const info = yield* ask("vserver-info", { vserverid }, Info);
     return info.clientid === clientid
@@ -202,7 +204,15 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const statusOf = (vserverid: number) =>
     Effect.map(ask("vserver-status", { vserverid }, Status), ({ statusmsg }) => statusmsg);
 
-  return { ask, begin, earlier, existing, isThere, order, statusOf };
+  /** Where the panel takes a key. Its documentation does not say so, but SolusVM's own modules for other systems do. */
+  const entrance = ({ hasha, hashb }: typeof Pass.Type) => {
+    const url = new URL("/auth.php", base);
+    url.searchParams.set("_a", hasha);
+    url.searchParams.set("_b", hashb);
+    return url;
+  };
+
+  return { ask, begin, earlier, entrance, existing, isThere, order, statusOf };
 };
 
 export const solusvm1 = Panel.make({
@@ -217,7 +227,7 @@ export const solusvm1 = Panel.make({
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => connect(http, server).order("listnodegroups", {}),
     open: (server, settings) => {
-      const { ask, begin, earlier, existing, isThere, order, statusOf } = connect(http, server);
+      const { ask, begin, earlier, entrance, existing, isThere, order, statusOf } = connect(http, server);
       return {
         earlier: (account) => Effect.flatMap(settingsFor(account, settings), (wanted) => earlier(account, wanted)),
         create: Effect.fn("SolusVm1.create")(function* (account) {
@@ -262,6 +272,10 @@ export const solusvm1 = Panel.make({
           const { planName } = yield* settingsFor(account, settings);
           const vserverid = yield* existing(account);
           yield* order("vserver-change", { vserverid, plan: planName, changehdd: true });
+        }),
+        login: Effect.fn("SolusVm1.login")(function* (account) {
+          const vserverid = yield* existing(account);
+          return entrance(yield* ask("client-key-login", { vserverid, forward: 0 }, Pass));
         }),
         // The client signs in to SolusVM with the same password.
         setPassword: Effect.fn("SolusVm1.setPassword")(function* (account) {

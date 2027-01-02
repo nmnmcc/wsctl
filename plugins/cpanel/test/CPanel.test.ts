@@ -5,7 +5,7 @@ import { Array, DateTime, Effect, Option, Record, Redacted, Result, Schema, Stri
 
 import { cpanel } from "../src/CPanel.ts";
 
-const { account, addRecords, givePassword, play, server } = Panels;
+const { account, addRecords, enter, givePassword, play, server } = Panels;
 
 const accepted = (data = "{}"): Reply => ({
   body: `{"metadata":{"version":1,"result":1,"reason":"OK"},"data":${data}}`,
@@ -538,7 +538,7 @@ layer(database())("cPanel", (it) => {
     Effect.gen(function* () {
       const login = Effect.fnUntraced(function* (url: string) {
         const { calls, panel } = yield* open({ create_user_session: accepted(`{"url":"${url}"}`) });
-        const link = yield* panel.login?.(account, null) ?? Effect.die("There is no login.");
+        const link = yield* enter(panel, account);
         assert.deepStrictEqual(yield* calls, [["create_user_session", { user: "joshop", service: "cpaneld" }]]);
         return link.href;
       });
@@ -553,9 +553,8 @@ layer(database())("cPanel", (it) => {
     Effect.gen(function* () {
       const url = "https://panel.example.net:2083/cpsess1/login/?session=joshop%3Ax";
       const { calls, panel } = yield* open({ create_user_session: accepted(`{"url":"${url}"}`) });
-      const login = (to: Panel.Shortcut) => panel.login?.(account, to) ?? Effect.die("There is no login.");
-      yield* login("mail");
-      yield* login("webmail");
+      yield* enter(panel, account, "mail");
+      yield* enter(panel, account, "webmail");
       assert.deepStrictEqual(yield* calls, [
         ["create_user_session", { user: "joshop", service: "cpaneld", app: "Email_Accounts" }],
         ["create_user_session", { user: "joshop", service: "webmaild" }],

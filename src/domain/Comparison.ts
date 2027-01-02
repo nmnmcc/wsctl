@@ -21,6 +21,8 @@ export const PanelAccount = Schema.Struct({
   id: Schema.String,
   username: Schema.String,
   domain: Schema.NullOr(HostName),
+  /** What it is called there, where that is neither a domain nor a user name. */
+  called: Schema.optionalKey(Schema.String),
   /** Who has it there. */
   name: Schema.String,
   company: Schema.String,
@@ -28,7 +30,8 @@ export const PanelAccount = Schema.Struct({
   /** The plan or package that it has there. */
   plan: Schema.String,
   ip: Schema.String,
-  suspended: Schema.Boolean,
+  /** Nothing where the panel cannot tell, as of a machine that is off: its customer may have shut it down. */
+  suspended: Schema.NullOr(Schema.Boolean),
   /** The day on which it was made. */
   since: Schema.NullOr(CalendarDate),
   /** How much it keeps, where the panel tells that of all of them at once. */
@@ -37,6 +40,9 @@ export const PanelAccount = Schema.Struct({
   reseller: Schema.NullOr(Schema.String),
 });
 export type PanelAccount = typeof PanelAccount.Type;
+
+/** What an account without a domain is called in lists. */
+export const calledOf = ({ called = "", id, username }: PanelAccount): string => called || username || id;
 
 /** An account that no service here has, with the records that fit it. */
 export const StrayAccount = Schema.Struct({
@@ -74,6 +80,11 @@ export type LostService = typeof LostService.Type;
 
 /** What a service and its account do not agree about. */
 export const Difference = Schema.TaggedUnion({
+  /**
+   * The account was found by its name alone. The service does not know yet by what its panel finds it, or the account does
+   * not have the mark of the service, so the panel can do nothing for it.
+   */
+  Link: { there: Schema.String },
   Domain: { here: Schema.NullOr(HostName), there: HostName },
   Username: { here: Schema.String, there: Schema.String },
   Address: { here: Schema.String, there: Schema.String },
@@ -85,7 +96,7 @@ export const Difference = Schema.TaggedUnion({
 });
 export type Difference = typeof Difference.Type;
 
-export const DifferenceKind = Schema.Literals(["Domain", "Username", "Address", "Plan", "Status", "Since"]);
+export const DifferenceKind = Schema.Literals(["Link", "Domain", "Username", "Address", "Plan", "Status", "Since"]);
 export type DifferenceKind = typeof DifferenceKind.Type;
 
 /**
@@ -119,6 +130,8 @@ export const Compared = Schema.TaggedStruct("Compared", {
   resold: Schema.Int,
   /** What accounts can become: the products that the panel sets up, with the cycles in which they can be billed. */
   products: Schema.Array(Schema.Struct({ ...ProductName.fields, cycles: Schema.Array(Cycle) })),
+  /** Whether a product can be made of a plan. It cannot where products say more than that, as those for machines do. */
+  makesProducts: Schema.Boolean,
   /** Where a new product can belong, and the currency of its price. */
   groups: Schema.Array(Schema.Struct({ id: ProductGroupId, name: TranslatedLine })),
   currency: Currency,
@@ -133,7 +146,8 @@ export const KnownAccount = Schema.TaggedUnion({
     isServerIp: Schema.Boolean,
     /** The product that is set up with its plan: that of the service, if it is. */
     product: Schema.NullOr(ProductName),
-    status: LiveServiceStatus,
+    /** Nothing where the panel cannot tell. */
+    status: Schema.NullOr(LiveServiceStatus),
   },
   /** The server has no such account. */
   Missing: {},

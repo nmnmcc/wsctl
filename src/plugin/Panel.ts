@@ -17,15 +17,22 @@
 import { Array, Effect, Function, Option, Schema } from "effect";
 
 import type { Language } from "#domain/Language";
-import type { addonPrefix, Limit, MachineAction, Shortcut } from "#domain/Modules";
+import {
+  type addonPrefix,
+  blankSettings,
+  fieldsOf,
+  type Limit,
+  type MachineAction,
+  type Shortcut,
+} from "#domain/Modules";
 import { discreet, settingsIn, surrounded } from "#server/modules/Discretion";
 import { Visited } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
-import type { Account, Panel, PanelDriver, Reached, Server } from "#server/modules/Panel";
+import type { Account, Panel, PanelDeed, PanelDriver, Reached, Server } from "#server/modules/Panel";
 
 import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 
-export type { MachineAddress, MachineConnections, MachineState } from "#domain/Machines";
+export type { CourseSpan, MachineAddress, MachineConnections, MachineMoment, MachineState } from "#domain/Machines";
 export { addonPrefix, type Limit, limits, type MachineAction, MachineConnection, type Shortcut } from "#domain/Modules";
 export type { PanelPackage as Package } from "#domain/Packages";
 export type { ArrivalCheck } from "#domain/Relocations";
@@ -42,12 +49,25 @@ export {
   Unmatched,
 } from "#domain/SiteMail";
 export { SiteRedirect } from "#domain/SiteRedirects";
+export type {
+  FtpAccounts,
+  NewDatabase,
+  NewFtpAccount,
+  NewSiteTask,
+  NewWordPress,
+  SiteDatabases,
+  SitePhp,
+  SiteTask,
+  WordPressSite,
+} from "#domain/SiteTools";
 export { flagOf, ZoneRecord } from "#domain/Zone";
 export { textParts } from "#domain/ZoneFile";
 export type {
   Account,
+  AddressCount,
   Created,
   Fetched,
+  GivenAddress,
   Held,
   Link,
   LinkKind,
@@ -58,6 +78,7 @@ export type {
   Panel,
   Archive,
   PanelBackups,
+  PanelDeed,
   PanelCertificates,
   PanelDriver,
   PanelMail,
@@ -65,6 +86,7 @@ export type {
   PanelZone,
   PanelRelocation,
   PanelRestoring,
+  PanelTools,
   AccountKey,
   PanelKeys,
   Presence,
@@ -74,23 +96,31 @@ export type {
   WebsiteCertificate,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";
+export { firstBoot } from "#server/modules/panels/FirstBoot";
 export { forwardsIn, mailboxIn, type Retargeted, retargeted, type Targets } from "#server/modules/panels/Forwards";
 export { type Limits, limitsOf } from "#server/modules/panels/Limits";
 export { once } from "#server/modules/panels/Once";
 export { notTheirs, personAt, personFor, someoneElses } from "#server/modules/panels/Person";
-export { dayIn, emailIn, hostIn } from "#server/modules/panels/Reading";
+export { dayIn, emailIn, hostIn, serviceIn, sizeOf } from "#server/modules/panels/Reading";
 
 /**
  * What a panel does for the accounts of one product. It does each of the
  * actions that it is made with, and either takes a password from outside or
- * chooses one itself, never both.
+ * chooses one itself, never both. A deed that makes no sense for the product is
+ * `undefined`.
  *
  * @since 0.1.0
  */
-export type Opened<Action extends MachineAction> = Omit<Panel, "act" | "newPassword" | "setPassword"> &
+export type Opened<Action extends MachineAction, Deed extends string = never> = Omit<
+  Panel,
+  "act" | "deeds" | "newPassword" | "setPassword"
+> &
   ([Action] extends [never]
     ? { readonly act?: never }
     : { readonly act: { readonly [A in Action]: (account: Account) => Effect.Effect<void, ModuleError> } }) &
+  ([Deed] extends [never]
+    ? { readonly deeds?: never }
+    : { readonly deeds: { readonly [D in Deed]: PanelDeed | undefined } }) &
   (
     | (Pick<Panel, "setPassword"> & { readonly newPassword?: never })
     | (Required<Pick<Panel, "newPassword">> & { readonly setPassword?: never })
@@ -104,9 +134,14 @@ export type Opened<Action extends MachineAction> = Omit<Panel, "act" | "newPassw
  *
  * @since 0.1.0
  */
-export interface Driver<S extends Settings, Action extends MachineAction> extends Omit<PanelDriver<Reached>, "open"> {
-  readonly open: (server: Reached, settings: S["Type"]) => Opened<Action>;
+export interface Driver<S extends Settings, Action extends MachineAction, Deed extends string = never> extends Omit<
+  PanelDriver<Reached>,
+  "open"
+> {
+  readonly open: (server: Reached, settings: S["Type"]) => Opened<Action, Deed>;
 }
+
+const settingsOf = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Json));
 
 /** Lets a call about a server go to it, wherever it is. */
 const visiting = ({ hostname }: Server) => Effect.provideService(Visited, hostname);
@@ -120,11 +155,15 @@ export const make = <
   S extends Settings,
   const Access extends ReadonlyArray<Way>,
   const Action extends MachineAction = never,
+  const Deed extends string = never,
+  const Kept extends string = never,
 >({
   actions = [],
   consoleHosts = [],
+  deeds = [],
   driver,
   hasOwnAddress = () => Array.isReadonlyArrayNonEmpty(actions),
+  kept = [],
   languages = [],
   oneUser = false,
   plan,
@@ -188,17 +227,34 @@ export const make = <
   readonly consoleHosts?: ReadonlyArray<string>;
   /** What can be done to a machine besides making, changing and ending it. */
   readonly actions?: ReadonlyArray<Action>;
+  /**
+   * What it does on request that wsctl does not know of panels, such as to start a machine from the image of a disc, each
+   * by a name of small letters, digits and hyphens. What the buttons say stands under `deeds` in the words of the panel.
+   * Staff have it done, and customers where the operator lets them.
+   */
+  readonly deeds?: ReadonlyArray<Deed>;
+  /**
+   * What `create` keeps in `data` and staff can see and put right, such as the number of a machine that somebody has made
+   * anew by hand. What they are called stands under `kept` in the words of the panel.
+   */
+  readonly kept?: ReadonlyArray<Kept>;
   /** The parts of the panel that `login` can sign a customer in to directly. */
   readonly shortcuts?: ReadonlyArray<Shortcut>;
-  readonly driver: Effect.Effect<Driver<S, NoInfer<Action>>, never, Services>;
-}): PanelKind<S, Access[number]> => {
+  readonly driver: Effect.Effect<Driver<S, NoInfer<Action>, NoInfer<Deed>>, never, Services>;
+}): PanelKind<S, Access[number], NoInfer<Deed>, NoInfer<Kept>> => {
   const reached = (server: Server): Reached => ({ ...server, port: server.port ?? nature.port });
+  const blank = blankSettings(fieldsOf(settings));
+  /** A product that is older than a setting says nothing of it, as somebody would who has left it empty. */
+  const whole = (stored: Schema.Json): Schema.Json =>
+    Option.match(settingsOf(stored), { onNone: () => stored, onSome: (told) => ({ ...blank, ...told }) });
   const isSo = (rule: (told: S["Type"]) => boolean) => (stored: Schema.Json) =>
-    Option.exists(Schema.decodeOption(Schema.toCodecJson(settings))(stored), rule);
+    Option.exists(Schema.decodeOption(Schema.toCodecJson(settings))(whole(stored)), rule);
   return {
     ...nature,
     actions,
     consoleHosts,
+    deeds,
+    kept,
     languages,
     oneUser,
     plan: plan ?? null,
@@ -218,7 +274,7 @@ export const make = <
           signIn: (server, address) => visiting(server)(signIn(reached(server), address)),
         }),
         open: (server, stored) =>
-          Effect.map(settingsIn(settings, stored), (told) =>
+          Effect.map(settingsIn(settings, whole(stored)), (told) =>
             discreet<Panel>(surrounded(open(reached(server), told), visiting(server)), [server, told]),
           ),
       }),

@@ -1,6 +1,6 @@
 /**
- * The screen of a machine, on which people type and point as if they sat before it. The browser connects to the provider
- * of the machine, and wsctl has no part in what goes over that.
+ * The screen of a machine, on which people type and point as if they sat before it. The browser connects to the address
+ * that it was given, and knows nothing of what is behind that.
  */
 import { Effect, Queue, Redacted, Schema, Stream } from "effect";
 import { Mount } from "effect/ui";

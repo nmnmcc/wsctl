@@ -32,8 +32,28 @@ import * as Limits from "./Limits.ts";
 import * as Machines from "./Machines.ts";
 import { logged } from "./Modules.ts";
 import type { Archive } from "./modules/Panel.ts";
-import { auditAccount, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
-import { about, type Anew, atPanel, type Errand, heldOf, mayDo, panelNow, type Subject } from "./Provisioning.ts";
+import {
+  auditAccount,
+  first,
+  inquiry,
+  known,
+  ofAccount,
+  Office,
+  onItsOwn,
+  operation,
+  withAccount,
+} from "./Operation.ts";
+import {
+  about,
+  accountOf,
+  type Anew,
+  atPanel,
+  type Errand,
+  heldOf,
+  mayDo,
+  panelNow,
+  type Subject,
+} from "./Provisioning.ts";
 import { requireAtRest } from "./RelocationRecords.ts";
 import * as Services from "./Services.ts";
 
@@ -52,6 +72,19 @@ const backupsOf = Effect.fnUntraced(function* (subject: Subject, errand: Errand)
     service,
     keeping: (action: string) => logged(module, action, held.username, concern),
   };
+});
+
+/**
+ * How many snapshots of a machine its customer may have, who then makes and deletes them. Where that is none, wsctl makes
+ * one before the machine is made anew, and deletes it after some days.
+ */
+const allowanceOf = Effect.fnUntraced(function* (
+  subject: Subject,
+  { backups, service }: Pick<Effect.Success<ReturnType<typeof backupsOf>>, "backups" | "service">,
+) {
+  const { snapshots } = backups;
+  if (snapshots?.most === undefined) return 0;
+  return yield* snapshots.most(yield* inquiry(ofAccount(subject.customerId)(accountOf(service))));
 });
 
 const instantOf = (madeAt: BackupTime): DateTime.Utc =>
@@ -91,6 +124,7 @@ export const view = Effect.fn("SiteBackups.view")(function* (subject: Subject) {
     ),
   );
   const { download, make, pack, restoring, snapshots } = place.backups;
+  const allowed = yield* allowanceOf(subject, place);
   const { settings, today } = yield* inquiry(Office);
   const last = Array.head(backups);
   const isMadeToday = Option.exists(
@@ -102,13 +136,14 @@ export const view = Effect.fn("SiteBackups.view")(function* (subject: Subject) {
     most,
     turns,
     next: nextDay(turns, today, isMadeToday),
-    makes: make !== undefined && place.isRunning,
+    makes: (make !== undefined || allowed > 0) && place.isRunning,
+    allowed: allowed > 0 ? allowed : null,
     restores: restoring !== undefined && place.isRunning,
     downloads: download !== undefined,
     packs: pack === undefined ? [] : PackContent.literals,
     always: restoring?.always ?? [],
     passwords: restoring?.passwords ?? [],
-    keptFor: snapshots === undefined ? null : settings.keepSnapshotsFor,
+    keptFor: snapshots?.outlast !== true || allowed > 0 ? null : settings.keepSnapshotsFor,
     run: run === undefined ? null : { ...run, reinstalls: run.reinstalls !== null },
   } satisfies SiteBackups;
 });
@@ -161,13 +196,55 @@ const begin = (
 /** Each fills the disk of a server for a while. */
 const often: Limits.Limit = { limit: 10, window: "1 day" };
 
+/** Refuses to have another one made where the panel makes none, or where its customer has as many as they may. */
+const requireRoom = Effect.fnUntraced(function* (
+  subject: Subject,
+  place: Effect.Success<ReturnType<typeof backupsOf>>,
+  backups: ReadonlyArray<SiteBackup>,
+) {
+  if (place.backups.make !== undefined) return undefined;
+  const allowed = yield* allowanceOf(subject, place);
+  if (allowed === 0) return yield* refuse("module_unavailable");
+  return backups.length < allowed ? undefined : yield* refuse("snapshots_full");
+});
+
 /** Has a backup made. */
 export const make = Effect.fn("SiteBackups.make")(function* (subject: Subject) {
   const place = yield* backupsOf(subject, "change");
-  if (place.backups.make === undefined) return yield* refuse("module_unavailable");
   yield* Limits.allow(["site backup", subject.id], often);
   const { backups } = yield* listed(place);
+  yield* requireRoom(subject, place, backups);
   return yield* begin(subject, { step: "making", restores: null, known: Array.map(backups, Struct.get("id")) });
+});
+
+/** Deletes one that somebody has had made, unless something goes on there. */
+export const remove = Effect.fn("SiteBackups.remove")(function* (subject: Subject, backup: string) {
+  const place = yield* backupsOf(subject, "change");
+  const { snapshots } = place.backups;
+  if (snapshots === undefined || (yield* allowanceOf(subject, place)) === 0) return yield* refuse("module_unavailable");
+  const { backups } = yield* listed(place);
+  const { madeAt } = yield* Effect.fromOption(
+    Array.findFirst(backups, ({ id }) => id === backup),
+    () => new NotFound(),
+  );
+  yield* inquiry(
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const run = yield* read.query.siteBackupRuns.findFirst({
+        columns: { endedAt: true },
+        where: { serviceId: subject.id, endedAt: { isNull: true } },
+      });
+      return run === undefined ? undefined : yield* refuse("action_in_progress");
+    }),
+  );
+  yield* snapshots.remove(place.held, backup).pipe(place.keeping("removeSnapshot"));
+  return yield* operation(
+    withAccount(subject.customerId)(
+      Effect.flatMap(Services.reference(place.service), (reference) =>
+        auditAccount({ _tag: "SiteBackupRemoved", ...reference, madeAt }),
+      ),
+    ),
+  );
 });
 
 /** Each is read from the disk of a server, or packed by it, and goes through wsctl. */
@@ -223,17 +300,24 @@ export const pack = Effect.fn("SiteBackups.pack")(function* (subject: Subject, c
 /** So many snapshots of a machine are kept at most, as the operator pays for each. */
 const mostSnapshots = 3;
 
-/** For how many days a snapshot of a machine would be kept, if one can be made of it now. */
-export const snapshotsFor = Effect.fn("SiteBackups.snapshotsFor")(function* (service: Services.Service) {
+/**
+ * What becomes of the snapshots of a machine that is made anew: for how many days one is kept that is made before, or
+ * nothing if none can be made, and whether those go that its customer has.
+ */
+export const onReinstall = Effect.fn("SiteBackups.onReinstall")(function* (service: Services.Service) {
   const { keepSnapshotsFor } = (yield* Office).settings;
-  if (keepSnapshotsFor === null) return null;
-  return (yield* panelNow(service))?.panel.backups?.snapshots === undefined ? null : keepSnapshotsFor;
+  const backups = (yield* panelNow(service))?.panel.backups;
+  if (backups?.snapshots === undefined) return { snapshotFor: null, losesSnapshots: false };
+  const { outlast } = backups.snapshots;
+  // Whoever can have some makes one before if they want to, and keeps it for as long as they like.
+  const allowed = yield* allowanceOf(service, { backups, service }).pipe(Effect.orElseSucceed(() => 0));
+  return { snapshotFor: outlast && allowed === 0 ? keepSnapshotsFor : null, losesSnapshots: !outlast && allowed > 0 };
 });
 
 /** Has a machine kept as it is now, and makes it anew once that is done. */
 export const reinstall = Effect.fn("SiteBackups.reinstall")(function* (subject: Subject, anew: Anew) {
   const place = yield* backupsOf(subject, "change");
-  if (place.backups.snapshots === undefined) return yield* refuse("module_unavailable");
+  if (place.backups.snapshots?.outlast !== true) return yield* refuse("module_unavailable");
   if (!(yield* mayDo("reinstall"))) return yield* refuse("action_not_offered");
   yield* Limits.allow(["site backup", subject.id], often);
   const { backups } = yield* listed(place);
@@ -253,7 +337,7 @@ export const restore = Effect.fn("SiteBackups.restore")(function* (
   { parts, savesFirst }: Restoring,
 ) {
   const place = yield* backupsOf(subject, "change");
-  const { make: makes, restoring } = place.backups;
+  const { restoring } = place.backups;
   if (restoring === undefined) return yield* refuse("module_unavailable");
   const { always } = restoring;
   const shelf = yield* listed(place);
@@ -268,7 +352,7 @@ export const restore = Effect.fn("SiteBackups.restore")(function* (
   );
   if (!Array.every(parts, (part) => Array.contains(held, part))) return yield* new NotFound();
   if (savesFirst) {
-    if (makes === undefined) return yield* refuse("module_unavailable");
+    yield* requireRoom(subject, place, backups);
     if (givesWay(shelf, id)) return yield* refuse("backup_gives_way");
   }
   yield* Limits.allow(["site backup", subject.id], often);
@@ -307,7 +391,7 @@ const advance = Effect.fnUntraced(function* (
   const asked: Next = { askedAt: now, step };
   if (step === "making") {
     if (askedAt === null) {
-      const makes = reinstalls === null ? backups.make : backups.snapshots?.make;
+      const makes = reinstalls === null ? (backups.make ?? backups.snapshots?.make) : backups.snapshots?.make;
       if (makes === undefined) return yield* refuse("module_unavailable");
       return yield* makes(held).pipe(keeping("makeBackup"), Effect.as(asked));
     }
@@ -435,9 +519,10 @@ const expire = Effect.fn("SiteBackups.expire")(function* (id: ServiceId) {
     }),
   );
   if (!isLiveService(service.status)) return yield* expireAt(id, null);
-  const place = yield* backupsOf({ customerId: service.customerId, id }, "change");
+  const subject = { customerId: service.customerId, id };
+  const place = yield* backupsOf(subject, "change");
   const { snapshots } = place.backups;
-  if (snapshots === undefined) return yield* expireAt(id, null);
+  if (snapshots === undefined || (yield* allowanceOf(subject, place)) > 0) return yield* expireAt(id, null);
   const { backups } = yield* listed(place);
   const endOf = ({ madeAt }: SiteBackup) => DateTime.add(instantOf(madeAt), { days: settings.keepSnapshotsFor ?? 0 });
   const [over, kept] = Array.partition(backups, (one) =>

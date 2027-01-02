@@ -17,6 +17,7 @@ import btcpayPlugin from "@nmnmcc/wsctl-btcpay";
 import centralnicPlugin from "@nmnmcc/wsctl-centralnic";
 import clientexecPlugin from "@nmnmcc/wsctl-clientexec";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
+import cyberpanelPlugin from "@nmnmcc/wsctl-cyberpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
 import efacturaPlugin from "@nmnmcc/wsctl-efactura";
@@ -36,6 +37,8 @@ import hmrcPlugin from "@nmnmcc/wsctl-hmrc";
 import hostbillPlugin from "@nmnmcc/wsctl-hostbill";
 import interworxPlugin from "@nmnmcc/wsctl-interworx";
 import irpPlugin from "@nmnmcc/wsctl-irp";
+import ispconfigPlugin from "@nmnmcc/wsctl-ispconfig";
+import keyhelpPlugin from "@nmnmcc/wsctl-keyhelp";
 import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import listmonkPlugin from "@nmnmcc/wsctl-listmonk";
@@ -49,6 +52,8 @@ import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
 import openproviderPlugin from "@nmnmcc/wsctl-openprovider";
 import opensrsPlugin from "@nmnmcc/wsctl-opensrs";
+import openstackPlugin from "@nmnmcc/wsctl-openstack";
+import ownSystemPlugin from "@nmnmcc/wsctl-own-system";
 import patiencePlugin from "@nmnmcc/wsctl-patience";
 import paypalPlugin from "@nmnmcc/wsctl-paypal";
 import pleskPlugin from "@nmnmcc/wsctl-plesk";
@@ -68,6 +73,7 @@ import spanishPlugin from "@nmnmcc/wsctl-spanish";
 import squarePlugin from "@nmnmcc/wsctl-square";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
+import tcadminPlugin from "@nmnmcc/wsctl-tcadmin";
 import themesPlugin from "@nmnmcc/wsctl-themes";
 import turnstilePlugin from "@nmnmcc/wsctl-turnstile";
 import uidPlugin from "@nmnmcc/wsctl-uid";
@@ -140,18 +146,24 @@ const plugins = [
   ["@nmnmcc/wsctl-clientexec", clientexecPlugin],
   ["@nmnmcc/wsctl-wisecp", wisecpPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
+  ["@nmnmcc/wsctl-cyberpanel", cyberpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],
   ["@nmnmcc/wsctl-enhance", enhancePlugin],
   ["@nmnmcc/wsctl-hestiacp", hestiacpPlugin],
+  ["@nmnmcc/wsctl-keyhelp", keyhelpPlugin],
+  ["@nmnmcc/wsctl-ispconfig", ispconfigPlugin],
   ["@nmnmcc/wsctl-interworx", interworxPlugin],
   ["@nmnmcc/wsctl-virtualmin", virtualminPlugin],
+  ["@nmnmcc/wsctl-own-system", ownSystemPlugin],
   ["@nmnmcc/wsctl-proxmox", proxmoxPlugin],
   ["@nmnmcc/wsctl-virtualizor", virtualizorPlugin],
   ["@nmnmcc/wsctl-solusvm1", solusvm1Plugin],
   ["@nmnmcc/wsctl-solusvm2", solusvm2Plugin],
   ["@nmnmcc/wsctl-hetzner", hetznerPlugin],
+  ["@nmnmcc/wsctl-openstack", openstackPlugin],
   ["@nmnmcc/wsctl-pterodactyl", pterodactylPlugin],
+  ["@nmnmcc/wsctl-tcadmin", tcadminPlugin],
   ["@nmnmcc/wsctl-namecheap", namecheapPlugin],
   ["@nmnmcc/wsctl-namesilo", namesiloPlugin],
   ["@nmnmcc/wsctl-logicboxes", logicboxesPlugin],

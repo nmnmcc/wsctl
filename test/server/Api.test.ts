@@ -535,6 +535,8 @@ describe("The contract", () => {
       "services.placeCertificate",
       "services.quoteChange",
       "services.change",
+      // So is it with what signs somebody in to their website.
+      "siteTools.enterWordPress",
       "domains.resendVerification",
       "domains.withdrawOffer",
       "domains.setAutoRenew",

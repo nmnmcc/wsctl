@@ -53,6 +53,8 @@ import {
   BackupRunId,
   BillableId,
   BlockId,
+  IpAssignmentId,
+  IpRangeId,
   BundleId,
   CalendarEventId,
   CampaignId,
@@ -532,11 +534,14 @@ export const StaffRoute = Route.union({
           "keep",
           "hand",
           "server",
+          "address",
           "reading",
           "limit",
           "license",
         ]),
       ),
+      /** What only its panel does with it, and is about to be done. */
+      deed: Schema.optionalKey(ModuleName),
     },
   }),
   EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),
@@ -1113,6 +1118,18 @@ export const StaffRoute = Route.union({
     params: { id: ServerId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
   }),
+  IpRanges: Route.make("/admin/ip-ranges", {
+    search: {
+      edit: Schema.optionalKey(New),
+      /** The address of which somebody wants to know which service has or had it. */
+      ip: text,
+      before: Schema.optionalKey(IpAssignmentId),
+    },
+  }),
+  IpRange: Route.make("/admin/ip-ranges/:id", {
+    params: { id: IpRangeId },
+    search: { form: Schema.optionalKey(Schema.Literal("edit")), before: Schema.optionalKey(IpAssignmentId) },
+  }),
   ServerAccounts: Route.make("/admin/servers/:id/accounts", {
     params: { id: ServerId },
     search: {
@@ -1120,6 +1137,11 @@ export const StaffRoute = Route.union({
       /** The account whose takeover is open. */
       take: Schema.optional(Schema.String),
     },
+  }),
+  ServerMoves: Route.make("/admin/servers/:id/moves", {
+    params: { id: ServerId },
+    /** The server that is asked for the accounts. */
+    search: { to: Schema.optionalKey(ServerId) },
   }),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", {
@@ -1606,7 +1628,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Servers: "settings",
   NewServer: "settings.change",
   Server: "settings",
+  IpRanges: "settings",
+  IpRange: "settings",
   ServerAccounts: "services",
+  ServerMoves: "services",
   NewMailAccount: "all",
   MailAccount: "settings",
   Connections: "settings",

@@ -45,6 +45,9 @@ export const limits = {
   spamFilter: "switch",
   dnsControl: "switch",
   systemInfo: "switch",
+  /** Addresses of the operator beyond those that the product gives a machine. */
+  moreIpv4: "count",
+  moreIpv6: "count",
 } as const;
 export type Limit = keyof typeof limits;
 
@@ -305,6 +308,51 @@ export const Words = inEach(Schema.String);
 export type Words = typeof Words.Type;
 
 /**
+ * What a panel does with a service on request that other panels do not know, such as to start a machine from the image of
+ * a disc. All that wsctl knows of it are the words of its plugin.
+ */
+export const Deed = Schema.Struct({
+  name: ModuleName,
+  label: Words,
+  /** What comes of it, for whoever is about to have it done. */
+  hint: Schema.NullOr(Words),
+  /** What is chosen for it, such as the image. Nothing if there is no choice. */
+  choice: Schema.NullOr(Words),
+  /** What the panel tells once it is done, such as the password of the system that it has started. */
+  secret: Schema.NullOr(Words),
+});
+export type Deed = typeof Deed.Type;
+
+/** One of several things that can be chosen for a deed, by the ID that its panel knows it by. */
+export const DeedChoice = Schema.Struct({ id: Schema.NonEmptyString, name: Schema.String });
+export type DeedChoice = typeof DeedChoice.Type;
+
+/** What was chosen for a deed, or nothing if there is no choice. */
+export const DeedOrder = Schema.Struct({ choice: Schema.NullOr(Schema.NonEmptyString) });
+export type DeedOrder = typeof DeedOrder.Type;
+
+/** What its panel has told of a deed that is done. It is told once, and not kept. */
+export const DeedDone = Schema.Struct({ secret: Schema.NullOr(Schema.Redacted(Schema.String)) });
+export type DeedDone = typeof DeedDone.Type;
+
+/** A deed by the name of its panel and its own, such as `hetzner:rescue`. */
+export const DeedName = Schema.TemplateLiteral([Schema.String, ":", Schema.String]).check(
+  Schema.isPattern(/^[a-z][a-z0-9-]{1,30}:[a-z][a-z0-9-]{1,30}$/, {
+    expected: "the name of a panel and of a deed with a colon between them",
+    problem: { _tag: "Unknown" },
+  }),
+);
+export type DeedName = typeof DeedName.Type;
+
+/** What the operator can let customers do to their machines: what wsctl knows of every panel, and the deeds of each. */
+export const AllowedAction = Schema.Union([MachineAction, DeedName]);
+export type AllowedAction = typeof AllowedAction.Type;
+
+/** A value that a panel keeps with each account, by which it finds the account again, such as the number of a machine. */
+export const KeptValue = Schema.Struct({ name: Schema.String, label: Words, hint: Schema.NullOr(Words) });
+export type KeptValue = typeof KeptValue.Type;
+
+/**
  * How a customer pays through a provider, as invoices name it to whoever reads
  * them: by transfer to the account of the operator, through a service on the
  * internet, with a card, or by a debit from their account.
@@ -358,7 +406,13 @@ export const Named = Schema.Union([
   }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
   Schema.Struct({
-    kind: Schema.Literals([...PlainKind.literals, "panel", "fileStore", "theme", "language"]),
+    kind: Schema.Literal("panel"),
+    label: Words,
+    /** What it does on request beside what every panel may do. */
+    deeds: Schema.Array(Schema.Struct({ name: ModuleName, label: Words })),
+  }),
+  Schema.Struct({
+    kind: Schema.Literals([...PlainKind.literals, "fileStore", "theme", "language"]),
     label: Words,
   }),
 ]);
@@ -502,7 +556,10 @@ export const PanelView = Schema.Struct({
 });
 export type PanelView = typeof PanelView.Type;
 
-/** The panel that sets up a product, with what it is told about its accounts, which its plugin checks. */
+/**
+ * The panel that sets up a product, with what it is told about its accounts, which its plugin checks. A setting that is left out
+ * is blank.
+ */
 export const PanelPlan = Schema.Struct({ name: ModuleName, settings: OpenSettings });
 export type PanelPlan = typeof PanelPlan.Type;
 

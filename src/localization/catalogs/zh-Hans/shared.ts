@@ -69,6 +69,7 @@ export const shared: SharedMessages = closely({
     network: "网络",
     allowed: "允许",
     blocked: "已阻止",
+    nothingToChoose: "没有可选项",
   },
   metering,
   network: {

@@ -8,9 +8,17 @@ import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { License, LicenseQuestion, SignedAnswer } from "../Licenses.ts";
-import { ConsoleAccess, MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
+import {
+  ConsoleAccess,
+  CourseSpan,
+  MachineMoment,
+  MachineRead,
+  Reinstallation,
+  ReinstallOffer,
+  ReverseName,
+} from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
-import { MachineAction } from "../Modules.ts";
+import { DeedChoice, DeedDone, DeedOrder, MachineAction, ModuleName } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { Pass, PassInput, PassView } from "../Passes.ts";
@@ -113,11 +121,39 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.NullOr(MachineRead),
       error,
     }),
+    /**
+     * What the machine did in the last hour, day, week or month, as the average of up to thirty parts of that, the latest
+     * last. A part of which nothing is known is left out. Nothing while the panel does not tell.
+     */
+    HttpApiEndpoint.get("machineCourse", "/services/:id/machine/course", {
+      params,
+      query: { span: CourseSpan },
+      success: Schema.NullOr(Schema.Array(MachineMoment)),
+      error,
+    }),
     /** Starts, restarts or shuts down the machine, as far as the operator lets customers do that. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
       params: { ...params, action: MachineAction.pick(["start", "shutdown", "reboot"]) },
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
+    /** What can be chosen now for a deed of its panel, such as the images of discs that are there. */
+    HttpApiEndpoint.get("deedChoices", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      success: Schema.Array(DeedChoice),
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.change"),
+    /**
+     * Has its panel do what no other panel knows, such as starting a system for repairs, as far as the operator lets
+     * customers do that. `abilities` of the service tell what there is.
+     */
+    HttpApiEndpoint.post("doDeed", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      payload: DeedOrder,
+      success: DeedDone,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.change")
+      .middleware(Confirmed),
     /** Which operating systems and which keys can be chosen when the machine is made anew. */
     HttpApiEndpoint.get("reinstallation", "/services/:id/reinstallation", {
       params,
@@ -287,6 +323,13 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.post("restoreBackup", "/services/:id/backups/:backup/restorations", {
       params: oneBackup,
       payload: Restoring,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /** Deletes a backup that somebody has had made here, where its customer may have only so many at once. */
+    HttpApiEndpoint.delete("removeBackup", "/services/:id/backups/:backup", {
+      params: oneBackup,
       error: limited,
     })
       .annotate(NeedsOfCustomer, "services.access")

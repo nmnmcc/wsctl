@@ -157,6 +157,7 @@ const accountOf = Effect.fnUntraced(function* (trial: Trial) {
       country: companyCountry(settings),
     },
     password: Predicate.isNull(password) ? Redacted.make("") : yield* vault.open("service", password),
+    addresses: [],
     sshKey: null,
     quantity: 1,
     options,
@@ -218,6 +219,9 @@ const change = (id: TrialId, values: Partial<Trial>) =>
 const find = (id: TrialId) =>
   inquiry(Database.use(({ read }) => asked(read.query.productTrials.findFirst({ where: { id } }))));
 
+/** An address that nobody has, for a link that nobody follows. */
+const nobody = "192.0.2.1";
+
 /** Sets the account up, and asks for it what a customer would ask first. */
 const attempt = Effect.fnUntraced(function* (trial: Trial) {
   const { account, panel: opening, server, step } = yield* preparedOf(trial);
@@ -225,14 +229,15 @@ const attempt = Effect.fnUntraced(function* (trial: Trial) {
     "create",
     Effect.gen(function* () {
       const opened = yield* opening;
-      const { data, ip: own, username } = yield* opened.create(account);
-      const made = { username, data: { ...trial.moduleData, ...data } };
-      yield* change(trial.id, { username, moduleData: made.data });
+      const { data, ip: own, password = account.password, username } = yield* opened.create(account);
+      const made = { username, password, data: { ...trial.moduleData, ...data } };
+      const sealed = yield* Vault.use((vault) => vault.seal("service", password));
+      yield* change(trial.id, { username, password: sealed, moduleData: made.data });
       return { held: { ...account, ...made }, ip: own ?? server.ip, panel: opened };
     }),
   );
   if (panel.usage !== undefined) yield* step("usage", panel.usage(held));
-  if (panel.login !== undefined) yield* step("login", panel.login(held, null));
+  if (panel.login !== undefined) yield* step("login", panel.login(held, null, nobody));
   yield* welcome(trial, {
     ...Struct.pick(held, ["password", "username"]),
     domain: trial.domain,
@@ -434,12 +439,12 @@ export const endOf = Effect.fn("Trials.endOf")(function* (productId: ProductId, 
   yield* end(id);
 });
 
-/** The names of the accounts that trials have at a server, which nobody misses a service for. */
+/** By what the accounts that trials have at a server are known there. Nobody misses a service for them. */
 export const accountsAt = Effect.fn("Trials.accountsAt")(function* (serverId: ServerId) {
   const { read } = yield* Database;
   const trials = yield* read.query.productTrials.findMany({
     where: { serverId, goneAt: { isNull: true } },
-    columns: { username: true },
+    columns: { id: true, username: true },
   });
-  return Array.map(trials, Struct.get("username"));
+  return Array.map(trials, ({ id, username }) => ({ mark: ServiceId.make(id), username }));
 });

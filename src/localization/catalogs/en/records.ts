@@ -308,6 +308,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `Edited service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ConsoleOpened: ({ service }) => `Opened the console of ${service}`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Created the mailbox ${address} of service ${service}`,
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
@@ -324,9 +325,15 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Backup of service ${service} failed`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Requested the restore of service ${service} from the backup of ${format.moment(madeAt)}`,
+  SiteThingMade: ({ name, service, tool }) => `${vocabulary.siteTool[tool]} ${name} created for service ${service}`,
+  SiteThingChanged: ({ name, service, tool }) => `${vocabulary.siteTool[tool]} ${name} of service ${service} changed`,
+  SiteThingRemoved: ({ name, service, tool }) => `${vocabulary.siteTool[tool]} ${name} of service ${service} deleted`,
+  SiteThingEntered: ({ name, service, tool }) =>
+    `Signed in to ${vocabulary.siteTool[tool]} ${name} of service ${service}`,
   SshKeyAdded: ({ fingerprint, name, service }) => `Added SSH key ${name} (${fingerprint}) to service ${service}`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `Deleted SSH key ${name} (${fingerprint}) from service ${service}`,
   SiteBackupDownloaded: ({ file, service }) => `Downloaded ${file} of service ${service}`,
+  SiteBackupRemoved: ({ madeAt, service }) => `Deleted the backup of ${format.moment(madeAt)} of service ${service}`,
   SiteRestored: ({ madeAt, service }) => `Restored service ${service} from the backup of ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,
@@ -338,6 +345,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `Deleted the previous account of service ${service} on ${server}`,
   UnmatchedMailChanged: ({ service }) => `Changed the handling of email to unknown addresses of service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Changed the web forwards of service ${service}`,
+  IpAddressGiven: ({ ip, service }) => `Gave service ${service} the IP address ${ip}`,
+  IpAddressReturned: ({ ip, service }) => `Released the IP address ${ip} of service ${service}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "Allowed" : "Blocked"} for service ${service}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
@@ -931,6 +940,7 @@ export const records: Messages["records"] = {
   article: "article",
   block: "blocking rule",
   trustedNetwork: "network on the allow list",
+  ipRange: "IP range",
   identity_provider: "sign-in service",
   botProtection: "bot protection",
   application: "application",

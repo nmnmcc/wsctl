@@ -101,6 +101,10 @@ const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(
 /** The address of a part of the API. */
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
+/** Where a browser gets to the screen of a machine through wsctl. */
+export const consolePage = (note: string) =>
+  Effect.map(call(`/console?note=${note}`), (page) => new URL(String.replace(/^http/u, "ws")(page.href)));
+
 /** The account that a link leads into, if whoever follows it may get into several. */
 export const Within = Context.Reference<CustomerId | null>("wsctl/server/Within", { defaultValue: () => null });
 

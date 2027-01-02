@@ -1,0 +1,139 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5a527458-0271-4a07-b315-3b648e38aa6c",
+  "prevIds": [
+    "7bc345b9-b4ea-49f6-8b4f-a5d5d867f9da",
+    "378aca3b-d380-4cb7-bdf7-4cf446d8eff6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "account_checks",
+        "others"
+      ],
+      "writes": [
+        "s|col|public.account_checks.others",
+        "n|col|public.account_checks.others",
+        "e|col|public.account_checks.others"
+      ],
+      "reads": [
+        "n|tbl|public.account_checks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "max_storage"
+      ],
+      "writes": [
+        "s|col|public.servers.max_storage",
+        "n|col|public.servers.max_storage",
+        "e|col|public.servers.max_storage"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|ck|public.servers.servers_max_storage",
+        "n|ck|public.servers.servers_max_storage",
+        "e|ck|public.servers.servers_max_storage",
+        "n|con|public.servers.servers_max_storage"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.max_storage"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "account_checks"
+      ],
+      "writes": [
+        "s|ck|public.account_checks.account_checks_counts"
+      ],
+      "reads": [
+        "n|tbl|public.account_checks",
+        "n|sch|public",
+        "n|col|public.account_checks.accounts",
+        "n|col|public.account_checks.others",
+        "n|col|public.account_checks.differences",
+        "e|col|public.account_checks.accounts",
+        "e|col|public.account_checks.differences"
+      ],
+      "sqlHash": "55342e0b3e96b334"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "others",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "max_storage",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_max_storage",
+        "value": "\"max_storage\" between 1 and 100",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"account_checks\",\"account_checks_counts\"]",
+      "set": {
+        "value": "\"accounts\" >= 0 AND \"others\" >= 0 AND \"differences\" >= 0"
+      }
+    }
+  ]
+}

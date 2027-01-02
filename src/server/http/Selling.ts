@@ -23,7 +23,9 @@ export const SellingLive = HttpApiBuilder.group(Api, "selling", (handlers) =>
     quoteSale: ({ params, payload }) => Quotes.quoteSale(params.id, payload),
     enterService: ({ params, payload }) =>
       Effect.andThen(
-        isRelinked({ serverId: null, username: "" }, payload) ? permitted("services.passwords") : Effect.void,
+        isRelinked({ serverId: null, username: "", moduleData: {} }, payload)
+          ? permitted("services.passwords")
+          : Effect.void,
         operation(withAccount(params.id)(Entering.enterService(payload))),
       ),
     enterDomain: ({ params, payload }) => operation(withAccount(params.id)(Entering.enterDomain(payload))),

@@ -5,66 +5,15 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Compared, PlanTakeover } from "#domain/Comparison";
 import { Settling, Takeover } from "#domain/Comparison";
-import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import { type CustomerId, type ProductId, type ServerId, ServiceId } from "#domain/Ids";
+import { type ServerId, ServiceId } from "#domain/Ids";
 import { CurrencyCode, Email, HostName } from "#domain/Text";
 import * as Comparison from "#server/Comparison";
-import { Database, Writer } from "#server/database/Database";
-import * as tables from "#server/database/schema/index";
-import { first, inquiry, known, operation } from "#server/Operation";
+import { Database } from "#server/database/Database";
+import { inquiry, known } from "#server/Operation";
 import * as Servers from "#server/Servers";
 
 import * as World from "../support/world.ts";
-
-const serverOf = Database.use(({ read }) => known(read.query.servers.findFirst({ columns: { id: true } })));
-
-/** Puts an account on the panel that nobody here asked for. */
-const putAccount = (username: string, account: Partial<World.PanelAccount> = {}) =>
-  Effect.flatMap(World.Outside, ({ accounts }) =>
-    Ref.update(
-      accounts,
-      HashMap.set(username, {
-        domain: `${username}.example`,
-        package: "gold",
-        quantity: 1,
-        options: {},
-        password: "",
-        isSuspended: false,
-        links: [],
-        ...account,
-      }),
-    ),
-  );
-
-/** A service of the server, as if it had been set up long ago. */
-const addService = (
-  customerId: CustomerId,
-  productId: ProductId,
-  serverId: ServerId,
-  values: Partial<typeof tables.services.$inferInsert> = {},
-) => {
-  const row: typeof tables.services.$inferInsert = {
-    customerId,
-    productId,
-    serverId,
-    status: "active",
-    cycle: "monthly",
-    firstAmount: Amount.zero,
-    recurringAmount: agree(Amount.zero),
-    anchorDay: 1,
-    registeredOn: CalendarDate.make("2024-06-01"),
-    nextDue: CalendarDate.make("2025-02-01"),
-    nextInvoice: CalendarDate.make("2025-02-01"),
-    choices: [],
-    ...values,
-  };
-  return operation(
-    Writer.use((writer) =>
-      known(first(writer.insert(tables.services).values(row).returning({ id: tables.services.id }))),
-    ),
-  ).pipe(Effect.map(({ id }) => id));
-};
 
 /** What the server, which always answers here, has beside the services. */
 const compare = (id: ServerId) =>
@@ -117,25 +66,29 @@ const summary = ({ agreeing, different, lost, plans, resold, stray }: Compared) 
 layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) => {
   test.effect("are those of its services, those that only it has, and those that differ", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const customer = yield* World.addCustomer("Grace Hopper", { email: Email.make("grace@example.org") });
       const starter = yield* World.addProduct({ prices: { monthly: 500 } });
       yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
-      yield* addService(customer.id, starter, id, { username: "same", domain: HostName.make("same.example") });
-      yield* addService(customer.id, starter, id, { username: "moved", domain: HostName.make("old.example") });
-      yield* addService(customer.id, starter, id, { username: "gone", domain: HostName.make("gone.example") });
-      yield* addService(customer.id, starter, id, { username: "waits", status: "pending" });
-      yield* addService(customer.id, starter, id, {
+      yield* World.addService(customer.id, starter, id, { username: "same", domain: HostName.make("same.example") });
+      yield* World.addService(customer.id, starter, id, { username: "moved", domain: HostName.make("old.example") });
+      yield* World.addService(customer.id, starter, id, { username: "gone", domain: HostName.make("gone.example") });
+      yield* World.addService(customer.id, starter, id, { username: "waits", status: "pending" });
+      yield* World.addService(customer.id, starter, id, {
         username: "ended",
         status: "terminated",
         terminatedOn: World.begin,
       });
-      yield* putAccount("same", { package: "starter" });
-      yield* putAccount("moved", { domain: "new.example", isSuspended: true, since: CalendarDate.make("2020-03-04") });
-      yield* putAccount("waits", { package: "starter" });
-      yield* putAccount("stray", { email: Email.make("grace@example.org") });
-      yield* putAccount("other", { package: "" });
-      yield* putAccount("resold", { reseller: "agency" });
+      yield* World.strayAccount("same", { package: "starter" });
+      yield* World.strayAccount("moved", {
+        domain: "new.example",
+        isSuspended: true,
+        since: CalendarDate.make("2020-03-04"),
+      });
+      yield* World.strayAccount("waits", { package: "starter" });
+      yield* World.strayAccount("stray", { email: Email.make("grace@example.org") });
+      yield* World.strayAccount("other", { package: "" });
+      yield* World.strayAccount("resold", { reseller: "agency" });
 
       assert.deepStrictEqual(summary(yield* compare(id)), {
         stray: [
@@ -156,17 +109,17 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("are told for a service of its own, and never the one that another service has", () =>
     Effect.gen(function* () {
-      const { id: serverId } = yield* serverOf;
+      const { id: serverId } = yield* World.firstServer;
       const { id } = yield* World.addCustomer();
       const starter = yield* World.addProduct({ prices: { monthly: 500 } });
       const gold = yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
       const domain = HostName.make("same.example");
-      const same = yield* addService(id, starter, serverId, { username: "same", domain });
-      const moved = yield* addService(id, starter, serverId, { username: "moved" });
-      const gone = yield* addService(id, starter, serverId, { username: "gone", domain });
-      const nowhere = yield* addService(id, starter, serverId, { serverId: null });
-      yield* putAccount("same", { package: "starter", domain });
-      yield* putAccount("moved", { isSuspended: true });
+      const same = yield* World.addService(id, starter, serverId, { username: "same", domain });
+      const moved = yield* World.addService(id, starter, serverId, { username: "moved" });
+      const gone = yield* World.addService(id, starter, serverId, { username: "gone", domain });
+      const nowhere = yield* World.addService(id, starter, serverId, { serverId: null });
+      yield* World.strayAccount("same", { package: "starter", domain });
+      yield* World.strayAccount("moved", { isSuspended: true });
 
       World.isWith(yield* Comparison.accountOf(same), {
         _tag: "Found",
@@ -185,13 +138,16 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("become services of the customers with their addresses, or of new ones", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const grace = yield* World.addCustomer("Grace Hopper", { email: Email.make("grace@example.org") });
       const gold = yield* World.addProduct({ prices: { monthly: 900, annually: 9000 }, package: "gold" });
       yield* World.setDay("2025-01-15");
-      yield* putAccount("grace", { email: Email.make("grace@example.org"), since: CalendarDate.make("2023-05-31") });
-      yield* putAccount("nomail", { package: "silver", domain: "shop.example", isSuspended: true });
-      yield* putAccount("skipped");
+      yield* World.strayAccount("grace", {
+        email: Email.make("grace@example.org"),
+        since: CalendarDate.make("2023-05-31"),
+      });
+      yield* World.strayAccount("nomail", { package: "silver", domain: "shop.example", isSuspended: true });
+      yield* World.strayAccount("skipped");
 
       const result = yield* Comparison.takeOver(
         id,
@@ -230,10 +186,10 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("become services of whoever pays in another currency too, with a product made from their plan", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const email = Email.make("sakura@example.org");
       const sakura = yield* World.addCustomer("Sakura", { email, currency: CurrencyCode.make("JPY") });
-      yield* putAccount("sakura", { package: "silver", email });
+      yield* World.strayAccount("sakura", { package: "silver", email });
       const result = yield* Comparison.takeOver(id, takeover([plan({ plan: "silver", accounts: ["sakura"] })]));
       assert.deepStrictEqual(result, { taken: 1, left: [] });
       const [service] = yield* servicesOf(id);
@@ -244,14 +200,14 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("stay as they are where something is missing, and say why", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       // Whoever signs up with the address of an account at a panel does not get it for that.
-      yield* putAccount("coveted", { email: Email.make("coveted@example.org") });
+      yield* World.strayAccount("coveted", { email: Email.make("coveted@example.org") });
       yield* World.addCustomer("Mallory", { email: Email.make("coveted@example.org"), isProven: false });
       assert.deepStrictEqual(summary(yield* compare(id)).stray, [["coveted", "coveted@example.org", null]]);
-      yield* putAccount("anonymous", { domain: null });
-      yield* putAccount("changed", { package: "silver" });
-      yield* putAccount("closed", { email: Email.make("closed@example.org") });
+      yield* World.strayAccount("anonymous", { domain: null });
+      yield* World.strayAccount("changed", { package: "silver" });
+      yield* World.strayAccount("closed", { email: Email.make("closed@example.org") });
       yield* World.addCustomer("Closed", { email: Email.make("closed@example.org"), status: "closed" });
 
       const result = yield* Comparison.takeOver(
@@ -281,16 +237,16 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("correct services and end those that the server lacks", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const customer = yield* World.addCustomer();
       const starter = yield* World.addProduct({ prices: { monthly: 500 } });
       const gold = yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
-      const moved = yield* addService(customer.id, starter, id, {
+      const moved = yield* World.addService(customer.id, starter, id, {
         username: "moved",
         domain: HostName.make("old.example"),
       });
-      const gone = yield* addService(customer.id, starter, id, { username: "gone" });
-      yield* putAccount("moved", { domain: "new.example", isSuspended: true });
+      const gone = yield* World.addService(customer.id, starter, id, { username: "gone" });
+      yield* World.strayAccount("moved", { domain: "new.example", isSuspended: true });
 
       const settled = yield* Comparison.settle(id, {
         settlements: [
@@ -317,18 +273,18 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("are told what their services say, where staff want that", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const customer = yield* World.addCustomer();
       const starter = yield* World.addProduct({ prices: { monthly: 500 } });
-      const runs = yield* addService(customer.id, starter, id, { username: "runs" });
-      const stands = yield* addService(customer.id, starter, id, {
+      const runs = yield* World.addService(customer.id, starter, id, { username: "runs" });
+      const stands = yield* World.addService(customer.id, starter, id, {
         username: "stands",
         status: "suspended",
         suspension: { _tag: "Staff", note: "" },
         suspendedOn: World.begin,
       });
-      yield* putAccount("runs", { isSuspended: true });
-      yield* putAccount("stands", { package: "starter" });
+      yield* World.strayAccount("runs", { isSuspended: true });
+      yield* World.strayAccount("stands", { package: "starter" });
 
       const settled = yield* Comparison.settle(id, {
         settlements: [
@@ -374,11 +330,11 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("become services of the customer whom staff choose, whatever their address is", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const grace = yield* World.addCustomer("Grace Hopper");
       const gold = yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
-      yield* putAccount("anonymous", { domain: null });
-      yield* putAccount("other", { email: Email.make("other@example.org") });
+      yield* World.strayAccount("anonymous", { domain: null });
+      yield* World.strayAccount("other", { email: Email.make("other@example.org") });
       const plans = [plan({ plan: "gold", accounts: ["anonymous", "other"], productId: gold })];
       assert.deepStrictEqual(yield* Comparison.takeOver(id, takeover(plans, { customerId: grace.id })), {
         taken: 2,
@@ -393,10 +349,13 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("say what their takeover brings with it, which changes nothing", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const gold = yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
-      yield* putAccount("shop", { email: Email.make("shop@example.org"), since: CalendarDate.make("2024-05-30") });
-      yield* putAccount("nobody", { domain: null });
+      yield* World.strayAccount("shop", {
+        email: Email.make("shop@example.org"),
+        since: CalendarDate.make("2024-05-30"),
+      });
+      yield* World.strayAccount("nobody", { domain: null });
       const accounts = Array.map((yield* compare(id)).stray, ({ account }) => account);
       const foresee = (chosen: ReadonlyArray<string>) =>
         Comparison.foresee(id, {
@@ -426,13 +385,13 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("are compared every night, and the list of servers has how many differ", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const starter = yield* World.addProduct({ prices: { monthly: 500 } });
       const customer = yield* World.addCustomer();
-      yield* addService(customer.id, starter, id, { username: "gone" });
-      yield* addService(customer.id, starter, id, { username: "moved", domain: HostName.make("moved.example") });
-      yield* putAccount("moved", { isSuspended: true });
-      yield* putAccount("stray");
+      yield* World.addService(customer.id, starter, id, { username: "gone" });
+      yield* World.addService(customer.id, starter, id, { username: "moved", domain: HostName.make("moved.example") });
+      yield* World.strayAccount("moved", { isSuspended: true });
+      yield* World.strayAccount("stray");
       const kept = Effect.map(inquiry(Servers.view(id)), ({ comparison }) => comparison);
       assert.isNull(yield* kept);
       yield* World.liveThrough("2025-01-16");
@@ -443,7 +402,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("say why a server that does not answer cannot be compared", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
+      const { id } = yield* World.firstServer;
       const { trouble } = yield* World.Outside;
       yield* Ref.set(trouble, World.unreachable);
       assert.deepStrictEqual(yield* Comparison.view(id), {

@@ -149,12 +149,15 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A certific
               "machine",
               "naming",
               "console",
+              "course",
             ]),
             Function.constFalse,
           ),
           shortcuts: [],
           password: null,
           actions: [],
+          deeds: [],
+          tools: [],
         },
       });
       yield* asked(() => page.route(`**/api/services/${id}`, (route) => route.fulfill({ json: service })));

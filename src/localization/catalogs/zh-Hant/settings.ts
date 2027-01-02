@@ -385,6 +385,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "垃圾郵件過濾（1 或 0）",
     dnsControl: "DNS 紀錄（1 或 0）",
     systemInfo: "系統資訊（1 或 0）",
+    moreIpv4: "額外的 IPv4 位址數",
+    moreIpv6: "額外的 IPv6 位址數",
   },
   addons: "附加方案",
 };

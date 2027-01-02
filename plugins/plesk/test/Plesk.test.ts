@@ -5,7 +5,7 @@ import { Array, Effect, Option, pipe, Redacted, Schema, String } from "effect";
 
 import { plesk } from "../src/Plesk.ts";
 
-const { account: shop, addRecords, givePassword, play, server } = Panels;
+const { account: shop, addRecords, enter, givePassword, play, server } = Panels;
 
 const account: Panel.Account = {
   ...shop,
@@ -123,6 +123,15 @@ const limit = (name: string, value: string) => `<limit><name>${name}</name><valu
 const recordAdded = (kind: string, host: string, value: string, rest = "") =>
   `<dns><add_rec><site-id>31</site-id><type>${kind}</type><host>${host}</host><value>${value}</value>${rest}` +
   "</add_rec></dns>";
+
+const entered = (login: string) =>
+  `<server><create_session><login>${login}</login><data><user_ip>MTk4LjUxLjEwMC43</user_ip>` +
+  "<source_server></source_server></data></create_session></server>";
+const entrance = "https://panel.example.net:8443/enterprise/rsession_init.php?PLESKSESSID=ede520d0fc93";
+
+/** The question for what is general about something. */
+const generally = (operator: string, filter: string) =>
+  `<${operator}><get><filter>${filter}</filter><dataset><gen_info></gen_info></dataset></get></${operator}>`;
 
 layer(database())("Plesk", (it) => {
   it.effect("lets wsctl in with a name and a password, at the usual port of a server with a valid certificate", () =>
@@ -631,6 +640,49 @@ layer(database())("An account of Plesk", (it) => {
     }),
   );
 
+  it.effect("signs in the customer that wsctl created for it", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({
+        "customer get": done("<id>7</id><data><gen_info><login>jo-doe</login></gen_info></data>"),
+        "server create_session": done("<id>ede520d0fc93</id>"),
+      });
+      assert.strictEqual((yield* enter(panel, account)).href, entrance);
+      assert.deepStrictEqual(yield* packets, [generally("customer", "<id>7</id>"), entered("jo-doe")]);
+    }),
+  );
+
+  it.effect("signs in another customer only if this is all that they have", () =>
+    Effect.gen(function* () {
+      const taken = { ...account, data: { webspaceId: "12" } };
+      const own = subscription("12", "<owner-id>9</owner-id>", "jo", "g1");
+      const alone = yield* open({
+        "webspace get": own,
+        "customer get": done("<id>9</id><data><gen_info><login>jane</login></gen_info></data>"),
+        "server create_session": done("<id>ede520d0fc93</id>"),
+      });
+      assert.strictEqual((yield* enter(alone.panel, taken)).href, entrance);
+      assert.deepStrictEqual(yield* alone.packets, [
+        generally("webspace", "<id>12</id>"),
+        generally("webspace", "<owner-id>9</owner-id>"),
+        generally("customer", "<id>9</id>"),
+        entered("jane"),
+      ]);
+
+      const several = yield* open({ "webspace get": own + subscription("13", "<owner-id>9</owner-id>", "bo", "g1") });
+      assert.deepStrictEqual(yield* failureOf(enter(several.panel, taken)), {
+        reason: "Refused",
+        detail: "The customer of this subscription has others at Plesk as well.",
+      });
+
+      // What belongs to the administrator or to a reseller has no customer.
+      const nobody = yield* open({ "webspace get": own, "customer get": failed(1013, "client does not exist") });
+      assert.deepStrictEqual(yield* failureOf(enter(nobody.panel, taken)), {
+        reason: "Refused",
+        detail: "Plesk does not know the customer of this service.",
+      });
+    }),
+  );
+
   it.effect("changes to the plan that was chosen", () =>
     Effect.gen(function* () {
       const { packets, panel } = yield* open({
@@ -834,6 +886,20 @@ layer(database())("A reseller at Plesk", (it) => {
         reason: "Refused",
         detail: "Permission denied. (error 1006)",
       });
+    }),
+  );
+
+  it.effect("is signed in by its login", () =>
+    Effect.gen(function* () {
+      const { operations, panel } = yield* open(
+        {
+          "reseller get": done("<id>5</id><data><gen-info><login>jo</login></gen-info></data>"),
+          "server create_session": done("<id>ede520d0fc93</id>"),
+        },
+        { reseller: true },
+      );
+      assert.strictEqual((yield* enter(panel, fresh)).searchParams.get("PLESKSESSID"), "ede520d0fc93");
+      assert.deepStrictEqual(yield* operations, ["reseller get", "server create_session"]);
     }),
   );
 

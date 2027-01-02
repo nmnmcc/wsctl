@@ -427,6 +427,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "Filtro de spam (1 o 0)",
     dnsControl: "Registros DNS (1 o 0)",
     systemInfo: "Información del sistema (1 o 0)",
+    moreIpv4: "Direcciones IPv4 adicionales",
+    moreIpv6: "Direcciones IPv6 adicionales",
   },
   addons: "Plan complementario",
 };

@@ -43,6 +43,13 @@ export class GetMachine extends UiHttpApi.QueryService<GetMachine>()("customer/G
   staleTime: "50 seconds",
   refetchInterval: "1 minute",
 }) {}
+/** What it did before changes only at its end. */
+export class GetMachineCourse extends UiHttpApi.QueryService<GetMachineCourse>()("customer/GetMachineCourse", {
+  ...outside,
+  group: "services",
+  endpoint: "machineCourse",
+  staleTime: "1 minute",
+}) {}
 export class GetReinstallation extends UiHttpApi.QueryService<GetReinstallation>()("customer/GetReinstallation", {
   ...queries,
   group: "services",

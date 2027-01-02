@@ -1,8 +1,8 @@
-import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, Schema, Struct } from "effect";
+import { assert, it, layer } from "@effect/vitest";
+import { Array, DateTime, Effect, Ref, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import { MachineRead } from "#domain/Machines";
+import { type CourseSpan, type MachineMoment, MachineRead } from "#domain/Machines";
 import { OwnServiceView } from "#domain/Services";
 import { HostName } from "#domain/Text";
 import * as Hosted from "#server/Hosted";
@@ -39,6 +39,54 @@ const welcome = ({ customerId, id: serviceId }: Subject, number: number) =>
 /** Where the name of a service leads. */
 const leading = ({ customerId, id }: Subject) =>
   Effect.map(inquiry(ofAccount(customerId)(Hosted.ofService(id))), (look) => look?.leading);
+
+const midnight = DateTime.makeUnsafe("2026-12-30T00:00:00Z");
+/** What was measured some minutes before midnight. */
+const at = (minutes: number, load: number | null) => ({
+  ...World.unmeasured,
+  at: DateTime.subtract(midnight, { minutes }),
+  load,
+});
+const toldIn = (span: CourseSpan, ...moments: ReadonlyArray<MachineMoment>) =>
+  Array.map(Machines.averaged(moments, span, midnight), (one) => [DateTime.formatIso(one.at), one.load, one.sent]);
+
+it("What a machine did is told in parts that people can tell from each other, without those of which nothing is known", () => {
+  const moments = [at(0, 0.5), at(1, 0.25), at(4, 0.75), at(5, null), at(59, 1), at(200, 1)];
+  assert.deepStrictEqual(toldIn("hour", ...moments), [
+    ["2026-12-29T23:55:00.000Z", 0.5, null],
+    ["2026-12-30T00:00:00.000Z", 0.5, null],
+  ]);
+  assert.deepStrictEqual(toldIn("day", ...moments), [
+    ["2026-12-29T20:00:00.000Z", 1, null],
+    ["2026-12-29T23:00:00.000Z", 2 / 3, null],
+    ["2026-12-30T00:00:00.000Z", 0.5, null],
+  ]);
+  assert.deepStrictEqual(toldIn("month"), []);
+});
+
+layer(World.layer, { buildPerTest: true })("What a machine did before", (test) => {
+  test.effect("is told to whoever has it while its service runs, and only where its panel knows", () =>
+    Effect.gen(function* () {
+      const subject = yield* World.runningCloudMachine;
+      assert.isTrue((yield* Provisioning.abilities(subject)).course);
+      const [moment, ...others] = (yield* Machines.course(subject, "hour")) ?? [];
+      assert.deepStrictEqual(others, []);
+      assert.deepStrictEqual(moment && Struct.omit(moment, ["at"]), {
+        ...World.unmeasured,
+        load: 0.375,
+        received: 2000,
+      });
+      const other = yield* World.addCustomer("Grace Hopper");
+      assert.strictEqual(yield* answerOf(Machines.course({ ...subject, customerId: other.id }, "day")), "NotFound");
+      const customer = World.asCustomer(subject.customerId);
+      yield* Provisioning.suspend(subject, { _tag: "Staff", note: "" });
+      assert.strictEqual(yield* answerOf(customer(Machines.course(subject, "day"))), "service_not_active");
+      const quiet = yield* World.runningMachine;
+      assert.isFalse((yield* Provisioning.abilities(quiet)).course);
+      assert.strictEqual(yield* answerOf(Machines.course(quiet, "day")), "module_unavailable");
+    }),
+  );
+});
 
 layer(World.layer, { buildPerTest: true })("What a machine does", (test) => {
   test.effect("is asked of its panel once in a minute at most, and again after something was done to it", () =>

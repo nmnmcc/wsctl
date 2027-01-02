@@ -20,7 +20,7 @@ import { DomainRules } from "#domain/DomainDays";
 import { DomainFact } from "#domain/DomainFindings";
 import { Format, Untaxed } from "#domain/Electronic";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
-import { MachineAction } from "#domain/Modules";
+import { type AllowedAction, MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { OrderSignal } from "#domain/OrderSignals";
@@ -36,7 +36,7 @@ import { addressIn } from "#domain/Site";
 import { numberOn } from "#domain/Support";
 import { OutdatedText, ProjectPart, RegistrationMode, Withdrawable } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { gatewayChoices } from "#localization/Cells";
+import { deedsIn, gatewayChoices } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { companyRefused } from "../../CompanyCountry.ts";
@@ -571,10 +571,13 @@ export const Settings = Html.component({
               fields.checkbox(cell("creditDowngrades"), said("creditDowngrades")),
               fields.checks(cell("customerActions"), {
                 ...said("customerActions"),
-                options: Array.map(MachineAction.literals, (value) => ({
-                  value,
-                  label: words.messages.vocabulary.machineAction[value],
-                })),
+                options: [
+                  ...Array.map(MachineAction.literals, (value): { value: AllowedAction; label: string } => ({
+                    value,
+                    label: words.messages.vocabulary.machineAction[value],
+                  })),
+                  ...deedsIn(words.naming),
+                ],
               }),
             ),
             group(

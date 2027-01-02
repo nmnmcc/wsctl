@@ -78,8 +78,21 @@ export const OrderPayment = Schema.Literals([...Unpaid.literals, "begun", "begun
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
 const servicePart = {
-  form: Schema.optionalKey(Schema.Literals(["mailbox", "forward", "limit", "key", "certificate", "place"])),
-  /** The mailbox or the forwarded name that the form is about. Without one it is for a new one. */
+  form: Schema.optionalKey(
+    Schema.Literals([
+      "mailbox",
+      "forward",
+      "limit",
+      "key",
+      "wordpress",
+      "database",
+      "ftp",
+      "task",
+      "certificate",
+      "place",
+    ]),
+  ),
+  /** The mailbox, the forwarded name or the user that the form is about. Without one it is for a new one. */
   address: Schema.optionalKey(Schema.String),
   /** Which addresses are listed, if not all. */
   show: Schema.optionalKey(Schema.Literals(["mailbox", "forward"])),
@@ -92,6 +105,8 @@ export const ServicePartSearch = Schema.Struct(servicePart);
 const serviceDeeds = {
   do: Schema.optionalKey(Schema.Literal("reinstall")),
   reverse: Schema.optionalKey(Schema.String),
+  /** What only its panel does with it. */
+  deed: Schema.optionalKey(ModuleName),
 };
 export const ServiceDeeds = Schema.Struct(serviceDeeds);
 
@@ -344,7 +359,7 @@ export const CustomerRoute = Route.union({
   Sites: Route.make("/sites", { search: productSearch }),
   Services: Route.make("/services", { search: productSearch }),
   /** A website is found by its domain, and also by its ID, as any other service is. */
-  Site: Route.make("/sites/:domain", { params: { domain: HostName } }),
+  Site: Route.make("/sites/:domain", { params: { domain: HostName }, search: serviceDeeds }),
   SitePart: Route.make("/sites/:domain/:part", {
     params: { domain: HostName, part: ServicePart },
     search: servicePart,

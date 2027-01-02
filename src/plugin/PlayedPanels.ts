@@ -7,6 +7,7 @@
 import { Array, Effect, Layer, Predicate, Record, Redacted, String } from "effect";
 
 import { ServiceId } from "#domain/Ids";
+import type { Shortcut } from "#domain/Modules";
 import { Email, HostName } from "#domain/Text";
 import { Ipv4, Ipv6, shortly, ZoneRecord } from "#domain/Zone";
 import type { Account, Mailed, Panel, Server } from "#server/modules/Panel";
@@ -47,6 +48,7 @@ export const account: Account & Mailed = {
   },
   domain: HostName.make("example.com"),
   username: "joshop",
+  addresses: [],
   password: Redacted.make("s3cret&=x"),
   sshKey: null,
   quantity: 1,
@@ -77,7 +79,10 @@ export type Answers = Readonly<Record<string, Reply | ((request: Received) => Re
  *
  * @since 0.1.0
  */
-export const play = Effect.fnUntraced(function* (kind: PanelKind, answers: Answers | ((request: Received) => Reply)) {
+export const play = Effect.fnUntraced(function* (
+  kind: PanelKind,
+  answers: Answers | ((request: Received) => Reply | Effect.Effect<Reply>),
+) {
   const { http, received } = yield* simulate((request) => {
     if (Predicate.isFunction(answers)) return answers(request);
     const answer = answers[commandOf(request.url)] ?? { status: 404, body: "" };
@@ -123,6 +128,18 @@ export const addressUnproven = {
  */
 export const givePassword = (panel: Panel, given: Account) =>
   Effect.flatMap(Effect.orDie(Effect.fromNullishOr(panel.setPassword)), (give) => give(given));
+
+/** Where somebody asks for a link from, in a network that documentation has for itself. */
+const visitor = "198.51.100.7";
+
+/**
+ * The link that signs somebody at `198.51.100.7` in to an account, or to a part
+ * of its panel, at a panel that has such links.
+ *
+ * @since 0.1.0
+ */
+export const enter = (panel: Panel, into: Account, to: Shortcut | null = null) =>
+  Effect.flatMap(Effect.orDie(Effect.fromNullishOr(panel.login)), (login) => login(into, to, visitor));
 
 const ttl = 3600;
 const { A, AAAA, CAA, CNAME, MX, NS, Redirect, SRV, TXT } = ZoneRecord.cases;

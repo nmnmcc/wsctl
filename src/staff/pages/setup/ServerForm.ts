@@ -11,7 +11,15 @@ import { gathered } from "#domain/Completed";
 import { ServerId } from "#domain/Ids";
 import type { PanelName, PanelView } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
-import { ServerAccess, ServerEdit, ServerPlace, type ServerTrial, type ServerView } from "#domain/Servers";
+import {
+  isFull,
+  ServerAccess,
+  ServerEdit,
+  ServerPlace,
+  type ServerTrial,
+  type ServerView,
+  takenOf,
+} from "#domain/Servers";
 import { ServerCheck } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -82,7 +90,17 @@ export const EditForm = Form.about("EditForm", ServerId, {
 
 /** A server as it is, to change one thing of it. */
 export const unchanged = (server: ServerView): ServerEdit =>
-  Struct.omit(server, ["id", "module", "accounts", "suspended", "pending", "fingerprint", "answers", "vitals"]);
+  Struct.omit(server, [
+    "id",
+    "module",
+    "accounts",
+    "others",
+    "suspended",
+    "pending",
+    "fingerprint",
+    "answers",
+    "vitals",
+  ]);
 
 const encoded = Form.filled(ServerEdit);
 const encodedAccess = Form.filled(ServerAccess);
@@ -98,6 +116,7 @@ export const foundPlace = ({ address, nameservers }: ServerTrial): PlaceValues =
   ip: address ?? "",
   nameservers,
   maxAccounts: null,
+  maxStorage: null,
   disabled: false,
   groupName: "",
   location: "",
@@ -112,10 +131,19 @@ export const silentAt = ({ answers }: ServerView) => Array.filter(answers, ({ is
 
 /** How a server is, in a word. That it does not answer matters more than whether anything new is set up there. */
 export const ServerState = <M>(h: Html.H<M>, { setup: { servers: own } }: StaffTexts, server: ServerView) => {
-  const { accounts, disabled, maxAccounts } = server;
   if (Array.isReadonlyArrayNonEmpty(silentAt(server))) return Status(h, "bad", own.silent);
-  if (disabled) return Status(h, "quiet", own.closed);
-  return maxAccounts !== null && accounts >= maxAccounts ? Status(h, "warn", own.full) : Status(h, "good", own.open);
+  if (server.disabled) return Status(h, "quiet", own.closed);
+  return isFull(server) ? Status(h, "warn", own.full) : Status(h, "good", own.open);
+};
+
+/** How many accounts a server has, of those that it takes if there is a limit. */
+export const accountsOf = (
+  { format }: Wording,
+  { setup: { servers: own } }: StaffTexts,
+  server: Pick<ServerView, "accounts" | "maxAccounts" | "others">,
+): string => {
+  const taken = format.number(takenOf(server));
+  return server.maxAccounts === null ? taken : own.ofAll(taken, format.number(server.maxAccounts));
 };
 
 /** Whether what is asked of a server works. */
@@ -176,6 +204,7 @@ const PlaceFields = <M, Whole extends object>(
       fields.text(Form.at(cell, "name"), { label: setup.name }),
       fields.text(Form.at(cell, "groupName"), { label: own.group }),
       fields.optionalInteger(Form.at(cell, "maxAccounts"), { label: own.maxAccounts, none: own.noLimit }),
+      fields.optionalInteger(Form.at(cell, "maxStorage"), { label: own.maxStorage, none: own.noLimit }),
       Option.getOrNull(
         Option.map(currency, (standard) =>
           fields.optionalAmount(Form.at(cell, "monthlyCost"), standard, { label: own.monthlyCost }),

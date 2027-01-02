@@ -21,6 +21,7 @@ import { toldText } from "#localization/Measures";
 import { addresses, commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Course } from "./Course.ts";
 import { Tabs, titleOf } from "./Frame.ts";
 import { Metering } from "./Metering.ts";
 import { GetUsage } from "./Queries.ts";
@@ -107,7 +108,8 @@ export const UsagePage = Html.component({
             service.isWebsite && Tabs(h, words, texts, rights, service, "usage"),
             Loaded(h, words, h.queries.usage, ({ last: now, months }) => {
               // What its panel tells of its space may be known all the same, and stands below.
-              if (now === null) return rights.space ? h.div() : h.p.class("faint").children(own.unknown);
+              if (now === null)
+                return rights.space || service.abilities.course ? h.div() : h.p.class("faint").children(own.unknown);
               const there = Array.filter(Metric.literals, (each) => Array.isReadonlyArrayNonEmpty(known(months, each)));
               const shown = Array.contains(there, metric) ? metric : Option.getOrNull(Array.head(there));
               const newest = Option.getOrNull(Array.last(months))?.from ?? null;
@@ -147,6 +149,7 @@ export const UsagePage = Html.component({
                   ),
               );
             }),
+            service.abilities.course && Course(h, { props: { service } }),
             rights.space &&
               Space(h, {
                 props: {

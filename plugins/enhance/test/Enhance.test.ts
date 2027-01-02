@@ -5,7 +5,7 @@ import { Array, DateTime, Effect, Option, Predicate, Schema, Stream, String } fr
 
 import { enhance } from "../src/Enhance.ts";
 
-const { account, addressUnproven, givePassword, play, server, unproven } = Panels;
+const { account, addressUnproven, enter, givePassword, play, server, unproven } = Panels;
 
 const main = "8b7f2a51-6c3e-4f0a-9d2b-1e4c5a6b7c8d";
 const customer = "3d1c9e72-0b4a-4c8e-a5f1-6e2d7b9a0c13";
@@ -496,7 +496,7 @@ layer(database())("Enhance", (it) => {
         [`GET /api/orgs/${customer}/members/${member}/sso`]: json(link, 201),
       });
       yield* givePassword(panel, placed);
-      const url = yield* panel.login?.(placed, null) ?? Effect.die("There is no login.");
+      const url = yield* enter(panel, placed);
       assert.strictEqual(url.href, link);
       assert.deepStrictEqual(yield* requests, [
         [`GET /api/orgs/${customer}`],

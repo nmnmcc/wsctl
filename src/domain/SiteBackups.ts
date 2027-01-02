@@ -118,6 +118,11 @@ export const SiteBackups = Schema.Struct({
   next: Schema.NullOr(CalendarDate),
   /** Whether the panel makes one at any time. */
   makes: Schema.Boolean,
+  /**
+   * How many its customer may have at once, who deletes one before another is made when there are so many. Nothing if the
+   * panel looks after that by itself.
+   */
+  allowed: Schema.NullOr(Schema.Int),
   /** Whether something of them can be brought back here now. */
   restores: Schema.Boolean,
   /** Whether each of them can be had as a file. */
@@ -131,7 +136,10 @@ export const SiteBackups = Schema.Struct({
    * databases those of who gets into them, and with the mail those of the mailboxes. Whoever knew one can use it again.
    */
   passwords: Schema.Array(BackupPart),
-  /** For how many days each is kept that was made before the machine was made anew. Nothing if none are made. */
+  /**
+   * For how many days each is kept that was made before the machine was made anew. Nothing if none are made, or if its
+   * customer decides how long.
+   */
   keptFor: Schema.NullOr(Schema.Int),
   run: Schema.NullOr(SiteBackupRun),
 });

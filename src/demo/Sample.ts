@@ -38,6 +38,7 @@ import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
+import { IpRangeInput } from "#domain/IpRanges";
 import { Language } from "#domain/Language";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
@@ -515,6 +516,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       username: "root",
       nameservers: ["ns1.example.net", "ns2.example.net"],
       maxAccounts: 200,
+      maxStorage: 90,
       groupName: "shared",
       monthlyCost: 12_000,
       publicName: "Tokyo 1",
@@ -532,12 +534,40 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       username: "root@pam!billing",
       nameservers: [],
       maxAccounts: 80,
+      maxStorage: null,
       groupName: "vps",
       monthlyCost: 9000,
       publicName: "Osaka 1",
       checks: ["web"],
       statusUrl: null,
       module: "proxmox",
+    }),
+  });
+  const servers = yield* setup.servers();
+  const osaka = Array.map(
+    Array.filter(servers, ({ module }) => module === "proxmox"),
+    ({ id }) => id,
+  );
+  yield* setup.addIpRange({
+    payload: yield* given(IpRangeInput, {
+      name: "Osaka 1, IPv4",
+      network: "198.51.100.0/24",
+      gateway: "198.51.100.1",
+      first: null,
+      last: null,
+      kept: ["198.51.100.2", "198.51.100.3"],
+      servers: osaka,
+    }),
+  });
+  yield* setup.addIpRange({
+    payload: yield* given(IpRangeInput, {
+      name: "Osaka 1, IPv6",
+      network: "2001:db8:64::/64",
+      gateway: "fe80::1",
+      first: "2001:db8:64::10",
+      last: null,
+      kept: [],
+      servers: osaka,
     }),
   });
   // It waits until somebody signs in at Google, which nobody does here.
@@ -943,7 +973,11 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
             memoryMegabytes: 4096,
             diskGigabytes: null,
             storage: "local-zfs",
+            snapshots: 2,
+            discs: "",
             bridge: "",
+            ipv4: 1,
+            ipv6: 1,
             cloudInit: true,
             start: true,
           },

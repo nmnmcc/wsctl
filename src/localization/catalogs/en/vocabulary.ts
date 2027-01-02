@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "Yes", no: "No" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "Database",
+    ftp: "FTP account",
+    php: "PHP",
+    schedule: "Scheduled task",
+  },
   takenList: {
     customers: "Customers",
     users: "People",
@@ -521,6 +528,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "Domain",
     server: "Server",
     username: "Username",
+    kept: "Values at the panel",
     ip: "IP address",
     password: "Password",
     gateway: "Payment method",
@@ -748,6 +756,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "Lift a suspension for a usage limit",
     unsuspendOnDay: "Lift a suspension on the day set for it",
     alignStatus: "Match the status of an account",
+    markAccount: "Mark an account as that of a service",
     rekey: "Set a new password for a service that was moved",
     changeUser: "Move a service to its new user in the panel",
     links: "Set the links in the panel of a service",

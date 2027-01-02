@@ -68,6 +68,7 @@ import * as StaffTexts from "#staff/Texts";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
+import * as Consoles from "../Consoles.ts";
 import * as Currencies from "../Currencies.ts";
 import type { Database } from "../database/Database.ts";
 import * as Entrance from "../Entrance.ts";
@@ -85,7 +86,6 @@ import * as Payments from "../Payments.ts";
 import type { BroughtReports } from "../plugins/Loader.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Previews from "../Previews.ts";
-import * as Provisioning from "../Provisioning.ts";
 import { readerOf } from "../Readers.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Rules from "../Settings.ts";
@@ -557,7 +557,7 @@ const customers = ready({
   // console of a machine for whoever is in an account.
   admitted: (viewer, route, settings) =>
     Effect.map(
-      Effect.all([Payments.formHosts, viewer.session === null ? Effect.succeed([]) : Provisioning.consoleHosts]),
+      Effect.all([Payments.formHosts, viewer.session === null ? Effect.succeed([]) : Consoles.hosts]),
       ([hosts, sockets]) =>
         alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false, sockets }),
     ),

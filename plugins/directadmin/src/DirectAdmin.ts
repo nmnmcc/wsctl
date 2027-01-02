@@ -30,6 +30,7 @@ import { keysOf } from "./Keys.ts";
 import { mailOf } from "./Mail.ts";
 import { redirectsOf } from "./Redirects.ts";
 import { spaceOf } from "./Space.ts";
+import { toolsOf } from "./Tools.ts";
 
 /** The domain of a reseller is at the main address of the server, so a product cannot say another. */
 const unaddressedReseller = Schema.makeFilter(
@@ -320,21 +321,30 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
           : Failure.refused(`DirectAdmin does not hand out this file (status ${opened.failure.status}).`),
     );
 
+  /** Has the newer interface do something, which tells in words why it did not. */
+  const tell = Effect.fn("DirectAdmin.tell")(function* (
+    method: "DELETE" | "POST",
+    path: string,
+    payload?: Schema.JsonObject,
+  ) {
+    const request = HttpClientRequest.make(method)(`${base}${path}`);
+    const answered = yield* answer(
+      payload === undefined ? request : HttpClientRequest.bodyJsonUnsafe(request, payload),
+    );
+    if (Http.isSuccess(answered)) return answered;
+    if (answered.status === 404) return yield* Failure.unsupported("This version of DirectAdmin does not do this.");
+    return yield* explain(answered);
+  });
+
   /** A login URL for the user who asks, which DirectAdmin keeps as one of their login keys. */
   const loginUrl = Effect.fn("DirectAdmin.loginUrl")(function* () {
-    const answered = yield* answer(
-      HttpClientRequest.post(`${base}/api/login-keys/urls`).pipe(
-        HttpClientRequest.bodyJsonUnsafe({
-          // It is bound to no address: the one that wsctl sees need not be the one that DirectAdmin sees.
-          allowNetworks: [],
-          // DirectAdmin reads the current password only in a session, but wants it in every request.
-          currentPassword: Redacted.value(server.secret),
-        }),
-      ),
-    );
-    if (Http.isSuccess(answered)) return (yield* Http.json(LoginUrl)(answered)).url;
-    if (answered.status === 404) return yield* Failure.unsupported("This version of DirectAdmin makes no login URLs.");
-    return yield* explain(answered);
+    const answered = yield* tell("POST", "/api/login-keys/urls", {
+      // It is bound to no address: the one that wsctl sees need not be the one that DirectAdmin sees.
+      allowNetworks: [],
+      // DirectAdmin reads the current password only in a session, but wants it in every request.
+      currentPassword: Redacted.value(server.secret),
+    });
+    return (yield* Http.json(LoginUrl)(answered)).url;
   });
 
   /** Asks the newer interface for something that belongs to a website. */
@@ -345,7 +355,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
         : explain(answered),
     );
 
-  return { ask, askNewer, askOr, loginUrl, namesFrom, open, read, run };
+  return { ask, askNewer, askOr, loginUrl, namesFrom, open, read, run, tell };
 };
 
 /** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */
@@ -504,12 +514,14 @@ export const directadmin = Panel.make({
       /** The same connection as the user of an account, for whom whoever manages them may act. */
       const as = ({ username }: Panel.Held) => connect(http, { ...server, username: `${server.username}|${username}` });
       return {
+        login: (account) => as(account).loginUrl(),
         certificates: certificatesOf(as),
         mail: mailOf(as),
         redirects: redirectsOf(as),
         ...(!reseller && {
           backups: backupsOf(as),
           space: spaceOf(as),
+          tools: toolsOf(as),
           keys: keysOf(as, ({ username }) =>
             Effect.map(
               read("CMD_API_SHOW_USER_CONFIG", { user: username }, Configuration),

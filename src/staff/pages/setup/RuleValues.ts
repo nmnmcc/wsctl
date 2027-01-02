@@ -1,5 +1,5 @@
 /** What each rule of the operator is set to, in words. */
-import { Array, Option, Predicate, Record, Result, String } from "effect";
+import { Array, Option, Predicate, Record, Result, Schema, String } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { Wording } from "#components/Words";
@@ -10,6 +10,7 @@ import { FramePart } from "#domain/Front";
 import type { DepartmentId } from "#domain/Ids";
 import { endonymOf } from "#domain/Language";
 import type { LookFile } from "#domain/Look";
+import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { OrderSignal } from "#domain/OrderSignals";
@@ -20,7 +21,7 @@ import type { RuleName } from "#domain/SettingsVersions";
 import type { DepartmentView } from "#domain/Support";
 import { languagesOf } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { moduleName } from "#localization/Cells";
+import { deedsIn, moduleName } from "#localization/Cells";
 
 import { compared, each, type Line, line, named, perhaps, translated } from "../../Values.ts";
 
@@ -31,6 +32,8 @@ export interface Known {
   readonly currencies: ReadonlyArray<Currency>;
   readonly departments: ReadonlyArray<Pick<DepartmentView, "id" | "name">>;
 }
+
+const isMachineAction = Schema.is(MachineAction);
 
 const text = perhaps((value: string) => value);
 const file = perhaps(({ name }: LookFile) => name);
@@ -187,7 +190,15 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     cancelOrdersAfter: days,
     restAfter: days,
     creditDowngrades: onOff,
-    customerActions: allNamed(vocabulary.machineAction),
+    customerActions: each((action) =>
+      isMachineAction(action)
+        ? vocabulary.machineAction[action]
+        : Option.match(
+            Array.findFirst(deedsIn(naming), ({ value }) => value === action),
+            // Of a panel without servers there is only the name.
+            { onNone: () => action, onSome: ({ label }) => label },
+          ),
+    ),
     objections: (taken) =>
       taken === null
         ? []

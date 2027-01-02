@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Effect, Layer, Redacted, String } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 
-import { hash, hashWith } from "../src/ShadowPasswords.ts";
+import { hash, hashWith } from "#server/modules/panels/ShadowPasswords";
 
 const chance = Layer.merge(Digest.layerWebCrypto, SecureRandom.layerWebCrypto);
 

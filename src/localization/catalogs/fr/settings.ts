@@ -409,6 +409,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "Filtre antispam (1 ou 0)",
     dnsControl: "Enregistrements DNS (1 ou 0)",
     systemInfo: "Informations système (1 ou 0)",
+    moreIpv4: "Adresses IPv4 supplémentaires",
+    moreIpv6: "Adresses IPv6 supplémentaires",
   },
   addons: "Formule complémentaire",
 };

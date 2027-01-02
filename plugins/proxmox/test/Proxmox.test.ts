@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
+import { Domain, Http, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Fiber, Option, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Fiber, Option, Record, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Socket } from "effect/socket";
 import { TestClock } from "effect/testing";
 
 import { proxmox } from "../src/Proxmox.ts";
@@ -138,6 +139,12 @@ const startOf = (guest: string, kind: string) => [
   ending(kind),
 ];
 
+/** A connection on which nobody says anything. */
+const silent = Socket.make({
+  reader: Effect.succeed({ pull: Effect.never, upgrade: () => Effect.void }),
+  writer: Effect.succeed({ write: () => Effect.void, writeAll: () => Effect.void }),
+});
+
 /** Waits, in real time, until there were as many requests. */
 const until = (received: Effect.Effect<ReadonlyArray<Received>>, count: number) =>
   TestClock.withLive(
@@ -200,7 +207,11 @@ layer(database())("A container", (it) => {
       memoryMegabytes: 2048,
       diskGigabytes: null,
       storage: "local",
+      snapshots: null,
+      discs: "",
       bridge: "",
+      ipv4: null,
+      ipv6: null,
       cloudInit: false,
       start: true,
     };
@@ -425,6 +436,89 @@ layer(database())("A container", (it) => {
         });
         yield* assertHeard;
       }),
+  );
+
+  it.effect("tells what it did before, and nothing of when it was off", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        turn(
+          "GET /nodes/pve1/lxc/101/rrddata",
+          yes(
+            `[{"time":1735689600,"cpu":0.25,"maxcpu":2,"mem":1048576,"netin":10.5,"netout":20,"diskread":0,"diskwrite":4},{"time":1735689660}]`,
+          ),
+          { timeframe: "week", cf: "AVERAGE" },
+        ),
+      ]);
+      const moments = yield* (yield* Effect.fromNullishOr(hypervisor.course))(account, "week");
+      assert.deepStrictEqual(moments, [
+        {
+          at: DateTime.makeUnsafe("2025-01-01T00:00:00Z"),
+          load: 0.25,
+          memoryMegabytes: 1,
+          received: 10.5,
+          sent: 20,
+          read: 0,
+          written: 4,
+        },
+        {
+          at: DateTime.makeUnsafe("2025-01-01T00:01:00Z"),
+          load: null,
+          memoryMegabytes: null,
+          received: null,
+          sent: null,
+          read: null,
+          written: null,
+        },
+      ]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("shows its screen to whoever has its password, through wsctl, which alone has the token for it", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make(Array.empty<readonly [string, Http.Beginning]>());
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          turn(
+            "POST /nodes/pve1/qemu/101/vncproxy",
+            yes(`{"port":"5900","ticket":"PVEVNC:65::a+b/c==","password":"Zk3!x~9Q","user":"root@pam!billing"}`),
+            { websocket: "1", "generate-password": "1" },
+          ),
+        ],
+        machine,
+      ).pipe(
+        Effect.provideService(Http.Sockets, {
+          open: (_, { href }, beginning) =>
+            Effect.as(Ref.update(asked, Array.append([href, beginning] as const)), silent),
+        }),
+      );
+      const { password, url } = yield* (yield* Effect.fromNullishOr(hypervisor.console))(account);
+      assert.strictEqual(
+        url.href,
+        "wss://panel.example.net:8006/api2/json/nodes/pve1/qemu/101/vncwebsocket?port=5900&vncticket=PVEVNC%3A65%3A%3Aa%2Bb%2Fc%3D%3D",
+      );
+      assert.strictEqual(Redacted.value(password), "Zk3!x~9Q");
+      yield* assertHeard;
+      yield* Effect.scoped((yield* Effect.fromNullishOr(hypervisor.relay))(account, url));
+      assert.deepStrictEqual(yield* Ref.get(asked), [
+        [url.href, { headers: { Authorization: "PVEAPIToken=root@pam!billing=0b6c-secret" }, protocols: ["binary"] }],
+      ]);
+    }),
+  );
+
+  it.effect("shows the screen of a container to whoever has its ticket, as that has no password", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        turn("POST /nodes/pve1/lxc/101/vncproxy", yes(`{"port":5901,"ticket":"PVEVNC:65::abc"}`), { websocket: "1" }),
+      ]);
+      const { password, url } = yield* (yield* Effect.fromNullishOr(hypervisor.console))(account);
+      assert.strictEqual(Redacted.value(password), "PVEVNC:65::abc");
+      assert.strictEqual(url.pathname, "/api2/json/nodes/pve1/lxc/101/vncwebsocket");
+      yield* assertHeard;
+    }),
   );
 
   it.effect("must exist to be changed", () =>
@@ -1033,6 +1127,7 @@ layer(database())("What can be done to a guest", (it) => {
         stateOf(lxc, "running"),
         turn(`POST ${lxc}/status/stop`, yes(`"${task("vzstop")}"`)),
         ending("vzstop"),
+        turn(`GET ${lxc}/snapshot`, yes('[{"name":"current"}]')),
         createContainer(yes(`"${task("vzcreate")}"`), { force: "1" }),
         ending("vzcreate"),
         ...startOf(lxc, "vzstart"),
@@ -1055,6 +1150,7 @@ layer(database())("What can be done to a guest", (it) => {
           stateOf(guest, "running"),
           turn(`POST ${guest}/status/stop`, yes(`"${task("qmstop")}"`)),
           ending("qmstop"),
+          turn(`GET ${guest}/snapshot`, yes('[{"name":"current"}]')),
           turn(`DELETE ${guest}`, yes(`"${task("qmdestroy")}"`), { purge: "1" }),
           ending("qmdestroy"),
           clone(yes(`"${task("qmclone", 9000)}"`)),
@@ -1077,10 +1173,385 @@ layer(database())("What can be done to a guest", (it) => {
     }),
   );
 
+  it.effect("keeps its state at some times, of which only those of wsctl are for its customer", () =>
+    Effect.gen(function* () {
+      const list = turn(
+        `GET ${lxc}/snapshot`,
+        yes(
+          '[{"name":"before-upgrade","snaptime":1767200000},{"name":"wsctl-1767225600","snaptime":1767225600},{"name":"current"}]',
+        ),
+      );
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "lxc")),
+          list,
+          listing(guestIn("pve1", "lxc")),
+          turn(`POST ${lxc}/snapshot`, yes(`"${task("vzsnapshot")}"`), {
+            snapname: "wsctl-0",
+            description: "Made by wsctl",
+          }),
+          ending("vzsnapshot"),
+          listing(guestIn("pve1", "lxc")),
+          list,
+          listing(guestIn("pve1", "lxc")),
+          list,
+          turn(`DELETE ${lxc}/snapshot/wsctl-1767225600`, yes(`"${task("vzdelsnapshot")}"`)),
+          ending("vzdelsnapshot"),
+        ],
+        { ...container, snapshots: 2 },
+      );
+      const { all, snapshots } = yield* Effect.fromNullishOr(hypervisor.backups);
+      assert(snapshots?.most !== undefined);
+      assert.strictEqual(yield* snapshots.most(account), 2);
+      assert.deepStrictEqual((yield* all(account)).backups, [
+        {
+          id: "wsctl-1767225600",
+          madeAt: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
+          parts: ["files"],
+          megabytes: null,
+        },
+      ]);
+      yield* snapshots.make(account);
+      // That of the operator stays, whoever asks for it.
+      yield* snapshots.remove(account, "before-upgrade");
+      yield* snapshots.remove(account, "wsctl-1767225600");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("goes back to a snapshot with what it may have now, and with what is stopped now", () =>
+    Effect.gen(function* () {
+      const guest = "/nodes/pve1/qemu/101";
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          stateOf(guest, "running"),
+          turn(`GET ${guest}/config`, yes('{"cores":2,"memory":"2048","net0":"virtio=BC:24:11:0A:0B:0C,firewall=1"}')),
+          rulesOf(guest, '{"pos":0,"type":"out","action":"DROP","comment":"wsctl"}'),
+          isOn(guest, true),
+          isInForce(true),
+          turn(`POST ${guest}/snapshot/wsctl-1767225600/rollback`, yes(`"${task("qmrollback")}"`)),
+          ending("qmrollback"),
+          turn(`PUT ${guest}/config`, yes(), { cores: "2", memory: "2048" }),
+          isInForce(true),
+          rulesOf(guest, '{"pos":0,"type":"out","action":"DROP","comment":"wsctl"}'),
+          rule(guest, { type: "out", action: "DROP" }),
+          turn(`DELETE ${guest}/firewall/rules/1`, yes()),
+          isOn(guest, true),
+          turn(`PUT ${guest}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`GET ${guest}/config`, yes('{"net0":"virtio=BC:24:11:0A:0B:0C"}')),
+          turn(`PUT ${guest}/config`, yes(), { net0: "virtio=BC:24:11:0A:0B:0C,firewall=1" }),
+          ...startOf(guest, "qmstart"),
+        ],
+        machine,
+      );
+      const restoring = yield* Effect.fromNullishOr(hypervisor.backups?.restoring);
+      yield* restoring.restore(account, "wsctl-1767225600", ["files"]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("loses its snapshots when it is made anew", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        turn(`GET ${lxc}/config`, yes("{}")),
+        rulesOf(lxc),
+        stateOf(lxc, "stopped"),
+        turn(`GET ${lxc}/snapshot`, yes('[{"name":"wsctl-1767225600","snaptime":1767225600},{"name":"current"}]')),
+        turn(`DELETE ${lxc}/snapshot/wsctl-1767225600`, yes(`"${task("vzdelsnapshot")}"`)),
+        ending("vzdelsnapshot"),
+        createContainer(yes(`"${task("vzcreate")}"`), { force: "1" }),
+        ending("vzcreate"),
+        ...startOf(lxc, "vzstart"),
+      ]);
+      yield* acting(hypervisor, "reinstall");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("starts from a disc of the storage for all customers, and from its disk once that is ejected", () =>
+    Effect.gen(function* () {
+      const guest = "/nodes/pve1/qemu/101";
+      const cloudInit = '"ide2":"ceph:vm-101-cloudinit,media=cdrom"';
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          turn("GET /nodes/pve1/storage/discs/content", yes('[{"volid":"discs:iso/debian-13.iso","format":"iso"}]'), {
+            content: "iso",
+          }),
+          // Nobody has said from what it starts, and cloud-init has the first place.
+          listing(guestIn("pve1", "qemu")),
+          turn(`GET ${guest}/config`, yes(`{${cloudInit},"scsi0":"ceph:vm-101-disk-0,size=20G","net0":"virtio"}`)),
+          turn(`PUT ${guest}/config`, yes(), {
+            ide3: "discs:iso/debian-13.iso,media=cdrom",
+            boot: "order=ide3;scsi0;net0",
+          }),
+          listing(guestIn("pve1", "qemu")),
+          turn(
+            `GET ${guest}/config`,
+            yes(`{${cloudInit},"ide3":"discs:iso/debian-13.iso,media=cdrom,size=700M","boot":"order=ide3;scsi0;net0"}`),
+          ),
+          turn(`PUT ${guest}/config`, yes(), { ide3: "none,media=cdrom", boot: "order=scsi0;net0" }),
+          // Without a disc there is nothing to eject.
+          listing(guestIn("pve1", "qemu")),
+          turn(`GET ${guest}/config`, yes(`{${cloudInit}}`)),
+        ],
+        { ...machine, discs: "discs" },
+      );
+      const { "eject-disc": eject, "insert-disc": insert } = yield* Effect.fromNullishOr(hypervisor.deeds);
+      assert(eject !== undefined && insert?.choices !== undefined);
+      assert.deepStrictEqual(yield* insert.choices(account), [
+        { id: "discs:iso/debian-13.iso", name: "debian-13.iso" },
+      ]);
+      yield* insert.run(account, "discs:iso/debian-13.iso");
+      yield* eject.run(account, null);
+      yield* eject.run(account, null);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("has no disc inserted where the product names no storage for them, or makes containers", () =>
+    Effect.gen(function* () {
+      for (const settings of [machine, { ...container, discs: "discs" }]) {
+        const { hypervisor } = yield* converse([], settings);
+        assert.deepStrictEqual(hypervisor.deeds, { "insert-disc": undefined, "eject-disc": undefined });
+      }
+    }),
+  );
+
   it.effect("does nothing to a guest that is not there", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([listing(""), isFree()]);
       assert.strictEqual((yield* failureOf(acting(hypervisor, "reboot"))).reason, "Refused");
+      yield* assertHeard;
+    }),
+  );
+});
+
+const ipv4 = (ip: string): Panel.GivenAddress => ({ ip, family: "IPv4", prefixLength: 24, gateway: "203.0.113.1" });
+const ipv6 = (ip: string): Panel.GivenAddress => ({ ip, family: "IPv6", prefixLength: 64, gateway: "fe80::1" });
+
+/** The lists of addresses from which a guest may send. */
+const listsOf = (guest: string, ...names: ReadonlyArray<string>) =>
+  turn(
+    `GET ${guest}/firewall/ipset`,
+    yes(
+      `[${Array.join(
+        Array.map(names, (name) => `{"name":"${name}"}`),
+        ",",
+      )}]`,
+    ),
+  );
+const listMade = (guest: string, name: string) => turn(`POST ${guest}/firewall/ipset`, yes(), { name });
+const listed = (guest: string, name: string, ...ips: ReadonlyArray<string>) =>
+  turn(
+    `GET ${guest}/firewall/ipset/${name}`,
+    yes(
+      `[${Array.join(
+        Array.map(ips, (cidr) => `{"cidr":"${cidr}"}`),
+        ",",
+      )}]`,
+    ),
+  );
+const letIn = (guest: string, name: string, cidr: string) =>
+  turn(`POST ${guest}/firewall/ipset/${name}`, yes(), { cidr });
+const letOut = (guest: string, name: string, cidr: string) =>
+  turn(`DELETE ${guest}/firewall/ipset/${name}/${cidr}`, yes());
+
+/** How many addresses a guest has to have. */
+const countOf = (settings: Schema.Json, options: Readonly<Record<string, string>> = {}) =>
+  Effect.flatMap(converse([], settings), ({ hypervisor: { addressCount } }) =>
+    addressCount === undefined ? Effect.die("Proxmox counts addresses.") : addressCount({ ...account, options }),
+  );
+
+layer(database())("The addresses that the operator gives a guest", (it) => {
+  const inContainer = "/nodes/pve1/lxc/101";
+  const inMachine = "/nodes/pve1/qemu/101";
+  const firstCard = "name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,rate=10,type=veth";
+
+  it.effect("are as many as the product says, and as many more as were bought", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual(yield* countOf(container), { ipv4: null, ipv6: null });
+      assert.deepStrictEqual(yield* countOf({ ...container, ipv4: 1 }), { ipv4: 1, ipv6: null });
+      assert.deepStrictEqual(yield* countOf({ ...container, ipv4: 1 }, { moreIpv4: "2", moreIpv6: "1" }), {
+        ipv4: 3,
+        ipv6: 1,
+      });
+      assert.deepStrictEqual(yield* countOf({ ...container, ipv4: 1 }, { ipv4: "4" }), { ipv4: 4, ipv6: null });
+    }),
+  );
+
+  it.effect("are those of a new container, which can send from no other", () =>
+    Effect.gen(function* () {
+      const net0 = "name=eth0,bridge=vmbr1,ip=203.0.113.3/24,gw=203.0.113.1,ip6=2001:db8::3/64,gw6=fe80::1";
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          ...lookup("lxc"),
+          nextId(),
+          createContainer(yes(`"${task("vzcreate")}"`), { net0 }),
+          ending("vzcreate"),
+          turn(`GET ${inContainer}/config`, yes(`{"net0":"${net0},hwaddr=BC:24:11:0A:0B:0C"}`)),
+          listsOf(inContainer),
+          listMade(inContainer, "ipfilter-net0"),
+          letIn(inContainer, "ipfilter-net0", "203.0.113.3"),
+          letIn(inContainer, "ipfilter-net0", "2001:db8::3"),
+          isOn(inContainer, false),
+          switchedOn(inContainer),
+          turn(`PUT ${inContainer}/config`, yes(), {
+            net0: "name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,ip=203.0.113.3/24,gw=203.0.113.1,ip6=2001:db8::3/64,gw6=fe80::1,firewall=1",
+          }),
+          ...startOf(inContainer, "vzstart"),
+        ],
+        { ...container, ipv4: 1, ipv6: 1 },
+      );
+      yield* hypervisor.create({ ...fresh, addresses: [ipv4("203.0.113.3"), ipv6("2001:db8::3")] });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("get a card each beyond the first, which goes when its address does", () =>
+    Effect.gen(function* () {
+      const resources = turn(`PUT ${inContainer}/config`, yes(), { cores: "2", memory: "2048" });
+      const size = turn(`GET ${inContainer}/config`, yes('{"rootfs":"local-zfs:subvol-101-disk-0,size=20G"}'));
+      const first = `${firstCard},firewall=1,ip=203.0.113.3/24,gw=203.0.113.1`;
+      const further = "name=eth16,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0D,firewall=1,ip=203.0.113.4/24";
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "lxc")),
+          resources,
+          turn(`GET ${inContainer}/config`, yes(`{"net0":"${first}","net1":"name=eth1,bridge=vmbr9"}`)),
+          listsOf(inContainer, "ipfilter-net0"),
+          listed(inContainer, "ipfilter-net0", "203.0.113.3"),
+          listMade(inContainer, "ipfilter-net16"),
+          letIn(inContainer, "ipfilter-net16", "203.0.113.4"),
+          isOn(inContainer, true),
+          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`PUT ${inContainer}/config`, yes(), {
+            net0: first,
+            net16: "name=eth16,bridge=vmbr1,rate=10,type=veth,firewall=1,ip=203.0.113.4/24",
+          }),
+          size,
+          listing(guestIn("pve1", "lxc")),
+          resources,
+          turn(
+            `GET ${inContainer}/config`,
+            yes(`{"net0":"${first}","net1":"name=eth1,bridge=vmbr9","net16":"${further}"}`),
+          ),
+          listsOf(inContainer, "ipfilter-net0", "ipfilter-net16"),
+          listed(inContainer, "ipfilter-net0", "203.0.113.3"),
+          letIn(inContainer, "ipfilter-net0", "203.0.113.9"),
+          letOut(inContainer, "ipfilter-net0", "203.0.113.3"),
+          isOn(inContainer, true),
+          turn(`PUT ${inContainer}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`PUT ${inContainer}/config`, yes(), {
+            net0: `${firstCard},firewall=1,ip=203.0.113.9/24,gw=203.0.113.1`,
+            delete: "net16",
+          }),
+          size,
+        ],
+        { ...container, ipv4: 1 },
+      );
+      yield* hypervisor.change({ ...account, addresses: [ipv4("203.0.113.3"), ipv4("203.0.113.4")] });
+      yield* hypervisor.change({ ...account, addresses: [ipv4("203.0.113.9")] });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("are told to a virtual machine by cloud-init", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          turn(`PUT ${inMachine}/config`, yes(), { cores: "4", memory: "2048" }),
+          turn(
+            `GET ${inMachine}/config`,
+            yes(
+              '{"net0":"virtio=BC:24:11:0A:0B:0C,bridge=vmbr1,tag=20","net17":"virtio=BC:24:11:0A:0B:0F,bridge=vmbr1","ipconfig17":"ip=203.0.113.8/24"}',
+            ),
+          ),
+          turn(`PUT ${inMachine}/config`, yes(), {
+            net0: "virtio=BC:24:11:0A:0B:0C,bridge=vmbr1,tag=20",
+            net16: "virtio,bridge=vmbr1,tag=20",
+            ipconfig0: "ip=dhcp,ip6=2001:db8::3/64,gw6=fe80::1",
+            ipconfig16: "ip6=2001:db8::4/64",
+            delete: "net17,ipconfig17",
+          }),
+        ],
+        { ...machine, ipv6: 2 },
+      );
+      yield* hypervisor.change({ ...account, addresses: [ipv6("2001:db8::3"), ipv6("2001:db8::4")] });
+      yield* assertHeard;
+    }),
+  );
+});
+
+layer(database())("The guests of Proxmox", (it) => {
+  const unknown = {
+    username: "",
+    name: "",
+    company: "",
+    email: null,
+    ip: "",
+    since: null,
+    reseller: null,
+  };
+
+  it.effect("are listed with their sizes and their tags, without what guests are made from", () =>
+    Effect.gen(function* () {
+      const size = '"maxcpu":2,"maxmem":4294967296,"maxdisk":34359738368';
+      const { assertHeard, driver } = yield* converse([
+        listing(
+          Array.join(
+            [
+              `{"vmid":101,"node":"pve1","type":"lxc","name":"web01.example.com","status":"running","tags":"blue;${tag}",${size}}`,
+              '{"vmid":102,"node":"pve2","type":"qemu","name":"db","status":"stopped","tags":"wsctl-other"}',
+              '{"vmid":9000,"node":"pve1","type":"qemu","name":"debian","status":"stopped","template":1}',
+            ],
+            ",",
+          ),
+        ),
+      ]);
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        {
+          ...unknown,
+          id: "101",
+          domain: Domain.HostName.make("web01.example.com"),
+          called: "web01.example.com",
+          plan: "2 CPU, 4 GB RAM, 32 GB",
+          suspended: false,
+          data: { vmid: "101" },
+          mark: shop.id,
+        },
+        {
+          ...unknown,
+          id: "102",
+          domain: null,
+          called: "db",
+          plan: "",
+          suspended: null,
+          data: { vmid: "102" },
+          mark: null,
+        },
+      ]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("get the tag of a service in place of another one, and keep those of the operator", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve2", "qemu", "blue;wsctl-0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708")),
+        turn("PUT /nodes/pve2/qemu/101/config", yes(), { tags: `blue;${tag}` }),
+        listing(guestIn("pve2", "qemu")),
+        turn("GET /cluster/resources", yes("[]"), { type: "vm" }),
+        isFree(),
+      ]);
+      const adopt = hypervisor.adopt?.(account) ?? Effect.void;
+      yield* adopt;
+      // One that has it already, and one that is gone, are left as they are.
+      yield* adopt;
+      yield* adopt;
       yield* assertHeard;
     }),
   );

@@ -49,6 +49,7 @@ export const topics = {
   DailyWork: "cron, nightly, daily work",
   NetworkIssues: "outages, maintenance, incidents, status page",
   Servers: "nodes, control panel, machines",
+  IpRanges: "IPv4, IPv6, pools, subnets, gateway",
   Log: "history, audit, activity",
   Reports: "statistics, revenue, charts",
   Books: "accounting, bookkeeping, journal",

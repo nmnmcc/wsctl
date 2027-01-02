@@ -7,7 +7,7 @@ import { CreditReason, type OwnCreditEntry } from "#domain/Credit";
 import { DomainDifference } from "#domain/DomainFindings";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
 import { endonymOf } from "#domain/Language";
-import type { GatewayName, ModuleKind, NamedModules } from "#domain/Modules";
+import type { DeedName, GatewayName, ModuleKind, NamedModules } from "#domain/Modules";
 import { writtenAs } from "#domain/Network";
 import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
@@ -45,6 +45,17 @@ export const moduleName = (name: string, { modules, translate }: Naming): string
   const brought = modules[name];
   return brought === undefined ? name : translate(brought.label);
 };
+
+/** What the panels in use do on request that others do not know, each with the name of its panel. */
+export const deedsIn = ({ modules, translate }: Naming): ReadonlyArray<{ value: DeedName; label: string }> =>
+  Array.flatMap(Record.toEntries(modules), ([panel, named]) =>
+    named.kind === "panel"
+      ? Array.map(named.deeds, ({ label, name }) => ({
+          value: `${panel}:${name}` as const,
+          label: `${translate(named.label)}: ${translate(label)}`,
+        }))
+      : [],
+  );
 
 /** What a payment provider wants to be said where customers choose it, or nothing. */
 export const gatewayNotice = (name: GatewayName, { modules, translate }: Naming): string => {

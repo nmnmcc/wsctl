@@ -132,6 +132,7 @@ export const records: Messages["records"] = {
   article: "記事",
   block: "ブロックルール",
   trustedNetwork: "許可したネットワーク",
+  ipRange: "IP アドレス範囲",
   identity_provider: "ログイン用サービス",
   botProtection: "ボット対策",
   application: "アプリケーション",
@@ -377,6 +378,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `サービス ${service} を編集`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ConsoleOpened: ({ service }) => `${service} のコンソールを開く`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
@@ -392,9 +394,15 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元するよう指示`,
+  SiteThingMade: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を作成`,
+  SiteThingChanged: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を変更`,
+  SiteThingRemoved: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を削除`,
+  SiteThingEntered: ({ name, service, tool }) =>
+    `サービス ${service} の${vocabulary.siteTool[tool]} ${name} にログイン`,
   SshKeyAdded: ({ fingerprint, name, service }) => `サービス ${service} に SSH 鍵 ${name}（${fingerprint}）を追加`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `サービス ${service} の SSH 鍵 ${name}（${fingerprint}）を削除`,
   SiteBackupDownloaded: ({ file, service }) => `サービス ${service} の ${file} をダウンロード`,
+  SiteBackupRemoved: ({ madeAt, service }) => `サービス ${service} の ${format.moment(madeAt)} のバックアップを削除`,
   SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
@@ -406,6 +414,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   SiteRedirectsChanged: ({ service }) => `サービス ${service} のウェブ転送を変更`,
+  IpAddressGiven: ({ ip, service }) => `サービス ${service} に IP アドレス ${ip} を割り当て`,
+  IpAddressReturned: ({ ip, service }) => `サービス ${service} から IP アドレス ${ip} を回収`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `サービス ${service} の${vocabulary.machineConnection[connection]}を${isOpen ? "許可" : "遮断"}`,
   AddressNamed: ({ address, name, service }) =>

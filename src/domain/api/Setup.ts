@@ -18,7 +18,8 @@ import { Consequences } from "../Consequences.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView, ExchangeView, OwnAmountCounts } from "../Currencies.ts";
 import { FormatState } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { BlockId, MailAccountId, ServerId, TaxClassId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
+import { BlockId, IpRangeId, MailAccountId, ServerId, TaxClassId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
+import { IpRangeInput, IpRangeView } from "../IpRanges.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
 import { MailDomain, MailHeaders, MailTrialInput } from "../MailDomains.ts";
 import { GatewayAccounts, GatewayName, GatewayView, PanelView, ModuleName } from "../Modules.ts";
@@ -265,6 +266,29 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.put("saveServerGroup", "/server-groups", { payload: ServerGroup, error }).annotate(
       NeedsOfStaff,
       "settings.change",
+    ),
+    /** The ranges of IP addresses that services get theirs of, and how many of each are given out. */
+    HttpApiEndpoint.get("ipRanges", "/ip-ranges", { success: Schema.Array(IpRangeView), error }),
+    /** One range of IP addresses. */
+    HttpApiEndpoint.get("ipRange", "/ip-ranges/:id", { params: { id: IpRangeId }, success: IpRangeView, error }),
+    /**
+     * Adds a range of IP addresses. Machines that are set up on its servers from then on get their addresses there, if their
+     * product says how many they have.
+     */
+    HttpApiEndpoint.post("addIpRange", "/ip-ranges", { payload: IpRangeInput, success: IpRangeId, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** Changes a range of IP addresses. The addresses that services have of it stay, and have to be in its network. */
+    HttpApiEndpoint.put("editIpRange", "/ip-ranges/:id", {
+      params: { id: IpRangeId },
+      payload: IpRangeInput,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Deletes a range of IP addresses of which no service has one. Which services had them before stays known. */
+    HttpApiEndpoint.delete("removeIpRange", "/ip-ranges/:id", { params: { id: IpRangeId }, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
     ),
     /** Takes this certificate as that of a server whose certificate is not checked, and no other from then on. */
     HttpApiEndpoint.put("trustCertificate", "/servers/:id/certificate", {

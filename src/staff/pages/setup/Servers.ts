@@ -18,7 +18,7 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ServerState, silentAt } from "./ServerForm.ts";
+import { accountsOf, ServerState, silentAt } from "./ServerForm.ts";
 import { ListServerGroups, ServerGroups } from "./ServerGroups.ts";
 
 class ListServers extends UiHttpApi.QueryService<ListServers>()("staff/ListServers", {
@@ -134,10 +134,9 @@ export const Servers = Html.component({
                       },
                       { name: own.load, isNumber: true, cell: ({ vitals }) => vitals && number(vitals.load) },
                       {
-                        name: titles.Services,
+                        name: own.accounts,
                         isNumber: true,
-                        cell: ({ accounts, maxAccounts }) =>
-                          maxAccounts === null ? number(accounts) : own.ofAll(number(accounts), number(maxAccounts)),
+                        cell: (server) => accountsOf(words, texts, server),
                       },
                       {
                         name: texts.comparison.differences,

@@ -192,6 +192,8 @@ export const servers = snakeCase.table(
     isLetIn: boolean().notNull().default(false),
     nameservers: json(Schema.Array(HostName)).notNull(),
     maxAccounts: integer(),
+    /** In percent of what it has. */
+    maxStorage: integer(),
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
     location: text().notNull().default(""),
@@ -208,6 +210,7 @@ export const servers = snakeCase.table(
     check("servers_fingerprint", sql`not ${t.verified} or ${t.fingerprint} is null`),
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
+    check("servers_max_storage", sql`${t.maxStorage} between 1 and 100`),
     check("servers_monthly_cost", sql`${t.monthlyCost} >= 0`),
   ],
 );
@@ -296,9 +299,11 @@ export const accountChecks = snakeCase.table(
       .references(() => servers.id, { onDelete: "cascade" }),
     at: instant().notNull(),
     accounts: integer().notNull(),
+    /** Those that no service here stands for, which take room as well. */
+    others: integer().notNull(),
     differences: integer().notNull(),
   },
-  (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.differences} >= 0`)],
+  (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.others} >= 0 AND ${t.differences} >= 0`)],
 );
 
 /** The packages of each server with what they hold, as its panel last told. */

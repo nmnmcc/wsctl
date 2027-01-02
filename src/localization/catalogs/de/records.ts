@@ -137,6 +137,7 @@ export const records: Messages["records"] = {
   article: "Artikel",
   block: "Sperrregel",
   trustedNetwork: "freigegebenes Netz",
+  ipRange: "IP-Bereich",
   identity_provider: "Anmeldedienst",
   botProtection: "Bot-Schutz",
   application: "Anwendung",
@@ -410,6 +411,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `Dienst ${service} bearbeitet`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Passwort des Dienstes ${service} angezeigt`,
   ConsoleOpened: ({ service }) => `Konsole von ${service} geöffnet`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Passwort unter „${field}“ von Dienst ${service} angezeigt`,
   MailboxMade: ({ service, address }) => `Postfach ${address} für Dienst ${service} angelegt`,
   MailboxChanged: ({ service, address }) => `Postfach ${address} von Dienst ${service} geändert`,
@@ -426,11 +428,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Sicherung von Dienst ${service} fehlgeschlagen`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Wiederherstellung von Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} angefordert`,
+  SiteThingMade: ({ name, service, tool }) => `${vocabulary.siteTool[tool]} ${name} für Dienst ${service} angelegt`,
+  SiteThingChanged: ({ name, service, tool }) => `${vocabulary.siteTool[tool]} ${name} von Dienst ${service} geändert`,
+  SiteThingRemoved: ({ name, service, tool }) => `${vocabulary.siteTool[tool]} ${name} von Dienst ${service} gelöscht`,
+  SiteThingEntered: ({ name, service, tool }) =>
+    `Bei ${vocabulary.siteTool[tool]} ${name} von Dienst ${service} angemeldet`,
   SshKeyAdded: ({ fingerprint, name, service }) =>
     `SSH-Schlüssel ${name} (${fingerprint}) zu Dienst ${service} hinzugefügt`,
   SshKeyRemoved: ({ fingerprint, name, service }) =>
     `SSH-Schlüssel ${name} (${fingerprint}) von Dienst ${service} gelöscht`,
   SiteBackupDownloaded: ({ file, service }) => `${file} von Dienst ${service} heruntergeladen`,
+  SiteBackupRemoved: ({ madeAt, service }) => `Sicherung von Dienst ${service} vom ${format.moment(madeAt)} gelöscht`,
   SiteRestored: ({ madeAt, service }) =>
     `Dienst ${service} aus der Sicherung vom ${format.moment(madeAt)} wiederhergestellt`,
   SiteRestoreFailed: ({ madeAt, service }) =>
@@ -443,6 +451,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `Früheres Konto des Dienstes ${service} auf ${server} gelöscht`,
   UnmatchedMailChanged: ({ service }) => `Umgang mit E-Mails an unbekannte Adressen von Dienst ${service} geändert`,
   SiteRedirectsChanged: ({ service }) => `Webweiterleitungen von Dienst ${service} geändert`,
+  IpAddressGiven: ({ ip, service }) => `IP-Adresse ${ip} an Dienst ${service} vergeben`,
+  IpAddressReturned: ({ ip, service }) => `IP-Adresse ${ip} von Dienst ${service} zurückgenommen`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `Für Service ${service} ${isOpen ? "zugelassen" : "gesperrt"}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>

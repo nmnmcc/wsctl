@@ -1,12 +1,15 @@
 import { assert, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Ref, Schema, Struct } from "effect";
+import { and, eq } from "drizzle-orm";
+import { Array, Effect, HashMap, Option, Redacted, Ref, Schema, Struct } from "effect";
 
+import type { ServerId } from "#domain/Ids";
 import { GatewayView, type ModuleSettings, ModuleView } from "#domain/Modules";
 import { OwnAmount } from "#domain/OwnAmount";
 import { Fingerprint, type ServerInput, type ServerTrial, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { CurrencyCode, HostName } from "#domain/Text";
+import type { ServerCheck } from "#domain/Vocabulary";
+import * as Comparison from "#server/Comparison";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Health from "#server/Health";
@@ -33,6 +36,7 @@ const server: ServerInput = {
   username: "root",
   nameservers: [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")],
   maxAccounts: 10,
+  maxStorage: null,
   disabled: false,
   groupName: "",
   location: "",
@@ -61,6 +65,17 @@ const change = (values: Partial<Rules>) =>
     yield* Settings.save({ ...settings, ...values });
   });
 
+/** What is known of a server, by what it was asked. */
+const say = (serverId: ServerId, check: ServerCheck, isAnswering: boolean) =>
+  operation(
+    Writer.use((writer) =>
+      writer
+        .update(tables.serverChecks)
+        .set({ isAnswering, since: World.soon })
+        .where(and(eq(tables.serverChecks.serverId, serverId), eq(tables.serverChecks.check, check))),
+    ),
+  );
+
 const lastActivity = Database.use(({ read }) => read.query.activities.findFirst({ orderBy: { id: "desc" } })).pipe(
   Effect.map((row) => row?.activity),
 );
@@ -75,6 +90,7 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         ...shown,
         id,
         accounts: 0,
+        others: 0,
         suspended: 0,
         pending: 0,
         fingerprint: null,
@@ -229,6 +245,68 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
     }),
   );
 
+  test.effect("without room take nothing new, whoever has filled them and with whatever", () =>
+    Effect.gen(function* () {
+      const shared = { ...server, groupName: "shared" };
+      const a = yield* operation(Servers.add({ ...shared, name: "A", maxAccounts: 3, maxStorage: 80 }));
+      const b = yield* operation(Servers.add({ ...shared, name: "B", maxAccounts: 100 }));
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { serverGroup: "shared" } });
+      const { id: customerId } = yield* World.addCustomer();
+      const placed = Effect.map(World.running(customerId, product), ({ serverId }) => serverId);
+      const storing = (used: number) =>
+        operation(
+          Writer.use((writer) =>
+            writer
+              .insert(tables.serverVitals)
+              .values({ serverId: a, load: 0, startedAt: World.soon, storage: { used, size: 1000 } })
+              .onConflictDoUpdate({
+                target: tables.serverVitals.serverId,
+                set: { storage: { used, size: 1000 } },
+              }),
+          ),
+        );
+      yield* operation(Servers.saveGroup({ name: "shared", filling: "inTurn" }));
+      yield* storing(799);
+      assert.deepStrictEqual([yield* placed, yield* placed], [a, b]);
+      yield* storing(800);
+      assert.strictEqual(yield* placed, b);
+      yield* storing(100);
+      assert.strictEqual(yield* placed, a);
+
+      // Of the four accounts that the panel of the one lists, two are those of its services. So there is no room left.
+      const { accounts } = yield* World.Outside;
+      const there = yield* Ref.get(accounts);
+      assert.strictEqual(HashMap.size(there), 4);
+      yield* Comparison.check(a);
+      World.isWith(yield* inquiry(Servers.view(a)), { accounts: 2, others: 2 });
+      assert.strictEqual(yield* placed, b);
+      assert.strictEqual(yield* placed, b);
+    }),
+  );
+
+  test.effect("whose panel does not answer take nothing new as long as another one does", () =>
+    Effect.gen(function* () {
+      const shared = { ...server, groupName: "shared", checks: ["panel", "web"] } as const;
+      const a = yield* operation(Servers.add({ ...shared, name: "A" }));
+      const b = yield* operation(Servers.add({ ...shared, name: "B" }));
+      const next = inquiry(Effect.map(Provisioning.nextServer("cpanel", "shared", null), Option.map(Struct.get("id"))));
+      assert.deepStrictEqual(yield* next, Option.some(a));
+      // Its websites are no matter for a new account.
+      yield* say(a, "web", false);
+      assert.deepStrictEqual(yield* next, Option.some(a));
+      yield* say(a, "panel", false);
+      assert.deepStrictEqual(yield* next, Option.some(b));
+      // If none answers, the work waits for the one that would have been next.
+      yield* say(b, "panel", false);
+      assert.deepStrictEqual(yield* next, Option.some(a));
+      yield* say(b, "panel", true);
+      assert.deepStrictEqual(yield* next, Option.some(b));
+      // What nobody asks any more is not known.
+      yield* operation(change({ watchServers: false }));
+      assert.deepStrictEqual(yield* next, Option.some(a));
+    }),
+  );
+
   test.effect("sign staff in to their panel where it can, and the log says so", () =>
     Effect.gen(function* () {
       const [one] = yield* inquiry(Servers.list);
@@ -360,11 +438,11 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       } as const;
       const refused = yield* Effect.flip(Modules.save("registrar", namecheap));
       World.isWith(refused, { rule: "module_settings_incomplete" });
-      // A plugin names the settings that are wrong.
+      // A plugin names the settings that are wrong, and not those that may be blank.
       const transfer = Payments.saveGateway({ name: "banktransfer", enabled: true, settings: {} });
       World.isWith(yield* Effect.flip(transfer), {
         rule: "module_settings_incomplete",
-        detail: "Account holder, Account number, Bank, BIC and Further instructions",
+        detail: "Account holder and Account number",
       });
     }),
   );

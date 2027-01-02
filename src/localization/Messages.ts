@@ -55,6 +55,7 @@ import type { Audience } from "#domain/SecondSteps";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
+import type { SiteTool } from "#domain/SiteTools";
 import type { Change } from "#domain/Statements";
 import type { ClosedBy, FileKind } from "#domain/StoredFile";
 import type { SubmissionState } from "#domain/Submissions";
@@ -467,6 +468,8 @@ export interface Vocabulary {
   readonly priceOfYears: (price: string, years: string) => string;
   readonly dataPart: Names<DataPart>;
   readonly takenList: Names<TakenList>;
+  /** One of what a website is made of. */
+  readonly siteTool: Names<SiteTool>;
   readonly dataRequestKind: Names<DataRequestKind>;
   readonly dataRequestState: Names<DataRequestState>;
   readonly erasureGround: Names<ErasureGround>;
@@ -930,6 +933,8 @@ export interface SharedMessages extends Pick<
     /** What is said of connections that get through, and of those that are stopped. */
     readonly allowed: string;
     readonly blocked: string;
+    /** Instead of a choice, while there is nothing that could be chosen. */
+    readonly nothingToChoose: string;
   };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */

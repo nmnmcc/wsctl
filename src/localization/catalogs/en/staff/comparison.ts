@@ -31,7 +31,9 @@ export const comparison = {
   treatment: "Action",
   none: "none",
   noProduct: "No product with this plan",
+  unlinked: "not linked",
   kinds: {
+    Link: "Link",
     Domain: "Domain",
     Username: "Username",
     Address: "IP address",
@@ -70,7 +72,7 @@ export const comparison = {
     cycle: "Billing cycle",
     price: "Price",
     email: "Email address",
-    nobody: "No address or domain",
+    nobody: "Unknown",
     since: "Since",
     group: "Group of new products",
     newGroup: (server: string) => `New group “${server}”`,
@@ -83,5 +85,24 @@ export const comparison = {
       plural(count, { one: `${count.text} account imported`, other: `${count.text} accounts imported` }),
     left: "Not imported",
     why: "Reason",
+  },
+  /** Services whose accounts are at another server by now. */
+  move: {
+    about: (server: string) => `For accounts that the panel has already copied from ${server}; the old accounts stay`,
+    target: "New server",
+    noTarget: "No other server with this panel",
+    none: "No services on this server",
+    /** Where the domain of a service leads. */
+    leading: "Domain",
+    there: "Account found",
+    ready: "Ready to move",
+    missing: "Not ready",
+    notify: "Email customers the new server",
+    notifyHint: "Not where the domain points elsewhere",
+    submit: (count: Count) =>
+      plural(count, { one: `Move ${count.text} service`, other: `Move ${count.text} services` }),
+    moved: (count: Count) =>
+      plural(count, { one: `${count.text} service moved`, other: `${count.text} services moved` }),
+    left: "Not moved",
   },
 };

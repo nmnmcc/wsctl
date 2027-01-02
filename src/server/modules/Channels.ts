@@ -3,15 +3,12 @@
  * that each of them takes. What people wrote is never markup there, and
  * calls nobody.
  *
- * https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md
  * https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks
  * https://docs.discord.com/developers/resources/webhook#execute-webhook
  * https://learn.microsoft.com/en-us/connectors/teams/#when-a-teams-webhook-request-is-received
  * https://core.telegram.org/bots/api#sendmessage
  */
-import { Array, DateTime, Effect, identity, Match, pipe, Redacted, String } from "effect";
-import { Mac } from "effect/crypto";
-import { Base64 } from "effect/encoding";
+import { Array, Effect, identity, Match, pipe, Redacted, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import type { Destination } from "#domain/Hooks";
@@ -21,6 +18,7 @@ import type { Telling } from "../hooks/Telling.ts";
 import { without } from "./Discretion.ts";
 import { type Answer, exchange, Http, isSuccess } from "./Http.ts";
 import { type ModuleError, refused, unreachable } from "./ModuleError.ts";
+import * as Signing from "./Signing.ts";
 
 export type Channelled = Exclude<Destination, { readonly _tag: "Mail" }>;
 
@@ -32,23 +30,11 @@ export interface Parcel {
   readonly telling: Telling;
 }
 
-/** What a signing secret begins with, by which programs recognise it. */
-export const secretPrefix = "whsec_";
-
-const encoder = new TextEncoder();
-
-/** One signature for each secret. A program takes the event if one of them is right. */
-const signaturesOf = Effect.fnUntraced(function* (content: string, secrets: Parcel["secrets"]) {
-  const mac = yield* Mac.Mac;
-  const signatures = yield* Effect.forEach(secrets, (secret) =>
-    Effect.gen(function* () {
-      const bytes = yield* Effect.fromResult(Base64.decode(String.slice(secretPrefix.length)(Redacted.value(secret))));
-      const key = yield* Mac.key(Mac.hmacSha256, bytes);
-      return `v1,${Base64.encode(yield* mac.sign(key, encoder.encode(content)))}`;
-    }),
-  ).pipe(Effect.orDie);
-  return Array.join(signatures, " ");
-});
+/** The keys with which an event is signed. wsctl has made the secrets itself, so there is one in each. */
+const keysIn = (secrets: Parcel["secrets"]) =>
+  Effect.filterOrElse(Effect.succeed(Array.getSomes(Array.map(secrets, Signing.keyIn))), Array.isArrayNonEmpty, () =>
+    Effect.die("An event for a program has no secret to be signed with."),
+  );
 
 const cut =
   (length: number) =>
@@ -120,14 +106,10 @@ const requestFor = (destination: Channelled, { id, json, secrets, telling }: Par
   Match.valueTags(destination, {
     Program: ({ url }) =>
       Effect.gen(function* () {
-        const timestamp = `${Math.floor(DateTime.toEpochMillis(yield* DateTime.now) / 1000)}`;
+        const headers = yield* Signing.signed(id, json, yield* keysIn(secrets));
         return HttpClientRequest.post(url).pipe(
           HttpClientRequest.bodyText(json, "application/json"),
-          HttpClientRequest.setHeaders({
-            "webhook-id": id,
-            "webhook-timestamp": timestamp,
-            "webhook-signature": yield* signaturesOf(`${id}.${timestamp}.${json}`, secrets),
-          }),
+          HttpClientRequest.setHeaders(headers),
         );
       }),
     Slack: ({ url }) =>

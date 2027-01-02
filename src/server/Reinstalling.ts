@@ -69,7 +69,7 @@ export const offer = Effect.fn("Reinstalling.offer")(function* (service: Service
   return {
     system: yield* systemOf(service),
     keys: yield* keysOf(service),
-    snapshotFor: yield* SiteBackups.snapshotsFor(service),
+    ...(yield* SiteBackups.onReinstall(service)),
   } satisfies ReinstallOffer;
 });
 

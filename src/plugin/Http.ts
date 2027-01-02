@@ -18,3 +18,4 @@ export {
   patiently,
   unreadable,
 } from "#server/modules/Http";
+export { type Beginning, Sockets } from "#server/modules/Sockets";

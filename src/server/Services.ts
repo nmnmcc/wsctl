@@ -1,6 +1,6 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
 import { and, eq, getColumns, gt, inArray, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Function, HashSet, Option, Predicate, Result, Schema, Struct } from "effect";
+import { Array, Effect, Function, HashSet, Option, Predicate, Record, Result, Schema, String, Struct } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
@@ -13,6 +13,7 @@ import type { NewLicenseKey } from "#domain/Licenses";
 import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
 import * as Proration from "#domain/Proration";
+import { isFull } from "#domain/Servers";
 import {
   Billing,
   isWebsite,
@@ -49,6 +50,7 @@ import * as Described from "./Described.ts";
 import * as Failures from "./Failures.ts";
 import * as IncludedDomains from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
+import * as IpRanges from "./IpRanges.ts";
 import { provision } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Licenses from "./Licenses.ts";
@@ -67,7 +69,7 @@ import {
 } from "./Operation.ts";
 import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
-import { accountsAt } from "./PanelPackages.ts";
+import { accountsAt, othersIn, room } from "./PanelPackages.ts";
 import * as Payments from "./Payments.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { type Coming, follow, plannedView, withPlanned } from "./PlannedPrices.ts";
@@ -116,6 +118,16 @@ export const subjectOf = Effect.fn("Services.subjectOf")((id: ServiceId) =>
     asked(read.query.services.findFirst({ where: { id }, columns: { id: true, customerId: true } })),
   ),
 );
+
+/** Which of some services have ended, with nothing of them left at a panel. */
+export const endedAmong = Effect.fn("Services.endedAmong")(function* (ids: ReadonlyArray<ServiceId>) {
+  const { read } = yield* Database;
+  const ended = yield* read.query.services.findMany({
+    where: { id: { in: [...ids] }, status: { notIn: [...OpenServiceStatus.literals] }, keptUntil: { isNull: true } },
+    columns: { id: true },
+  });
+  return Array.map(ended, Struct.get("id"));
+});
 
 /** Runs an effect on the locked account of the customer whose service it is. */
 export const withOwnerOf =
@@ -813,9 +825,19 @@ export const spare = Effect.fn("Services.spare")(function* (id: ServiceId, lenie
   yield* Effect.forEach(yield* addonsOf(id), (addon) => update(addon.id, leniency), { discard: true });
 });
 
+/** What is kept for the panel of a service, after staff have put some of it right. What else there is stays. */
+const keeping = Effect.fnUntraced(function* (service: Service, said: Readonly<Record<string, string>>) {
+  const module = (yield* productOf(service))?.module ?? null;
+  const names = Predicate.isNull(module) ? [] : Array.map((yield* panelOf(module)).nature.kept, Struct.get("name"));
+  return Record.filter(
+    { ...service.moduleData, ...Record.filter(said, (_, name) => Array.contains(names, name)) },
+    String.isNonEmpty,
+  );
+});
+
 export const edit = Effect.fn("Services.edit")(function* (
   id: ServiceId,
-  { password, billing, item, payMethodId, ...values }: ServiceEdit,
+  { password, billing, item, payMethodId, values: said, ...values }: ServiceEdit,
 ) {
   const vault = yield* Vault;
   const service = yield* serviceOf(id);
@@ -829,6 +851,7 @@ export const edit = Effect.fn("Services.edit")(function* (
         );
   yield* revise(service, {
     ...values,
+    ...(said !== undefined && { moduleData: yield* keeping(service, said) }),
     payMethodId,
     ...(method === null ? {} : { gateway: method.gateway }),
     ...itemColumns(item),
@@ -894,6 +917,8 @@ export const ended = Effect.fn("Services.ended")(function* (
     keptUntil,
   });
   yield* release(service);
+  // As long as its machine is kept, nobody else can have its addresses.
+  if (keptUntil === null) yield* IpRanges.release(service.id);
   // Whoever has withdrawn and had not asked for it to begin owes nothing for what they used.
   const isFree = Array.some(closed, ({ cause }) => cause === "contract_withdrawn");
   if (isFree && (yield* WithdrawalRights.isWaived(service.orderId))) yield* Metering.waive(service.id);
@@ -1015,7 +1040,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   const service = yield* asked(
     read.query.services.findFirst({
       where: { id, customerId: given(customerId) },
-      columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
+      columns: { customerId: false, orderId: false, promotionId: false },
       with: {
         product: {
           columns: {
@@ -1057,6 +1082,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   const paying = { due: customerId === undefined ? due : whole };
   const [ending] = cancelRequests;
   const [change] = upgrades;
+  const addresses = Array.map(yield* IpRanges.of(id), Struct.get("ip"));
   const own: ServiceView = {
     ...entryOf(rest, paying, settings),
     order: rest.order === null ? null : Struct.pick(rest.order, ["id", "number"]),
@@ -1075,6 +1101,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "billingPausedOn",
       "choices",
     ]),
+    furtherIps: Array.filter(addresses, (ip) => ip !== rest.ip),
     // What it is called is for staff.
     server:
       rest.server === null
@@ -1151,7 +1178,9 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
   const other = yield* otherHolder(rest);
   const isLeftToStaff = yield* isByHand(id);
   const kept = yield* Payments.keptFor(customer.id, id);
-  const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
+  const { actions: atMachine, kept: named } = Predicate.isNull(panel)
+    ? { actions: [], kept: [] }
+    : (yield* panelOf(panel)).nature;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
     where: { serviceId: id, moves: true, ...Invoices.open },
@@ -1189,6 +1218,8 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     cancellation: ending,
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "staff"),
     item: yield* known(Effect.succeed(itemIn(rest))),
+    kept: named,
+    values: Record.fromEntries(Array.map(named, ({ name }) => [name, rest.moduleData[name] ?? ""] as const)),
     first: firstPeriod,
     billing: yield* known(Effect.succeed(billingIn(rest))),
     promotion: rest.promotion?.code ?? null,
@@ -1207,7 +1238,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
       (action) =>
         isPossible(action, rest) &&
         !(isLeftToStaff && action === "create") &&
-        (Predicate.isNull(panel) ? isOfState(action) : !isMachineAction(action) || Array.contains(machine, action)),
+        (Predicate.isNull(panel) ? isOfState(action) : !isMachineAction(action) || Array.contains(atMachine, action)),
     ),
   } satisfies StaffServiceView;
 });
@@ -1223,14 +1254,16 @@ export const places = Effect.gen(function* () {
     }),
     servers: Array.map(
       yield* read.query.servers.findMany({
-        columns: { id: true, name: true, module, disabled: true, maxAccounts: true },
+        columns: { id: true, name: true, module, disabled: true, maxAccounts: true, maxStorage: true },
         extras: { accounts: ({ id }) => accountsAt(read, id) },
-        with: { packages: { columns: { name: true }, orderBy: { name: "asc" } } },
+        with: { ...room, packages: { columns: { name: true }, orderBy: { name: "asc" } } },
         orderBy: { groupName: "asc", name: "asc", id: "asc" },
       }),
-      ({ accounts, disabled, maxAccounts, packages, ...server }) => ({
-        ...server,
-        isOpen: !disabled && (maxAccounts === null || accounts < maxAccounts),
+      ({ comparison, disabled, id, module: panel, name, packages, ...server }) => ({
+        id,
+        name,
+        module: panel,
+        isOpen: !disabled && !isFull({ ...server, others: othersIn(comparison) }),
         packages: Array.map(packages, Struct.get("name")),
       }),
     ),

@@ -684,6 +684,8 @@ export const services = snakeCase.table(
      * Until it has gone over, nobody is signed in there for it.
      */
     awaitsUser: boolean().notNull().default(false),
+    /** Whether its account was made by somebody else, and does not have the mark of the service yet. */
+    awaitsMark: boolean().notNull().default(false),
     /** The package at its panel that staff chose in place of the usual one. */
     packageName: text(),
     /** The language of its account there, if staff chose another than that of the customer. */

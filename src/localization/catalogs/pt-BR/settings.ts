@@ -412,6 +412,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "Filtro de spam (1 ou 0)",
     dnsControl: "Registros DNS (1 ou 0)",
     systemInfo: "Informações do sistema (1 ou 0)",
+    moreIpv4: "Endereços IPv4 adicionais",
+    moreIpv6: "Endereços IPv6 adicionais",
   },
   addons: "Plano adicional",
 };

@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import type { Panel } from "@nmnmcc/wsctl/plugin";
+import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import {
   database,
   failureOf,
@@ -14,7 +14,7 @@ import { Digest } from "effect/crypto";
 
 import { virtualizor } from "../src/Virtualizor.ts";
 
-const { account: shop, addressUnproven, play, server: other, unproven } = Panels;
+const { account: shop, addressUnproven, enter, play, server: other, unproven } = Panels;
 
 const server: Panel.Server = { ...other, username: "7yxkuq2k", secret: Redacted.make("pass&word") };
 
@@ -112,6 +112,13 @@ const creation = (form: Turn["form"] = {}, reply = done) =>
 
 const state = (running: string) => turn("GET vs", { body: `{"status":{"7":${running}}}` }, { vs_status: "7" });
 const power = (action: string) => turn("GET vs", done, { action, serid: "0", vpsid: "7" });
+
+const session = (folder: string) =>
+  turn(
+    "GET sso",
+    { body: `{"title":"Virtualizor","token_key":"${folder}","sid":"efgBrcHtvyVEGcvaeI9q"}` },
+    { svs: "7" },
+  );
 
 layer(database())("Virtualizor", (it) => {
   it.effect("lets wsctl in with an API pair and a signature made of its password, at the usual port", () =>
@@ -448,12 +455,34 @@ layer(database())("A machine of Virtualizor", (it) => {
     }),
   );
 
-  it.effect("changes no password, and gives no link to sign in", () =>
+  it.effect("signs the user in to the panel for end users, where it leads to the machine", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor, received } = yield* converse([
+        managed(),
+        session("sessvkD9MBpOg0aFkHfD"),
+        managed(),
+        session("../evil.example"),
+        managed(4),
+      ]);
+      assert.strictEqual(
+        (yield* enter(hypervisor, account)).href,
+        "https://panel.example.net:4083/sessvkD9MBpOg0aFkHfD/?as=efgBrcHtvyVEGcvaeI9q&svs=7",
+      );
+      const [, asked] = yield* received;
+      assert.strictEqual(asked?.url.origin, "https://panel.example.net:4083");
+      // The pair itself is for the other panel, and the signature is enough here.
+      assert.isFalse(asked?.url.searchParams.has("adminapipass"));
+      assert.strictEqual((yield* failureOf(enter(hypervisor, account))).reason, "Unreachable");
+      assert.strictEqual((yield* failureOf(enter(hypervisor, account))).reason, "Refused");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("changes no password", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([]);
       assert.isUndefined(hypervisor.setPassword);
       assert.isUndefined(hypervisor.newPassword);
-      assert.isUndefined(hypervisor.login);
       yield* assertHeard;
     }),
   );
@@ -576,6 +605,41 @@ layer(database())("What can be done to a machine of Virtualizor", (it) => {
         reason: "Refused",
         detail: "The VPS is suspended",
       });
+      yield* assertHeard;
+    }),
+  );
+});
+
+layer(database())("The machines of Virtualizor", (it) => {
+  it.effect("are listed with their sizes and the addresses of their users", () =>
+    Effect.gen(function* () {
+      const { assertHeard, driver } = yield* converse([
+        listing([machine(7), machine(8, "db", 4)]),
+        turn(
+          "GET users",
+          { body: '{"users":{"3":{"uid":"3","email":"Jo@Example.org","type":"0"}}}' },
+          { page: "1", reslen: "50" },
+        ),
+      ]);
+      const first = {
+        id: "7",
+        username: "",
+        domain: Domain.HostName.make("example.com"),
+        called: "example.com",
+        name: "",
+        company: "",
+        email: Domain.Email.make("jo@example.org"),
+        plan: "2 CPU, 1 GB RAM, 20 GB",
+        ip: "203.0.113.10",
+        suspended: false,
+        since: null,
+        reseller: null,
+        data: { vpsid: "7", uid: "3" },
+      };
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        first,
+        { ...first, id: "8", domain: null, called: "db", email: null, data: { vpsid: "8", uid: "4" } },
+      ]);
       yield* assertHeard;
     }),
   );

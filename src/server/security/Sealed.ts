@@ -40,6 +40,7 @@ type Carried =
   | "application"
   | "calendar"
   | "consent"
+  | "console"
   | "elsewhere"
   | "follower"
   | "forwarding"

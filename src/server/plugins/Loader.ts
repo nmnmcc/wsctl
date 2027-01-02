@@ -186,9 +186,22 @@ const PanelWords = Schema.Struct({
     user: Schema.optionalKey(Schema.Struct({ name: EntryWords, secret: EntryWords })),
     key: Schema.optionalKey(EntryWords),
   }),
+  deeds: Schema.optionalKey(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        ...EntryWords.fields,
+        choice: Schema.optionalKey(Text),
+        secret: Schema.optionalKey(Text),
+      }),
+    ),
+  ),
+  kept: Schema.optionalKey(Schema.Record(Schema.String, EntryWords)),
 });
 
 const ReportWords = Schema.Struct({ label: Text, about: Text, columns: Schema.Record(Schema.String, Text) });
+
+const isModuleName = Schema.is(ModuleName);
 
 const wordsOf = <S extends Schema.Constraint>(words: S) => Schema.optionalKey(Schema.Record(Schema.String, words));
 
@@ -511,12 +524,22 @@ const registrars: Family<Kinds.RegistrarKind, typeof ModuleWords.Type, Registrar
 const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
   shelf: "panels",
   called: "panel",
-  wrong: ({ access, options, plan }, fields, said) => {
+  wrong: ({ access, deeds, kept, options, plan }, fields, said) => {
     const untold = Array.filter(access, (way) => Option.exists(said, (words) => words.access[way] === undefined));
+    const wordless = [
+      ...Array.filter(deeds, (name) => Option.exists(said, (words) => words.deeds?.[name] === undefined)),
+      ...Array.filter(kept, (name) => Option.exists(said, (words) => words.kept?.[name] === undefined)),
+    ];
     const names = [...Array.map(fields, Struct.get("name")), ...Struct.keys(limits), addonPrefix];
     return [
       ...(Array.isReadonlyArrayEmpty(access) ? ["Nothing lets wsctl in."] : []),
       ...Array.map(untold, (way) => `The English words of its access by ${way} are missing.`),
+      ...Array.map(wordless, (name) => `The English words of ${name} are missing.`),
+      ...Array.map(
+        Array.filter(deeds, (name) => !isModuleName(name)),
+        (name) =>
+          `What it does is called ${globalThis.String(name)}, which is no name of small letters, digits and hyphens.`,
+      ),
       ...(plan === null || Array.contains(names, plan) ? [] : [`The plan is named by ${plan}, which is no setting.`]),
       ...Array.map(
         Array.filter(options, (option) => !Array.contains(names, option)),
@@ -550,6 +573,23 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
       access,
       actions,
       consoleHosts,
+      deeds: Array.flatMap(kind.deeds, (name) => {
+        const words = said.deeds?.[name];
+        if (words === undefined || !isModuleName(name)) return [];
+        const { choice, secret } = words;
+        return [
+          {
+            name,
+            ...entry(words, "deeds", name),
+            choice: choice === undefined ? null : say(choice, "deeds", name, "choice"),
+            secret: secret === undefined ? null : say(secret, "deeds", name, "secret"),
+          },
+        ];
+      }),
+      kept: Array.flatMap(kind.kept, (name) => {
+        const words = said.kept?.[name];
+        return words === undefined ? [] : [{ name, ...entry(words, "kept", name) }];
+      }),
       hasOwnAddress,
       languages,
       oneUser,
