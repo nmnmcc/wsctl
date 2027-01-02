@@ -18,7 +18,9 @@ import { HttpEffect, HttpRouter, HttpServer, HttpServerRequest, HttpServerRespon
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
+import { waysToPay } from "#customer/pages/billing/PayLink";
 import { CustomerRoute } from "#customer/routes";
+import * as Amount from "#domain/Amount";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { BackupStep, nameOf } from "#domain/Backups";
 import { FieldKey } from "#domain/CustomFields";
@@ -34,6 +36,7 @@ import { Backend } from "#server/http/Backend";
 import * as Faults from "#server/http/Faults";
 import * as Pages from "#server/http/Pages";
 import { traced } from "#server/http/Protocol";
+import * as Invoices from "#server/Invoices";
 import * as Modules from "#server/Modules";
 import * as Observability from "#server/Observability";
 import { inquiry, known, operation } from "#server/Operation";
@@ -63,6 +66,20 @@ const shownTo = Effect.fnUntraced(function* (admin: AdminId, path: string) {
     answer,
     HttpServerRequest.HttpServerRequest,
     HttpServerRequest.fromWeb(new Request(`https://my.example.com${path}`, { headers })),
+  );
+  return yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
+});
+
+/** What a page for customers says to a stranger, or to whoever has a session. */
+const told = Effect.fnUntraced(function* (path: string, language = "en", token?: Redacted.Redacted) {
+  const answer = yield* HttpRouter.toHttpEffect(Pages.layer);
+  const cookie = token === undefined ? "" : `${customerCookie.key}=${Redacted.value(token)}`;
+  const response = yield* Effect.provideService(
+    answer,
+    HttpServerRequest.HttpServerRequest,
+    HttpServerRequest.fromWeb(
+      new Request(new URL(path, "https://my.example.com"), { headers: { "accept-language": language, cookie } }),
+    ),
   );
   return yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
 });
@@ -213,6 +230,56 @@ layer(services)("A page", (test) => {
       // Where nobody is asked, nothing of the service is let in.
       yield* operation(Captcha.save({ places: [], who: "visitors" }));
       assert.notInclude(yield* policy, "https://");
+    }),
+  );
+
+  test.effect("says what the service wants that tells people from programs, as long as it runs there", () =>
+    Effect.gen(function* () {
+      const settings = { siteKey: "site", secret: "s3cret" };
+      const privacy = `<a href="https://www.hcaptcha.com/privacy">`;
+      const terms = `<a href="https://www.hcaptcha.com/terms">`;
+      assert.notInclude(yield* told("/login"), "hCaptcha");
+      yield* Modules.save("captcha", { name: "hcaptcha", enabled: true, settings });
+      yield* operation(Captcha.save({ places: ["signIn"], who: "visitors" }));
+      for (const path of ["/login", "/admin/login"]) {
+        const page = yield* told(path);
+        assert.include(page, "This site is protected by hCaptcha");
+        assert.include(page, privacy);
+        assert.include(page, terms);
+      }
+      assert.include(yield* told("/login", "de"), "Diese Website ist durch hCaptcha geschützt.");
+      yield* operation(Captcha.save({ places: [], who: "visitors" }));
+      assert.notInclude(yield* told("/login"), "hCaptcha");
+      yield* Modules.save("captcha", { name: "hcaptcha", enabled: false, settings });
+    }),
+  );
+
+  test.effect("says what a provider wants where customers choose it, whatever they read as its name", () =>
+    Effect.gen(function* () {
+      const settings = {
+        clientId: "client",
+        webhookId: "webhook",
+        sandbox: true,
+        keepMethods: false,
+        secret: "s3cret",
+      };
+      yield* Modules.save("gateway", { name: "paypal", enabled: false, settings });
+      // Whoever switches it on has PayPal tried, which does not answer here.
+      yield* operation(
+        SqlClient.SqlClient.use(
+          (sql) => sql`UPDATE settings SET value = jsonb_set(value, '{enabled}', 'true') WHERE key = 'gateway:paypal'`,
+        ),
+      );
+      const { id, ownerId } = yield* World.addCustomer();
+      const work = { kind: "manual", description: "Work", taxable: false, taxClassId: null } as const;
+      const invoice = yield* World.onAccount(
+        id,
+        Invoices.raise({ lines: [{ ...work, amount: Amount.Amount.make(4900) }], due: World.begin }),
+      );
+      const token = yield* operation(Sessions.begin({ _tag: "User", id: ownerId }, ["password"]));
+      const pay = waysToPay(invoice.id);
+      assert.include(yield* told(pay, "en", token), "Powered by PayPal. You need a PayPal account");
+      assert.include(yield* told(pay, "fr", token), "Powered by PayPal. Vous devez avoir un compte PayPal");
     }),
   );
 

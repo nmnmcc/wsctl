@@ -555,6 +555,7 @@ export const ServiceField = Schema.Literals([
   "domain",
   "server",
   "username",
+  "kept",
   "ip",
   "password",
   "gateway",

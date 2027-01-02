@@ -116,6 +116,9 @@ export const pages = {
   SharedInvoices: Component.lazy("SharedInvoices", () =>
     import("./pages/billing/SharedInvoices.ts").then((file) => file.SharedInvoices),
   ),
+  SharedQuote: Component.lazy("SharedQuote", () =>
+    import("./pages/billing/SharedQuote.ts").then((file) => file.SharedQuote),
+  ),
   SharedPayment: Component.lazy("SharedPayment", () =>
     import("./pages/billing/SharedPayment.ts").then((file) => file.SharedPayment),
   ),
@@ -260,6 +263,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     JointPayment: (route) => pages.JointPayment(h, of(route)),
     BankTransfer: (route) => pages.BankTransfer(h, of(route)),
     SharedInvoices: (route) => pages.SharedInvoices(h, of(route)),
+    SharedQuote: (route) => pages.SharedQuote(h, of(route)),
     SharedPayment: (route) => pages.SharedPayment(h, of(route)),
     SharedTransfer: (route) => pages.SharedTransfer(h, of(route)),
     Mandate: (route) => pages.Mandate(h, of(route)),

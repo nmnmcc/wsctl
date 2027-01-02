@@ -301,6 +301,8 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       .annotate(NeedsOfStaff, "content.change")
       .annotate(FilesFor, "pictures")
       .middleware(UploadLimit),
+    /** Shows what there is to know of a picture, with how many texts and products of each kind have it. */
+    HttpApiEndpoint.get("picture", "/pictures/:id", { params: picture, success: PictureView, error }),
     /** Gives a picture another name. In texts that show it already, the name stays as it was. */
     HttpApiEndpoint.put("editPicture", "/pictures/:id", { params: picture, payload: PictureInput, error }).annotate(
       NeedsOfStaff,

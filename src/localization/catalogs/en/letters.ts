@@ -84,6 +84,7 @@ export const letters: LetterWords = {
     DeletionAhead: `${service}, terminated on {{until}} without payment`,
     ServiceMoved: `${service}, on a new server`,
     ServiceChanged: `Service changed: ${service}`,
+    ChangeDropped: `Change not made: ${service}`,
     PricesChanged: "New prices from {{day}}",
     DiscountChanged: "New prices from your next invoice",
     CyclesChanged: "New billing cycle: {{cycle}}",
@@ -296,6 +297,7 @@ export const letters: LetterWords = {
     refundedBy: "Refunded by",
     refundedVia: "Refunded via",
     sentAt: "Submitted",
+    wanted: "Not made",
     withdrawnFrom: alike("Withdrawn from"),
     paidOn: "Paid on",
     paidOut: "Commission paid out",
@@ -337,6 +339,7 @@ export const letters: LetterWords = {
     triedAs: "Last tried as",
     until: "Valid until",
     used: "Used",
+    license: "License key",
     username: "Username",
     validUntil: "Valid until",
     version: "Version",
@@ -359,6 +362,8 @@ export const letters: LetterWords = {
     closed: "Nobody can sign in to the account, and nothing is charged. {{company}} can open it again.",
     closes:
       "Until then you can sign in and download your invoices and files. After that, nobody can sign in to the account.",
+    change_again:
+      "Nobody paid for the change before the next period was invoiced, so the service stays as it is. The change can be ordered again at any time, at the price of that day.",
     code_by_mail: "The account stays as it is. Codes for signing in are sent to this email address.",
     credit_back: "The amount is available in the account again.",
     domain_ended: "As soon as the registry releases the domain, anyone can register it.",

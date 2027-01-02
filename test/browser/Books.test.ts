@@ -1,6 +1,6 @@
 /** What staff do with the books of a month that is over. */
 import { assert, layer } from "@effect/vitest";
-import { Clock, DateTime, Effect } from "effect";
+import { Array, Clock, DateTime, Effect } from "effect";
 
 import { open, signIn } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
@@ -8,7 +8,7 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 
 import { Installation } from "./installation.ts";
-import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
+import { asked, browsers, entryIn, listenTo, obstacles, opened, signIn as enter, visitor, wide } from "./person.ts";
 import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -99,6 +99,38 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       assert.notStrictEqual(yield* asked(() => page.getByLabel("Country or region").last().inputValue()), "FR");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("offer the files that say who customers are only to those who may see them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const { staff } = yield* open(url).pipe(Effect.tap((api) => signIn(api, "staff", staffEmail)));
+      const roleId = yield* staff.admins.addRole({
+        payload: { name: "Bookkeeping", permissions: ["billing", "reports.income"], leavesOut: [] },
+      });
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* enter(context, url, "staff", staffEmail);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const debtors = page.getByRole("link", { name: /^DATEV debtors/u });
+      const batch = page.getByRole("link", { name: /^DATEV \(CSV\)/u });
+      const filesAt = (address: string) =>
+        Effect.gen(function* () {
+          yield* asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
+          yield* asked(() => batch.first().waitFor());
+          return yield* asked(() => debtors.count());
+        });
+      const addresses = ["/admin/books", "/admin/books?do=days"];
+
+      const all = yield* Effect.forEach(addresses, filesAt);
+      assert.isTrue(Array.every(all, (count) => count > 0));
+      yield* asked(() => page.goto(at(`/admin/roles/${roleId}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("button", { name: "View as this role" }).click());
+      yield* asked(() => page.getByText("Bookkeeping").first().waitFor());
+      assert.deepStrictEqual(yield* Effect.forEach(addresses, filesAt), [0, 0]);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

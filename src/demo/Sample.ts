@@ -38,6 +38,7 @@ import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
+import { IpRangeInput } from "#domain/IpRanges";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
 import { usualSender } from "#domain/Message";
@@ -96,6 +97,8 @@ export const colleagueEmail = "grace@example.com";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
 export const joao = "joao@example.com";
+/** Has no account, but a quote. */
+export const samir = "samir@example.com";
 
 const message =
   (files: ReadonlyArray<File>) =>
@@ -280,6 +283,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       projects: true,
       hourlyRate: 9000,
       projectsShown: ["tasks", "time", "files", "messages"],
+      askForCountries: true,
     }),
   });
   yield* setup.saveSettings({
@@ -509,6 +513,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       username: "root",
       nameservers: ["ns1.example.net", "ns2.example.net"],
       maxAccounts: 200,
+      maxStorage: 90,
       groupName: "shared",
       monthlyCost: 12_000,
       publicName: "Tokyo 1",
@@ -526,12 +531,40 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       username: "root@pam!billing",
       nameservers: [],
       maxAccounts: 80,
+      maxStorage: null,
       groupName: "vps",
       monthlyCost: 9000,
       publicName: "Osaka 1",
       checks: ["web"],
       statusUrl: null,
       module: "proxmox",
+    }),
+  });
+  const servers = yield* setup.servers();
+  const osaka = Array.map(
+    Array.filter(servers, ({ module }) => module === "proxmox"),
+    ({ id }) => id,
+  );
+  yield* setup.addIpRange({
+    payload: yield* given(IpRangeInput, {
+      name: "Osaka 1, IPv4",
+      network: "198.51.100.0/24",
+      gateway: "198.51.100.1",
+      first: null,
+      last: null,
+      kept: ["198.51.100.2", "198.51.100.3"],
+      servers: osaka,
+    }),
+  });
+  yield* setup.addIpRange({
+    payload: yield* given(IpRangeInput, {
+      name: "Osaka 1, IPv6",
+      network: "2001:db8:64::/64",
+      gateway: "fe80::1",
+      first: "2001:db8:64::10",
+      last: null,
+      kept: [],
+      servers: osaka,
     }),
   });
   // It waits until somebody signs in at Google, which nobody does here.
@@ -675,6 +708,11 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   const product = {
     // Nobody has to set up anything here, as no panel answers.
     delivery: { _tag: "Nothing" },
+    tagline: {},
+    label: {},
+    pictureId: null,
+    reducedUntil: null,
+    ways: [],
     suspendsParent: false,
     quantities: "one",
     setup: "payment",
@@ -708,7 +746,17 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...product,
       place: { groupId: hosting.id, slug: "business" },
       name: { en: "Business", ja: "ビジネス", "zh-Hans": "企业版", "zh-Hant": "企業版" },
-      description: {
+      label: {
+        en: "Most popular",
+        de: "Beliebt",
+        ja: "人気",
+        fr: "Le plus choisi",
+        "pt-BR": "Mais vendido",
+        "zh-Hans": "最受欢迎",
+        "zh-Hant": "最受歡迎",
+      },
+      description: {},
+      tagline: {
         en: "For companies with more than one site",
         de: "Für Unternehmen mit mehreren Websites",
         ja: "複数のサイトを持つ会社に",
@@ -728,7 +776,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...product,
       place: { groupId: hosting.id, slug: "starter" },
       name: { en: "Starter", ja: "スターター", "zh-Hans": "入门版", "zh-Hant": "入門版" },
-      description: {
+      description: {},
+      tagline: {
         en: "For one site that simply runs",
         de: "Für eine Website, die einfach läuft",
         ja: "はじめてのサイトや小さなお店に",
@@ -921,7 +970,11 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
             memoryMegabytes: 4096,
             diskGigabytes: null,
             storage: "local-zfs",
+            snapshots: 2,
+            discs: "",
             bridge: "",
+            ipv4: 1,
+            ipv6: 1,
             cloudInit: true,
             start: true,
           },
@@ -1219,7 +1272,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...promotion,
       code: "TRANSFER",
       discount: { _tag: "Percent", rate: 50_000 },
-      domains: { extensions: [], kinds: ["transfer"], years: [] },
+      subject: { _tag: "Domains", extensions: [], kinds: ["transfer"], years: [] },
+    },
+    {
+      ...promotion,
+      code: "GROW",
+      discount: { _tag: "Percent", rate: 25_000 },
+      subject: { _tag: "Changes" },
+      products: [business],
     },
     {
       ...promotion,
@@ -2155,6 +2215,21 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
   yield* staff.campaigns.copy({ params: { id: moving }, payload: { as: "template" } });
 });
 
+/** A virtual server is a fifth cheaper from today, and the store says so for some weeks. Who has it already pays what was agreed. */
+const reducing = Effect.fn("Sample.reducing")(function* (
+  { staff: { catalog } }: Browser,
+  id: ProductId,
+  today: CalendarDate.CalendarDate,
+) {
+  const { payment, ...product } = yield* catalog.product({ params: { id } });
+  if (payment._tag !== "Recurring") return;
+  const prices = Array.map(payment.prices, (one) => ({ ...one, price: Amount.scale(one.price, 4, 5) }));
+  yield* catalog.editProduct({
+    params: { id },
+    payload: { ...product, payment: { ...payment, prices }, reducedUntil: CalendarDate.addDays(today, 30) },
+  });
+});
+
 /** The smallest plan becomes dearer in a few weeks, and who has it already is told today. */
 const raising = Effect.fn("Sample.raising")(function* (
   { staff: { catalog, priceChanges } }: Browser,
@@ -2830,7 +2905,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
         prospect: {
           name: "Samir Nasser",
           company: "Nasser Studio",
-          email: "samir@example.com",
+          email: samir,
           address: {
             country: "IE",
             area: "",
@@ -2953,6 +3028,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toCustomer: true,
     }),
   });
+  yield* reducing(office, machine, today);
   yield* raising(office, starter, today);
   yield* office.staff.logs.orderDaily({ payload: { tasks: null } });
   // Somebody has moved websites, and looks where their names lead now.

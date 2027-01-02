@@ -27,6 +27,7 @@ export const rightsOf = (
     hasPassword,
     id,
     isCertificate,
+    isLicense,
     isWebsite,
     look,
     productId,
@@ -58,13 +59,16 @@ export const rightsOf = (
     mail: opens && abilities.mail,
     backups: opens && abilities.backups,
     keys: opens && abilities.keys,
+    tools: opens ? abilities.tools : [],
     space: opens && abilities.space,
     /** Whether the mail and the backups can be changed. While it is suspended they can only be looked at. */
     edits: opens && isRunningService(status),
     shortcuts: opens ? abilities.shortcuts : [],
     password: opens ? abilities.password : null,
     seesPassword: opens && hasPassword,
+    seesLicense: opens && isLicense,
     actions: may("services.change") ? abilities.actions : [],
+    deeds: may("services.change") ? abilities.deeds : [],
     names: may("services.change") && abilities.naming,
     /** Staff who are there for the customer get to no machine of theirs. */
     console: opens && abilities.console && !isStaff,
@@ -95,15 +99,16 @@ export const websiteAt = ({
 
 /** The pages beside the first one that have something to show. */
 export const partsOf = (
-  { backups, certificate, changesPlan, console, ends, mail }: ServiceRights,
+  { backups, certificate, changesPlan, console, ends, mail, tools }: ServiceRights,
   { abilities, cancellation, isMetered, server, space, status }: OwnServiceView,
 ): ReadonlyArray<ServicePart> => {
   const isLive = isLiveService(status);
   const there: Readonly<Record<ServicePart, boolean>> = {
     certificate,
     mail,
+    tools: Array.isReadonlyArrayNonEmpty(tools),
     backups,
-    usage: abilities.usage || space !== null || isMetered,
+    usage: abilities.usage || abilities.course || space !== null || isMetered,
     access: isLive && (server !== null || abilities.login || abilities.password !== null),
     console,
     plan: changesPlan,
@@ -116,6 +121,7 @@ export const partsOf = (
 const needs: Readonly<Record<ServicePart, ContactPermission>> = {
   certificate: "services.access",
   mail: "services.access",
+  tools: "services.access",
   backups: "services.access",
   usage: "services",
   access: "services",

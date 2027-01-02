@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "是", no: "否" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "資料庫",
+    ftp: "FTP 帳戶",
+    php: "PHP",
+    schedule: "排程工作",
+  },
   takenList: {
     customers: "客戶",
     users: "使用者",
@@ -35,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "郵件",
     activity: "活動日誌",
     notes: "內部備註",
+    assessments: "訂單的詐騙偵測",
   },
   dataRequestKind: {
     access: "查詢所存資料",
@@ -508,6 +516,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "網域",
     server: "伺服器",
     username: "使用者名稱",
+    kept: "面板中的值",
     ip: "IP 位址",
     password: "密碼",
     gateway: "付款方式",
@@ -734,6 +743,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "恢復因用量上限而暫停的服務",
     unsuspendOnDay: "在設定的日期恢復服務",
     alignStatus: "同步帳戶狀態",
+    markAccount: "將帳戶標記為某項服務所有",
     rekey: "為轉移的服務更換密碼",
     changeUser: "在控制面板中將服務轉移給新使用者",
     links: "在服務的控制面板中設定連結",

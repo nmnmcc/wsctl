@@ -1,5 +1,5 @@
 /** The form that makes a service of an account that only the server has, and of others with the same plan. */
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Option, Schema, SchemaIssue, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -11,6 +11,7 @@ import { ServiceBadge } from "#components/Status";
 import { Rows } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import {
+  calledOf,
   Compared,
   type PanelAccount,
   PlannedTakeover,
@@ -41,13 +42,29 @@ class ForeseeTakeover extends UiHttpApi.QueryService<ForeseeTakeover>()("staff/F
 }) {}
 
 /** What an account is called in lists. */
-export const nameOf = ({ format }: Wording, { domain, username }: PanelAccount) =>
-  domain === null ? username : format.host(domain);
+export const nameOf = ({ format }: Wording, account: PanelAccount) =>
+  account.domain === null ? calledOf(account) : format.host(account.domain);
 
 /** The accounts of one plan. */
-const Input = Schema.Struct({ ...Struct.omit(Takeover.fields, ["plans"]), plan: PlanTakeover });
+const Input = Schema.Struct({
+  ...Struct.omit(Takeover.fields, ["plans"]),
+  plan: PlanTakeover,
+  /** Whether a product can be made of their plan, so that none need be chosen. */
+  makesProducts: Schema.Boolean,
+}).check(
+  Schema.makeFilter(
+    ({ makesProducts, plan }) =>
+      plan.productId === null && !makesProducts
+        ? { path: ["plan", "productId"], issue: new SchemaIssue.MissingKey(undefined) }
+        : undefined,
+    { expected: "a product", problem: { _tag: "Missing" } },
+  ),
+);
 
-const payloadOf = ({ plan, ...rest }: typeof Input.Type): Takeover => ({ ...rest, plans: [plan] });
+const payloadOf = (input: typeof Input.Type): Takeover => ({
+  ...Struct.omit(input, ["makesProducts", "plan"]),
+  plans: [input.plan],
+});
 
 const TakeoverForm = Form.about("TakeoverForm", ServerId, {
   input: Input,
@@ -141,6 +158,7 @@ export const AccountTakeover = Html.component({
                 cycle: (productId === null ? undefined : cyclesOf(productId)[0]) ?? "monthly",
                 price: 0,
               },
+              makesProducts: compared.makesProducts,
               groupId: null,
               due: { _tag: "Anniversary" },
               invites: true,
@@ -154,7 +172,7 @@ export const AccountTakeover = Html.component({
             const { customerId, due } = value;
             const plan = fields.cell("plan");
             const accounts = Form.at(plan, "accounts");
-            const isNew = plan.value.productId === null;
+            const isNew = compared.makesProducts && plan.value.productId === null;
             const planned = Option.map(read(value), (input) => ({
               ...payloadOf(input),
               accounts: Array.filter(
@@ -168,7 +186,12 @@ export const AccountTakeover = Html.component({
                 [take.email, address],
                 [own.kinds.Plan, account.plan],
                 [take.since, account.since === null ? null : Day(h, words, account.since)],
-                [own.state, ServiceBadge(h, words, account.suspended ? "suspended" : "active")],
+                [
+                  own.state,
+                  account.suspended === null
+                    ? null
+                    : ServiceBadge(h, words, account.suspended ? "suspended" : "active"),
+                ],
               ]),
               address !== null &&
                 fields.segments(
@@ -209,7 +232,7 @@ export const AccountTakeover = Html.component({
                 },
                 {
                   label: take.product,
-                  none: take.newProduct,
+                  none: compared.makesProducts ? take.newProduct : words.messages.common.choose,
                   options: Array.map(compared.products, ({ id, name }) => ({ value: id, label: translate(name) })),
                 },
               ),

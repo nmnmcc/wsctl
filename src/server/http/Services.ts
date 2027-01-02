@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { type CustomerSession, mayAccess, personIn } from "#domain/Access";
-import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff, CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
@@ -10,10 +10,15 @@ import { isRelinked, type OwnServiceView, type ServiceEdit } from "#domain/Servi
 
 import * as Comparison from "../Comparison.ts";
 import { foreseen } from "../Consequences.ts";
+import * as Consoles from "../Consoles.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
+import * as GivenAddresses from "../GivenAddresses.ts";
 import * as Hosted from "../Hosted.ts";
+import * as IpRanges from "../IpRanges.ts";
+import * as LicenseAnswers from "../LicenseAnswers.ts";
+import * as Licenses from "../Licenses.ts";
 import * as Machines from "../Machines.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
@@ -113,6 +118,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     makeBackup: ({ params: { id } }) => wished((customerId) => SiteBackups.make({ customerId, id })),
     restoreBackup: ({ params: { backup, id }, payload }) =>
       wished((customerId) => SiteBackups.restore({ customerId, id }, backup, payload)),
+    removeBackup: ({ params: { backup, id } }) =>
+      wished((customerId) => SiteBackups.remove({ customerId, id }, backup)),
     downloadBackup: ({ params: { backup, id } }) =>
       Effect.map(
         wished((customerId) => SiteBackups.download({ customerId, id }, backup)),
@@ -129,6 +136,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     givePass: ({ params, payload }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => changeOwn(Passes.give(personIn(session), params.id, payload))),
     withdrawPass: ({ params }) => changeOwn(Passes.withdraw(params.id, params.pass)),
+    license: ({ params: { id } }) => readOwn(Effect.andThen(Services.serviceOf(id), Licenses.view(id))),
+    releaseLicense: ({ params: { id } }) => changeOwn(Services.releaseLicense(id, { isOwn: true })),
     showPassword: ({ params: { id } }) =>
       Effect.map(changeOwn(Provisioning.password(id)), (password) => ({ password })),
     setPassword: ({ params: { id }, payload }) =>
@@ -141,11 +150,17 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
         (password) => ({ password }),
       ),
     machine: ({ params: { id } }) => own((customerId) => Machines.view({ customerId, id })),
+    machineCourse: ({ params: { id }, query: { span } }) =>
+      own((customerId) => Machines.course({ customerId, id }, span)),
     act: ({ params: { action, id } }) => wished((customerId) => Machines.act({ customerId, id }, action)),
+    deedChoices: ({ params: { deed, id } }) =>
+      wished((customerId) => Provisioning.deedChoices({ customerId, id }, deed)),
+    doDeed: ({ params: { deed, id }, payload }) =>
+      wished((customerId) => Machines.doDeed({ customerId, id }, deed, payload)),
     reinstallation: ({ params: { id } }) => readOwn(Effect.flatMap(Services.serviceOf(id), Reinstalling.offer)),
     reinstall: ({ params: { id }, payload }) =>
       wished((customerId) => Reinstalling.reinstall({ customerId, id }, payload)),
-    console: ({ params: { id } }) => wished((customerId) => Provisioning.openConsole({ customerId, id })),
+    console: ({ params: { id } }) => wished((customerId) => Consoles.open({ customerId, id })),
     nameAddress: ({ params: { id }, payload }) =>
       wished((customerId) => Machines.nameAddress({ customerId, id }, payload)),
 
@@ -177,6 +192,13 @@ export const PassesLive = HttpApiBuilder.group(Api, "passes", (handlers) =>
   handlers.handleAll({
     view: ({ params }) => inquiry(Passes.view(params.token)),
     signIn: ({ params, query }) => summarized(Passes.signIn(params.token, query.to ?? null)),
+  }),
+);
+
+export const LicensesLive = HttpApiBuilder.group(Api, "licenses", (handlers) =>
+  handlers.handleAll({
+    check: ({ payload }) =>
+      Effect.flatMap(CurrentVisitor, ({ ip }) => asStranger(operation(LicenseAnswers.answer(payload, ip)))),
   }),
 );
 
@@ -227,6 +249,11 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       ),
     answer: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.answer(params.id, payload))),
     showAnswer: ({ params: { id, key } }) => operation(Services.withOwnerOf(id)(Services.answeredPassword(id, key))),
+    license: ({ params: { id } }) => readOwner(id, Licenses.staffView(id)),
+    releaseLicense: ({ params: { id } }) =>
+      operation(Services.withOwnerOf(id)(Services.releaseLicense(id, { isOwn: false }))),
+    replaceLicenseKey: ({ params: { id }, payload }) =>
+      operation(Services.withOwnerOf(id)(Services.replaceLicenseKey(id, payload))),
     remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),
 
@@ -246,12 +273,21 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     machine: ({ params }) => Effect.flatMap(subjectOf(params.id), Machines.view),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.act(subject, params.action))),
+    deedChoices: ({ params }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.deedChoices(subject, params.deed))),
+    doDeed: ({ params, payload }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.doDeed(subject, params.deed, payload))),
     letThrough: ({ params, payload }) =>
       explained(
         Effect.flatMap(subjectOf(params.id), (subject) =>
           Machines.letThrough(subject, params.connection, payload.isOpen),
         ),
       ),
+    ipAssignments: ({ query }) => inquiry(IpRanges.assignments(query)),
+    giveIpAddress: ({ params: { id }, payload }) =>
+      operation(Services.withOwnerOf(id)(GivenAddresses.give(id, payload))),
+    withdrawIpAddress: ({ params: { assignment, id } }) =>
+      operation(Services.withOwnerOf(id)(GivenAddresses.withdraw(id, assignment))),
     relocation: ({ params }) => Effect.flatMap(subjectOf(params.id), Relocations.view),
     arrival: ({ params, query }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.arrivalAt(subject, query.serverId))),

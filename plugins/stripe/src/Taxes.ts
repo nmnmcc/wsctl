@@ -4,10 +4,10 @@
  * somebody else has calculated: it calculates anew by then, which can be another tax than what was charged, and wsctl shows
  * staff both. What is given back is told as it was.
  */
-import { Domain, Failure, Http, Money, Setting, TaxService } from "@nmnmcc/wsctl/plugin";
+import { Domain, Failure, Http, Money, TaxService } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Duration, Effect, Option, Record, Schema, String, Struct } from "effect";
 
-import { addressOf, connect, listOf, once } from "./Client.ts";
+import { addressOf, connect, listOf, once, RestrictedKey } from "./Client.ts";
 import { fromStripe, toStripe } from "./Stripe.ts";
 
 const { Amount } = Money;
@@ -57,12 +57,12 @@ const inOwn = ({ code, decimals }: TaxService.Trade["currency"], units: Money.Am
   Money.toUnits(fromStripe(units, code), decimals);
 
 export const taxes = TaxService.make({
-  settings: Schema.Struct({ secretKey: Setting.Secret }),
+  settings: Schema.Struct({ restrictedKey: RestrictedKey }),
   countries: [Domain.CountryCode.make("US")],
-  open: ({ secretKey }) =>
+  open: ({ restrictedKey }) =>
     Effect.gen(function* () {
       const { verifying } = yield* Http.Http;
-      const { get, post } = connect(verifying, secretKey);
+      const { get, post } = connect(verifying, restrictedKey);
 
       const calculate = Effect.fnUntraced(function* (
         trade: TaxService.Trade & { readonly sold: ReadonlyArray<TaxService.Priced> },

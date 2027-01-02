@@ -188,6 +188,24 @@ export const EditService = Html.component({
                         field: shared.username,
                         ...beside(cells.username, account?.username),
                       },
+                      ...Array.map(service.kept, ({ hint, label, name }) => {
+                        const cell = fields.cell("values");
+                        const kept = cell.value ?? {};
+                        const called = words.translate(label);
+                        return (
+                          shared.username !== false && {
+                            name: called,
+                            field: fields.text(
+                              {
+                                path: `${cell.path}.${name}`,
+                                value: kept[name] ?? "",
+                                set: (next) => cell.set({ ...kept, [name]: next }),
+                              },
+                              { label: called, ...(hint !== null && { hint: words.translate(hint) }) },
+                            ),
+                          }
+                        );
+                      }),
                       shared.ip !== false && {
                         name: sales.ip,
                         field: shared.ip,

@@ -71,6 +71,8 @@ const capitals = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const digits = "23456789";
 /** For names that people read and type. Like all of these, it has no character that is easily mistaken for another. */
 export const lettersAndDigits = letters + digits;
+/** For keys that people read out. */
+export const capitalsAndDigits = capitals + digits;
 const symbols = "!@#%^*-_=+";
 
 /**

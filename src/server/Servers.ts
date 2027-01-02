@@ -30,7 +30,7 @@ import { refuse } from "./Ledger.ts";
 import { panelInUse } from "./Modules.ts";
 import type { PanelModule } from "./modules/Panel.ts";
 import { asked, audit, first, known } from "./Operation.ts";
-import { accountsAt, hasAccount } from "./PanelPackages.ts";
+import { accountsAt, hasAccount, othersIn } from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as RelocationRecords from "./RelocationRecords.ts";
 import { changedSecret } from "./security/Kept.ts";
@@ -81,6 +81,7 @@ const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
   });
   return Array.map(found, (server): ServerView => ({
     ...server,
+    others: othersIn(server.comparison),
     answers: answersOf(server.answers),
     checks: Array.map(server.answers, Struct.get("check")),
   }));
@@ -188,8 +189,11 @@ export const trust = Effect.fn("Servers.trust")(function* (id: ServerId, certifi
 });
 
 /** Which servers of a panel take new services, of one group if it says so. */
-export const isOpen = (module: PanelName, group: string) =>
-  and(eq(servers.module, module), eq(servers.disabled, false), group === "" ? undefined : eq(servers.groupName, group));
+export const isOpen = (
+  module: PanelName,
+  group: string,
+  server: Pick<typeof servers, "disabled" | "groupName" | "module"> = servers,
+) => and(eq(server.module, module), eq(server.disabled, false), group === "" ? undefined : eq(server.groupName, group));
 
 /** The servers one of which gets the services of a product. A product that staff set up has none. */
 export const openFor = Effect.fn("Servers.openFor")(function* ({

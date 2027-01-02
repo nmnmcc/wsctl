@@ -207,8 +207,19 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
     }),
   );
 
+  test.effect("has no country until the operator wants the list of the registries", () =>
+    Effect.gen(function* () {
+      yield* times("2.0.1.9", 1);
+      yield* write;
+      assert.isFalse(yield* inquiry(NetworkCountries.isDue));
+      yield* World.setRules({ askForCountries: true });
+      assert.isTrue(yield* inquiry(NetworkCountries.isDue));
+    }),
+  );
+
   test.effect("is told apart by country once the list of the registries is there", () =>
     Effect.gen(function* () {
+      yield* World.setRules({ askForCountries: true });
       assert.isFalse(yield* inquiry(NetworkCountries.isDue), "nobody was turned away");
       yield* times("", 5);
       yield* write;

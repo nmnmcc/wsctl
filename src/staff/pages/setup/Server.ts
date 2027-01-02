@@ -29,6 +29,7 @@ import { ConnectionState, ServerConnection } from "./ServerConnection.ts";
 import { ServerDay } from "./ServerDay.ts";
 import { ServerIncome, ServerStorage } from "./ServerFigures.ts";
 import {
+  accountsOf,
   EditForm,
   EditInputs,
   EditServer,
@@ -99,7 +100,8 @@ export const Server = Html.component({
         words,
         AsyncResult.all({ server: h.queries.server, state: h.queries.state, panels: h.queries.panels }),
         ({ panels, server, state }) => {
-          const { accounts, fingerprint, hostname, id, ip, maxAccounts, module, name, nameservers, vitals } = server;
+          const { accounts, fingerprint, hostname, id, ip, maxAccounts, maxStorage, module, name } = server;
+          const { nameservers, vitals } = server;
           const panel = panelIn(panels, module);
           const { failures, issues, systems } = state;
           const does = (what: "lists" | "signsIn") => Option.exists(panel, (known) => known[what]);
@@ -140,6 +142,12 @@ export const Server = Html.component({
                       props: {
                         subject: id,
                         entries: More.possible([
+                          does("lists") &&
+                            visit.sees("ServerMoves") && {
+                              label: titles.ServerMoves,
+                              icon: "server",
+                              href: StaffRoute.ServerMoves.href({ params }),
+                            },
                           visit.sees("NewNetworkIssue") && {
                             label: titles.NewNetworkIssue,
                             icon: "add",
@@ -159,10 +167,8 @@ export const Server = Html.component({
                 }),
                 ServerConnection(h, { key: id, props: { id, hostname, isBrief: true } }),
                 Figures(h, [
-                  [
-                    titles.Services,
-                    maxAccounts === null ? number(accounts) : own.ofAll(number(accounts), number(maxAccounts)),
-                  ],
+                  [titles.Services, number(accounts)],
+                  [own.accounts, accountsOf(words, texts, server)],
                   [
                     own.storage,
                     vitals === null || vitals.storage === null
@@ -197,7 +203,8 @@ export const Server = Html.component({
                       }),
                       Facts(h, [
                         [own.group, server.groupName],
-                        [own.limit, maxAccounts === null ? own.noLimit : number(maxAccounts)],
+                        [own.maxAccounts, maxAccounts === null ? own.noLimit : number(maxAccounts)],
+                        [own.maxStorage, maxStorage === null ? own.noLimit : number(maxStorage)],
                         [
                           own.monthlyCost,
                           server.monthlyCost === null || Option.isNone(currency)

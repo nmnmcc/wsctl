@@ -79,7 +79,14 @@ export const promotions = Effect.fn("Offers.promotions")(function* (
               renewals: record.recurring === true ? (record.renewals ?? null) : null,
               cycles: record.cycles ?? [],
               products: Array.dedupe(found.products),
-              domains: extensions.length === 0 ? null : { extensions, kinds: [], years: [] },
+              // The other system takes nothing off renewals by such a code.
+              subject:
+                extensions.length === 0
+                  ? { _tag: "Products" }
+                  : { _tag: "Domains", extensions, kinds: ["register", "transfer"], years: [] },
+              minimum: null,
+              needs: [],
+              needsPresent: false,
               startsOn,
               endsOn,
               maxUses: record.maxUses ?? null,

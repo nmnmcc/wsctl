@@ -447,9 +447,18 @@ layer(database())("Enom", (it) => {
         registered_for: "Engines Ltd",
       });
       assert.deepStrictEqual(yield* toldFor("example.com", british), {});
-      // What stands for itself goes through, and changes nothing that is told anyway.
-      assert.deepStrictEqual(yield* toldFor("example.eu", {}, { eu_whoispolicy: "I AGREE", NumYears: "9" }), {
+      // What stands for itself goes through, and changes nothing that is told anyway, whatever capitals it is written with.
+      const own = {
         eu_whoispolicy: "I AGREE",
+        NumYears: "9",
+        numyears: "9",
+        registrantemailaddress: "eve@example.com",
+      };
+      assert.deepStrictEqual(yield* toldFor("example.eu", {}, { ...own, uid: "eve", COMMAND: "DeleteRegistration" }), {
+        eu_whoispolicy: "I AGREE",
+      });
+      assert.deepStrictEqual(yield* toldFor("example.us", { us_purpose: "P1" }, { US_Purpose: "P3" }), {
+        us_purpose: "P1",
       });
     }),
   );
@@ -634,9 +643,12 @@ layer(database())("Enom", (it) => {
         ...transfer,
         name: Registrar.HostName.make("example.us"),
         fields: valuesOf({ us_nexus: "C11", us_purpose: "P3" }),
+        parameters: { authinfo1: "other", Us_Nexus: "C12" },
       });
       const [, parameters] = yield* lastCall;
       assert.deepInclude(parameters, { ...inTheirRoles, UseContacts: "0", us_nexus: "C11", us_purpose: "P3" });
+      assert.notProperty(parameters, "authinfo1");
+      assert.notProperty(parameters, "Us_Nexus");
     }),
   );
 

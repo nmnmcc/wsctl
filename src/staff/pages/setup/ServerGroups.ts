@@ -7,7 +7,7 @@ import * as Action from "#components/Action";
 import { Meter } from "#components/Control";
 import { Part } from "#components/Record";
 import { Words } from "#components/Words";
-import { type Filling, ServerGroup, ServerView } from "#domain/Servers";
+import { type Filling, ServerGroup, ServerView, takenOf } from "#domain/Servers";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -58,17 +58,17 @@ export const ServerGroups = Html.component({
           most,
           isBad: value >= most * nearlyFull,
         });
-      const metersOf = ({ accounts, id, maxAccounts, name, vitals }: ServerView) => {
+      const metersOf = (server: ServerView) => {
+        const { id, maxAccounts, name, vitals } = server;
+        const taken = takenOf(server);
         const storage = vitals?.storage ?? null;
         return [
           h.div
             .key(`${id} services`)
             .children(
               maxAccounts === null
-                ? h.div
-                    .class("row-apart")
-                    .children(h.span(health.at(name, texts.titles.Services)), h.span(format.number(accounts)))
-                : meter(health.at(name, texts.titles.Services), accounts, maxAccounts, format.number),
+                ? h.div.class("row-apart").children(h.span(health.at(name, own.accounts)), h.span(format.number(taken)))
+                : meter(health.at(name, own.accounts), taken, maxAccounts, format.number),
             ),
           ...(storage === null
             ? []

@@ -19,6 +19,7 @@ import type { Datev } from "#domain/Settings";
 import { type Span, spanOf } from "#domain/Spans";
 import * as TaxId from "#domain/TaxId";
 import { CountryCode } from "#domain/Text";
+import * as Sheets from "#localization/Sheets";
 
 import { buyerNow } from "./Bookkeeping.ts";
 import { Database } from "./database/Database.ts";
@@ -140,12 +141,33 @@ const windows1252 = (text: string): Uint8Array =>
 /** A number with the comma that DATEV reads. */
 const decimal = (text: string) => String.replace(".", ",")(text);
 
-const quoted = (text: string) => `"${String.replaceAll('"', '""')(text)}"`;
+/** A text, which DATEV tells from a number by its quotes. */
+const quoted = (text: string, longest?: number): Sheets.Field => ({ text, isQuoted: true, longest });
+
+/** How DATEV wants its files. */
+const forDatev: Sheets.Target = { delimiter: ";", mark: null, encode: windows1252 };
+
+/** How many signs DATEV takes at most in the fields for what people have written, which can be longer. */
+const limits: Readonly<Record<string, number>> = {
+  Buchungstext: 60,
+  "Name (Adressattyp Unternehmen)": 50,
+  "Name (Adressattyp keine Angabe)": 50,
+  Kurzbezeichnung: 15,
+  Straße: 36,
+  Adresszusatz: 36,
+  Ort: 30,
+  "E-Mail": 60,
+  Ansprechpartner: 40,
+};
 
 const digits = (day: CalendarDate) => String.replaceAll("-", "")(day);
 
-/** A document number as DATEV takes it: some signs, and at most 36 of them. */
-const documentOf = (number: string) => String.slice(0, 36)(String.replace(/[^\w$&%*+\-/]/g, "")(number));
+/**
+ * A document number as DATEV takes it: some signs, and at most 36 of them. An apostrophe is none of these, so it loses a
+ * sign at its beginning by which a spreadsheet would take it for a formula.
+ */
+const documentOf = (number: string) =>
+  pipe(number, String.replace(/[^\w$&%*+\-/]/g, ""), String.replace(/^[+-]+/, ""), String.slice(0, 36));
 
 /** The days that a file is about, with the numbers of the consultant and the client, and the words of DATEV, which are German. */
 const readied = Effect.fnUntraced(function* ({ part, ...filter }: BooksFilter) {
@@ -225,12 +247,19 @@ const written = Effect.fnUntraced(function* (
     isText: String.startsWith('"')(field),
   }));
   const rowOf = (given: Given) =>
-    Array.map(titles, ({ isText, title }) => (isText ? quoted(given[title] ?? "") : (given[title] ?? "")));
-  const lines = [header, Array.map(titles, Struct.get("title")), ...Array.map(rows, rowOf)];
+    Array.map(titles, ({ isText, title }): Sheets.Field => {
+      const text = given[title] ?? "";
+      return isText ? quoted(text, limits[title]) : text;
+    });
+  const lines: ReadonlyArray<ReadonlyArray<Sheets.Field>> = [
+    header,
+    Array.map(titles, Struct.get("title")),
+    ...Array.map(rows, rowOf),
+  ];
   return {
     name: `EXTF_${String.replace(/\W+/g, "_")(name)}_${digits(asked.from)}_${digits(asked.until)}.csv`,
     type: "text/csv; charset=windows-1252",
-    content: Stream.make(windows1252(Array.join(Array.map(lines, Array.join(";")), "\r\n") + "\r\n")),
+    content: Sheets.written(Stream.fromIterable(lines), forDatev),
   };
 });
 
@@ -246,8 +275,8 @@ export const batch = Effect.fn("Datev.batch")(function* (filter: BooksFilter) {
     "Gegenkonto (ohne BU-Schlüssel)": credit,
     Belegdatum: `${String.slice(8, 10)(day)}${String.slice(5, 7)(day)}`,
     "Belegfeld 1": documentOf(document),
-    Buchungstext: String.slice(0, 60)(text),
-    Beleglink: numbers.documents === true && issued !== null ? `BEDI ${quoted(issued)}` : "",
+    Buchungstext: text,
+    Beleglink: numbers.documents === true && issued !== null ? `BEDI "${issued}"` : "",
     "EU-Land u. UStID (Bestimmung)": abroad?.place ?? "",
     "EU-Steuersatz (Bestimmung)":
       abroad === null || abroad.rate === null ? "" : decimal((abroad.rate / 1000).toFixed(2)),
@@ -272,10 +301,10 @@ const addressOf = (where: Buyer["where"]): Given => {
   // DATEV takes a postcode of digits alone.
   const isCode = /^\d{0,10}$/.test(code);
   return {
-    Straße: String.slice(0, 36)(street),
-    Adresszusatz: String.slice(0, 36)(Array.join(others, ", ")),
+    Straße: street,
+    Adresszusatz: Array.join(others, ", "),
     Postleitzahl: isCode ? code : "",
-    Ort: String.slice(0, 30)(isCode ? where.locality : `${where.postcode} ${where.locality}`),
+    Ort: isCode ? where.locality : `${where.postcode} ${where.locality}`,
     Land: where.country,
   };
 };
@@ -315,20 +344,18 @@ export const debtors = Effect.fn("Datev.debtors")(function* (filter: BooksFilter
       return Result.succeed({
         Konto: account,
         // A name is one field here, and DATEV has one for whoever says neither that they are a person nor a company.
-        [isCompany ? "Name (Adressattyp Unternehmen)" : "Name (Adressattyp keine Angabe)"]: String.slice(
-          0,
-          50,
-        )(isCompany ? company : name),
+        [isCompany ? "Name (Adressattyp Unternehmen)" : "Name (Adressattyp keine Angabe)"]: isCompany ? company : name,
         Adressattyp: isCompany ? "2" : "0",
-        Kurzbezeichnung: String.slice(0, 15)(isCompany ? company : name),
+        Kurzbezeichnung: isCompany ? company : name,
         "EU-Land": Option.match(member, { onNone: () => "", onSome: Struct.get("prefix") }),
         "EU-UStID": Option.match(member, { onNone: () => "", onSome: Struct.get("digits") }),
         ...addressOf(where),
-        Telefon: phone ?? "",
-        "E-Mail": String.slice(0, 60)(email ?? ""),
+        // With the plus that it begins with, a spreadsheet would reckon with it.
+        Telefon: String.replace(/^\+/, "00")(phone ?? ""),
+        "E-Mail": email ?? "",
         "Kunden-/Lief.-Nr.": `${number}`,
         Sprache: languages[Array.headNonEmpty(String.split(language, "-"))] ?? "",
-        Ansprechpartner: isCompany ? String.slice(0, 40)(name) : "",
+        Ansprechpartner: isCompany ? name : "",
       } satisfies Given);
     },
   );

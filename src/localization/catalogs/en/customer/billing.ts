@@ -254,6 +254,9 @@ export const billing = {
     change: "Request a change",
     workOn: "Preferred day",
     messages: "Messages",
+    /** What somebody finds who has an old link to it. */
+    taken: "Quote already in a customer account",
+    takeInto: (account: string) => `Accept as ${account}`,
     reply: "Reply",
   },
   /** Money that leaves the account. */

@@ -90,7 +90,8 @@ These stand around every page:
   each language if you like. That can be a page of another website, such as `https://example.com/terms`, or one here by its path.
   If you have no other website, write the text as a [help article](content.md#articles) and enter `/help/terms`, or whatever
   the end of its address is. Whoever follows it reads the article in their own language.
-- **Social accounts**: each shows as the sign of its network.
+- **Social accounts**: each is a link with the name of its network. wsctl has no logos of them, as LinkedIn, Meta and others
+  let nobody change how theirs look.
 - **Footer text** of every page. Like the announcement it is prose: an address in it becomes a link, and markup stays
   what it is, letters.
 
@@ -144,6 +145,21 @@ one compares by something else. If you remove a feature from the group, it goes 
 product shows what the table says of it.
 
 The order is that of **Products → Products**; from small to large is the easiest to read.
+
+### What stands out
+
+The page **Content** of a product has what sets it apart at first sight:
+
+- **Line below the name** says in a few words for whom it is. It stands in the comparison, in the lists of products, at the
+  top of its own page, and where it is [recommended](billing.md#recommended-products) without a reason.
+- **Label** is a word or two beside the name, such as **Most popular**. Give it to one product of a group; where each has one, none
+  stands out.
+- **Picture** stands above the name. Choose one that is under **Support → Files → Pictures**, or upload it right there. Nobody
+  who cannot see it is told of it, as it stands beside the name.
+
+If it has become cheaper, its page **Prices** lets the store [show what it cost before](billing.md#a-price-that-is-lower-than-before).
+
+Each can be left empty. The preview shows all of them as you type, and customers see them once the change is published.
 
 The page of a product begins with what it has. Below that customers choose, part by part: the domain, what the product offers,
 how often they pay, and the add-ons. A new domain is looked for right there, and one is taken from the results. Domains that

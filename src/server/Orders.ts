@@ -12,6 +12,7 @@ import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { Hold } from "#domain/Hold";
 import {
+  type AffiliateId,
   type BundleId,
   type CustomerId,
   DomainId,
@@ -132,6 +133,7 @@ import * as TimeToPay from "./TimeToPay.ts";
 import { together } from "./Together.ts";
 import * as TrackingLinks from "./TrackingLinks.ts";
 import * as UsagePrices from "./UsagePrices.ts";
+import * as Ways from "./Ways.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 /** What everything in an order has from it. */
@@ -378,6 +380,8 @@ interface Booking
   readonly isPaid: boolean;
   /** The change of a service that is ordered with it, and whether nobody can withdraw from that. */
   readonly change?: { readonly id: UpgradeId; readonly isExempt: boolean };
+  /** Who has brought it. */
+  readonly affiliateId?: AffiliateId | undefined;
 }
 
 /** Every product in a cart, each with its add-ons. */
@@ -455,6 +459,7 @@ export const book = Effect.fn("Orders.book")(function* (
     adjustments,
     domains,
     held,
+    lowered,
     products,
     promotion,
     renewals,
@@ -462,8 +467,8 @@ export const book = Effect.fn("Orders.book")(function* (
     renewedServices,
     shares,
     totals,
-  }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
-  { asking, beginsAtOnce, change, gateway, isPaid, link, notes, ...wishes }: Booking,
+  }: Omit<Renewals.PricedCart, "lowered" | "taxInclusive" | "taxes"> & Partial<Pick<Renewals.PricedCart, "lowered">>,
+  { affiliateId, asking, beginsAtOnce, change, gateway, isPaid, link, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
@@ -479,6 +484,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,
+    ...(lowered === undefined ? {} : { lowered }),
     trackingLinkId: yield* TrackingLinks.idOf(link),
     notes,
     toTell: settings.statistics !== null,
@@ -495,6 +501,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const hostings = Array.filter(services, ({ parentId }) => Predicate.isNull(parentId));
   const registered = yield* addDomains(ordered, domains, wishes, hostings);
+  yield* Affiliates.refer(affiliateId, { services, domains: Array.map(registered, Struct.get("id")) });
   const sharesOf = yield* Ref.make(shares);
   const nextShares = Ref.modify(sharesOf, (left) => [left[0] ?? [], Array.drop(left, 1)]);
   // Each share is billed right after what it is for.
@@ -535,6 +542,7 @@ export const book = Effect.fn("Orders.book")(function* (
   ]);
   yield* Renewals.prepare({ renewals, renewedServices });
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
+  yield* OrderReview.weigh(order.id);
   yield* OrderReview.assess(order.id);
   yield* Effect.forEach(services, ({ id }) => Services.begin(id), { discard: true });
   return {
@@ -581,13 +589,13 @@ export const enter = Effect.fnUntraced(function* (
   const { customer } = yield* Account;
   const { gateway } = said;
   yield* areNamed(priced.products);
-  const { lines, order, services } = yield* book(priced, { ...said, isPaid: false, asking: "first" });
   const affiliate = yield* Affiliates.referrerOf(referrer);
-  if (affiliate !== undefined) {
-    // An add-on earns nothing by itself.
-    const referred = Array.filter(services, ({ parentId }) => parentId === null);
-    yield* Affiliates.refer(affiliate.id, Array.map(referred, Struct.get("id")));
-  }
+  const { lines, order } = yield* book(priced, {
+    ...said,
+    isPaid: false,
+    asking: "first",
+    affiliateId: affiliate?.id,
+  });
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
   yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
   const invoice = yield* Invoices.raise({
@@ -620,8 +628,17 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const isAgreed = byStaff(actor);
   // Whoever does not know of the credit chooses by the whole sum, and everybody else by what it leaves.
   const due = Amount.subtract(total, yield* Invoices.creditAtOnce(total));
+  const only = yield* Ways.ofOrder(priced);
+  if (Option.isNone(only) && due > 0 && !isAgreed) return yield* Ledger.refuse("ways_apart");
   const ways = Array.flatten(
-    yield* Effect.forEach([total, due], (amount) => Payments.forOrder(customer, amount, isAgreed)),
+    yield* Effect.forEach([total, due], (amount) =>
+      Payments.forOrder(
+        customer,
+        amount,
+        Option.getOrElse(only, () => []),
+        isAgreed,
+      ),
+    ),
   );
   if (gateway !== null && !Array.contains(ways, gateway)) return yield* Ledger.refuse("way_not_offered");
   const { invoice, order } = yield* enter(priced, {
@@ -715,6 +732,12 @@ export const tellPaid = Effect.gen(function* () {
     ],
   }));
 });
+
+/** Who has brought something. */
+const ofReferral = {
+  columns: {},
+  with: { affiliate: { columns: {}, with: { customer: ofCustomer } } },
+} as const;
 
 /** An order of the account, with what came of it. */
 export const find = (id: OrderId) =>
@@ -1062,6 +1085,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         acceptedAt: true,
         createdAt: true,
         withdrawal: true,
+        heldFor: true,
       },
       with: {
         customer: {
@@ -1108,7 +1132,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             },
             server: ofServer,
             parent: { columns: { serverId: true }, with: { server: ofServer } },
-            referral: { columns: {}, with: { affiliate: { columns: {}, with: { customer: ofCustomer } } } },
+            referral: ofReferral,
           },
           orderBy: { id: "asc" },
         },
@@ -1130,6 +1154,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
           with: {
             extras: { where: { endsOn: { isNull: true } }, columns: { recurringAmount: true } },
             tld: { columns: { authCodeRequired: true } },
+            referral: ofReferral,
           },
           orderBy: { id: "asc" },
         },
@@ -1472,7 +1497,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     placedBy: placerOf(admin, user, customer.ownerId),
     ip,
     affiliate: pipe(
-      services,
+      [...services, ...domains],
       Array.findFirst(({ referral }) => Predicate.isNotNullish(referral)),
       Option.flatMapNullishOr(({ referral }) => referral?.affiliate.customer),
       Option.map(Struct.omit(["money"])),
@@ -1481,6 +1506,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     trackingLink,
     bundles,
     checks: yield* Judging.checksOf(order),
+    heldFor: order.heldFor,
     payment: yield* Judging.paymentOf(order),
     failures: yield* Failures.about(contained(order)),
     retried: yield* Failures.retriedAbout(contained(order)),
@@ -1520,12 +1546,16 @@ export const attribute = Effect.fn("Orders.attribute")(function* (
 ) {
   const order = yield* asked(find(id));
   const affiliate = Predicate.isNull(customerId) ? null : yield* Affiliates.asAffiliate(customerId);
-  // An add-on earns nothing by itself.
-  const services = Array.filter(order.services, ({ parentId }) => parentId === null);
-  const gained = yield* Affiliates.attribute(Array.map(services, Struct.get("id")), affiliate?.id ?? null);
+  const gained = yield* Affiliates.attribute(
+    [
+      ...Array.map(order.services, ({ id: service }) => ({ _tag: "Service", id: service }) as const),
+      ...Array.map(order.domains, ({ id: domain }) => ({ _tag: "Domain", id: domain }) as const),
+    ],
+    affiliate?.id ?? null,
+  );
   if (Predicate.isNotNullish(order.invoice) && order.invoice.status === "paid") {
     const invoice = yield* Ledger.invoiceOf(order.invoice.id);
-    yield* Effect.forEach(gained, (service) => Affiliates.earn(invoice, service), { discard: true });
+    yield* Effect.forEach(gained, (brought) => Affiliates.earn(invoice, brought), { discard: true });
   }
   yield* auditAccount(
     affiliate === null

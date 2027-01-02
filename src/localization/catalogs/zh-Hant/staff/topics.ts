@@ -47,6 +47,7 @@ export const topics: StaffTexts["topics"] = {
   DailyWork: "cron, 每日工作",
   NetworkIssues: "故障, 維護, 事件, 狀態頁",
   Servers: "節點, 控制面板, 機器",
+  IpRanges: "IPv4, IPv6, 位址集區, 子網路, 閘道",
   Log: "歷史, 稽核, 活動",
   Reports: "統計, 營收, 圖表",
   Books: "會計, 記帳, 分錄",

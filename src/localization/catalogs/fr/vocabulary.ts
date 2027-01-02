@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "Oui", no: "Non" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "Base de données",
+    ftp: "Compte FTP",
+    php: "PHP",
+    schedule: "Tâche planifiée",
+  },
   takenList: {
     customers: "Clients",
     users: "Personnes",
@@ -35,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "E-mails",
     activity: "Journal d’activité",
     notes: "Notes internes",
+    assessments: "Contrôles antifraude des commandes",
   },
   dataRequestKind: {
     access: "Informations sur les données conservées",
@@ -525,6 +533,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "Nom de domaine",
     server: "Serveur",
     username: "Nom d’utilisateur",
+    kept: "Valeurs chez le panneau",
     ip: "Adresse IP",
     password: "Mot de passe",
     gateway: "Moyen de paiement",
@@ -751,6 +760,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "Rétablir un service suspendu pour une limite de consommation",
     unsuspendOnDay: "Rétablir un service suspendu au jour prévu",
     alignStatus: "Aligner l’état d’un compte",
+    markAccount: "Marquer un compte comme celui d’un service",
     rekey: "Donner un nouveau mot de passe à un service transféré",
     changeUser: "Transférer un service à son nouvel utilisateur sur le panneau",
     links: "Placer les liens dans le panneau d’un service",

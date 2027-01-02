@@ -4,7 +4,9 @@ import { Array, Schema } from "effect";
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Recurring } from "./Cycle.ts";
+import { PriceSpanId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { expects } from "./Problem.ts";
 import { CurrencyCode } from "./Text.ts";
 
@@ -39,3 +41,21 @@ export const OnetimePrices = Schema.Array(Schema.Struct({ ...price, cycle: Schem
 /** A price that is agreed for later, with the first day of the first period that costs it. */
 export const PlannedPrice = Schema.Struct({ price: Money, from: CalendarDate });
 export type PlannedPrice = typeof PlannedPrice.Type;
+
+/** What a product cost in the store from one moment to another, for one cycle and in one currency. */
+export const PriceSpan = Schema.Struct({
+  id: PriceSpanId,
+  cycle: PaidCycle,
+  price: Money,
+  since: Schema.DateTimeUtc,
+  /** With `null` it costs that still. */
+  until: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type PriceSpan = typeof PriceSpan.Type;
+
+export const PriceSpanFilter = Schema.Struct({
+  ...inParts(PriceSpanId),
+  /** Without one, it is your default currency. */
+  currency: Schema.optionalKey(CurrencyCode),
+});
+export type PriceSpanFilter = typeof PriceSpanFilter.Type;

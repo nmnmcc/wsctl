@@ -30,6 +30,8 @@
   /* How high what is always at the top of the window is, and how high a button is. */
   --bar: 4rem;
   --control: 2.5rem;
+  /* How high what is always at the end of the window is. */
+  --dock: 0px;
 
   --corner: 0px;
 
@@ -56,6 +58,15 @@
     --margin: 1rem;
     --bar: 3.5rem;
     --control: 3rem;
+  }
+}
+@media (width < 37.5rem) and (height >= 30rem) {
+  :root:has(.dock) {
+    --dock: 3.5rem;
+  }
+  /* These have the window for themselves. */
+  :root:has(.dock) dialog {
+    --dock: 0px;
   }
 }
 

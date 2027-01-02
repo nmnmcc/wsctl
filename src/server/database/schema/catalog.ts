@@ -35,7 +35,9 @@ import type {
   OptionGroupId,
   OptionId,
   OptionValueId,
+  PictureId,
   PriceId,
+  PriceSpanId,
   ProductGroupId,
   ProductId,
   PromotionId,
@@ -49,12 +51,13 @@ import type {
   TrialId,
 } from "#domain/Ids";
 import { IncludedDomain } from "#domain/IncludedDomains";
+import { LicenseTerms } from "#domain/Licenses";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
-import { ModuleName, type PanelName, type RegistrarName } from "#domain/Modules";
+import { type GatewayName, ModuleName, type PanelName, type RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
-import { DomainsInPromotion, type PromotionCode, type PromotionRefusal } from "#domain/Promotions";
+import { type PromotionCode, type PromotionRefusal, PromotionSubject } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { OwnFields } from "#domain/RegistryFields";
 import { DaysAhead } from "#domain/Renewals";
@@ -83,7 +86,7 @@ import {
 import type { KnownArea, KnownCountry } from "../../Places.ts";
 import { address, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { panels, registrars } from "./drivers.ts";
-import { admins, mailTemplates } from "./system.ts";
+import { admins, mailTemplates, pictures } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
 export const metric = pgEnum("metric", Metric.literals);
@@ -189,6 +192,8 @@ export const servers = snakeCase.table(
     isLetIn: boolean().notNull().default(false),
     nameservers: json(Schema.Array(HostName)).notNull(),
     maxAccounts: integer(),
+    /** In percent of what it has. */
+    maxStorage: integer(),
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
     location: text().notNull().default(""),
@@ -205,6 +210,7 @@ export const servers = snakeCase.table(
     check("servers_fingerprint", sql`not ${t.verified} or ${t.fingerprint} is null`),
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
+    check("servers_max_storage", sql`${t.maxStorage} between 1 and 100`),
     check("servers_monthly_cost", sql`${t.monthlyCost} >= 0`),
   ],
 );
@@ -293,9 +299,11 @@ export const accountChecks = snakeCase.table(
       .references(() => servers.id, { onDelete: "cascade" }),
     at: instant().notNull(),
     accounts: integer().notNull(),
+    /** Those that no service here stands for, which take room as well. */
+    others: integer().notNull(),
     differences: integer().notNull(),
   },
-  (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.differences} >= 0`)],
+  (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.others} >= 0 AND ${t.differences} >= 0`)],
 );
 
 /** The packages of each server with what they hold, as its panel last told. */
@@ -323,7 +331,13 @@ export const products = snakeCase.table(
       .references(() => productGroups.id),
     slug: text().$type<Slug>(),
     name: json(TranslatedLine).notNull(),
+    /** What it is in one line, and what sets it apart from the others of its section. */
+    tagline: json(MaybeLine).notNull().default({}),
+    label: json(MaybeLine).notNull().default({}),
     description: json(TranslatedNotes).notNull().default({}),
+    pictureId: uuid()
+      .$type<PictureId>()
+      .references(() => pictures.id, { onDelete: "set null" }),
     /** What search engines show. */
     searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     kind: productKind().notNull(),
@@ -338,11 +352,17 @@ export const products = snakeCase.table(
     feature: json(Feature),
     /** Whether there is nothing to set up, so that nobody has to do anything for it. */
     needsNothing: boolean().notNull().default(false),
+    /** What is said of the licenses that it makes, if it makes any. Then there is nothing else to set up. */
+    license: json(LicenseTerms),
     /** The certificate that a service is for, as its supplier sells it. Its customer says for which names. */
     certificate: json(Schema.Struct({ supplier: ModuleName, offer: CertificateOffer })),
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
+    /** The last day on which the store says by how much it is cheaper than before. */
+    reducedUntil: day(),
+    /** The only ways in which it is paid. Without any it is every one. */
+    ways: text().$type<GatewayName>().array().notNull().default([]),
     quantities: quantities().notNull().default("one"),
     setup: setup().notNull(),
     requireDomain: boolean().notNull().default(false),
@@ -402,6 +422,7 @@ export const products = snakeCase.table(
     check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
     check("products_nothing", sql`not ${t.needsNothing} or (${t.module} is null and ${t.feature} is null)`),
+    check("products_license", sql`${t.license} is null or ${t.needsNothing}`),
     check("products_certificate", sql`${t.certificate} is null or ${t.needsNothing}`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
@@ -715,6 +736,33 @@ export const prices = snakeCase.table(
   ],
 );
 
+/** What products have cost in the store. What nobody could buy is not here, and what still holds has no end. */
+export const priceSpans = snakeCase.table(
+  "price_spans",
+  {
+    id: id<PriceSpanId>(),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code, { onDelete: "cascade" }),
+    cycle: cycle().$type<PaidCycle>().notNull(),
+    price: bigint({ mode: "number" }).$type<Amount>().notNull(),
+    since: instant().notNull(),
+    until: instant(),
+  },
+  (t) => [
+    uniqueIndex()
+      .on(t.productId, t.currency, t.cycle)
+      .where(sql`${t.until} is null`),
+    index().on(t.productId, t.currency, t.since),
+    check("price_spans_order", sql`${t.until} > ${t.since}`),
+  ],
+);
+
 /** What a product costs by how much of something is used: how that is counted. */
 export const usageTerms = snakeCase.table(
   "usage_terms",
@@ -977,10 +1025,14 @@ export const promotions = snakeCase.table(
     /** Whether renewals are discounted too, and how many if not all of them. */
     recurring: boolean().notNull().default(false),
     renewals: integer(),
+    /** What it lowers the price of. */
+    subject: json(PromotionSubject).notNull().default({ _tag: "Products" }),
     /** The cycles it is for; none means all. */
     cycles: json(Schema.Array(Cycle)).notNull(),
-    /** The domains it is for, if it is for those and not for products. */
-    domains: json(DomainsInPromotion),
+    /** What the order has to cost at least. */
+    minimum: json(Amounts),
+    /** Whether it is enough to have one of those in `promotion_needs` already. */
+    needsPresent: boolean().notNull().default(false),
     startsOn: day(),
     endsOn: day(),
     maxUses: integer(),
@@ -1016,6 +1068,22 @@ export const promotionRefusals = snakeCase.table(
 /** The products a promotion is for; none means all. A product is not deleted as long as one is for it. */
 export const promotionProducts = snakeCase.table(
   "promotion_products",
+  {
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .notNull()
+      .references(() => promotions.id, { onDelete: "cascade" }),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+  },
+  (t) => [primaryKey({ columns: [t.promotionId, t.productId] })],
+);
+
+/** The products of which one has to be in the same order. None of them is deleted as long as a promotion asks for it. */
+export const promotionNeeds = snakeCase.table(
+  "promotion_needs",
   {
     promotionId: uuid()
       .$type<PromotionId>()

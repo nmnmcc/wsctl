@@ -54,6 +54,7 @@ import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
 import type { DailyEntryFilter } from "#domain/DailyWork";
+import { agree } from "#domain/Discount";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { NewDownload } from "#domain/Downloads";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
@@ -68,6 +69,7 @@ import {
   type OccasionId,
   type ProductId,
   type RoleId,
+  type ServerId,
   type ServiceId,
   UserId,
 } from "#domain/Ids";
@@ -96,6 +98,7 @@ import type { Settings } from "#domain/Settings";
 import type { SiteBackup } from "#domain/SiteBackups";
 import type { SiteMail } from "#domain/SiteMail";
 import type { SiteRedirect } from "#domain/SiteRedirects";
+import type { FtpAccount, SiteDatabase, SiteTask, WordPressSite } from "#domain/SiteTools";
 import { type Policy, taxesOf, type Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
@@ -163,6 +166,7 @@ import * as Enrolment from "#server/plugins/Enrolment";
 import * as Loader from "#server/plugins/Loader";
 import { Registry } from "#server/plugins/Registry";
 import { Postman } from "#server/Postman";
+import * as PriceSpans from "#server/PriceSpans";
 import * as Registration from "#server/Registration";
 import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
@@ -269,6 +273,14 @@ export const validCertificate: ShownCertificate = {
 /** What a service says of an order that nobody has to look at. */
 export const harmless: Assessor.Assessment = { score: 1.5, reasons: [], reference: "r-1", isSuspicious: false };
 
+interface SiteThings {
+  readonly wordpress: ReadonlyArray<WordPressSite>;
+  readonly databases: ReadonlyArray<SiteDatabase>;
+  readonly ftp: ReadonlyArray<FtpAccount>;
+  readonly php: string;
+  readonly tasks: ReadonlyArray<SiteTask>;
+}
+
 export class Outside extends Context.Service<
   Outside,
   {
@@ -279,6 +291,8 @@ export class Outside extends Context.Service<
     readonly redirects: Ref.Ref<ReadonlyArray<SiteRedirect>>;
     /** The SSH keys of every account there, or nothing where the plan has no SSH. */
     readonly sshKeys: Ref.Ref<ReadonlyArray<Panel.AccountKey> | null>;
+    /** What the websites there are made of. */
+    readonly tools: Ref.Ref<SiteThings>;
     /** The backups of every account there, how many are kept, and what has become of the one that was gone back to. */
     readonly backups: Ref.Ref<{
       readonly backups: ReadonlyArray<SiteBackup>;
@@ -371,6 +385,7 @@ export class Outside extends Context.Service<
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
       redirects: Ref.make<ReadonlyArray<SiteRedirect>>([]),
       sshKeys: Ref.make<ReadonlyArray<Panel.AccountKey> | null>([]),
+      tools: Ref.make<SiteThings>({ wordpress: [], databases: [], ftp: [], php: "8.3", tasks: [] }),
       backups: Ref.make<{
         readonly backups: ReadonlyArray<SiteBackup>;
         readonly most: number | null;
@@ -528,6 +543,91 @@ const changeMail = (outside: Outer, call: string, account: Panel.Held, how: (mai
     yield* Ref.update(outside.siteMails, HashMap.set(account.username, how(mail)));
   });
 
+/** What a panel tells of the tools of a website, and what it was told to do with them. */
+const toolsAt = (outside: Outside["Service"]): Panel.PanelTools => {
+  const told = (call: string, change: (all: SiteThings) => SiteThings) =>
+    Effect.andThen(called(outside, call), Ref.update(outside.tools, change));
+  const all = <A>(read: (things: SiteThings) => A) =>
+    Effect.andThen(asked(outside, "tools"), Effect.map(Ref.get(outside.tools), read));
+  return {
+    wordpress: {
+      all: () => all(({ wordpress }) => wordpress),
+      install: ({ domain }, { folder }) =>
+        told(`wordpress ${domain}/${folder}`, (things) => ({
+          ...things,
+          wordpress: [
+            ...things.wordpress,
+            {
+              id: folder || "first",
+              url: new URL(`https://${domain}/${folder}`),
+              title: domain,
+              version: "6.8",
+              newest: "6.9",
+            },
+          ],
+        })),
+      signIn: (_, id) => Effect.succeed(new URL(`https://panel.example.net/wordpress/${id}?once`)),
+      update: (_, id) =>
+        told(`wordpress ${id} updated`, (things) => ({
+          ...things,
+          wordpress: Array.map(things.wordpress, (one) => (one.id === id ? { ...one, version: "6.9" } : one)),
+        })),
+    },
+    databases: {
+      all: () => all(({ databases }) => ({ databases, naming: { before: "kim_", after: "" }, host: "localhost" })),
+      add: (_, { name }) =>
+        told(`database kim_${name}`, (things) => ({
+          ...things,
+          databases: [...things.databases, { name: `kim_${name}`, users: [`kim_${name}`], usedMegabytes: 0 }],
+        })),
+      remove: (_, name, users) =>
+        told(`database ${name} removed with ${Array.join(users, ", ")}`, (things) => ({
+          ...things,
+          databases: Array.filter(things.databases, (one) => one.name !== name),
+        })),
+      setPassword: (_, user) => called(outside, `password of ${user}`),
+    },
+    ftp: {
+      all: () => all(({ ftp }) => ({ accounts: ftp, naming: { before: "", after: "@example.com" } })),
+      add: (_, { folder, name }) =>
+        told(`ftp ${name} in /${folder}`, (things) => ({
+          ...things,
+          ftp: [...things.ftp, { username: `${name}@example.com`, folder: `/${folder}` }],
+        })),
+      remove: (_, username) =>
+        told(`ftp ${username} removed`, (things) => ({
+          ...things,
+          ftp: Array.filter(things.ftp, (one) => one.username !== username),
+        })),
+      setPassword: (_, username) => called(outside, `password of ${username}`),
+    },
+    php: {
+      read: () =>
+        all(({ php }) => ({
+          current: php,
+          versions: [
+            { id: "8.3", name: "PHP 8.3" },
+            { id: "8.4", name: "PHP 8.4" },
+          ],
+        })),
+      choose: (_, php) => told(`php ${php}`, (things) => ({ ...things, php })),
+    },
+    schedule: {
+      all: () => all(({ tasks }) => tasks),
+      add: (_, { command, schedule }) =>
+        told(`task ${schedule}`, (things) => ({
+          ...things,
+          tasks: [...things.tasks, { id: `${things.tasks.length + 1}`, schedule, command }],
+        })),
+      remove: (_, id) =>
+        told(`task ${id} removed`, (things) => ({
+          ...things,
+          tasks: Array.filter(things.tasks, (one) => one.id !== id),
+        })),
+    },
+  };
+};
+
 /** What an account of the panel goes back to. It makes backups and brings them back only when a test says so. */
 const backupsAt = (outside: Outer): Panel.PanelBackups => ({
   all: () => Effect.andThen(asked(outside, "backups"), Ref.get(outside.backups)),
@@ -544,6 +644,7 @@ const backupsAt = (outside: Outer): Panel.PanelBackups => ({
     }),
   make: ({ domain }) => called(outside, `backup ${domain}`),
   snapshots: {
+    outlast: true,
     make: ({ domain }) => called(outside, `snapshot ${domain}`),
     remove: (_, id) =>
       Effect.andThen(
@@ -626,6 +727,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         Ref.update(outside.sshKeys, (all) => Array.filter(all ?? [], (key) => key.id !== id)),
       ),
   },
+  tools: toolsAt(outside),
   redirects: {
     all: () => Effect.andThen(asked(outside, "redirects"), Ref.get(outside.redirects)),
     canBeAlone: true,
@@ -752,6 +854,9 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
   },
 });
 
+/** What a panel tells of a machine of which nothing was measured. */
+export const unmeasured = { load: null, memoryMegabytes: null, received: null, sent: null, read: null, written: null };
+
 /** Machines in a cloud that chooses their passwords itself. */
 const cloud = (outside: Outer): Panel.PanelDriver => ({
   test: () => called(outside, "test"),
@@ -770,6 +875,11 @@ const cloud = (outside: Outer): Panel.PanelDriver => ({
         ),
       act: actingAt(outside),
       machine: telling(outside, ({ machine }) => machine, idle),
+      course: (_account, span) =>
+        Effect.map(DateTime.now, (now) => [
+          { ...unmeasured, at: now, load: 0.5, received: span === "hour" ? 2000 : 8000 },
+          { ...unmeasured, at: now, load: 0.25 },
+        ]),
       nameAddress: ({ domain }, address, name) => called(outside, `name ${domain} ${address} ${name}`),
       console: ({ domain }) =>
         Effect.andThen(
@@ -842,8 +952,8 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
     Effect.succeed({
       ...played(outside, settingIn(settings, "package")),
       relocation: relocationAt(outside, server),
-      login: ({ username }, to) =>
-        Effect.as(called(outside, `login ${username} ${to}`), new URL(`https://panel.example/${username}`)),
+      login: ({ username }, to, address) =>
+        Effect.as(called(outside, `login ${username} ${to} ${address}`), new URL(`https://panel.example/${username}`)),
       links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
 });
@@ -1276,6 +1386,10 @@ const salesTax = (outside: Outer): TaxService => {
   };
 };
 
+const limits = Layer.effectContext(
+  TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
+);
+
 /**
  * The plugins that come with wsctl, with Stripe, the VIES, the registrars, the
  * access point and three panels played. The bank transfer is the real one, as
@@ -1345,7 +1459,7 @@ const plugins = Loader.playing(
       secondStep: { yubikey: codesOfKeys(outside), duo: approvals(outside) },
     };
   }),
-).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.merge(Mailbox.none, Wires.none)));
+).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.mergeAll(Mailbox.none, Wires.none, limits)));
 
 const outer = Layer.mergeAll(
   Layer.effect(
@@ -1514,7 +1628,7 @@ const furnish = Effect.gen(function* () {
     name: "stripe",
     enabled: true,
     settings: {
-      secretKey: Redacted.make("sk"),
+      restrictedKey: Redacted.make("rk_1"),
       webhookSecret: Redacted.make("whsec"),
       keepMethods: true,
       publishableKey: "",
@@ -1539,10 +1653,6 @@ const furnish = Effect.gen(function* () {
  * would run their timers once for every minute of it.
  */
 const database = Layer.effectContext(TestClock.withLive(Layer.build(Layer.provideMerge(enrolled, TestDatabase.layer))));
-
-const limits = Layer.effectContext(
-  TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
-);
 
 /** Every test keeps files in a directory of its own. */
 const storage = Layer.unwrap(
@@ -1816,6 +1926,7 @@ export const addProduct = ({ prices, setup = "payment", package: plan = "starter
       );
       const rows = Array.map(pricesOf(prices), (price) => ({ ...price, productId: product.id }));
       if (rows.length > 0) yield* writer.insert(tables.prices).values(rows);
+      yield* PriceSpans.note(product.id);
       return product.id;
     }),
   );
@@ -1995,6 +2106,78 @@ export const draft = (written: Pick<Composition, "due" | "lines" | "notes">) =>
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) =>
     known(read.query.invoices.findFirst({ where: { id }, with: { items: { orderBy: { id: "asc" } } } })),
+  );
+
+/** The server that there is from the start. */
+export const firstServer = Database.use(({ read }) =>
+  known(read.query.servers.findFirst({ orderBy: { createdAt: "asc" } })),
+);
+
+/** Puts an account on the panel that nobody here asked for. */
+export const strayAccount = (username: string, account: Partial<PanelAccount> = {}) =>
+  Outside.use((outside) =>
+    putAccount(outside, username, {
+      domain: `${username}.example`,
+      package: "gold",
+      quantity: 1,
+      options: {},
+      password: "",
+      isSuspended: false,
+      links: [],
+      ...account,
+    }),
+  );
+
+/** A service of a server, as if it had been set up long ago. */
+export const addService = (
+  customerId: CustomerId,
+  productId: ProductId,
+  serverId: ServerId,
+  values: Partial<typeof tables.services.$inferInsert> = {},
+) => {
+  const row: typeof tables.services.$inferInsert = {
+    customerId,
+    productId,
+    serverId,
+    status: "active",
+    cycle: "monthly",
+    firstAmount: Amount.zero,
+    recurringAmount: agree(Amount.zero),
+    anchorDay: 1,
+    registeredOn: CalendarDate.make("2024-06-01"),
+    nextDue: CalendarDate.make("2025-02-01"),
+    nextInvoice: CalendarDate.make("2025-02-01"),
+    choices: [],
+    ...values,
+  };
+  return operation(
+    Writer.use((writer) =>
+      known(first(writer.insert(tables.services).values(row).returning({ id: tables.services.id }))),
+    ),
+  ).pipe(Effect.map(({ id }) => id));
+};
+
+/** Somebody has seen where the domain of a service leads: to its server, or elsewhere. */
+export const led = (serviceId: ServiceId, domain: HostName, leading: "elsewhere" | "here") =>
+  operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const look = {
+        checkedAt: yield* DateTime.now,
+        addresses: ["203.0.113.10"],
+        nameservers: null,
+        certificate: { _tag: "Missing", reason: "no_answer", detail: null } as const,
+        certificateState: "missing" as const,
+      };
+      yield* writer
+        .insert(tables.looks)
+        .values({ name: domain, ...look })
+        .onConflictDoUpdate({ target: tables.looks.name, set: look });
+      yield* writer
+        .insert(tables.hostedLooks)
+        .values({ serviceId, domain, leading, mailLeading: leading })
+        .onConflictDoUpdate({ target: tables.hostedLooks.serviceId, set: { leading } });
+    }),
   );
 
 export const serviceNow = (id: ServiceId) =>
@@ -2193,7 +2376,7 @@ interface PlanOfPanel {
  * A running virtual machine of a new customer, on a server of its own at a panel of machines. Its product may cost
  * something by how much is used.
  */
-const machineAt = (plan: PlanOfPanel, hostname: string, usage?: UsagePrices) =>
+export const machineAt = (plan: PlanOfPanel, hostname: string, usage?: UsagePrices) =>
   Effect.gen(function* () {
     yield* operation(
       Effect.gen(function* () {

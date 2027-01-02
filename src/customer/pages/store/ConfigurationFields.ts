@@ -42,7 +42,7 @@ import { OrderPart } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
 import { Price } from "./Price.ts";
 import { refusalOf, wholePrice } from "./Quoted.ts";
-import { priceOf, type StoreTexts } from "./Shelf.ts";
+import { Before, priceOf, type StoreTexts } from "./Shelf.ts";
 import { TaxPlace } from "./TaxPlace.ts";
 import { isStuck, RegistryRecord, TransferChecks } from "./TransferChecks.ts";
 
@@ -419,7 +419,7 @@ const TermPart = <M, Whole extends object>(
       RadioBoxes(within, {
         label: texts.billed,
         name: Form.at(whole, "cycle").path,
-        options: Array.map(offers, ({ cycle, price, setupFee }) => ({
+        options: Array.map(offers, ({ before, cycle, price, setupFee }) => ({
           value: cycle,
           label: messages.vocabulary.cycle[cycle],
           about: [
@@ -427,6 +427,7 @@ const TermPart = <M, Whole extends object>(
               ? [priceWithTerm(words, { amount: Amount.scale(price, 1, Cycle.monthsOf(cycle)), currency }, "monthly")]
               : []),
             ...(setupFee > 0 ? [texts.setupFee(money(setupFee))] : []),
+            ...(before === null ? [] : [Before(within, words, texts, currency, before, price)]),
           ],
           end: money(price),
         })),

@@ -30,7 +30,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
 import { commands } from "../../Client.ts";
-import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, QuoteLink, ServerLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
@@ -42,6 +42,7 @@ import { wayText } from "../billing/InvoiceState.ts";
 import { UnpaidInvoices } from "../billing/UnpaidInvoices.ts";
 import { DecisionsOf } from "../logs/DecisionParts.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
+import { DeedForm } from "./DeedForm.ts";
 import { AtServer, Attempts, FailedFigures } from "./FailedSetup.ts";
 import { GetCourse, GetService } from "./GetService.ts";
 import { Machine } from "./Machine.ts";
@@ -49,9 +50,11 @@ import { Metering } from "./Metering.ts";
 import { Recurring } from "./Recurring.ts";
 import { GetRelocation, RelocationNotice } from "./Relocating.ts";
 import { ServiceAccount } from "./ServiceAccount.ts";
+import { ServiceAddresses } from "./ServiceAddresses.ts";
 import { ServiceCertificate } from "./ServiceCertificate.ts";
 import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
+import { ServiceLicense } from "./ServiceLicense.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
 import { ServiceLeniency } from "./ServiceOverdue.ts";
 import { WaitingChange } from "./WaitingChange.ts";
@@ -123,8 +126,9 @@ export const Service = Html.component({
       const { billing, frame, sales, titles } = texts;
       const own = sales.service;
       const { form = null } = h.props.route.search;
-      // How much of it is used has forms of its own.
+      // How much of it is used and its license have forms of their own.
       const isAboutUse = form === "reading" || form === "limit";
+      const isOfPart = isAboutUse || form === "license" || form === "address";
       const found = AsyncResult.all({
         service: h.queries.service,
         abilities: h.queries.abilities,
@@ -140,6 +144,8 @@ export const Service = Html.component({
         const title = domain === null ? product : sales.named(product, format.host(domain));
         const isSuspended = status === "suspended";
         const isLate = overdueSince !== null && !isSuspended;
+        /** What only its panel does, and is about to be done. */
+        const asked = Array.findFirst(abilities.deeds, ({ name }) => name === h.props.route.search.deed);
         const signsIn = abilities.login && Array.contains(service.actions, "login");
         const mayChange = visit.may("services.change");
         const place = Option.getOrNull(AsyncResult.value(h.queries.relocation));
@@ -415,6 +421,15 @@ export const Service = Html.component({
                 ServiceContents(h, h.reads, service, course),
                 ServiceCertificate(h, { props: { id } }),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
+                ServiceAddresses(h, {
+                  props: {
+                    id,
+                    serverId: service.serverId,
+                    isOpen: isOpenService(status),
+                    isGiving: form === "address",
+                  },
+                }),
+                service.isLicense && ServiceLicense(h, { props: { id, isReplacing: form === "license" } }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
                 Array.isReadonlyArrayNonEmpty(service.fields) &&
                   Part(
@@ -449,9 +464,17 @@ export const Service = Html.component({
                   service,
                   course,
                   abilities,
-                  form: isAboutUse || (form === "keep" && cancellation === null) ? null : form,
+                  form: isOfPart || (form === "keep" && cancellation === null) ? null : form,
                 },
                 onEmit: { Finished: () => Message.Finished() },
+              }),
+              CustomerFront(h, customer.id, {
+                props: { name: "deed", title: Option.isNone(asked) ? null : translate(asked.value.label) },
+                slots: {
+                  form: Option.isNone(asked)
+                    ? null
+                    : DeedForm(h, { key: asked.value.name, props: { id, deed: asked.value } }),
+                },
               }),
             ),
         });

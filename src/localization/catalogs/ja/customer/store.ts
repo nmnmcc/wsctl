@@ -31,6 +31,7 @@ export const store: CustomerTexts["store"] = {
   included: "あり",
   without: "なし",
   from: (price: string): string => `${price} から`,
+  lowestBefore: "値下げ前30日間の最低価格",
   setupFee: (price: string): string => `別途、初期費用 ${price}`,
   setup: (price: string): string => `初期費用 ${price}`,
   plus: (name: string, added: string): string => `${name}（+ ${added}）`,

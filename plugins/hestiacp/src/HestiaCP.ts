@@ -14,6 +14,7 @@ import { SecureRandom } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 
 import { mailOf, passwordIn } from "./Mail.ts";
+import { toolsOf } from "./Tools.ts";
 import { zoneOf } from "./Zone.ts";
 
 const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine });
@@ -365,6 +366,7 @@ export const hestiacp = Panel.make({
           Effect.provideService(Random.text(24, alphabet), SecureRandom.SecureRandom, random),
         ),
         zone: zoneOf(run),
+        tools: toolsOf({ read, run }),
         // Whoever has no shell gets to the files with a key all the same.
         keys: {
           all: Effect.fn("HestiaCP.keys")(function* ({ username }) {

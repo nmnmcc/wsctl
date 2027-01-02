@@ -564,7 +564,8 @@ export const asked: Questions = (() => {
     Commission: {
       ...every,
       affiliate: AffiliateId.make("0194f1b0-0000-7000-8000-00000000000c"),
-      service,
+      brought: { _tag: "Service", id: service },
+      isAddon: false,
       product,
       isRenewal: false,
       paid: unitsOf(1000),

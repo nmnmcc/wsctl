@@ -23,6 +23,7 @@ import * as FollowUps from "#server/FollowUps";
 import { receiptsFile } from "#server/http/ReceiptsFile";
 import * as Mails from "#server/Mails";
 import { inquiry, operation } from "#server/Operation";
+import * as Pricing from "#server/Pricing";
 import * as Promotions from "#server/Promotions";
 import * as SavedViews from "#server/SavedViews";
 
@@ -72,7 +73,8 @@ const winter: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
-  domains: null,
+  ...Pricing.unconditional,
+  subject: { _tag: "Products" },
   startsOn: null,
   endsOn: null,
   maxUses: null,

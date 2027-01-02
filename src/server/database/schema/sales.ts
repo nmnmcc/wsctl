@@ -73,6 +73,8 @@ import type {
   MethodLinkId,
   OrderId,
   OrderLabelId,
+  LicensePlaceId,
+  LicenseUseId,
   PassId,
   PayableId,
   PayoutId,
@@ -99,10 +101,12 @@ import type {
 import { LinePart } from "#domain/Invoices";
 import { HandWork } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { type LicenseKey, LicenseState } from "#domain/Licenses";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import { GatewayName, type ModuleName, type RegistrarName } from "#domain/Modules";
 import { OrderedAs } from "#domain/Orders";
+import { Weighed } from "#domain/OrderSignals";
 import { OwnCart } from "#domain/OwnCart";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
@@ -239,6 +243,12 @@ export const orders = snakeCase.table(
     status: orderStatus().notNull().default("pending"),
     labelId: uuid().$type<OrderLabelId>(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /**
+     * What is paid for the renewals and the change that the promotion lowers, and what it takes off them. What is new says
+     * that itself.
+     */
+    loweredAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    loweredBy: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     placedOn: day().notNull(),
     /** When it was accepted. One that is set back waits for that again. */
     acceptedAt: instant(),
@@ -254,6 +264,8 @@ export const orders = snakeCase.table(
     notes: text().notNull().default(""),
     /** What its customer was granted if they are a private one and can withdraw from the contract. */
     withdrawal: json(WithdrawalRight),
+    /** What had it wait for staff by the rules for suspicious orders. */
+    heldFor: json(Weighed),
     /** Whether the statistics of the operator have yet to learn that it was paid. */
     toTell: boolean().notNull().default(false),
     createdAt: instant()
@@ -479,6 +491,11 @@ export const invoices = snakeCase.table(
     payMethodId: uuid()
       .$type<PayMethodId>()
       .references(() => payMethods.id, { onDelete: "set null" }),
+    /**
+     * The only ways in which it is paid besides the one that was chosen for it, as what it is for had them when that came onto
+     * the invoice. Without any it is every one.
+     */
+    ways: text().$type<GatewayName>().array().notNull().default([]),
     notes: text().notNull().default(""),
     /** The number of the customer's own order, which the invoice names. */
     purchaseOrder: text().notNull().default(""),
@@ -667,6 +684,8 @@ export const services = snakeCase.table(
      * Until it has gone over, nobody is signed in there for it.
      */
     awaitsUser: boolean().notNull().default(false),
+    /** Whether its account was made by somebody else, and does not have the mark of the service yet. */
+    awaitsMark: boolean().notNull().default(false),
     /** The package at its panel that staff chose in place of the usual one. */
     packageName: text(),
     /** The language of its account there, if staff chose another than that of the customer. */
@@ -1548,6 +1567,73 @@ export const passes = snakeCase.table(
     index().on(t.giverId),
     index().on(t.email),
     index().on(t.until),
+  ],
+);
+
+/** The key that a service is, if its product makes keys. It stays once the service has ended, so that its program hears that. */
+export const licenses = snakeCase.table(
+  "licenses",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .primaryKey()
+      .references(() => services.id, { onDelete: "cascade" }),
+    key: text().$type<LicenseKey>().notNull(),
+  },
+  (t) => [
+    unique("licenses_key_taken").on(t.key),
+    index("licenses_searchable").using("gin", sql`${searchable.license(t)} gin_trgm_ops`),
+  ],
+);
+
+/** Where the program of a license runs, and where it did before. */
+export const licensePlaces = snakeCase.table(
+  "license_places",
+  {
+    id: id<LicensePlaceId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => licenses.serviceId, { onDelete: "cascade" }),
+    domain: text().notNull(),
+    address: text().notNull(),
+    directory: text().notNull(),
+    boundAt: instant().notNull(),
+    releasedAt: instant(),
+    /** Whether its customer has done that by themselves, which they can so many times a year. */
+    isOwnRelease: boolean().notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex("license_places_one")
+      .on(t.serviceId)
+      .where(sql`${t.releasedAt} is null`),
+    index().on(t.serviceId),
+    check("license_places_released", sql`${t.releasedAt} is not null or not ${t.isOwnRelease}`),
+  ],
+);
+
+/** What a program has asked from one place on one day, and what it was told. */
+export const licenseUses = snakeCase.table(
+  "license_uses",
+  {
+    id: id<LicenseUseId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => licenses.serviceId, { onDelete: "cascade" }),
+    day: day().notNull(),
+    domain: text().notNull(),
+    address: text().notNull(),
+    directory: text().notNull(),
+    version: text().notNull(),
+    answer: text({ enum: LicenseState.literals }).notNull(),
+    count: integer().notNull().default(1),
+    lastAt: instant().notNull(),
+  },
+  (t) => [
+    unique("license_uses_counted").on(t.serviceId, t.day, t.domain, t.address, t.directory, t.version, t.answer),
+    index().on(t.serviceId, t.lastAt),
+    index().on(t.lastAt),
   ],
 );
 
@@ -2735,13 +2821,21 @@ export const referrals = snakeCase.table(
     serviceId: uuid()
       .$type<ServiceId>()
       .references(() => services.id, { onDelete: "set null" }),
+    domainId: uuid()
+      .$type<DomainId>()
+      .references(() => domains.id, { onDelete: "set null" }),
     /** Whether its first payment was made in another system, so that all that are made here are for renewals. */
     renews: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique().on(t.serviceId), index().on(t.affiliateId)],
+  (t) => [
+    unique().on(t.serviceId),
+    unique().on(t.domainId),
+    index().on(t.affiliateId),
+    check("referrals_one", sql`num_nonnulls(${t.serviceId}, ${t.domainId}) <= 1`),
+  ],
 );
 
 /**
@@ -2767,7 +2861,7 @@ export const commissions = snakeCase.table(
       .references(() => invoices.id),
     /** What it was at first. */
     earned: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    /** What was billed for the service then, in the currency of its customer. One that is fixed depends on none. */
+    /** What was billed for what was brought then, in the currency of its customer. One that is fixed depends on none. */
     price: bigint({ mode: "number" }).$type<Amount.Amount>(),
     /** The share of that price that it is. */
     rate: integer().$type<Rate>(),

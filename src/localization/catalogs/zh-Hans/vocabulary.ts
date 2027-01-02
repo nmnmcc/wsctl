@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "是", no: "否" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "数据库",
+    ftp: "FTP 账户",
+    php: "PHP",
+    schedule: "计划任务",
+  },
   takenList: {
     customers: "客户",
     users: "用户",
@@ -35,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "邮件",
     activity: "活动日志",
     notes: "内部备注",
+    assessments: "订单的欺诈检测",
   },
   dataRequestKind: {
     access: "查询所存数据",
@@ -508,6 +516,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "域名",
     server: "服务器",
     username: "用户名",
+    kept: "面板中的值",
     ip: "IP 地址",
     password: "密码",
     gateway: "付款方式",
@@ -734,6 +743,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "恢复因用量上限而暂停的服务",
     unsuspendOnDay: "在设定的日期恢复服务",
     alignStatus: "同步账户状态",
+    markAccount: "将账户标记为某项服务所有",
     rekey: "为转移的服务更换密码",
     changeUser: "在控制面板中将服务转移给新用户",
     links: "在服务的控制面板中设置链接",

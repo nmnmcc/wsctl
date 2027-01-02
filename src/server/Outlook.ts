@@ -32,6 +32,7 @@ import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
 import * as Upgrades from "./Upgrades.ts";
+import * as Ways from "./Ways.ts";
 
 /** What waits for its payment for something that is renewed. */
 interface Owed {
@@ -285,6 +286,7 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
 
 const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer, only?: ServiceId) {
   const { settings } = yield* Office;
+  const waysOf = yield* Ways.ofProducts;
   const all = Array.filter(yield* Upgrades.asRenewed(yield* findServices(only)), (service) => !isPaused(service));
   const [addons, mains] = Array.partition(all, (service) =>
     Array.some(all, (other) => isWith(service, other)) ? Result.succeed(service) : Result.fail(service),
@@ -323,7 +325,10 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
             (parent === null || !endsItself({ ...parent, nextDue })) &&
             Array.every(service.cancelRequests, ({ cause }) => cause === "wish"),
           isAhead,
-          wish: service,
+          wish: {
+            ...service,
+            ways: Option.getOrElse(Ways.together(Array.map(together, ({ productId }) => waysOf(productId))), () => []),
+          },
           owed: byInvoice(
             Array.filter(
               lines,
@@ -383,7 +388,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
         isAutomatic,
         isChangeable,
         isAhead: Array.isReadonlyArrayNonEmpty(offers),
-        wish: { gateway, payMethodId: null },
+        wish: { ...Payments.anyWay, gateway },
         owed: byInvoice(Array.filter(lines, ({ about, renews }) => about === id && renews(day))),
         coming: yield* taxed(
           buyer,

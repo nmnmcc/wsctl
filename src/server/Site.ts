@@ -101,6 +101,10 @@ const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(
 /** The address of a part of the API. */
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
+/** Where a browser gets to the screen of a machine through wsctl. */
+export const consolePage = (note: string) =>
+  Effect.map(call(`/console?note=${note}`), (page) => new URL(String.replace(/^http/u, "ws")(page.href)));
+
 /** The account that a link leads into, if whoever follows it may get into several. */
 export const Within = Context.Reference<CustomerId | null>("wsctl/server/Within", { defaultValue: () => null });
 
@@ -163,6 +167,9 @@ export const sharedInvoicesPage = (token: Redacted.Redacted) =>
 /** Where a customer lets the operator take money from their bank account. */
 export const mandatePage = (token: string) => link(() => CustomerRoute.Mandate.href({ params: { token } }));
 
+/** Where programs ask about their licenses. */
+export const licenseChecksPage = call("/api/license-checks");
+
 /** A page that hands the browser on to a page of a payment processor, with a form that it posts there. */
 export const forwardPage = (note: string) => call(`/api/forward?note=${note}`);
 
@@ -214,6 +221,9 @@ export const searchPage = (name: HostName) => linkWithin(() => CustomerRoute.Dom
 export const keptStockPage = (params: { readonly group: Slug; readonly product: Slug }, id: StockWaitId) =>
   linkWithin(() => CustomerRoute.Product.href({ params, search: { kept: id } }));
 export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.href({ params: { id } }));
+/** The same for somebody without an account. */
+export const sharedQuotePage = (id: QuoteId, token: Redacted.Redacted) =>
+  link(() => CustomerRoute.SharedQuote.href({ params: { id, token: Redacted.value(token) } }));
 
 /** What customers say about themselves. */
 export const filesPage = linkWithin(() => CustomerRoute.Files.href());

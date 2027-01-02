@@ -10,7 +10,7 @@ import { asked, Office } from "./Operation.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import { languagesWritten } from "./Wording.ts";
 
-const columns = { name: true, description: true, searchTexts: true } as const;
+const columns = { name: true, tagline: true, label: true, description: true, searchTexts: true } as const;
 const isText = Schema.is(Schema.Literals(Struct.keys(columns)));
 
 const Texts = ProductParts.mapFields(Struct.pick(Struct.keys(columns)));
@@ -19,11 +19,11 @@ const decode = Schema.decodeUnknownOption(Schema.toCodecJson(Texts));
 
 /** The texts at a time, each by itself, as each is translated by itself. */
 const editionOf = ({
-  texts: { description, name, searchTexts },
+  texts: { searchTexts, ...texts },
   ...edition
 }: Omit<Edition, "texts"> & { readonly texts: Texts }): Edition => ({
   ...edition,
-  texts: { name, description, searchTitle: searchTexts.title, searchDescription: searchTexts.description },
+  texts: { ...texts, searchTitle: searchTexts.title, searchDescription: searchTexts.description },
 });
 
 export const list = Effect.fn("ProductTranslations.list")(function* (id: ProductId) {

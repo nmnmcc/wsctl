@@ -24,6 +24,7 @@ import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import type * as Renewals from "./Renewals.ts";
+import * as Ways from "./Ways.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 type Line = CartQuote["renewals"][number]["lines"][number];
@@ -225,6 +226,16 @@ const renewedEntry = ({
   returning: null,
 });
 
+/** A domain that is renewed, and what is paid together with it. A promotion is for the first of these. */
+const renewedEntries = ({
+  lines,
+  off,
+}: {
+  readonly lines: ReadonlyArray<Parameters<typeof renewedEntry>[0]>;
+  readonly off: Amount.Amount;
+}): ReadonlyArray<Entry> =>
+  Array.map(lines, (line, index) => (index === 0 ? { ...renewedEntry(line), off } : renewedEntry(line)));
+
 const linesOf = <L extends Line>(entries: ReadonlyArray<Entry<L>>): ReadonlyArray<L> =>
   Array.flatMap(entries, ({ lines }) => lines);
 
@@ -413,16 +424,13 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
       entries: domainEntries(domain, buyer),
     })),
   );
-  const renewedDomains = Array.map(renewals, ({ domain, lines }) => ({
-    domain,
-    entries: Array.map(lines, renewedEntry),
-  }));
+  const renewedDomains = Array.map(renewals, ({ domain, ...rest }) => ({ domain, entries: renewedEntries(rest) }));
   const goingOn = Array.map(renewedServices, ({ line, service }) => ({ service, entries: [renewedEntry(line)] }));
   const named = Array.map(renewedNames, ({ offered, renewal }) => ({
     offered,
     renewal: Result.mapBoth(renewal, {
       onFailure: reasonOf,
-      onSuccess: ({ lines, period }) => ({ entries: Array.map(lines, renewedEntry), period }),
+      onSuccess: ({ period, ...rest }) => ({ entries: renewedEntries(rest), period }),
     }),
   }));
   const entries = Array.flatMap(
@@ -441,8 +449,9 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   const credit =
     seesCredit && buyer.id !== null ? yield* ofAccount(buyer.id)(Invoices.creditAtOnce(totals.total)) : Amount.zero;
   const left = Amount.subtract(totals.total, credit);
-  const hindrance = Pricing.hindranceOf(buyer, wanted);
   const found = { products: Array.getSuccesses(cart.products), domains: Array.getSuccesses(cart.domains) };
+  const only = yield* Ways.ofOrder({ products: found.products, renewedServices });
+  const hindrance = Pricing.hindranceOf(buyer, wanted) ?? (Option.isNone(only) && left > 0 ? "ways_apart" : null);
   const exempt = WithdrawalRights.exemptIn(settings, {
     products: Array.flatMap(found.products, (item) => Array.map([item, ...item.addons], Struct.get("product"))),
     domains: Array.map(found.domains, ({ item }) => item.name),
@@ -530,6 +539,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
         : yield* Payments.seenAtOrder(
             { ...buyer, language: buyer.wording.language, country: buyer.region },
             { amount: left, currency },
+            Option.getOrElse(only, () => []),
           ),
     withdrawal: WithdrawalRights.noticeOf(
       rule,

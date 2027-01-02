@@ -7,9 +7,18 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { ConsoleAccess, MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
+import { License, LicenseQuestion, SignedAnswer } from "../Licenses.ts";
+import {
+  ConsoleAccess,
+  CourseSpan,
+  MachineMoment,
+  MachineRead,
+  Reinstallation,
+  ReinstallOffer,
+  ReverseName,
+} from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
-import { MachineAction } from "../Modules.ts";
+import { DeedChoice, DeedDone, DeedOrder, MachineAction, ModuleName } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { Pass, PassInput, PassView } from "../Passes.ts";
@@ -31,7 +40,7 @@ import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, 
 import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
 import { SpaceRead } from "../Space.ts";
 import { HostName } from "../Text.ts";
-import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, ServiceChange } from "../Upgrades.ts";
+import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, WantedChange } from "../Upgrades.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -112,11 +121,39 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.NullOr(MachineRead),
       error,
     }),
+    /**
+     * What the machine did in the last hour, day, week or month, as the average of up to thirty parts of that, the latest
+     * last. A part of which nothing is known is left out. Nothing while the panel does not tell.
+     */
+    HttpApiEndpoint.get("machineCourse", "/services/:id/machine/course", {
+      params,
+      query: { span: CourseSpan },
+      success: Schema.NullOr(Schema.Array(MachineMoment)),
+      error,
+    }),
     /** Starts, restarts or shuts down the machine, as far as the operator lets customers do that. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
       params: { ...params, action: MachineAction.pick(["start", "shutdown", "reboot"]) },
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
+    /** What can be chosen now for a deed of its panel, such as the images of discs that are there. */
+    HttpApiEndpoint.get("deedChoices", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      success: Schema.Array(DeedChoice),
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.change"),
+    /**
+     * Has its panel do what no other panel knows, such as starting a system for repairs, as far as the operator lets
+     * customers do that. `abilities` of the service tell what there is.
+     */
+    HttpApiEndpoint.post("doDeed", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      payload: DeedOrder,
+      success: DeedDone,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.change")
+      .middleware(Confirmed),
     /** Which operating systems and which keys can be chosen when the machine is made anew. */
     HttpApiEndpoint.get("reinstallation", "/services/:id/reinstallation", {
       params,
@@ -290,6 +327,13 @@ export class ServicesApi extends HttpApiGroup.make("services")
     })
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(Confirmed),
+    /** Deletes a backup that somebody has had made here, where its customer may have only so many at once. */
+    HttpApiEndpoint.delete("removeBackup", "/services/:id/backups/:backup", {
+      params: oneBackup,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
     /** A backup of the service as a file, if its panel hands them out. The log says that somebody has got it. */
     HttpApiEndpoint.get("downloadBackup", "/services/:id/backups/:backup/file", {
       params: oneBackup,
@@ -319,6 +363,20 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params: { ...params, pass: PassId },
       error,
     }).annotate(NeedsOfCustomer, "services.access"),
+    /** The key of a service that is software, where its program runs, and how often it can go to another place. */
+    HttpApiEndpoint.get("license", "/services/:id/license", {
+      params,
+      success: Schema.NullOr(License),
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /**
+     * Frees the license from the place where its program runs, so that it belongs to the one where a program asks next. It
+     * is refused once that was done as often as the product allows within a year.
+     */
+    HttpApiEndpoint.post("releaseLicense", "/services/:id/license/releases", { params, error }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
     /** Shows the password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
     HttpApiEndpoint.post("showPassword", "/services/:id/shown-password", {
       params,
@@ -407,9 +465,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Works out what a change of the service costs. Nothing is ordered. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
-      payload: ServiceChange,
+      payload: WantedChange,
       success: ChangeQuote,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfCustomer, "services.change")
       .annotate(WhileLooking, true),
@@ -445,6 +503,22 @@ export class PassesApi extends HttpApiGroup.make("passes")
       params: { token: LinkToken },
       query: SignInTo,
       success: Schema.URLFromString,
+      error: limited,
+    }),
+  )
+  .middleware(VisitorAccess) {}
+
+/** What the programs of customers ask about their licenses. They sign in with nothing but the key. */
+export class LicensesApi extends HttpApiGroup.make("licenses")
+  .add(
+    /**
+     * Tells a program whether it may run. The first place that asks is the one where the license belongs. The answer is a JSON
+     * Web Token that is signed with `EdDSA`, and says itself until when the program can trust it. What is in it describes
+     * `LicenseAnswer`, and how to check it the guide about licenses.
+     */
+    HttpApiEndpoint.post("check", "/license-checks", {
+      payload: LicenseQuestion,
+      success: SignedAnswer,
       error: limited,
     }),
   )

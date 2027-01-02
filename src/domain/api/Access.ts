@@ -2,15 +2,15 @@
  * Who may call which part of the API. One that does not say what it needs is
  * closed to everyone.
  */
-import { Context, Option, Predicate, type Redacted } from "effect";
+import { Array, Context, Option, Predicate, type Redacted } from "effect";
 import { HttpApiError, HttpApiMiddleware, HttpApiSecurity } from "effect/http-api";
 
 import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
 import type { Actor, ActorKind } from "../Actor.ts";
 import type { CaptchaPlace } from "../Captcha.ts";
 import { Forbidden, NotFound, Outdated, Refused, Reused, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
-import type { TakenList } from "../Exports.ts";
-import type { Need, Permission } from "../Permission.ts";
+import { neededToTake, type TakenList } from "../Exports.ts";
+import { includes, type Need, type Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
 
 /** One of several is enough. What is `self` is about the administrators themselves, and the first that they get to. */
@@ -32,10 +32,22 @@ export const Momentary = Context.Reference<boolean>("wsctl/api/Momentary", { def
 export class AreaOfStaff extends Context.Service<AreaOfStaff, StaffNeed>()("wsctl/api/AreaOfStaff") {}
 
 /**
- * The list that staff take away with a file. The log says that they did before anything of it leaves. `itself` stands for a
- * call that writes its own entry, as it knows more of what is in the file, and `nobody` for a file that tells of nobody.
+ * The list that staff take away with a file, or several if the file tells what is in each. They need what the lists need,
+ * whatever the call says that it needs, and the log says that they took them before anything leaves. `itself` stands for a
+ * call that sees to both by itself, as it knows more of what is in the file, and `nobody` for a file that tells of nobody.
  */
-export class TakesAway extends Context.Service<TakesAway, TakenList | "itself" | "nobody">()("wsctl/api/TakesAway") {}
+export class TakesAway extends Context.Service<
+  TakesAway,
+  TakenList | { readonly allOf: ReadonlyArray<TakenList> } | "itself" | "nobody"
+>()("wsctl/api/TakesAway") {}
+
+/** The lists that go away with what a call answers. */
+export const takenWith = (annotations: Context.Context<never>): ReadonlyArray<TakenList> =>
+  Option.match(Context.getOption(annotations, TakesAway), {
+    onNone: () => [],
+    onSome: (taken) =>
+      taken === "itself" || taken === "nobody" ? [] : Predicate.isString(taken) ? [taken] : taken.allOf,
+  });
 
 /**
  * Whether the pages of a website of the operator that sells can call it for whoever is there. All others are for the pages
@@ -53,14 +65,24 @@ const needOf =
 
 const needsOfStaff = needOf(NeedsOfStaff, AreaOfStaff);
 
-/** What a call needs of an administrator, by its method and the annotations that apply to it. */
+/**
+ * What a call needs of an administrator, by its method and the annotations that apply to it: one of each of these, or
+ * nothing that not every administrator has.
+ */
 export const needOfStaff = (
   method: string,
   annotations: Context.Context<never>,
-): Option.Option<ReadonlyArray<Need> | "any" | "self"> =>
-  Option.map(needsOfStaff(method, annotations), (needs) =>
-    needs === "any" || needs === "self" ? needs : Predicate.isString(needs) ? [needs] : needs.oneOf,
-  );
+): Option.Option<Array.NonEmptyReadonlyArray<ReadonlyArray<Need>> | "any" | "self"> =>
+  Option.map(needsOfStaff(method, annotations), (needs) => {
+    const toTake = Array.dedupe(Array.flatMapNullishOr(takenWith(annotations), (list) => neededToTake[list]));
+    const each = Array.map(toTake, (one): ReadonlyArray<Need> => [one]);
+    if (needs === "any" || needs === "self") return Array.isReadonlyArrayNonEmpty(each) ? each : needs;
+    const own = Predicate.isString(needs) ? [needs] : needs.oneOf;
+    // Who has what a list needs often has what the call needs as well, which then goes without saying.
+    return Array.isReadonlyArrayNonEmpty(each) && Array.some(own, (one) => includes(toTake, one))
+      ? each
+      : [own, ...each];
+  });
 
 /** What someone who is signed in needs to call an endpoint. Administrators who act for the customer count as the owner. */
 export class NeedsOfCustomer extends Context.Service<NeedsOfCustomer, CustomerNeed>()("wsctl/api/NeedsOfCustomer") {}

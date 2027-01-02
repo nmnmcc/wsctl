@@ -1,13 +1,15 @@
 import { defineConfig } from "vite";
 
 import { browsers, noted, smaller } from "./src/style/Bundling.ts";
+import { licensed } from "./src/style/Licenses.ts";
 
 /** Only what runs in browsers is built. The server runs from its sources. */
 export default defineConfig({
   publicDir: false,
   // The files name each other by where they lie, as an installation may be below any path.
   base: "./",
-  plugins: [smaller, noted],
+  // The packages whose code is in the scripts are not beside them where wsctl is installed, and so neither are their licenses.
+  plugins: [smaller, noted, licensed],
   build: {
     outDir: "dist/client",
     manifest: true,

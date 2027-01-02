@@ -27,7 +27,9 @@ export const comparison: StaffTexts["comparison"] = {
   treatment: "処理",
   none: "なし",
   noProduct: "このプランの商品なし",
+  unlinked: "未設定",
   kinds: {
+    Link: "関連付け",
     Domain: "ドメイン",
     Username: "ユーザー名",
     Address: "IP アドレス",
@@ -59,7 +61,7 @@ export const comparison: StaffTexts["comparison"] = {
     cycle: "請求サイクル",
     price: "価格",
     email: "メールアドレス",
-    nobody: "アドレスもドメインもなし",
+    nobody: "不明",
     since: "開始日",
     group: "新しい商品のグループ",
     newGroup: (server: string) => `新しいグループ「${server}」`,
@@ -71,5 +73,22 @@ export const comparison: StaffTexts["comparison"] = {
     taken: (count: Count) => plural(count, { other: `${count.text} 件のアカウントを取り込みました` }),
     left: "取り込めなかったアカウント",
     why: "理由",
+  },
+  /** Services whose accounts are at another server by now. */
+  move: {
+    about: (server) => `コントロールパネルで ${server} からコピー済みのアカウントが対象（元のアカウントは残ります）`,
+    target: "新しいサーバー",
+    noTarget: "同じコントロールパネルのサーバーがほかにありません",
+    none: "このサーバーにサービスはありません",
+    /** Where the domain of a service leads. */
+    leading: "ドメイン",
+    there: "アカウントあり",
+    ready: "移行可能",
+    missing: "移行不可",
+    notify: "新しいサーバーを顧客にメールで通知",
+    notifyHint: "ドメインが他のサーバーに向いている場合を除く",
+    submit: (count: Count) => plural(count, { other: `${count.text} 件のサービスを移行` }),
+    moved: (count: Count) => plural(count, { other: `${count.text} 件のサービスを移行しました` }),
+    left: "移行できなかったサービス",
   },
 };

@@ -2,7 +2,7 @@
  * Writes what was judged, in the order in which it needs each other and a few hundred records at a time. What has rules
  * of its own in the database goes the way that everything goes there: an invoice is a draft until it has its lines.
  */
-import { and, eq, max, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { Array, Effect, Function, Order, Predicate, Redacted, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -17,6 +17,7 @@ import { Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import * as Jobs from "../Jobs.ts";
+import * as Licenses from "../Licenses.ts";
 import { first, known } from "../Operation.ts";
 import * as Quotes from "../Quotes.ts";
 import * as PaymentTokens from "../security/PaymentTokens.ts";
@@ -141,6 +142,8 @@ const holdings = Effect.fnUntraced(function* ({ domains, services }: Judged) {
     })),
   );
   yield* inParts(sealed, (some) => writer.insert(tables.services).values(some));
+  // The programs of the customers have keys of the other system until staff fill those in.
+  yield* inParts(sealed, (some) => Licenses.provide(inArray(tables.services.id, Array.map(some, Struct.get("id")))));
   yield* inParts(
     Array.flatMap(valuesOf(services), ({ ending, service: { id: serviceId } }) =>
       ending === null ? [] : [{ serviceId, ...ending, askedBy: "customer" as const }],

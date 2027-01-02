@@ -42,6 +42,7 @@ import {
   type HookId,
   type LookFileId,
   type MailId,
+  type PictureId,
   type PortraitId,
   type RoleId,
   type SettingsPlanId,
@@ -368,15 +369,27 @@ export const keyDays = snakeCase.table(
   ],
 );
 
-/** The keys with which wsctl signs who somebody is, for other programs. Their age says which of them does so now. */
-export const signingKeys = snakeCase.table("signing_keys", {
-  /** By this name, programs know which key has signed. */
-  kid: text().primaryKey(),
-  publicKey: json(Jwk.PublicJwk).notNull(),
-  /** The private half. */
-  sealed: sealed("signing").notNull(),
-  createdAt: instant().notNull(),
-});
+/** The keys with which wsctl signs what it says to other programs. */
+export const signingKeys = snakeCase.table(
+  "signing_keys",
+  {
+    /** By this name, programs know which key has signed. */
+    kid: text().primaryKey(),
+    /** What it signs: who somebody is, where the age of these keys says which of them does so now, or answers about licenses. */
+    signs: text({ enum: ["people", "licenses"] })
+      .notNull()
+      .default("people"),
+    publicKey: json(Jwk.PublicJwk).notNull(),
+    /** The private half. */
+    sealed: sealed("signing").notNull(),
+    createdAt: instant().notNull(),
+  },
+  (t) => [
+    uniqueIndex("signing_keys_licenses")
+      .on(t.signs)
+      .where(sql`${t.signs} = 'licenses'`),
+  ],
+);
 
 /**
  * Networks to which something is closed, and domains with whose addresses nobody makes an account. One that wsctl made by
@@ -686,6 +699,30 @@ export const digestEntries = snakeCase.table(
     toldAt: instant(),
   },
   (t) => [unique().on(t.adminId, t.mailId), index().on(t.adminId, t.toldAt)],
+);
+
+/** Pictures that the texts and the products of the operator show. */
+export const pictures = snakeCase.table(
+  "pictures",
+  {
+    id: id<PictureId>(),
+    name: text().notNull(),
+    type: text().$type<PictureType>().notNull(),
+    /** In pixels, as it is looked at. */
+    width: integer().notNull(),
+    height: integer().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    /** Since when it is this file. Another one can take its place at the same address. */
+    since: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** The picture of an administrator. Each one that is put up has an ID of its own, so that its address never shows another. */

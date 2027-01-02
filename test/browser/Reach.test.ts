@@ -46,7 +46,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
       yield* asked(() => page.goto(at(first), { waitUntil: "networkidle" }));
       const entries = page.locator("#menu");
       assert.isFalse(yield* asked(() => entries.isVisible()));
-      yield* asked(() => page.locator("header").getByRole("button", { name: menu, exact: true }).tap());
+      yield* asked(() => page.getByRole("button", { name: menu, exact: true }).tap());
       yield* asked(() => entries.waitFor());
       yield* asked(() => entries.getByRole("button", { name: close, exact: true }).tap());
       yield* asked(() => entries.waitFor({ state: "hidden" }));

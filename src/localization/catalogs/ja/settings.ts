@@ -171,6 +171,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "アカウント名" },
     panelPasswordLength: { label: "新しいパスワードの長さ", help: "12–64" },
     panelPasswordSigns: { label: "新しいパスワードの記号" },
+    hostDomainsOnce: {
+      label: "1 つのドメインにウェブサイトは 1 つまで",
+      help: "すでにウェブサイトがあるドメインのウェブサイトは、お客様からは注文できません。スタッフは注文できます",
+    },
     acceptPaidOrders: {
       label: "支払い済みの注文を自動で承認する",
       help: "無効の場合は、スタッフが注文を 1 件ずつ承認します",
@@ -181,7 +185,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "既存顧客の注文も不正検査する",
-      help: "オフの場合は、最初のサービスまたはドメインが稼働するまでの注文だけが対象です。不正検知サービスが必要です",
+      help: "オフの場合は、最初のサービスまたはドメインが稼働するまでの注文だけが対象です。不正検知サービスと下のルールの両方に適用されます",
+    },
+    orderSignals: {
+      label: "疑わしい注文",
+      help: "合計 100 点以上の注文はスタッフの承認待ちになります。既存顧客も検査する場合を除き、最初のサービスまたはドメインが稼働するまでが対象です",
     },
     mailFirstInvoice: { label: "最初の請求書をメールで送る" },
     firstInvoiceDays: { label: "注文のお支払い期限" },
@@ -263,6 +271,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "事業者への仕入明細書の発行" },
     commissionToBank: { label: "報酬の銀行口座への出金" },
     commissionRenews: { label: "報酬の対象" },
+    commissionAddons: { label: "追加オプションの報酬" },
+    domainCommission: { label: "ドメインの報酬" },
     affiliatesRememberedFor: { label: "紹介の有効期間" },
     affiliatesJoin: { label: "顧客自身による参加" },
     affiliatesTold: { label: "アフィリエイト月次報告" },
@@ -387,6 +397,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "スパムフィルター（1 または 0）",
     dnsControl: "DNS レコード（1 または 0）",
     systemInfo: "システム情報（1 または 0）",
+    moreIpv4: "追加の IPv4 アドレス数",
+    moreIpv6: "追加の IPv6 アドレス数",
   },
   addons: "アドオンプラン",
 };

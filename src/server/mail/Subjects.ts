@@ -90,8 +90,9 @@ import { permissionsIn } from "#localization/Allowed";
 import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
-import { orderFacts, orderTitle } from "#localization/DomainOrders";
+import { orderFacts, orderTitle, setupFacts } from "#localization/DomainOrders";
 import { usedText } from "#localization/Measures";
+import { changeName } from "#localization/Ordered";
 import { priceWithTerm } from "#localization/Priced";
 import { purchaseName } from "#localization/Purchases";
 import { haltText, troubleText } from "#localization/Refusals";
@@ -116,6 +117,7 @@ import * as Debits from "../Debits.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as DomainOrders from "../DomainOrders.ts";
 import * as Domains from "../Domains.ts";
+import * as DomainWork from "../DomainWork.ts";
 import * as Endings from "../Endings.ts";
 import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
@@ -125,6 +127,7 @@ import * as Hosted from "../Hosted.ts";
 import { termPrice, withIncluded } from "../IncludedDomains.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
+import * as Licenses from "../Licenses.ts";
 import * as Logs from "../Logs.ts";
 import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
@@ -141,6 +144,7 @@ import * as PluginReports from "../PluginReports.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
 import { ofPurchase, purchaseOf } from "../Purchases.ts";
+import * as QuoteLinks from "../QuoteLinks.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, ofService, payerFrom } from "../Reference.ts";
 import * as Regrouping from "../Regrouping.ts";
@@ -355,18 +359,32 @@ const aboutUnpaid = Effect.fnUntraced(function* (message: { readonly invoiceId: 
   return { facts: (wording: Wording) => ({ ...facts(wording), ...charge(wording), ...transfer(wording) }) };
 });
 
+/**
+ * The page on which the reader of a mail finds a quote. Whoever it was written for needs no account for that, but a link
+ * that nobody else gets and that no log repeats. Others to whom it is sent have no page.
+ */
+const quotePageFor = Effect.fnUntraced(function* (id: QuoteId) {
+  const { read } = yield* Database;
+  const { prospect } = yield* asked(read.query.quotes.findFirst({ where: { id }, columns: { prospect: true } }));
+  if (prospect === null) {
+    const { href } = yield* Site.quotePage(id);
+    return ({ customerId }: Reader): Fact => (customerId === null ? "" : href);
+  }
+  const { href } = yield* Site.sharedQuotePage(id, yield* QuoteLinks.tokenFor(id, prospect));
+  return ({ address }: Reader): Fact => (address === prospect.email ? Redacted.make(href) : "");
+});
+
 /** A quote that its reader can accept. */
 const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly quoteId: QuoteId }) {
   const { own: quote } = yield* Quotes.find(id);
   if (quote.stage !== "delivered") return yield* new NotFound();
-  const { href } = yield* Site.quotePage(id);
+  const linkFor = yield* quotePageFor(id);
   return {
     quote,
-    facts: (wording: Wording, { customerId }: Reader) => ({
+    facts: (wording: Wording, reader: Reader) => ({
       ...termsOf(quote, wording),
       validUntil: wording.format.day(quote.validUntil),
-      // Only who has an account can open the page.
-      link: customerId === null ? "" : href,
+      link: linkFor(reader),
     }),
   };
 });
@@ -379,7 +397,7 @@ const aboutQuoteMessage = Effect.fnUntraced(function* (id: QuoteMessageId) {
       with: {
         admin: { columns: { name: true } },
         quote: {
-          columns: { id: true, number: true, subject: true },
+          columns: { id: true, number: true, subject: true, prospect: true },
           with: { customer: { columns: { name: true } } },
         },
       },
@@ -850,12 +868,14 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
     );
     const server = yield* wayIn(service);
     const renewal = yield* renewalOf(service);
+    const license = (yield* Licenses.view(id))?.key ?? "";
     const facts = (wording: Wording, { getsIn }: Reader) => ({
       ...factsOf(wording),
       ...renewal(wording),
       ...placeIn(service, server),
       username: service.username,
       password: getsIn ? password : hidden(password),
+      license: getsIn ? license : hidden(license),
       serviceFields,
     });
     return { service, facts };
@@ -1991,6 +2011,22 @@ const abouts = {
       }),
     };
   }),
+  ChangeDropped: Effect.fnUntraced(function* ({ serviceId, upgradeId }) {
+    const { read } = yield* Database;
+    const { factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const name = { columns: { name: true } } as const;
+    const { previousCycle, previousProduct, previousQuantity, ...wanted } = yield* asked(
+      read.query.upgrades.findFirst({
+        where: { id: upgradeId, serviceId },
+        with: { product: name, previousProduct: name },
+      }),
+    );
+    const change = {
+      from: { product: previousProduct.name, cycle: previousCycle, quantity: previousQuantity },
+      to: { ...Struct.pick(wanted, ["cycle", "quantity"]), product: wanted.product.name },
+    };
+    return { facts: (wording) => ({ ...factsOf(wording), event: changeName(wording, change) }) };
+  }),
   PricesChanged: Effect.fnUntraced(function* ({ changeId, customerId }) {
     const { settings } = yield* Office;
     const { day, items, reason, templateId } = yield* PriceChanges.toldOf(changeId, customerId);
@@ -2270,24 +2306,28 @@ const abouts = {
     };
   }),
   DomainOrdered: Effect.fnUntraced(function* ({ domainId: id, link }) {
-    const { read } = yield* Database;
     // It may be done or taken back before the mail is written.
-    const { domain, work } = yield* asked(
-      read.query.domainOrders.findFirst({
-        where: { domainId: id },
-        with: { domain: { columns: { customerId: true } } },
-      }),
+    const { domain, until, work } = yield* Effect.filterOrFail(
+      DomainWork.openOrderOf({ domainId: id }),
+      Predicate.isNotNull,
+      () => new NotFound(),
     );
-    const order = yield* ofAccount(domain.customerId)(
-      Effect.flatMap(Domains.domainFrom(id), (ordered) => DomainOrders.contentOf(ordered, work)),
+    const { order, setup } = yield* ofAccount(domain.customerId)(
+      Effect.flatMap(Domains.domainFrom(id), (ordered) =>
+        Effect.all({ order: DomainOrders.contentOf(ordered, work), setup: DomainOrders.setupOf(ordered, work) }),
+      ),
     );
     return {
       facts: (wording) => ({
         todo: orderTitle(wording, order),
         items: valuesOf(
-          Array.map(orderFacts(wording, order), ([label, value]) => ({ label, value })),
+          Array.map(
+            [...orderFacts(wording, order), ...(setup === null ? [] : setupFacts(wording, setup))],
+            ([label, value]) => ({ label, value }),
+          ),
           wording.messages,
         ),
+        validUntil: wording.format.day(until),
         link,
       }),
     };
@@ -2449,15 +2489,15 @@ const abouts = {
   QuoteMessage: Effect.fnUntraced(function* ({ messageId }) {
     const { admin, message, quote } = yield* aboutQuoteMessage(messageId);
     const { settings } = yield* Office;
-    const { href: link } = yield* Site.quotePage(quote.id);
+    const linkFor = yield* quotePageFor(quote.id);
     const passage = yield* drawn(message, { isOwn: true });
     return {
-      facts: () => ({
+      facts: (_, reader) => ({
         quote: quote.number,
         subject: quote.subject,
         actor: admin?.name ?? settings.companyName,
         message: passage,
-        link,
+        link: linkFor(reader),
       }),
     };
   }),
@@ -2931,7 +2971,7 @@ const abouts = {
         return {
           quote: quote.number,
           subject: quote.subject,
-          customer: quote.customer?.name ?? "",
+          customer: quote.customer?.name ?? quote.prospect?.name ?? "",
           event: wish === null ? "" : vocabulary.quoteWish[wish._tag],
           details:
             wish?._tag === "Change"

@@ -10,17 +10,15 @@ import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Day, Status } from "#components/Show";
+import { Status } from "#components/Show";
 import { Finish, Wrong } from "#components/Submission";
 import { Table } from "#components/Table";
 import { wholly } from "#components/Unattended";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, PayMethodId, QuoteId } from "#domain/Ids";
 import { OwnQuoteAcceptance, QuoteView } from "#domain/Quotes";
-import { Rate, whole } from "#domain/Rate";
 import type { HostName } from "#domain/Text";
 
 import { Agreed, Agreement } from "../../Agreement.ts";
@@ -32,6 +30,7 @@ import { FollowNames, lookOf } from "../store/Queries.ts";
 import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { methodName } from "./Charged.ts";
 import { Payment, payNow } from "./PayNow.ts";
+import { ComingInvoices, comingInvoices } from "./QuoteParts.ts";
 import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "./Way.ts";
 
 const Accepted = Schema.Struct({ invoice: InvoiceId, payment: Payment });
@@ -122,22 +121,10 @@ export const AcceptQuote = Html.component({
       } = h.reads;
       const { format, messages } = words;
       const { document } = messages;
-      const { invoice, owing, quotes: own } = texts.billing;
+      const { invoice, owing } = texts.billing;
       const { domain } = texts.store;
       const { back, quote } = h.props;
-      const { currency, deposit, dueOn, total } = quote;
-      const invoices =
-        deposit === null
-          ? [{ name: texts.titles.Invoice, share: Rate.make(whole), day: dueOn, amount: total }]
-          : [
-              { name: own.deposit, share: deposit.share, day: dueOn, amount: deposit.now },
-              {
-                name: own.rest,
-                share: Rate.make(whole - deposit.share),
-                day: CalendarDate.addDays(dueOn, deposit.restAfter),
-                amount: deposit.rest,
-              },
-            ];
+      const { currency, deposit, total } = quote;
       const now = deposit === null ? total : deposit.now;
       const usable = now > 0 ? usableIn(h.queries.methods) : [];
       const found = Option.getOrNull(AsyncResult.value(h.queries.found));
@@ -160,18 +147,7 @@ export const AcceptQuote = Html.component({
           const method = fields.cell("method");
           const charged = methodOf(usable, method.value ?? otherWay, null);
           return fields.form(
-            Table(h, words, {
-              rows: invoices,
-              key: ({ name }) => name,
-              empty: { add: null },
-              columns: [
-                { name: texts.titles.Invoice, cell: ({ name }) => name },
-                { name: own.share, cell: ({ share }) => format.rate(share) },
-                { name: document.dueOn, cell: ({ day }) => Day(h, words, day) },
-                { name: document.amount, isNumber: true, cell: ({ amount }) => format.money({ amount, currency }) },
-              ],
-              sums: [{ label: document.total, value: format.money({ amount: total, currency }), isTotal: true }],
-            }),
+            ComingInvoices(h, words, texts, quote),
             found !== null &&
               Table(h, words, {
                 rows: found.domains,
@@ -209,7 +185,7 @@ export const AcceptQuote = Html.component({
                       end: format.money({ amount: Amount.negate(now), currency }),
                     },
                   ]),
-              ...Array.map(invoices, ({ amount, name }) => ({
+              ...Array.map(comingInvoices(texts, quote), ({ amount, name }) => ({
                 icon: "invoice" as const,
                 name,
                 end: format.money({ amount, currency }),

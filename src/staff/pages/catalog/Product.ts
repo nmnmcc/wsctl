@@ -21,6 +21,7 @@ import { RecordLog } from "../../History.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetPicture } from "../content/PictureForm.ts";
 import { partNames, PostponeProductPart, UndoProductDraft, Waiting } from "./Drafts.ts";
 import { frameLayers, frameQueries, inStore, ProductPage } from "./Frame.ts";
 import { ListProducts } from "./Parts.ts";
@@ -239,6 +240,7 @@ export const Product = Html.component({
                       Nothing: () => own.nothing,
                       Certificate: ({ offer }) => offer.name,
                       Feature: () => own.feature,
+                      License: () => own.license,
                       Account: ({ plan }) => moduleName(plan.name, naming),
                     }),
                   ],
@@ -306,6 +308,7 @@ export const Product = Html.component({
       GetProductSales.layer,
       RetireProduct.layer,
       UndoProductDraft.layer,
+      GetPicture.layer,
       PostponeProductPart.layer,
     ]),
   );

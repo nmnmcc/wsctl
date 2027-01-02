@@ -119,30 +119,7 @@ const lastOf = (subject: Provisioning.Subject) => Effect.map(Relocations.view(su
 
 /** A minute later somebody sees where the domain of a service leads: to its server, or elsewhere. */
 const seen = (id: ServiceId, leading: "elsewhere" | "here") =>
-  Effect.andThen(
-    TestClock.adjust("1 minute"),
-    operation(
-      Effect.gen(function* () {
-        const writer = yield* Writer;
-        const look = {
-          checkedAt: yield* DateTime.now,
-          addresses: ["203.0.113.10"],
-          nameservers: null,
-          certificate: { _tag: "Missing", reason: "no_answer", detail: null } as const,
-          certificateState: "missing" as const,
-        };
-        const name = HostName.make("example.com");
-        yield* writer
-          .insert(tables.looks)
-          .values({ name, ...look })
-          .onConflictDoUpdate({ target: tables.looks.name, set: look });
-        yield* writer
-          .insert(tables.hostedLooks)
-          .values({ serviceId: id, domain: name, leading, mailLeading: leading })
-          .onConflictDoUpdate({ target: tables.hostedLooks.serviceId, set: { leading } });
-      }),
-    ),
-  );
+  Effect.andThen(TestClock.adjust("1 minute"), World.led(id, HostName.make("example.com"), leading));
 
 /** Changes the record of a service as nobody can by wsctl. */
 const set = (id: ServiceId, values: Partial<typeof tables.services.$inferInsert>) =>

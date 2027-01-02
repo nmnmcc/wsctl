@@ -174,6 +174,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "Nomes de conta" },
     panelPasswordLength: { label: "Tamanho das novas senhas", help: "12–64" },
     panelPasswordSigns: { label: "Caracteres especiais nas novas senhas" },
+    hostDomainsOnce: {
+      label: "Hospedar cada domínio só uma vez",
+      help: "Os clientes não podem pedir um site para um domínio que já tem um aqui; a equipe pode",
+    },
     acceptPaidOrders: {
       label: "Aceitar pedidos pagos automaticamente",
       help: "Caso contrário, a equipe aceita cada pedido",
@@ -184,7 +188,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "Analisar também pedidos de clientes conhecidos contra fraude",
-      help: "Caso contrário, só até o primeiro serviço ou domínio ativo; exige um serviço antifraude",
+      help: "Caso contrário, só até o primeiro serviço ou domínio ativo; por um serviço antifraude e pelas regras abaixo",
+    },
+    orderSignals: {
+      label: "Pedidos suspeitos",
+      help: "A partir de 100 pontos, um pedido aguarda a equipe; até o primeiro serviço ou domínio ativo, salvo se clientes conhecidos também forem analisados",
     },
     mailFirstInvoice: { label: "Enviar a primeira fatura por e-mail" },
     firstInvoiceDays: { label: "Prazo para pagar um pedido" },
@@ -272,6 +280,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "Autofaturas para afiliados com empresa" },
     commissionToBank: { label: "Saque de comissões para contas bancárias" },
     commissionRenews: { label: "Comissão vale para" },
+    commissionAddons: { label: "Comissão sobre adicionais" },
+    domainCommission: { label: "Comissão sobre domínios" },
     affiliatesRememberedFor: { label: "Período de atribuição" },
     affiliatesJoin: { label: "Clientes podem participar por conta própria" },
     affiliatesTold: { label: "Resumo mensal de afiliados" },
@@ -396,6 +406,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "Filtro de spam (1 ou 0)",
     dnsControl: "Registros DNS (1 ou 0)",
     systemInfo: "Informações do sistema (1 ou 0)",
+    moreIpv4: "Endereços IPv4 adicionais",
+    moreIpv6: "Endereços IPv6 adicionais",
   },
   addons: "Plano adicional",
 };

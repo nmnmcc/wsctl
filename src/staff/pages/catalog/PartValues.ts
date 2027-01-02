@@ -7,6 +7,7 @@ import type { CurrencyView } from "#domain/Currencies";
 import { Recurring } from "#domain/Cycle";
 import type { ModuleSettings } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
+import type { PictureView } from "#domain/Pictures";
 import { PaidCycle } from "#domain/Prices";
 import {
   type Extra,
@@ -31,6 +32,7 @@ export interface Around extends Shelves {
   readonly currencies: ReadonlyArray<CurrencyView>;
   readonly choices: CatalogChoices;
   readonly taxClasses: ReadonlyArray<TaxClassName>;
+  readonly pictures: ReadonlyArray<PictureView>;
 }
 
 type Telling = {
@@ -41,9 +43,9 @@ const isTranslated = (setting: ModuleSettings[string]): setting is typeof Transl
   Predicate.isObject(setting) && !Redacted.isRedacted(setting);
 
 const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling => {
-  const { choices, currencies, groups, optionGroups, products } = around;
+  const { choices, currencies, groups, optionGroups, pictures, products } = around;
   const { format, messages, naming, translate } = words;
-  const { vocabulary } = messages;
+  const { license, vocabulary } = messages;
   const { catalog: common, setup, titles } = texts;
   const own = common.products;
 
@@ -128,7 +130,15 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
 
   return {
     name: translated,
+    tagline: translated,
+    label: translated,
     description: translated,
+    pictureId: perhaps((id: string) =>
+      Option.match(
+        Array.findFirst(pictures, (one) => one.id === id),
+        { onNone: () => own.picture, onSome: ({ name }) => name },
+      ),
+    ),
     searchTexts: ({ description, title }) => [...translated(title), ...translated(description)],
     place: (place) =>
       place === null
@@ -167,6 +177,8 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     taxable: onOff,
     taxClassId: (id) => line(classNamed(around, id) ?? setup.taxRules.classes.none),
     withdrawable: named(vocabulary.withdrawable),
+    reducedUntil: perhaps(format.day),
+    ways: each((name) => moduleName(name, naming)),
     quantities: named(vocabulary.quantities),
     setup: named(vocabulary.setup),
     termDays: perhaps(format.days),
@@ -183,6 +195,18 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
         { text: own.feature },
         { about: own.featureKey, text: key },
         { about: own.featureValue, text: value },
+      ],
+      License: ({ terms: { binds, moves, prefix, trustedDays } }) => [
+        { text: own.license },
+        { about: own.licensePrefix, text: prefix },
+        {
+          about: own.licenseBinds,
+          text: Array.isReadonlyArrayEmpty(binds)
+            ? license.anywhere
+            : format.list(Array.map(binds, (mark) => license.mark[mark])),
+        },
+        { about: own.licenseMoves, text: moves === null ? own.licenseUnlimited : format.number(moves) },
+        { about: own.licenseTrusted, text: format.days(trustedDays) },
       ],
       Account: ({ plan, serverGroup }) => [
         { text: moduleName(plan.name, naming) },

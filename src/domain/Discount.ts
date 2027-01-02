@@ -42,6 +42,27 @@ export const off = (discount: Discount, { price, setup }: Fees, currency: Curren
   });
 };
 
+/**
+ * What is off something whose price is charged already. Amounts are those of the list, and so lowered by the same terms as
+ * what they are taken off.
+ */
+export const offCharged = (
+  discount: Discount,
+  price: Amount.Amount,
+  terms: Terms,
+  what: Tax.Taxable,
+  currency: CurrencyCode,
+): Amount.Amount => {
+  const own = (amounts: typeof Amounts.Type) => Record.map(amounts, (amount) => charged(amount, terms, what));
+  const here = Discount.match(discount, {
+    Percent: (rate): Discount => rate,
+    Fixed: ({ _tag, amounts }): Discount => ({ _tag, amounts: own(amounts) }),
+    Override: ({ _tag, amounts }): Discount => ({ _tag, amounts: own(amounts) }),
+    FreeSetup: (none): Discount => none,
+  });
+  return off(here, { price, setup: Amount.zero }, currency).price;
+};
+
 /** Why a buyer is charged less than the price in the list. */
 export interface Terms {
   /** What their group takes off everything. */

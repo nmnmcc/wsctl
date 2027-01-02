@@ -30,7 +30,7 @@ const usual: Readonly<Record<string, Reply>> = {
 };
 
 const opened = (answers: Readonly<Record<string, Reply>> = {}) =>
-  open(taxes, { secretKey: "rk_test_1" }, ({ method, url }) =>
+  open(taxes, { restrictedKey: "rk_test_1" }, ({ method, url }) =>
     Option.getOrElse(Record.get({ ...usual, ...answers }, `${method} ${url.pathname}`), () =>
       json({ error: { type: "invalid_request_error", message: "No such thing" } }, 404),
     ),

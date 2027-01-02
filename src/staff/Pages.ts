@@ -339,8 +339,13 @@ export const pages = {
   Servers: Component.lazy("Servers", () => import("./pages/setup/Servers.ts").then((file) => file.Servers)),
   NewServer: Component.lazy("NewServer", () => import("./pages/setup/NewServer.ts").then((file) => file.NewServer)),
   Server: Component.lazy("Server", () => import("./pages/setup/Server.ts").then((file) => file.Server)),
+  IpRanges: Component.lazy("IpRanges", () => import("./pages/setup/IpRanges.ts").then((file) => file.IpRanges)),
+  IpRange: Component.lazy("IpRange", () => import("./pages/setup/IpRange.ts").then((file) => file.IpRange)),
   ServerAccounts: Component.lazy("ServerAccounts", () =>
     import("./pages/setup/ServerAccounts.ts").then((file) => file.ServerAccounts),
+  ),
+  ServerMoves: Component.lazy("ServerMoves", () =>
+    import("./pages/setup/ServerMoves.ts").then((file) => file.ServerMoves),
   ),
   NewMailAccount: Component.lazy("NewMailAccount", () =>
     import("./pages/setup/NewMailAccount.ts").then((file) => file.NewMailAccount),
@@ -623,7 +628,10 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Servers: (route) => pages.Servers(h, of(route)),
     NewServer: (route) => pages.NewServer(h, of(route)),
     Server: (route) => pages.Server(h, of(route)),
+    IpRanges: (route) => pages.IpRanges(h, of(route)),
+    IpRange: (route) => pages.IpRange(h, of(route)),
     ServerAccounts: (route) => pages.ServerAccounts(h, of(route)),
+    ServerMoves: (route) => pages.ServerMoves(h, of(route)),
     NewMailAccount: (route) => pages.NewMailAccount(h, of(route)),
     MailAccount: (route) => pages.MailAccount(h, of(route)),
     Connections: (route) => pages.Connections(h, of(route)),

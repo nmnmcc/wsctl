@@ -165,6 +165,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "Account names" },
     panelPasswordLength: { label: "Length of new passwords", help: "12–64" },
     panelPasswordSigns: { label: "Special characters in new passwords" },
+    hostDomainsOnce: {
+      label: "Each domain hosted only once",
+      help: "Customers cannot order a website for a domain that already has one here; staff can",
+    },
     acceptPaidOrders: { label: "Accept paid orders automatically", help: "Otherwise staff accept each order" },
     checkNewCustomers: {
       label: "Check orders of new customers",
@@ -172,7 +176,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "Check orders of known customers for fraud too",
-      help: "Without it, only until the first service or domain runs; needs a fraud check service",
+      help: "Without it, only until the first service or domain runs; by a fraud check service and by the rules below",
+    },
+    orderSignals: {
+      label: "Suspicious orders",
+      help: "From 100 points, an order waits for staff; until the first service or domain runs, unless known customers are checked too",
     },
     mailFirstInvoice: { label: "Email the first invoice" },
     firstInvoiceDays: { label: "Time to pay for an order" },
@@ -245,6 +253,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "Self-billing invoices for affiliates with a business" },
     commissionToBank: { label: "Payout of commission to bank accounts" },
     commissionRenews: { label: "Commission applies to" },
+    commissionAddons: { label: "Commission on add-ons" },
+    domainCommission: { label: "Commission on domains" },
     affiliatesRememberedFor: { label: "Attribution period" },
     affiliatesJoin: { label: "Customers can join by themselves" },
     affiliatesTold: { label: "Monthly affiliate report" },
@@ -369,6 +379,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "Spam filter (1 or 0)",
     dnsControl: "DNS records (1 or 0)",
     systemInfo: "System information (1 or 0)",
+    moreIpv4: "Additional IPv4 addresses",
+    moreIpv6: "Additional IPv6 addresses",
   },
   addons: "Add-on plan",
 };

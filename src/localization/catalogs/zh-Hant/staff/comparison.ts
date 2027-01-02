@@ -27,7 +27,9 @@ export const comparison: StaffTexts["comparison"] = {
   treatment: "處理",
   none: "無",
   noProduct: "沒有使用此方案的產品",
+  unlinked: "未關聯",
   kinds: {
+    Link: "關聯",
     Domain: "網域",
     Username: "使用者名稱",
     Address: "IP 位址",
@@ -59,7 +61,7 @@ export const comparison: StaffTexts["comparison"] = {
     cycle: "計費週期",
     price: "價格",
     email: "電子郵件地址",
-    nobody: "無地址和網域",
+    nobody: "未知",
     since: "開始於",
     group: "新產品的群組",
     newGroup: (server: string) => `新群組「${server}」`,
@@ -71,5 +73,22 @@ export const comparison: StaffTexts["comparison"] = {
     taken: (count: Count) => plural(count, { other: `已接管 ${count.text} 個帳戶` }),
     left: "未接管",
     why: "原因",
+  },
+  /** Services whose accounts are at another server by now. */
+  move: {
+    about: (server) => `適用於已由控制面板從 ${server} 複製的帳戶；原帳戶會保留`,
+    target: "新伺服器",
+    noTarget: "沒有使用此控制面板的其他伺服器",
+    none: "此伺服器上沒有服務",
+    /** Where the domain of a service leads. */
+    leading: "網域",
+    there: "已找到帳戶",
+    ready: "可移轉",
+    missing: "不可移轉",
+    notify: "電子郵件通知客戶新伺服器",
+    notifyHint: "網域指向別處者除外",
+    submit: (count: Count) => plural(count, { other: `移轉 ${count.text} 項服務` }),
+    moved: (count: Count) => plural(count, { other: `已移轉 ${count.text} 項服務` }),
+    left: "未移轉",
   },
 };

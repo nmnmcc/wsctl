@@ -154,6 +154,11 @@ export const relations = defineRelations(schema, (r) => ({
     traits: r.many.traits({ from: r.productGroups.id, to: r.traits.groupId }),
   },
   traits: { values: r.many.productTraits({ from: r.traits.id, to: r.productTraits.traitId }) },
+  ipRanges: { servers: r.many.ipRangeServers({ from: r.ipRanges.id, to: r.ipRangeServers.rangeId }) },
+  ipAssignments: {
+    range: r.one.ipRanges({ from: r.ipAssignments.rangeId, to: r.ipRanges.id }),
+    service: r.one.services({ from: r.ipAssignments.serviceId, to: r.services.id, optional: false }),
+  },
   serverPackages: { server: r.one.servers({ from: r.serverPackages.serverId, to: r.servers.id, optional: false }) },
   servers: {
     answers: r.many.serverChecks({ from: r.servers.id, to: r.serverChecks.serverId }),
@@ -189,6 +194,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.mailTemplates.id,
       alias: "farewell",
     }),
+    picture: r.one.pictures({ from: r.products.pictureId, to: r.pictures.id }),
     prices: r.many.prices(),
     usageTerms: r.many.usageTerms(),
     exchanges: r.many.productUpgrades({ from: r.products.id, to: r.productUpgrades.productId }),
@@ -257,6 +263,10 @@ export const relations = defineRelations(schema, (r) => ({
     products: r.many.products({
       from: r.promotions.id.through(r.promotionProducts.promotionId),
       to: r.products.id.through(r.promotionProducts.productId),
+    }),
+    needs: r.many.products({
+      from: r.promotions.id.through(r.promotionNeeds.promotionId),
+      to: r.products.id.through(r.promotionNeeds.productId),
     }),
     groups: r.many.customerGroups({
       from: r.promotions.id.through(r.promotionGroups.promotionId),
@@ -614,6 +624,7 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     usageDays: r.many.usageDays(),
     look: r.one.hostedLooks({ from: r.services.id, to: r.hostedLooks.serviceId }),
+    license: r.one.licenses({ from: r.services.id, to: r.licenses.serviceId }),
     relocation: r.one.relocations({ from: r.services.id, to: r.relocations.serviceId }),
     projects: r.many.projects(),
     tickets: r.many.tickets(),
@@ -660,6 +671,7 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     notices: r.many.domainNotices(),
     extras: r.many.domainExtras(),
+    referral: r.one.referrals({ from: r.domains.id, to: r.referrals.domainId }),
     planned: r.one.repricedItems({
       from: r.domains.id,
       to: r.repricedItems.domainId,
@@ -682,6 +694,16 @@ export const relations = defineRelations(schema, (r) => ({
   },
   pushBrowsers: {
     customer: r.one.customers({ from: r.pushBrowsers.customerId, to: r.customers.id, optional: false }),
+  },
+  licenses: {
+    service: r.one.services({ from: r.licenses.serviceId, to: r.services.id, optional: false }),
+    place: r.one.licensePlaces({
+      from: r.licenses.serviceId,
+      to: r.licensePlaces.serviceId,
+      where: { releasedAt: { isNull: true } },
+    }),
+    places: r.many.licensePlaces({ from: r.licenses.serviceId, to: r.licensePlaces.serviceId }),
+    uses: r.many.licenseUses({ from: r.licenses.serviceId, to: r.licenseUses.serviceId }),
   },
   passes: {
     service: r.one.services({ from: r.passes.serviceId, to: r.services.id, optional: false }),
@@ -766,6 +788,7 @@ export const relations = defineRelations(schema, (r) => ({
   referrals: {
     affiliate: r.one.affiliates({ from: r.referrals.affiliateId, to: r.affiliates.id, optional: false }),
     service: r.one.services({ from: r.referrals.serviceId, to: r.services.id }),
+    domain: r.one.domains({ from: r.referrals.domainId, to: r.domains.id }),
     commissions: r.many.commissions(),
   },
   commissions: {

@@ -18,6 +18,7 @@ import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
+import { GetPicture, pictureOf } from "../content/PictureForm.ts";
 import { partNames, saidOf } from "./Drafts.ts";
 import { GetCatalogChoices, ListCurrencies, ListOptionGroups, ListProductGroups, ListProducts } from "./Parts.ts";
 import { type Around, comparisonIn } from "./PartValues.ts";
@@ -110,6 +111,14 @@ export const Publishing = Html.component({
     optionGroups: { query: ListOptionGroups, args: () => ({}) },
     currencies: { query: ListCurrencies, args: () => ({}) },
     choices: { query: GetCatalogChoices, args: () => ({}) },
+    picture: {
+      query: GetPicture,
+      args: ({ props: { product }, reads: { visit } }) => pictureOf(visit, product.pictureId),
+    },
+    nextPicture: {
+      query: GetPicture,
+      args: ({ props: { draft }, reads: { visit } }) => pictureOf(visit, draft.parts.pictureId ?? null),
+    },
   },
 })
   .make({
@@ -120,7 +129,8 @@ export const Publishing = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { choices, currencies, groups, optionGroups, products } = h.queries;
+      const { choices, currencies, groups, nextPicture, optionGroups, picture, products } = h.queries;
+      const pictures = Array.getSomes([AsyncResult.value(picture), AsyncResult.value(nextPicture)]);
       const { product, draft } = h.props;
       return Loaded(h, words, AsyncResult.all({ choices, currencies, groups, optionGroups, products }), (around) =>
         PublishForm(h, {
@@ -137,7 +147,8 @@ export const Publishing = Html.component({
             success: null,
           },
           onEmit: { Sent: ({ values }) => Message.Published({ isPlanned: values.at !== null }) },
-          view: (form) => PublishInputs(h, words, texts, form, h.props, { ...around, taxClasses: visit.taxClasses }),
+          view: (form) =>
+            PublishInputs(h, words, texts, form, h.props, { ...around, pictures, taxClasses: visit.taxClasses }),
         }),
       );
     },

@@ -5,7 +5,7 @@ import { Array, Effect, Option, Predicate, Record, Redacted, Schema, String, Str
 
 import { virtualmin } from "../src/Virtualmin.ts";
 
-const { account, addRecords, givePassword, play, server } = Panels;
+const { account, addRecords, enter, givePassword, play, server } = Panels;
 
 // oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
 const written = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
@@ -341,7 +341,7 @@ layer(database())("Virtualmin", (it) => {
         panel.unsuspend(account),
         panel.change(account),
         givePassword(panel, account),
-        panel.login?.(account, null) ?? Effect.void,
+        enter(panel, account),
       ];
       yield* Effect.forEach(attempts, (attempt) =>
         Effect.map(failureOf(attempt), (failure) =>
@@ -438,17 +438,14 @@ layer(database())("Virtualmin", (it) => {
     Effect.gen(function* () {
       const link = "https://panel.example.net:10000/session_login.cgi?session=7f3a9c";
       const { panel, programs } = yield* open({ "create-login-link": succeeded("create-login-link", `${link}\n`) });
-      const url = yield* panel.login?.(account, null) ?? Effect.die("There is no login.");
+      const url = yield* enter(panel, account);
       assert.strictEqual(url.href, link);
       assert.deepStrictEqual(yield* programs, [lookedUp, ["create-login-link", { domain: "example.com" }]]);
 
       const none = yield* open({
         "create-login-link": failed("create-login-link", "Virtual server example.com has no Webmin login"),
       });
-      assert.strictEqual(
-        (yield* failureOf(none.panel.login?.(account, null) ?? Effect.die("No login."))).reason,
-        "Refused",
-      );
+      assert.strictEqual((yield* failureOf(enter(none.panel, account))).reason, "Refused");
     }),
   );
 

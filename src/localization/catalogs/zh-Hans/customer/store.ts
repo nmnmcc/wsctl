@@ -31,6 +31,7 @@ export const store: CustomerTexts["store"] = {
   included: "包含",
   without: "不包含",
   from: (price: string): string => `${price} 起`,
+  lowestBefore: "降价前 30 天内的最低价",
   setupFee: (price: string): string => `另加开通费 ${price}`,
   setup: (price: string): string => `开通费 ${price}`,
   plus: (name: string, added: string): string => `${name}（+ ${added}）`,

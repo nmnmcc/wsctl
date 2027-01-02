@@ -547,11 +547,11 @@ layer(World.layer, { buildPerTest: true })("A certificate that is sold", (test) 
       const { customerId, subject } = yield* setting;
       const { id: other } = yield* World.addCustomer();
       World.isWith(yield* Effect.flip(view({ ...subject, customerId: other })), { _tag: "NotFound" });
-      World.isWith(
-        yield* Effect.flip(
-          World.asCustomer(other)(SiteCertificates.request({ ...subject, customerId: other }, forNames())),
+      // However often others try, they learn nothing, and take none of the tries of whoever has it.
+      yield* Effect.forEach(Array.range(1, 21), () =>
+        Effect.map(Effect.flip(request({ ...subject, customerId: other })), (error) =>
+          World.isWith(error, { _tag: "NotFound" }),
         ),
-        { _tag: "NotFound" },
       );
       const website = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
       World.isWith(yield* Effect.flip(view({ customerId, id: website.id })), { _tag: "NotFound" });

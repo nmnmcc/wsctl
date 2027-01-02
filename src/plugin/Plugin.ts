@@ -58,12 +58,25 @@ export interface ModuleWords<Fields> {
 
 /**
  * The words of a payment provider, which customers read too: what the button
- * says with which they pay through it, such as "Pay by card".
+ * says with which they pay through it, such as "Pay by card", and the `notice`
+ * that the provider wants to be beside it, if it wants one.
  *
  * @since 0.1.0
  */
 export interface GatewayWords<Fields> extends ModuleWords<Fields> {
   readonly pay: string;
+  readonly notice?: string;
+}
+
+/**
+ * The words of a service that tells people from programs, with the `notice`
+ * that it wants to be on every page where its widget runs, if it wants one. A
+ * link in it is written as in Markdown.
+ *
+ * @since 0.1.0
+ */
+export interface CaptchaWords<Fields> extends ModuleWords<Fields> {
+  readonly notice?: string;
 }
 
 /**
@@ -75,16 +88,38 @@ export interface GatewayWords<Fields> extends ModuleWords<Fields> {
 export type EntryWords = Pick<SettingWords, "hint" | "label">;
 
 /**
- * The words of a panel, with what a server is asked for: the name and the
- * secret of a user, a key, or both where the panel takes either.
+ * The words of something that only this panel does: what its button says, what
+ * comes of it, what is chosen for it, and what the panel tells afterwards, such
+ * as a password.
  *
  * @since 0.1.0
  */
-export interface PanelWords<Fields, Access extends Way> extends ModuleWords<Fields> {
+export interface DeedWords {
+  readonly label: string;
+  readonly hint?: string;
+  readonly choice?: string;
+  readonly secret?: string;
+}
+
+/**
+ * The words of a panel, with what a server is asked for: the name and the
+ * secret of a user, a key, or both where the panel takes either. Those of what
+ * only this panel does stand in `deeds`, and those of what it keeps with each
+ * account in `kept`.
+ *
+ * @since 0.1.0
+ */
+export type PanelWords<
+  Fields,
+  Access extends Way,
+  Deed extends string = never,
+  Kept extends string = never,
+> = ModuleWords<Fields> & {
   readonly access: {
     readonly [W in Access]: W extends "user" ? { readonly name: EntryWords; readonly secret: EntryWords } : EntryWords;
   };
-}
+} & ([Deed] extends [never] ? {} : { readonly deeds: { readonly [D in Deed]: DeedWords } }) &
+  ([Kept] extends [never] ? {} : { readonly kept: { readonly [K in Kept]: EntryWords } });
 
 /**
  * The words of a report: its name, one line about it, and what its columns are
@@ -124,8 +159,10 @@ interface WordsOf<Kinds> {
     readonly [Name in keyof Kinds]: Kinds[Name] extends {
       readonly settings: infer S extends Settings;
       readonly access: ReadonlyArray<infer Access extends Way>;
+      readonly deeds: ReadonlyArray<infer Deed extends string>;
+      readonly kept: ReadonlyArray<infer Kept extends string>;
     }
-      ? PanelWords<S["fields"], Access>
+      ? PanelWords<S["fields"], Access, Deed, Kept>
       : never;
   };
   readonly registrars: UsualWords<Kinds>;
@@ -133,7 +170,11 @@ interface WordsOf<Kinds> {
   readonly rateSources: UsualWords<Kinds>;
   readonly relays: UsualWords<Kinds>;
   readonly assessors: UsualWords<Kinds>;
-  readonly captchas: UsualWords<Kinds>;
+  readonly captchas: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
+      ? CaptchaWords<S["fields"]>
+      : never;
+  };
   /** wsctl itself has the words for the setting `audience`. */
   readonly secondSteps: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }

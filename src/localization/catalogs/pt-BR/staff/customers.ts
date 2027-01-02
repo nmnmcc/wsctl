@@ -489,6 +489,7 @@ export const customers: StaffTexts["customers"] = {
     unit: "dias",
     until: "Disponível até",
     others: "Podem falar também de outras pessoas",
+    assessed: "Alguns serviços, como o MaxMind, só permitem isso quando uma lei, como a LGPD, dá esse direito",
     sent: "Link enviado",
     waiting: "A solicitação de dados deste cliente ainda está aberta",
     nothing: "Nada escolhido",

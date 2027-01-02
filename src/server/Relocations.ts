@@ -6,7 +6,7 @@
  * say the same: it runs there and is suspended here. If anything else comes of it, the service stays where it was, and
  * its account there goes on. The old account is deleted some days later, and only if nothing is in doubt.
  */
-import { and, eq, isNotNull, lte } from "drizzle-orm";
+import { and, eq, isNotNull, lte, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Schema, Struct } from "effect";
 
 import type { ServerId, ServiceId } from "#domain/Ids";
@@ -49,7 +49,7 @@ import * as Registry from "./plugins/Registry.ts";
 import { about, accountOf, panelNow, panelOf, type Subject } from "./Provisioning.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Services from "./Services.ts";
-import { isHeld, recordsOf } from "./SharedAccounts.ts";
+import { hasOneUser, isHeld, recordsOf } from "./SharedAccounts.ts";
 
 type Run = typeof relocations.$inferSelect;
 type Failure = NonNullable<Relocation["failure"]>;
@@ -133,6 +133,17 @@ const requireWhole = Effect.fnUntraced(function* (serviceId: ServiceId) {
     where: { serviceId, endedAt: { isNull: true } },
   });
   yield* open === undefined ? Effect.void : refuse("action_in_progress");
+});
+
+/** Refuses while the account of a service is on its way to another server, or its old one is still to be deleted. */
+export const requireStill = Effect.fnUntraced(function* (serviceId: ServiceId) {
+  const { read } = yield* Database;
+  yield* requireWhole(serviceId);
+  const run = yield* read.query.relocations.findFirst({
+    columns: { serviceId: true },
+    where: { serviceId, endedAt: { isNull: true } },
+  });
+  yield* run === undefined ? Effect.void : refuse("action_in_progress");
 });
 
 /**
@@ -464,24 +475,36 @@ const advance = Effect.fnUntraced(function* (subject: Subject, run: Run) {
 });
 
 /** The address that a service has for itself, as its customer may read it. Without one it has that of its server. */
-const ownAddress = Effect.fnUntraced(function* (service: Services.Service, ip: string) {
+export const ownAddress = Effect.fnUntraced(function* (service: Services.Service, ip: string) {
   const product = yield* Services.productOf(service);
   if (product === undefined || product.module === null) return "";
   const { nature } = yield* Registry.panelOf(product.module);
   return nature.hasOwnAddress(product.moduleSettings) && !isOfOwnNetwork(ip) ? ip : "";
 });
 
+/** Where a service has its account from now on, and what it is found by there, if that is something else. */
+type Arrived = Pick<Run, "fromId" | "isMailed" | "toId"> &
+  Pick<Services.Service, "ip"> &
+  Partial<Pick<Services.Service, "awaitsMark" | "moduleData" | "username">>;
+
 /** Writes down that the service is at the other server, with its add-ons, and tells whoever is to know. */
-const arrive = Effect.fnUntraced(function* (service: Services.Service, run: Run, ip: string) {
+export const arrive = Effect.fnUntraced(function* (
+  service: Services.Service,
+  { fromId, isMailed, toId, ...found }: Arrived,
+) {
   const writer = yield* Writer;
   const { settings } = yield* Office;
-  const { fromId, isMailed, toId, username } = run;
+  const { domain, username } = service;
+  // All websites of one user have the same name there, and an add-on can be another one.
+  const isOnlyOfUser = domain === null ? sql`false` : eq(services.domain, domain);
+  const isSame = (yield* hasOneUser(service)) ? isOnlyOfUser : undefined;
   yield* writer
     .update(services)
-    .set({ serverId: toId })
-    .where(and(eq(services.parentId, service.id), eq(services.serverId, fromId), eq(services.username, username)));
-  // The address of its own that it had stays with the old server.
-  yield* Services.update(service.id, { serverId: toId, ip });
+    .set({ serverId: toId, username: found.username ?? username })
+    .where(
+      and(eq(services.parentId, service.id), eq(services.serverId, fromId), eq(services.username, username), isSame),
+    );
+  yield* Services.update(service.id, { serverId: toId, ...found });
   if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
   yield* provision(service.id, "paidUntil");
   if (service.domain !== null) yield* (yield* Jobs).offer({ _tag: "Look", names: [service.domain] });
@@ -512,7 +535,11 @@ const settle = ({ customerId, id }: Subject, run: Run, next: Next) =>
           })
           .where(eq(relocations.serviceId, id));
         if (step === run.step) return;
-        if (step === "left") yield* arrive(service, run, yield* ownAddress(service, ip));
+        // The address of its own that it had stays with the old server.
+        if (step === "left") {
+          const { fromId, isMailed, toId, username } = run;
+          yield* arrive({ ...service, username }, { fromId, toId, isMailed, ip: yield* ownAddress(service, ip) });
+        }
         const reference = yield* Services.reference(service);
         const { from, to } = yield* namesOf(run);
         const cancelled = { _tag: "RelocationCancelled", ...reference, from, to } as const;

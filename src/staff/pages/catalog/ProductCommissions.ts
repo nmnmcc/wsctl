@@ -1,5 +1,5 @@
 /** What affiliates earn with a product. It holds from the next payment on, so that it never waits in the draft. */
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -11,7 +11,7 @@ import { ProductCommissionChoice } from "#domain/Affiliates";
 import { ProductId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
-import { CommissionFields, type Earned } from "../../CommissionFields.ts";
+import { choiceOf, CommissionFields, type Earned, earnedIn } from "../../CommissionFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -31,17 +31,6 @@ const CommissionForm = Form.about("ProductCommissionForm", ProductId, {
   command: SetCommission,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-
-type Choice = typeof ProductCommissionChoice.Encoded;
-
-const earnedIn = ({ commission }: Choice): Earned => {
-  if (commission === null) return "usual";
-  return commission._tag === "None" ? "nothing" : Struct.omit(commission, ["_tag"]);
-};
-const choiceOf = (earned: Earned): Choice["commission"] => {
-  if (earned === "usual") return null;
-  return earned === "nothing" ? { _tag: "None" } : { _tag: "Own", ...earned };
-};
 
 export const ProductCommissions = Html.component({
   name: "ProductCommissions",
@@ -65,7 +54,7 @@ export const ProductCommissions = Html.component({
             const { path, set, value } = fields.cell("commission");
             const earned = {
               path,
-              value: earnedIn({ commission: value }),
+              value: earnedIn(value),
               set: (next: Earned) => set(choiceOf(next)),
             };
             return fields.sheet(

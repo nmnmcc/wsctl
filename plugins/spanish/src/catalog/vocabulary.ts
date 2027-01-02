@@ -2,6 +2,13 @@ import type { Messages } from "@nmnmcc/wsctl/plugin/catalog";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "Sí", no: "No" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "Base de datos",
+    ftp: "Cuenta de FTP",
+    php: "PHP",
+    schedule: "Tarea programada",
+  },
   takenList: {
     customers: "Clientes",
     users: "Personas",
@@ -35,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "Correos electrónicos",
     activity: "Registro de actividad",
     notes: "Notas internas",
+    assessments: "Controles de fraude de los pedidos",
   },
   dataRequestKind: {
     access: "Información sobre los datos almacenados",
@@ -520,6 +528,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "Dominio",
     server: "Servidor",
     username: "Nombre de usuario",
+    kept: "Valores en el panel",
     ip: "Dirección IP",
     password: "Contraseña",
     gateway: "Método de pago",
@@ -746,6 +755,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "Levantar una suspensión por límite de consumo",
     unsuspendOnDay: "Levantar una suspensión en el día fijado",
     alignStatus: "Ajustar el estado de una cuenta",
+    markAccount: "Marcar una cuenta como la de un servicio",
     rekey: "Establecer una nueva contraseña para un servicio trasladado",
     changeUser: "Trasladar un servicio a su nuevo usuario en el panel",
     links: "Establecer los enlaces en el panel de un servicio",

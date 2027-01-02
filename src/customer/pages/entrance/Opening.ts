@@ -281,11 +281,21 @@ export const AccountFields = <M, Whole extends object>(
   visit: CustomerVisit,
   fields: Fields<M, Whole>,
   account: Cell<OpeningWritten, Whole>,
+  /** Whether it is settled already with what one pays. */
+  isPriced = false,
 ) => {
   const inquiry = CompanyFields(h, texts, visit, fields, account);
   const company = companyIn(visit, account);
   return h.div.class("stack").children(
-    PersonFields(h, words, texts, visit, fields, account, PlaceFields(h, words, texts, visit, fields, account)),
+    PersonFields(
+      h,
+      words,
+      texts,
+      visit,
+      fields,
+      account,
+      PlaceFields(h, words, texts, visit, fields, account, isPriced),
+    ),
     // Where there has to be one, nobody is asked whether.
     !demands(visit.site, "company") &&
       fields.switched(company, { label: texts.entrance.register.company, start: "", isSwitch: true }, () => inquiry),

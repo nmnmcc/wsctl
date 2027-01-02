@@ -132,16 +132,51 @@ the first one on, everything goes by itself, in all accounts of that person.
 
 A [service that looks for fraud](#fraud-checks) holds back only the orders that it finds suspicious.
 
+A panel sets up no second website for a domain that it has already, and the customer has paid by then. With **Each domain hosted only once** in
+**Settings → Orders and services**, a customer cannot order hosting for a domain that any service here has that has not
+ended. If it is the service of somebody else, they read only that the domain is hosted here, and that support helps its owner. What somebody
+else has ordered and not paid for keeps nobody from their domain, as otherwise anyone could do that for nothing. Two accounts can so have an
+unpaid order for the same domain. Servers are not meant, whose names may be alike, and staff can still sell what they want.
+
+### Suspicious orders
+
+Each order has **Checks**: whether the card and the network are from the country of the customer, whether the mailbox is a free one
+and somebody reads it, how old the account is, and so on. None of it proves anything by itself. In **Settings → Orders and
+services → Suspicious orders** you say how many points each of it counts. An order that comes to 100 points waits for staff,
+whatever is paid for it: nothing of it is set up, registered or transferred before you have accepted it. So 100 has an order wait for one
+reason alone, 50 for two of them, and 0, as it is at first, does not count. The order says which rules hold it, and how much each of
+them counted.
+
+An order is looked at when it is placed, and again when it is paid, as only the payment tells from where the card is. Only
+orders of people who have neither a service that runs nor a registered domain are meant, unless **Check orders of known customers for
+fraud too** is on, and none that staff place. Services that are set up **When ordered** run before anybody has paid, so choose
+another time for them if a rule needs the payment.
+
+From where a network is, wsctl knows from the lists of the registries, which say who was given the addresses. It takes them only
+once you have switched on **Load the countries of networks every month**, and [what speaks against that](operating.md#new-releases) is
+for you to weigh. Without them, no order waits because of its network. Somebody who travels or uses a VPN orders from elsewhere too.
+
 ### Fraud checks
 
 Whoever pays with a stolen card has a server for as long as it takes until its owner notices. A service that knows IP
 addresses, mailboxes and cards from the orders of thousands of shops sees many of these before anything is set up. **MaxMind
-minFraud** comes with wsctl, and a [plugin](plugins.md#a-service-that-assesses-orders) can bring another one.
+minFraud** and **FraudLabs Pro** come with wsctl, and a [plugin](plugins.md#a-service-that-assesses-orders) can bring another
+one. Only one of them checks an order, so switch on the one that you want.
+
+With MaxMind:
 
 1. Open an account at [MaxMind](https://www.maxmind.com) with minFraud. MaxMind charges for each order that it looks at.
 2. Make a license key there on the page **Manage License Keys**, and note the account ID.
 3. Choose **MaxMind minFraud** in **Settings → All connections → New connection** and enter both there. Say which of its services you have
    bought, and from which score an order is suspicious. A score is a probability in percent. 20 is a usual beginning.
+4. Switch it on.
+
+With FraudLabs Pro:
+
+1. Open an account at [FraudLabs Pro](https://www.fraudlabspro.com). It counts each order that it looks at, and some are free.
+2. Make your rules there, on the page **Rules**: which orders it approves, and which it wants to have reviewed or rejected.
+   wsctl goes by what they decide, whatever the score is.
+3. Copy the API key there, choose **FraudLabs Pro** in **Settings → All connections → New connection**, and enter it.
 4. Switch it on.
 
 From then on an order that a customer places waits for the answer, which mostly comes within seconds. If the service finds
@@ -161,12 +196,25 @@ The service never decides more than that. It refuses no order, and nobody's mone
   order that waits goes on if the answer is a good one. For one that you have accepted already, the answer changes nothing.
 - Rules that you make at MaxMind come before the score: **Accept** lets an order through, **Reject** and **Manual review**
   hold it back.
+- FraudLabs Pro checks no order without an IP address, such as one that [a program](api.md) places without naming the address of
+  the customer. It waits until you have decided.
 
 What MaxMind learns: the number, the time and the sum of the order, the IP address, the postal address, the phone number, the
 domain of the email address and an MD5 hash of all of it, and whether it is confirmed. It learns neither the name of the
-customer nor what they ordered. Your privacy notice has to say so.
+customer nor what they ordered. FraudLabs Pro learns the same without the time and the confirmation, and gets an SHA-256 hash.
+Your privacy notice has to say so.
 
-> **This was never tried with a real MaxMind.** It is written from the public reference of its API.
+MaxMind also has [rules for what you do](https://www.maxmind.com/en/minfraud-service-terms-of-use) with minFraud:
+
+- **Tell nobody what it said of an order**, neither whoever has placed it nor anybody else. For MaxMind that is a material
+  breach. The pages and the mails for customers never have the score or its reasons, nor has the copy of their data that they load
+  themselves. Think of it before you have a [notification](notifications.md) about **Order checked for fraud** sent to somebody else.
+- **The law comes first.** By its [agreement about personal data](https://www.maxmind.com/data-processing-addendum.pdf) you can
+  answer whoever has a right to what you keep about them, such as by the GDPR. So you can add **Fraud checks of orders** to a [copy of
+  the data](security.md#what-customers-can-do-themselves), but it is never ticked by itself.
+- **Send it no made-up orders**, except to try whether it works.
+
+> **This was never tried with a real MaxMind or FraudLabs Pro.** Both are written from the public references of their APIs.
 
 ### What customers see after ordering
 
@@ -365,7 +413,9 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 something new and above the list of orders. Its first field is the customer. Below that stand their country, their currency, the
 taxes that they pay and what they have to pay already. It works like the store, and goes further:
 
-- **Add product** finds one by its name or its group, hidden ones too, and `Enter` takes it.
+- **Add product or bundle** finds one by its name or its group, hidden ones too, and `Enter` takes it. A
+  [bundle](#bundles) brings all of its parts, and its domain is filled in for its product as well. Without bundles the field
+  is called **Add product**.
 - **Custom price** stands in the place of the one of the catalogue, with its own setup fee, and makes it possible to sell
   a product in a billing cycle that the catalogue has no price for. It includes the options that are chosen, and the
   discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
@@ -378,6 +428,7 @@ taxes that they pay and what they have to pay already. It works like the store, 
 - Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 - An **Internal note** stands on the page of the order, where staff alone read it.
+- **Affiliate** is the customer who has brought the order, if there is an [affiliate programme](#affiliates).
 - **Save as quote** orders nothing, and makes a [quote](#a-quote-of-an-order) of it instead.
 
 Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
@@ -459,6 +510,30 @@ nobody was invoiced at a new price, it is yours to change:
 Nobody is told that a price stays as it is after all. If the mails are out, [write to these
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
 in which you put right what was wrong.
+
+### A price that is lower than before
+
+If a product becomes cheaper, the store can say so: **Show reduction until** on the page **Prices** of a product is the last
+day on which the old price stands, struck through, beside the new one, with the difference in percent. You enter the day and
+nothing else. What it cost before is the **lowest price of the 30 days before the reduction**, as the law of the European Union asks for.
+wsctl writes down what each product costs, in every currency and billing cycle, as soon as it holds, so the price cannot be
+made up:
+
+- A price that was raised shortly before is not the one that is struck through, and if the product was as cheap as now within these
+  30 days, nothing is.
+- Where prices follow the [exchange rates](#several-currencies), it is the change in your default currency that
+  counts as the reduction. That another currency has become worth less makes nothing cheaper.
+- If you lower a price a second time, the one in between counts as well.
+- Times in which nobody could order the product do not count.
+
+Both are changed in one step: enter the new price and the day, look at the preview, and publish them together. The prices with the
+discount of a customer's group and with or without taxes are shown as everywhere in the store.
+
+**Price history** on the same page has all prices of a product since it is for sale, with the time from and until which each held.
+
+Setup fees, options, add-ons and the prices of domains are not struck through. Neither is what a code takes off, which everybody
+sees in the cart. If you advertise a reduction elsewhere, or give a code to everybody, the price that the law asks you to name is yours
+to look up in the history.
 
 ### A guaranteed price
 
@@ -546,7 +621,8 @@ and until when it runs. None of that makes an invoice. The username, the server 
 customer gets into, so they need the permission for passwords.
 
 **Change server** is there at cPanel & WHM if you have several servers. It moves the account with all that is in it
-[to another one](integrations.md#another-server-for-a-service), and says before what is missing there.
+[to another one](integrations.md#another-server-for-a-service), and says before what is missing there. At the other panels you move
+the accounts, and wsctl [follows](integrations.md#services-whose-accounts-you-took-to-another-server) with all services at once.
 
 **Edit** on the page of a domain is the same with its registrar, which tells the status and the day of expiry.
 
@@ -906,7 +982,7 @@ the tax that it says is zero.
 A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it
 sells enough there. **Add EU rules** in **Settings → Taxes** adds a rule on the first level for every member state that
 has none for the whole country. The rates come from TEDB, the database in which the European Commission publishes what
-the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
+the states report, under the licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
 common tax area. The list shows your own country and those where you have customers, and has all others of the union in one row,
 which opens and closes. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
 the **Rate of each country**, and all of the rules get it.
@@ -947,7 +1023,13 @@ of these are true:
 
 - Taxes are charged, and the settings have the address of your company.
 - The address of the customer is in another country than yours.
-- A tax authority has confirmed their VAT number, and the number is not one of your country and not one of Switzerland.
+- A tax authority has confirmed their VAT number, the number is one of the country of their address, and that country is not Switzerland.
+
+The numbers of companies are public, so one from elsewhere proves nothing: a customer with an address in France and a Spanish number
+pays the tax of France. The same holds for a company that has a number only in another country than the one it is in, such as one in Monaco
+with a French number. If you have convinced yourself that somebody like that owes the tax themselves, switch on **Tax-exempt** under
+[**Terms**](#terms-for-one-customer) on their page. Their invoices then have no tax and do not say why, which a
+[custom field that is printed](#custom-fields-on-invoices) can do.
 
 Switzerland has a seller from abroad who is registered there charge its tax to companies as well, so a rule for Switzerland counts for everybody there.
 If you have no such rule, nobody there is charged anything.
@@ -1393,6 +1475,17 @@ Choose a way to change more about it:
 - **Minimum amount** and **Maximum amount**, in your default currency. In another currency they are converted at the
   [exchange rate](#several-currencies) of the moment. They hold for what is paid at once, so for several invoices together
   their sum counts.
+
+A **product** can rule ways out as well, such as cards for what is often charged back: **Only payable with** on its page **Prices**
+has those that are left. Without any, all are. It holds for the order, for every invoice after it and for what is charged by
+itself:
+
+- An order with several products offers what all of them allow. If that is nothing, the order says so, and customers order them
+  one by one. Several invoices that are paid at once are treated in the same way.
+- An invoice keeps what held when it was made, so a change is for what you sell and renew from then on. If services on one
+  invoice have no way in common, it can be paid in any.
+- The provider that a service or an invoice [already has](#the-payment-provider-of-a-service-and-of-an-invoice), from its order or
+  because staff chose it, pays it all the same.
 
 What a way is not for, it neither offers nor charges by itself, whatever the customer left with it. As long as a way is only
 for a currency or a group, that currency or group cannot be deleted, as the way would then be for everybody.
@@ -1907,7 +2000,7 @@ registry would let the name go today.
 
 Whoever wants a name that somebody has presses **Notify when available** there. The [daily work](operating.md#the-daily-work) asks for
 it once a day, and on the first day on which it is free the account gets a mail with the way to the order. It is the only one:
-the name is not watched any more then. What an account watches stands above the prices in **Domains**. There can be 50 names, with
+the name is not watched any more then. wsctl never orders it by itself, which registrars such as Namecheap do not allow. What an account watches stands above the prices in **Domains**. There can be 50 names, with
 extensions that are on sale, and people who have [not confirmed their address](security.md#whose-an-address-is) cannot add one.
 
 The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
@@ -2576,10 +2669,12 @@ and how much is used. Where an option adds space, nothing is compared. Staff can
   the difference now and the new price from the next renewal on.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
+With the code of a [promotion](#promotions) for changes of services, the customer pays less for the change itself.
+
 A change is an order, and stands among [the orders of the customer](#the-orders-of-a-customer) and those that staff see. It is
 made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. Until then the service and its page
 **Plan** say that the change waits, with the ways to pay for it and to cancel it, and no other one can be ordered there. If a renewal is
-invoiced before that, the order is cancelled, as its price no longer fits.
+invoiced before that, the order is cancelled, as its price no longer fits, and a mail tells the customer that the service stays as it is.
 
 If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit with
 its taxes, but never more than was really paid for the time that is left. A credit note over the invoice that was paid says so,
@@ -2805,7 +2900,7 @@ that are in one state.
 
 **Recommended products**, below **Extras and changes** of a product, are those that the store shows beside it: on its own page, in the
 cart of whoever has put it there, and on the page of the order for the rest of the day on which it was placed. Each has its
-price, and a sentence of yours that says why it goes well with it. Without such a sentence it has the beginning of its description.
+price, and a sentence of yours that says why it goes well with it. Without such a sentence it has the [line below its name](customizing.md#what-stands-out), or the beginning of its description.
 
 - Three are shown at most, in your order. With several products in the cart, the first of each comes before the second of any.
 - What is in the cart, what is sold out or not for sale, and what the customer has already, also if it is only ordered, is left out.
@@ -3080,9 +3175,18 @@ often it was used already does not count.
   currency.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
-- It applies to products or to domains. Among products, add-ons get cheaper only if they are named. For domains, it can
-  be limited to some extensions, to registrations or transfers, and to some numbers of years. It lowers what the order
-  costs. Renewals of domains cost what they always do, and so do names for which the registry asks more.
+- It applies to products, to changes of services or to domains. Among products, add-ons get cheaper only if they are named.
+- For **changes of services** it can be limited to what they change to. Customers enter the code where they
+  [change the plan](#changing-a-plan). It lowers what is due for the change now, and not what the service costs afterwards.
+  Where nothing is due, the code has no effect and says so.
+- For **domains** it can be limited to some extensions, to registrations, transfers or renewals, and to some numbers of
+  years. It lowers what the order costs. Later renewals cost what they always do, and so do names for which the registry
+  asks more. Renewals that wsctl bills by itself have no order, and so no code.
+- **Minimum order** is what the order has to cost before the promotion and without the taxes that are added to prices, renewals
+  included. It is written for each currency, and where there is none, the code is of no use. Whoever orders for less reads
+  how much is needed.
+- **Only with one of these products** asks for another product in the same order, such as a server for a cheaper backup. It can
+  be enough that the customer has an active service for one of them already.
 - It can be limited to some days, to a number of orders, to one for each customer, to first orders, to customers with an
   active service, and to groups of customers. All accounts that one person owns count as one customer.
 
@@ -3127,6 +3231,8 @@ Customers go through what you have left open, part by part, on one page. The pri
 they take one out, the cart says how much discount that costs, the others stay at the price of each by itself, and **Undo** brings
 the bundle back. If the bundle ends while it is in a cart, the order is refused with the reason, and whoever wants the parts all
 the same takes the bundle off them. A promotion code takes nothing off the parts of a bundle, only off what is ordered beside it.
+Staff find a bundle by its name when they place [an order](#orders-that-staff-place) or write a quote of one, and fill in what it leaves open.
+Once they take a part out, the others cost what each does by itself.
 
 The page of a bundle shows when it was ordered, with what, and what those orders have brought in. An order has its bundles under
 **Source**. A change counts for new orders: whoever has ordered already keeps the price that was agreed. A bundle that
@@ -3360,7 +3466,8 @@ cost by them. **Apply published rates** has them hold. With **Update exchange ra
 both happen with the daily work. wsctl tells them in your default currency, which has to be among them. A currency for which nobody
 publishes a rate keeps the one that you entered.
 
-The European Central Bank publishes about 30 currencies on working days. For others, such as many of Africa, South America and the Gulf,
+The European Central Bank publishes about 30 currencies on working days, each for one euro. If your default currency is another one,
+wsctl converts them, and the page says so, as the bank wants that of whoever shows its rates. For others, such as many of Africa, South America and the Gulf,
 set up **Open Exchange Rates** in **Settings → All connections → New connection**, which needs an account there, or [a
 plugin](plugins.md#a-source-of-exchange-rates) for the bank that your country goes by. Such a source goes first, and the European Central
 Bank has what it lacks. As long as one of them does not answer, all rates stay as they are.
@@ -3478,7 +3585,7 @@ one of your currencies. **Save current view** keeps such a list under a name. **
 
 A quote counts as opened once somebody of the account sees its page in a browser, once an hour for each person. Staff who look
 at the account do not count, and neither does the PDF in the mail, of which wsctl does not know whether anybody reads it: its mails
-have nothing in them that tells. So nothing is said of quotes for people without an account.
+have nothing in them that tells. For somebody without an account it is the page behind [their link](#a-quote-for-somebody-without-an-account).
 
 **Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
 on the page and in the PDF. At the end of the PDF are the address of the page on which the customer can accept the quote,
@@ -3507,14 +3614,30 @@ Below the quote both sides write to each other. A customer can also **Request a 
 or a day for the work, with a message and files. That changes nothing by itself, and the quote can be accepted as it is until
 you change it. When a quote has expired or is not offered any more, its customer can **Request again** what it offered.
 Whatever a customer writes goes to staff as a mail, and is among [what waits](operating.md#what-waits) until somebody
-answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too. All of this needs an
-account.
+answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too.
 
-Somebody without an account cannot accept a quote on a page, but can say so by phone, by mail or on paper. Once staff accept
-it, wsctl makes an account of what the quote says of them, in its currency, and mails them a link to choose a password. For
-that, whoever accepts needs the permission to change customers. If somebody signs in with the address already, the form shows
-their accounts, and the new one is only made if you say that it is to be theirs too. If the quote is for one of the accounts
-that they have, change its recipient first.
+### A quote for somebody without an account
+
+The mail of such a quote has a link with a secret of its own, and so have its reminders and the answers of your staff. Whoever
+opens it reads the quote, downloads it, writes to you, declines it or requests it again, and needs no account for any of
+that. Only quantities and days of work are changed with an account.
+
+- **To accept it**, they complete what the quote knows of them already, as at the checkout. That makes their account in the
+  currency of the quote and accepts the quote, both or neither, signs them in, and leads to the invoice. They choose no
+  password, and sign in with a code from a mail until they set one up. This works also where
+  **Account creation** in the settings lets nobody register, because you have written to them. Taxes follow the address that they
+  give, and they see what the quote comes to with these before they accept it.
+- **Whoever is signed in** takes the quote into their account instead, if that has the same currency, and accepts it there.
+  Somebody who has an account already is asked to sign in first.
+- **The link works** as long as the quote is for the address to which it was mailed. Once the quote belongs to an account,
+  the link says only that, and the quote is read by those who are signed in. A draft cannot be read with it.
+- **Another recipient** cannot be given to a quote about which somebody has written already, as they would read that. Duplicate
+  the quote for them.
+
+They can still say so by phone, by mail or on paper. Once staff accept the quote, wsctl makes an account of what it says of
+them and mails them a link to choose a password. For that, whoever accepts needs the permission to change customers. If
+somebody signs in with the address already, the form shows their accounts, and the new one is only made if you say that
+it is to be theirs too. If the quote is for one of the accounts that they have, change its recipient first.
 
 ### A quote that sells products
 
@@ -3594,6 +3717,13 @@ whatever holds for the others, and change the code of their link. For all others
 certificate than of a server: it stands on the **Prices** page of the product, and holds from the next payment on. What the
 settings say is for the rest, and changes for all of them at once. Nobody earns by their own orders, whichever of their accounts they are for.
 
+With **Commission on add-ons** what is added to a service earns as well, by the same rules, for whoever brought that service:
+also an add-on that is ordered later, which is a first payment of its own. **Commission on domains** is nothing at first, as
+little is left of the price of a domain. It can have a share or an amount of its own, also for renewals, or be the same as for
+products. What you agree with an affiliate holds for domains too, unless domains earn nothing. Both settings count from the next
+payment on, for everything that was ordered through an affiliate. What comes with a domain, such as the protection of its
+contacts, earns nothing.
+
 A commission can be paid out after the **Waiting period**, from the **Minimum payout** on. Affiliates turn it into credit or
 [have it sent to their bank account](#payouts-to-a-bank-account), or [staff pay it](#paying-commissions). At the beginning of
 a month each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none
@@ -3605,7 +3735,7 @@ the store, or to the product that the affiliate chooses on the page, which has a
 recommend, such as a plan by the year with certain options, they choose that in the store and press **Copy affiliate link** below
 the order. On the page **Affiliate program**, below the link, are the visits
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
-something, and not who bought it.
+something, and of a domain only how it ends, and not who bought it.
 
 A **Joining bonus** is there as soon as somebody joins, so that nobody begins at nothing. It is **Pending** until the first commission
 can be paid out, and is paid out with that: it counts for the **Minimum payout**, but nobody gets it for joining alone. An

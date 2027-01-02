@@ -131,6 +131,7 @@ export const records: Messages["records"] = {
   article: "文章",
   block: "封鎖規則",
   trustedNetwork: "允許的網路",
+  ipRange: "IP 位址範圍",
   identity_provider: "登入服務",
   botProtection: "防機器人保護",
   application: "應用程式",
@@ -346,6 +347,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `已偵測訂單 ${order} 是否為詐騙：滿分 100，得分 ${format.number(score)}，等待員工處理`
       : `已偵測訂單 ${order} 是否為詐騙：滿分 100，得分 ${format.number(score)}，未見可疑`,
+  OrderHeld: ({ order }) => `訂單 ${order} 依可疑訂單規則等待員工處理`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `取消訂單 ${order}` : `取消訂單 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,
@@ -366,6 +368,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `修改服務 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ConsoleOpened: ({ service }) => `開啟 ${service} 的主控台`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}：${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   MailboxChanged: ({ service, address }) => `變更服務 ${service} 的郵件信箱 ${address}`,
@@ -380,9 +383,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupOrdered: ({ service }) => `開始備份服務 ${service}`,
   SiteBackupFailed: ({ service }) => `服務 ${service} 備份失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) => `開始從 ${format.moment(madeAt)} 的備份還原服務 ${service}`,
+  SiteThingMade: ({ name, service, tool }) => `為服務 ${service} 建立${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingChanged: ({ name, service, tool }) => `變更服務 ${service} 的${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingRemoved: ({ name, service, tool }) => `刪除服務 ${service} 的${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingEntered: ({ name, service, tool }) => `登入服務 ${service} 的${vocabulary.siteTool[tool]} ${name}`,
   SshKeyAdded: ({ fingerprint, name, service }) => `為服務 ${service} 新增 SSH 金鑰 ${name}（${fingerprint}）`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `刪除服務 ${service} 的 SSH 金鑰 ${name}（${fingerprint}）`,
   SiteBackupDownloaded: ({ file, service }) => `下載服務 ${service} 的 ${file}`,
+  SiteBackupRemoved: ({ madeAt, service }) => `已刪除服務 ${service} 在 ${format.moment(madeAt)} 的備份`,
   SiteRestored: ({ madeAt, service }) => `已從 ${format.moment(madeAt)} 的備份還原服務 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `從 ${format.moment(madeAt)} 的備份還原服務 ${service} 失敗`,
   RelocationOrdered: ({ from, service, startsAt, to }) =>
@@ -393,6 +401,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉址`,
+  IpAddressGiven: ({ ip, service }) => `為服務 ${service} 分配 IP 位址 ${ip}`,
+  IpAddressReturned: ({ ip, service }) => `從服務 ${service} 收回 IP 位址 ${ip}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "已允許" : "已封鎖"}服務 ${service} 的連線：${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
@@ -417,6 +427,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `向 ${to} 徵求郵件轉寄的同意`,
   ForwardConsentGiven: ({ by }) => `${by} 已同意郵件轉寄`,
   ForwardConsentDeclined: ({ by }) => `${by} 已拒絕郵件轉寄`,
+  LicenseReleased: ({ service }) => `已將服務 ${service} 的授權從其位置釋放`,
+  LicenseKeyReplaced: ({ service }) => `已更換服務 ${service} 的授權金鑰`,
   PassGiven: ({ service, to, until }) => `向 ${to} 傳送 ${service} 控制面板的連結，有效期限至 ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `取消 ${to} 對 ${service} 控制面板的臨時登入`,
   PassUsed: ({ by, service }) => `使用傳送給 ${by} 的連結登入 ${service} 的控制面板`,
@@ -466,6 +478,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `已將網域 ${format.host(domain)} 的轉移碼連結寄送至 ${to}，有效期限至 ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) => `撤銷了寄送至 ${to} 的網域 ${format.host(domain)} 轉移碼連結`,
   DomainOrderSent: ({ domain, to, work }) => `向 ${to} 寄送了委託：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) => `${to} 透過委託連結查看了網域 ${format.host(domain)} 的轉移碼`,
   DomainOrderDone: ({ by, domain, work }) => `${by} 完成了委託：${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
     `${by} 拒絕了委託：${vocabulary.leftWork[work](format.host(domain))}，${reason}`,
@@ -545,6 +558,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `為帳戶擁有者產生了報價單 ${quote}，有效期限至 ${format.day(until)}`
       : `已將報價單 ${quote} 寄送至 ${recipient}，有效期限至 ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `將報價單 ${quote} 收入帳戶`,
   QuoteMessaged: ({ quote }) => `就報價單 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,

@@ -83,6 +83,7 @@ const sell = (id: CustomerId, by: AdminId, product: Parameters<typeof World.cart
     gateway: null,
     notes: "",
     remark: "",
+    affiliateId: null,
     isAccepted: false,
     isConfirmed: false,
     invoicing: { _tag: "Sent" },
@@ -358,13 +359,14 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
       const { invoice } = yield* place;
       const again = yield* place.pipe(asUser(ownerId, here));
       assert.deepStrictEqual(yield* checksOf(again.order.id), {
-        country: { customer: null, card: null },
+        country: { customer: null, card: null, network: null },
         email: { address: Email.make("ada@ada.example"), isConfirmed: true, freeAt: null },
         account: { openedAt: longAgo, isNew: false },
         earlier: { count: 1, refunded: 0 },
         failedPayments: 0,
         sameAddress: { customers: [], orders: [] },
         frauds: [],
+        hosted: [],
         assessment: null,
         owed: [
           {
@@ -459,7 +461,10 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
       const about = { payableId: invoice.id };
       yield* World.tell({ _tag: "Pending", ...about, reference: "try" });
       yield* World.tell({ _tag: "Failed", ...about, reference: "try", reason: "Not honoured" });
-      World.isWith(yield* checksOf(order.id), { failedPayments: 1, country: { customer: "GB", card: null } });
+      World.isWith(yield* checksOf(order.id), {
+        failedPayments: 1,
+        country: { customer: "GB", card: null, network: null },
+      });
       yield* World.tell({
         _tag: "Paid",
         ...about,
@@ -469,9 +474,9 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
         kept: null,
         cardCountry: CountryCode.make("BR"),
       });
-      World.isWith(yield* checksOf(order.id), { country: { customer: "GB", card: "BR" } });
+      World.isWith(yield* checksOf(order.id), { country: { customer: "GB", card: "BR", network: null } });
       yield* change(id, { address: placed(addressIn("BR")) });
-      World.isWith(yield* checksOf(order.id), { country: { customer: "BR", card: "BR" } });
+      World.isWith(yield* checksOf(order.id), { country: { customer: "BR", card: "BR", network: null } });
     }),
   );
 });

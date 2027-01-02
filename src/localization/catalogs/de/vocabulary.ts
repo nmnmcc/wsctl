@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "Ja", no: "Nein" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "Datenbank",
+    ftp: "FTP-Konto",
+    php: "PHP",
+    schedule: "Geplante Aufgabe",
+  },
   takenList: {
     customers: "Kundenkonten",
     users: "Personen",
@@ -35,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "E-Mails",
     activity: "Aktivitätsprotokoll",
     notes: "Interne Notizen",
+    assessments: "Betrugsprüfungen von Bestellungen",
   },
   dataRequestKind: {
     access: "Auskunft über gespeicherte Daten",
@@ -525,6 +533,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "Domain",
     server: "Server",
     username: "Benutzername",
+    kept: "Werte beim Panel",
     ip: "IP-Adresse",
     password: "Passwort",
     gateway: "Zahlungsmittel",
@@ -751,6 +760,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "Sperre wegen einer Verbrauchsgrenze aufheben",
     unsuspendOnDay: "Sperre am vorgesehenen Tag aufheben",
     alignStatus: "Zustand eines Kontos angleichen",
+    markAccount: "Konto als das eines Dienstes kennzeichnen",
     rekey: "Übertragenem Dienst ein neues Passwort geben",
     changeUser: "Einen Dienst im Panel dem neuen Benutzer übergeben",
     links: "Links im Panel eines Dienstes einrichten",

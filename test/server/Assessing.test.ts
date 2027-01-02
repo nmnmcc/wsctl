@@ -29,6 +29,7 @@ import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Outlook from "#server/Outlook";
+import * as Pricing from "#server/Pricing";
 import * as PromotionTrials from "#server/PromotionTrials";
 import * as Quotes from "#server/Quotes";
 import * as ServiceChanges from "#server/ServiceChanges";
@@ -302,7 +303,8 @@ layer(World.layer, { buildPerTest: true })("The taxes that a service computes", 
                 products: [],
                 groups: [],
                 cycles: [],
-                domains: null,
+                ...Pricing.unconditional,
+                subject: { _tag: "Products" },
                 startsOn: null,
                 endsOn: null,
                 presentCustomersOnly: false,

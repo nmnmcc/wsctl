@@ -131,6 +131,7 @@ export const records: Messages["records"] = {
   article: "文章",
   block: "屏蔽规则",
   trustedNetwork: "允许的网络",
+  ipRange: "IP 地址段",
   identity_provider: "登录服务",
   botProtection: "防机器人保护",
   application: "应用",
@@ -345,6 +346,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `已检测订单 ${order} 是否欺诈：满分 100，得分 ${format.number(score)}，等待员工处理`
       : `已检测订单 ${order} 是否欺诈：满分 100，得分 ${format.number(score)}，未见可疑`,
+  OrderHeld: ({ order }) => `订单 ${order} 按可疑订单规则等待员工处理`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `取消订单 ${order}` : `取消订单 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
@@ -365,6 +367,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `修改服务 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
   ConsoleOpened: ({ service }) => `打开 ${service} 的控制台`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}：${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服务 ${service} 的“${field}”中的密码`,
   MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
   MailboxChanged: ({ service, address }) => `更改服务 ${service} 的邮箱 ${address}`,
@@ -379,9 +382,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupOrdered: ({ service }) => `开始备份服务 ${service}`,
   SiteBackupFailed: ({ service }) => `服务 ${service} 备份失败`,
   SiteRestoreOrdered: ({ madeAt, service }) => `开始从 ${format.moment(madeAt)} 的备份恢复服务 ${service}`,
+  SiteThingMade: ({ name, service, tool }) => `为服务 ${service} 创建${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingChanged: ({ name, service, tool }) => `更改服务 ${service} 的${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingRemoved: ({ name, service, tool }) => `删除服务 ${service} 的${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingEntered: ({ name, service, tool }) => `登录服务 ${service} 的${vocabulary.siteTool[tool]} ${name}`,
   SshKeyAdded: ({ fingerprint, name, service }) => `为服务 ${service} 添加 SSH 密钥 ${name}（${fingerprint}）`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `删除服务 ${service} 的 SSH 密钥 ${name}（${fingerprint}）`,
   SiteBackupDownloaded: ({ file, service }) => `下载服务 ${service} 的 ${file}`,
+  SiteBackupRemoved: ({ madeAt, service }) => `已删除服务 ${service} 在 ${format.moment(madeAt)} 的备份`,
   SiteRestored: ({ madeAt, service }) => `已从 ${format.moment(madeAt)} 的备份恢复服务 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `从 ${format.moment(madeAt)} 的备份恢复服务 ${service} 失败`,
   RelocationOrdered: ({ from, service, startsAt, to }) =>
@@ -392,6 +400,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `已删除服务 ${service} 在 ${server} 上的旧账户`,
   UnmatchedMailChanged: ({ service }) => `更改服务 ${service} 未匹配地址邮件的处理方式`,
   SiteRedirectsChanged: ({ service }) => `更改服务 ${service} 的网址转发`,
+  IpAddressGiven: ({ ip, service }) => `为服务 ${service} 分配 IP 地址 ${ip}`,
+  IpAddressReturned: ({ ip, service }) => `从服务 ${service} 收回 IP 地址 ${ip}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "已允许" : "已阻止"}服务 ${service} 的连接：${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
@@ -416,6 +426,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `向 ${to} 征求邮件转发的同意`,
   ForwardConsentGiven: ({ by }) => `${by} 已同意邮件转发`,
   ForwardConsentDeclined: ({ by }) => `${by} 已拒绝邮件转发`,
+  LicenseReleased: ({ service }) => `已将服务 ${service} 的许可证从其位置释放`,
+  LicenseKeyReplaced: ({ service }) => `已更换服务 ${service} 的许可证密钥`,
   PassGiven: ({ service, to, until }) => `向 ${to} 发送 ${service} 控制面板的链接，有效期至 ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `取消 ${to} 对 ${service} 控制面板的临时登录`,
   PassUsed: ({ by, service }) => `使用发给 ${by} 的链接登录 ${service} 的控制面板`,
@@ -465,6 +477,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `已将域名 ${format.host(domain)} 的转移码链接发送至 ${to}，有效期至 ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) => `撤销了发送至 ${to} 的域名 ${format.host(domain)} 转移码链接`,
   DomainOrderSent: ({ domain, to, work }) => `向 ${to} 发送了委托：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) => `${to} 通过委托链接查看了域名 ${format.host(domain)} 的转移码`,
   DomainOrderDone: ({ by, domain, work }) => `${by} 完成了委托：${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
     `${by} 拒绝了委托：${vocabulary.leftWork[work](format.host(domain))}，${reason}`,
@@ -544,6 +557,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `为账户所有者生成了报价单 ${quote}，有效期至 ${format.day(until)}`
       : `已将报价单 ${quote} 发送至 ${recipient}，有效期至 ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `将报价单 ${quote} 收入账户`,
   QuoteMessaged: ({ quote }) => `就报价单 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,

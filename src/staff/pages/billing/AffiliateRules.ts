@@ -8,6 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import type { Currency } from "#domain/Money";
 
+import { choiceOf, CommissionFields, earnedIn } from "../../CommissionFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ChargeFields } from "../setup/ChargeFields.ts";
@@ -48,6 +49,7 @@ export const AffiliateRules = Html.component({
       const inputs = (fields: Fields.Fields<never, Values>, currency: Currency) => {
         const { cell } = fields;
         const renews = cell("commissionRenews");
+        const ofDomains = cell("domainCommission");
         const days = (rule: "affiliatesRememberedFor" | "commissionMaturesAfter") =>
           fields.integer(cell(rule), { ...said(rule), unit: units.days(count(cell(rule).value)) });
         return [
@@ -68,6 +70,22 @@ export const AffiliateRules = Html.component({
                   { value: "every", label: commissionFor.every },
                 ],
               },
+            ),
+            fields.checkbox(cell("commissionAddons"), said("commissionAddons")),
+          ),
+          fields.group(
+            "domainCommission",
+            said("domainCommission"),
+            ...CommissionFields(
+              fields,
+              texts,
+              currency,
+              {
+                path: ofDomains.path,
+                value: earnedIn(ofDomains.value),
+                set: (earned) => ofDomains.set(choiceOf(earned)),
+              },
+              { canBeNothing: true, usual: own.asProducts },
             ),
           ),
           fields.group(

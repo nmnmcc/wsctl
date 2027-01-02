@@ -36,6 +36,7 @@ import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import { Storage } from "#server/stores/Storage";
+import * as Tries from "#server/Tries";
 import { placeOf } from "#staff/FindingPlaces";
 
 import { answer, format, table } from "./Answering.ts";
@@ -53,7 +54,13 @@ const looking = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
   Layer.provideMerge(
-    Layer.mergeAll(Undici.layer, Wiring.layer, Layer.provide(Correspondence.layer, NodeDns.layer), Postgres.layer),
+    Layer.mergeAll(
+      Undici.layer,
+      Wiring.layer,
+      Layer.provide(Correspondence.layer, NodeDns.layer),
+      Postgres.layer,
+      Tries.layer,
+    ),
   ),
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
   // The answer is all that stands in the output, so that programs can read it.

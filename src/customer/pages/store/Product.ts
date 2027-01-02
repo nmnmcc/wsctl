@@ -8,6 +8,7 @@ import { explain } from "#components/Failure";
 import * as Form from "#components/Form";
 import { Arriving, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { PictureBeside } from "#components/Pictures";
 import { Path } from "#components/Place";
 import { beginningOf, foreign } from "#components/Prose";
 import { Head } from "#components/Record";
@@ -39,6 +40,7 @@ import {
   ShowWait,
 } from "./Queries.ts";
 import { Recommendations } from "./Recommendations.ts";
+import { Label } from "./Shelf.ts";
 import { SoldOut } from "./SoldOut.ts";
 import { StraightOn } from "./StraightOn.ts";
 import { Described, Told } from "./Told.ts";
@@ -119,8 +121,8 @@ export const Product = Html.component({
       const { format } = words;
       const look = lookOf(visit.reading);
       return LoadedPage(h, words, h.queries.product, (product) => {
-        const { description, group, id, isSoldOut, name, searchTexts, slug } = product;
-        const told = searchTexts.description ?? beginningOf(description.text);
+        const { description, group, id, isSoldOut, label, name, picture, searchTexts, slug, tagline } = product;
+        const told = searchTexts.description ?? (beginningOf(description.text) || (tagline?.text ?? ""));
         const section = CustomerRoute.ProductGroup.href({ params: { group: group.slug } });
         const { wait } = store;
         const { search } = route;
@@ -219,9 +221,11 @@ export const Product = Html.component({
                   { label: texts.titles.Store, href: CustomerRoute.Store.href() },
                   { label: group.name.text, href: section, lang: foreign(words, group.name) },
                 ]),
+                picture !== null && PictureBeside(h, picture),
                 Head(h, {
                   title: page.title(h.h1.attr("lang", foreign(words, name))),
-                  state: canOrder || isAwaited ? null : Status(h, "warn", store.soldOut),
+                  state: canOrder || isAwaited ? Label(h, words, label) : Status(h, "warn", store.soldOut),
+                  about: tagline !== null && h.span.attr("lang", foreign(words, tagline)).children(tagline.text),
                 }),
                 canOrder && !isAtOnce && OrderStages(h, store, "configure"),
               ),

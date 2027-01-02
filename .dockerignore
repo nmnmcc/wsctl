@@ -2,6 +2,7 @@
 *
 !bin
 !LICENSE
+!NOTICES.md
 !README.md
 !drizzle
 !package.json

@@ -32,7 +32,9 @@ export const comparison: StaffTexts["comparison"] = {
   treatment: "Traitement",
   none: "aucun",
   noProduct: "Aucun produit avec cette formule",
+  unlinked: "non associé",
   kinds: {
+    Link: "Association",
     Domain: "Nom de domaine",
     Username: "Nom d’utilisateur",
     Address: "Adresse IP",
@@ -80,7 +82,7 @@ export const comparison: StaffTexts["comparison"] = {
     cycle: "Périodicité",
     price: "Prix",
     email: "Adresse e-mail",
-    nobody: "Ni adresse ni domaine",
+    nobody: "Inconnu",
     since: "Depuis",
     group: "Groupe des nouveaux produits",
     newGroup: (server: string) => `Nouveau groupe « ${server} »`,
@@ -97,5 +99,33 @@ export const comparison: StaffTexts["comparison"] = {
       }),
     left: "Non repris",
     why: "Motif",
+  },
+  /** Services whose accounts are at another server by now. */
+  move: {
+    about: (server) =>
+      `Pour les comptes que le panneau de contrôle a déjà copiés depuis ${server}\u202F; les anciens comptes restent`,
+    target: "Nouveau serveur",
+    noTarget: "Aucun autre serveur avec ce panneau de contrôle",
+    none: "Aucun service sur ce serveur",
+    /** Where the domain of a service leads. */
+    leading: "Domaine",
+    there: "Compte trouvé",
+    ready: "Prêts à être déplacés",
+    missing: "Pas prêts",
+    notify: "Indiquer le nouveau serveur aux clients par e-mail",
+    notifyHint: "Sauf si le domaine pointe ailleurs",
+    submit: (count: Count) =>
+      plural(count, {
+        one: `Déplacer ${count.text} service`,
+        many: `Déplacer ${count.text} de services`,
+        other: `Déplacer ${count.text} services`,
+      }),
+    moved: (count: Count) =>
+      plural(count, {
+        one: `${count.text} service déplacé`,
+        many: `${count.text} de services déplacés`,
+        other: `${count.text} services déplacés`,
+      }),
+    left: "Non déplacés",
   },
 };

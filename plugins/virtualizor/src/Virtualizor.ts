@@ -12,7 +12,8 @@
  * Nothing on a machine can carry a mark of wsctl. If the answer to its
  * creation got lost, the machine of a service is the one of its owner with
  * its host name. After that, it is the one whose ID wsctl keeps, as long as it
- * belongs to the same user.
+ * belongs to the same user. A machine that somebody else made is paired with
+ * its service by these IDs or by its host name.
  *
  * Virtualizor does most of the work in tasks after it has answered. They are
  * not waited for, as its documentation gives two meanings of their status.
@@ -27,6 +28,7 @@ import {
   type Context,
   Effect,
   Option,
+  pipe,
   Predicate,
   Record,
   Redacted,
@@ -73,15 +75,37 @@ const Entries = <A>(entry: Schema.Codec<A, unknown>) =>
 /** What Virtualizor could not do. */
 const Verdict = Schema.Struct({ error: Schema.optionalKey(Entries(Schema.String)) });
 
-const Machine = Schema.Struct({ vpsid: Id, hostname: Schema.String, uid: Id });
+const Machine = Schema.Struct({
+  vpsid: Id,
+  hostname: Schema.String,
+  uid: Id,
+  ip: Schema.optionalKey(Schema.String),
+  /** 1 while it runs. */
+  status: Schema.optionalKey(Amount),
+  cores: Schema.optionalKey(Amount),
+  /** In megabytes. */
+  ram: Schema.optionalKey(Amount),
+  /** In gigabytes. */
+  space: Schema.optionalKey(Amount),
+});
 const Machines = Schema.Struct({ vs: Schema.optionalKey(Entries(Machine)) });
 type Machine = typeof Machine.Type;
 
 /** One machine, as it is managed. */
 const Managed = Schema.Struct({ vps: Schema.Struct({ vpsid: Id, uid: Id }) });
 
-const Users = Schema.Struct({ users: Schema.optionalKey(Entries(Schema.Struct({ uid: Id, email: Schema.String }))) });
+const User = Schema.Struct({ uid: Id, email: Schema.String });
+const Users = Schema.Struct({ users: Schema.optionalKey(Entries(User)) });
 const Added = Schema.Struct({ uid: Id });
+
+/** A session of a user, and the folder of the panel for end users that it is in. */
+const Session = Schema.Struct({
+  token_key: Schema.String.check(Schema.isPattern(/^\w+$/)),
+  sid: Schema.NonEmptyString,
+});
+
+/** Where the panel for end users answers, beside that for administrators. */
+const endUserPort = 4083;
 
 /** Whether machines run, by their IDs. */
 const Running = Schema.Struct({
@@ -171,6 +195,7 @@ const connect = (
   server: Panel.Reached,
 ) => {
   const { base, client } = Panel.endpoint(http, server);
+  const { base: endUsers } = Panel.endpoint(http, { ...server, port: endUserPort });
 
   /** A random text with the digest of it and the password, which is all that Virtualizor checks of it. */
   const signature = Effect.gen(function* () {
@@ -180,21 +205,13 @@ const connect = (
     return `${salt}${hash}`;
   }).pipe(Effect.provideContext(signing));
 
-  const ask = Effect.fn("Virtualizor.ask")(function* <A>(
+  const answered = Effect.fn("Virtualizor.answered")(function* <A>(
     request: HttpClientRequest.HttpClientRequest,
     data: Schema.Codec<A, unknown>,
   ) {
     const answer = yield* Http.exchange(
       client,
-      request.pipe(
-        HttpClientRequest.prependUrl(base),
-        HttpClientRequest.appendUrlParams({
-          adminapikey: server.username,
-          adminapipass: server.secret,
-          api: "json",
-          apikey: yield* signature,
-        }),
-      ),
+      HttpClientRequest.appendUrlParams(request, { api: "json", apikey: yield* signature }),
     );
     if (!Http.isSuccess(answer))
       return yield* Failure.unreachable(`Virtualizor answered with status ${answer.status}.`);
@@ -204,21 +221,54 @@ const connect = (
     return yield* Http.json(data)(answer);
   });
 
-  /** All machines, page by page, until a page brings no more than the rest. */
-  const machinesFrom = (
-    page: number,
-    before: ReadonlyArray<Machine>,
-  ): Effect.Effect<ReadonlyArray<Machine>, Failure.ModuleError> =>
-    Effect.flatMap(ask(command("vs", { page, reslen: pageLength }), Machines), ({ vs = [] }) => {
-      const fresh = Array.filter(vs, ({ vpsid }) => !Array.some(before, (seen) => seen.vpsid === vpsid));
+  const ask = <A>(request: HttpClientRequest.HttpClientRequest, data: Schema.Codec<A, unknown>) =>
+    answered(
+      request.pipe(
+        HttpClientRequest.prependUrl(base),
+        HttpClientRequest.appendUrlParams({ adminapikey: server.username, adminapipass: server.secret }),
+      ),
+      data,
+    );
+
+  /** A session of the user of a machine, whom the signature of an administrator is enough for. */
+  const enter = Effect.fn("Virtualizor.enter")(function* (vpsid: number) {
+    const { sid, token_key } = yield* answered(
+      command("sso", { svs: vpsid }).pipe(HttpClientRequest.prependUrl(endUsers)),
+      Session,
+    );
+    const url = new URL(`/${token_key}/`, endUsers);
+    url.searchParams.set("as", sid);
+    url.searchParams.set("svs", `${vpsid}`);
+    return url;
+  });
+
+  /** All entries of a list, page by page, until a page brings no more than the rest. */
+  const allOf = <A>(
+    read: (paging: Parameters) => Effect.Effect<ReadonlyArray<A>, Failure.ModuleError>,
+    idOf: (one: A) => number,
+    page = 1,
+    before: ReadonlyArray<A> = [],
+  ): Effect.Effect<ReadonlyArray<A>, Failure.ModuleError> =>
+    Effect.flatMap(read({ page, reslen: pageLength }), (found) => {
+      const fresh = Array.filter(found, (one) => !Array.some(before, (seen) => idOf(seen) === idOf(one)));
       const all = [...before, ...fresh];
-      return fresh.length < pageLength ? Effect.succeed(all) : machinesFrom(page + 1, all);
+      return fresh.length < pageLength ? Effect.succeed(all) : allOf(read, idOf, page + 1, all);
     });
+
+  const machines = allOf(
+    (paging) => Effect.map(ask(command("vs", paging), Machines), ({ vs = [] }) => vs),
+    ({ vpsid }) => vpsid,
+  );
+
+  const users = allOf(
+    (paging) => Effect.map(ask(command("users", paging), Users), ({ users: found = [] }) => found),
+    ({ uid }) => uid,
+  );
 
   /** The machine of a service, if it still exists. */
   const find = Effect.fn("Virtualizor.find")(function* (account: Panel.Account) {
     const { uid, vpsid } = yield* keptOf(account);
-    const found = Array.findFirst(yield* machinesFrom(1, []), (machine) => machine.vpsid === vpsid);
+    const found = Array.findFirst(yield* machines, (machine) => machine.vpsid === vpsid);
     if (Option.isSome(found) && found.value.uid !== uid) return yield* belongsElsewhere(vpsid);
     return Option.as(found, vpsid);
   });
@@ -232,19 +282,16 @@ const connect = (
 
   /** The machine that an earlier attempt has made for a service. */
   const findMade = Effect.fn("Virtualizor.findMade")(function* (uid: number, hostname: string) {
-    const made = Array.filter(
-      yield* machinesFrom(1, []),
-      (machine) => machine.uid === uid && machine.hostname === hostname,
-    );
+    const made = Array.filter(yield* machines, (machine) => machine.uid === uid && machine.hostname === hostname);
     if (made.length > 1)
       return yield* Failure.refused(`The user ${uid} has several machines with the host name ${hostname}.`);
     return Option.map(Array.head(made), ({ vpsid }) => vpsid);
   });
 
   const userWith = (email: string) =>
-    Effect.map(ask(command("users", { email }), Users), ({ users = [] }) =>
+    Effect.map(ask(command("users", { email }), Users), ({ users: found = [] }) =>
       Option.map(
-        Array.findFirst(users, (user) => String.toLowerCase(user.email) === String.toLowerCase(email)),
+        Array.findFirst(found, (user) => String.toLowerCase(user.email) === String.toLowerCase(email)),
         ({ uid }) => uid,
       ),
     );
@@ -262,7 +309,7 @@ const connect = (
     const uid = person.value;
     return Option.map(yield* findMade(uid, hostNameOf(account)), (vpsid) => ({
       username: "root",
-      data: { vpsid: `${vpsid}`, uid: `${uid}` },
+      data: keeping({ vpsid, uid }),
     }));
   });
 
@@ -297,8 +344,36 @@ const connect = (
   const power = (vpsid: number, action: "start" | "stop" | "restart") =>
     Effect.asVoid(ask(command("vs", { action, serid: 0, vpsid }), Schema.Unknown));
 
-  return { ask, earlier, existing, find, findMade, isRunning, power, userOf };
+  return { ask, earlier, enter, existing, find, findMade, isRunning, machines, power, userOf, users };
 };
+
+const keeping = ({ uid, vpsid }: Pick<Machine, "uid" | "vpsid">) => ({ vpsid: `${vpsid}`, uid: `${uid}` });
+
+/** A machine as staff see it beside the services, with the address of its user. */
+const listedAs = (machine: Machine, users: ReadonlyArray<typeof User.Type>): Panel.Listed => ({
+  id: `${machine.vpsid}`,
+  username: "",
+  domain: Panel.hostIn(machine.hostname),
+  called: machine.hostname,
+  name: "",
+  company: "",
+  email: pipe(
+    Array.findFirst(users, ({ uid }) => uid === machine.uid),
+    Option.flatMapNullishOr(({ email }) => Panel.emailIn(email)),
+    Option.getOrNull,
+  ),
+  plan: Panel.sizeOf({
+    cores: machine.cores ?? null,
+    memoryMegabytes: machine.ram ?? null,
+    diskMegabytes: machine.space === undefined ? null : machine.space * megabytesPerGigabyte,
+  }),
+  ip: machine.ip ?? "",
+  // Virtualizor does not document that its list says so. What runs is not suspended.
+  suspended: machine.status === 1 ? false : null,
+  since: null,
+  reseller: null,
+  data: keeping(machine),
+});
 
 export const virtualizor = Panel.make({
   settings: Settings,
@@ -316,8 +391,18 @@ export const virtualizor = Panel.make({
     return {
       test: (server) =>
         Effect.asVoid(connect(http, signing, server).ask(command("vs", { page: 1, reslen: 1 }), Machines)),
+      accounts: (server) => {
+        const { machines, users } = connect(http, signing, server);
+        return Effect.map(Effect.all([machines, users]), ([all, owners]) =>
+          Array.map(all, (machine) => listedAs(machine, owners)),
+        );
+      },
       open: (server, settings: Settings) => {
-        const { ask, earlier, existing, find, findMade, isRunning, power, userOf } = connect(http, signing, server);
+        const { ask, earlier, enter, existing, find, findMade, isRunning, power, userOf } = connect(
+          http,
+          signing,
+          server,
+        );
 
         const start = Effect.fn("Virtualizor.start")(function* (account: Panel.Account) {
           const vpsid = yield* existing(account);
@@ -366,7 +451,7 @@ export const virtualizor = Panel.make({
                     onSome: Effect.succeed,
                   }),
                 );
-            return { username: "root", data: { vpsid: `${vpsid}`, uid: `${uid}` } };
+            return { username: "root", data: keeping({ vpsid, uid }) };
           }),
           // There is no place for the reason.
           suspend: (account) =>
@@ -410,6 +495,7 @@ export const virtualizor = Panel.make({
               },
             };
           }),
+          login: (account) => Effect.flatMap(existing(account), enter),
           act: {
             start,
             // The stop of Virtualizor asks the system of the machine to end.

@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "はい", no: "いいえ" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "データベース",
+    ftp: "FTP アカウント",
+    php: "PHP",
+    schedule: "定期実行",
+  },
   takenList: {
     customers: "顧客",
     users: "ユーザー",
@@ -35,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "メール",
     activity: "操作ログ",
     notes: "社内メモ",
+    assessments: "注文の不正検査",
   },
   dataRequestKind: {
     access: "保存データの開示",
@@ -514,6 +522,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "ドメイン",
     server: "サーバー",
     username: "ユーザー名",
+    kept: "パネルでの値",
     ip: "IP アドレス",
     password: "パスワード",
     gateway: "お支払い方法",
@@ -740,6 +749,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendLimit: "使用料金の上限による停止の解除",
     unsuspendOnDay: "再開日による停止の解除",
     alignStatus: "アカウントの状態の反映",
+    markAccount: "アカウントへのサービスの目印の設定",
     rekey: "移管したサービスのパスワードの変更",
     changeUser: "コントロールパネルでのサービスの新しいユーザーへの移管",
     links: "サービスのコントロールパネルへのリンク設定",

@@ -7,6 +7,7 @@
  */
 export { Access, authorized } from "#server/modules/Access";
 export {
+  agent,
   type Answer,
   exchange,
   Http,
@@ -17,3 +18,4 @@ export {
   patiently,
   unreadable,
 } from "#server/modules/Http";
+export { type Beginning, Sockets } from "#server/modules/Sockets";

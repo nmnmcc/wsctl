@@ -71,6 +71,10 @@ layer(services, { timeout: "3 minutes" })("The package of the client", (test) =>
       const files = yield* FileSystem.FileSystem;
       const { folder, manifest } = yield* installed;
       assert.strictEqual(manifest.version, packageJson.version);
+      assert.strictEqual(
+        yield* files.readFileString(`${folder}/node_modules/@nmnmcc/wsctl-client/dist/NOTICES.md`),
+        yield* files.readFileString("NOTICES.md"),
+      );
 
       const write = (name: string, text: string) => files.writeFileString(`${folder}/${name}`, text);
       const [readme = "", values = "", quotes = "", ticket = ""] = yield* examplesIn("packages/client/README.md");

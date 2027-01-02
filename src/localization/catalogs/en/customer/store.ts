@@ -34,6 +34,8 @@ export const store = {
   included: "Included",
   without: "Not included",
   from: (price: string): string => `from ${price}`,
+  /** Below a price that is struck through, which the store shows where something has become cheaper. */
+  lowestBefore: "Lowest price of the 30 days before",
   setupFee: (price: string): string => `plus ${price} setup fee`,
   setup: (price: string): string => `${price} setup fee`,
   plus: (name: string, added: string): string => `${name} (+ ${added})`,

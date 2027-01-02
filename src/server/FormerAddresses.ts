@@ -15,11 +15,13 @@ import {
   type CustomerId,
   DownloadId,
   type FormerAddressId,
+  ProductId,
   type UserId,
 } from "#domain/Ids";
 import type { FormerAddressInput, FormerAddressView } from "#domain/Imports";
 import { pageAt } from "#domain/Site";
 import { TicketNumber } from "#domain/Support";
+import { Slug } from "#domain/Text";
 import { SoldProductStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -131,13 +133,25 @@ const moved = (page: CustomerRoute) => Effect.map(customerPage(page), (url): Way
 const movedById = (meant: Meant, page: (here: string) => CustomerRoute) =>
   "here" in meant ? Effect.asSome(moved(page(meant.here))) : Effect.succeedNone;
 
+/**
+ * The address of a product tells its name. Anybody can count through the IDs of another system, so an ID leads only to
+ * what the store shows to everybody. Whoever knows the name of one that it does not show got it from the operator.
+ */
 const toProduct = Effect.fnUntraced(function* (meant: Meant) {
   const { read } = yield* Database;
   const [found] = yield* read
     .select({ group: productGroups.slug, product: products.slug })
     .from(products)
     .innerJoin(productGroups, eq(productGroups.id, products.groupId))
-    .where(and(isMeant(meant, products.id, products.slug), inArray(products.status, SoldProductStatus.literals)));
+    .where(
+      "here" in meant
+        ? and(
+            eq(products.id, ProductId.make(meant.here)),
+            eq(products.status, "listed"),
+            eq(productGroups.hidden, false),
+          )
+        : and(eq(products.slug, Slug.make(meant.name)), inArray(products.status, SoldProductStatus.literals)),
+    );
   if (found === undefined || found.product === null) return Option.none();
   const { group, product } = found;
   return Option.some(yield* moved(CustomerRoute.Product({ params: { group, product }, search: {} })));

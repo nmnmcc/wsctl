@@ -54,12 +54,13 @@ const blocksOf = (pem: string): ReadonlyArray<Uint8Array> =>
     Array.filterMap(([, text = ""]) => Base64.decode(String.replace(/\s/g, "")(text))),
   );
 
+/** The names beside the subject, where something else may stand as well, such as an address. That is no name, and has no text. */
 const namesAmong = (extensions: ReadonlyArray<Extension>): ReadonlyArray<string> =>
   pipe(
     extensions,
     Array.filter(({ extnID }) => extnID === id_ce_subjectAltName),
     Array.flatMap(({ extnValue }) => [...AsnConvert.parse(extnValue.buffer, SubjectAlternativeName)]),
-    Array.flatMap(({ dNSName }) => Array.fromNullishOr(dNSName)),
+    Array.map(({ dNSName = "" }) => dNSName),
   );
 
 const commonNamesOf = (subject: Name): ReadonlyArray<string> =>
@@ -70,15 +71,7 @@ const commonNamesOf = (subject: Name): ReadonlyArray<string> =>
     Array.map(({ value }) => value.toString()),
   );
 
-const isName = Schema.is(CertificateName);
-/** The names as they are written here, each once. What stands there beside them, such as a sentence, is no name. */
-const namesIn = (subject: Name, extensions: Iterable<Extension> = []): ReadonlyArray<CertificateName> =>
-  pipe(
-    [...commonNamesOf(subject), ...namesAmong([...extensions])],
-    Array.map(String.toLowerCase),
-    Array.filter(isName),
-    Array.dedupe,
-  );
+const areNames = Schema.is(Schema.NonEmptyArray(CertificateName));
 
 const extensionsOf = ({ attributes = new Attributes() }: Partial<CertificationRequestInfo>) =>
   pipe(
@@ -128,16 +121,12 @@ export const make = Effect.fn("CertificateRequests.make")(function* (names: Read
   };
 }, Effect.orDie);
 
-/** What a request or a certificate says of whom it is for. */
-export interface Held {
-  readonly names: ReadonlyArray<CertificateName>;
-  /** The public key, by which both are known to belong together. */
-  readonly key: string;
-}
-
 const unreadable = new Refused({ rule: "certificate_request" });
 
-/** Reads a request that somebody has made elsewhere. One without names, or with a key that no authority takes, is refused. */
+/**
+ * Reads a request that somebody has made elsewhere. The authority gets it as it is, so one is refused that has no names or
+ * anything beside them that is none, and one with a key that no authority takes. A certificate has the same key.
+ */
 export const read = Effect.fn("CertificateRequests.read")(function* (text: string) {
   const der = yield* Effect.fromOption(Array.head(blocksOf(text)), () => unreadable);
   const held = yield* Effect.try({
@@ -145,17 +134,19 @@ export const read = Effect.fn("CertificateRequests.read")(function* (text: strin
       const { certificationRequestInfo: info } = AsnConvert.parse(der, CertificationRequest);
       const { algorithm, subjectPublicKey } = info.subjectPKInfo;
       const isShort = algorithm.algorithm === rsa && subjectPublicKey.byteLength < shortestKey;
-      const found: Held = { names: namesIn(info.subject, extensionsOf(info)), key: keyIn(info.subjectPKInfo) };
-      return { ...found, isShort };
+      const said = [...commonNamesOf(info.subject), ...namesAmong(extensionsOf(info))];
+      return { names: Array.dedupe(Array.map(said, String.toLowerCase)), key: keyIn(info.subjectPKInfo), isShort };
     },
     catch: () => unreadable,
   });
   const { isShort, key, names } = held;
-  return isShort || !Array.isReadonlyArrayNonEmpty(names) ? yield* unreadable : { names, key };
+  return isShort || !areNames(names) ? yield* unreadable : { names, key };
 });
 
 /** A certificate that was issued, as it says itself. */
-export interface Issued extends Held {
+export interface Issued {
+  /** The public key, which is that of the request. */
+  readonly key: string;
   /** The organization that issued it, or its common name. */
   readonly issuer: string;
   readonly validFrom: DateTime.Utc;
@@ -179,12 +170,8 @@ export const issuedIn = (chain: string): Option.Option<Issued> =>
   Option.flatMap(
     Array.head(blocksOf(chain)),
     Option.liftThrowable((der) => {
-      const { extensions, issuer, subject, subjectPublicKeyInfo, validity } = AsnConvert.parse(
-        der,
-        Certificate,
-      ).tbsCertificate;
+      const { issuer, subjectPublicKeyInfo, validity } = AsnConvert.parse(der, Certificate).tbsCertificate;
       return {
-        names: namesIn(subject, extensions),
         key: keyIn(subjectPublicKeyInfo),
         issuer: issuerIn(issuer),
         validFrom: DateTime.makeUnsafe(validity.notBefore.getTime()),

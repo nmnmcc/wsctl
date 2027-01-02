@@ -6,11 +6,13 @@ import { CartAddon, extrasOf, Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Cycle, Period } from "./Cycle.ts";
+import { Reason } from "./Errors.ts";
 import { OptionId, OptionValueId, OrderId, ProductId, TraitId } from "./Ids.ts";
 import { AttachedDomain } from "./IncludedDomains.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { Range } from "./Options.ts";
+import { PromotionCode } from "./Promotions.ts";
 import { InvoiceName, ProductName } from "./Reference.ts";
 import { Invoiced, ToldTotal } from "./Tax.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -26,9 +28,17 @@ export const ServiceChange = Schema.Struct({
 });
 export type ServiceChange = typeof ServiceChange.Type;
 
-/** The same as its customer orders it. */
-export const OwnServiceChange = Schema.Struct({
+/** The same as its customer asks what it costs. */
+export const WantedChange = Schema.Struct({
   ...ServiceChange.fields,
+  /** The code of a promotion that is for such a change. */
+  promotion: Schema.optionalKey(PromotionCode),
+});
+export type WantedChange = typeof WantedChange.Type;
+
+/** The same as they order it. */
+export const OwnServiceChange = Schema.Struct({
+  ...WantedChange.fields,
   /**
    * Whether private customers who can withdraw from the contract ask for the change to be made before the time for that is
    * over. A change that costs something is made as soon as it is paid, so it is refused without this.
@@ -50,7 +60,7 @@ export const StaffServiceChange = Schema.Struct({
 });
 export type StaffServiceChange = typeof StaffServiceChange.Type;
 
-/** The same as they order it. */
+/** The same as it is ordered then. */
 export const DecidedChange = Schema.Struct({
   ...StaffServiceChange.fields,
   /** Until when it is to be paid if it is made once that is done. Without it that is 14 days. */
@@ -160,6 +170,8 @@ export const ChangeQuote = Schema.Struct({
   charge: Money,
   /** How both come about, cycle by cycle. What is paid once has no days. */
   shares: Schema.Struct({ credit: Schema.Array(CycleShare), charge: Schema.Array(CycleShare) }),
+  /** The promotion, with what it takes off what would be to pay otherwise, or why it does not count for this change. */
+  promotion: Schema.NullOr(Schema.Struct({ code: PromotionCode, off: Money, refusal: Schema.NullOr(Reason) })),
   ...Invoiced.fields,
   /** What is to be paid for the change, with the taxes on it. If it is negative, the customer gets it as credit. */
   due: Money,

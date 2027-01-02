@@ -342,6 +342,7 @@ const all: ReadonlyArray<Section> = [
       ),
       page("NetworkIssues", StaffRoute.NetworkIssues),
       page("Servers", StaffRoute.Servers),
+      page("IpRanges", StaffRoute.IpRanges),
       page("Log", StaffRoute.Log),
     ],
   },
@@ -412,6 +413,16 @@ export const sectionsFor = (session: Session, site: Installation): ReadonlyArray
     })),
     Array.filter(({ pages: open }) => Array.isReadonlyArrayNonEmpty(open)),
   );
+};
+
+/** The areas that staff open most on the way, before the others. */
+const usual = ["overview", "customers", "support", "sales"] as const satisfies ReadonlyArray<Area>;
+
+/** The areas that stand at the end of a small window. Whoever does not get to one of them has another one there. */
+export const dockOf = (sections: ReadonlyArray<Section>): ReadonlyArray<Section> => {
+  const inOrder = [...usual, ...Array.difference(areas, usual)];
+  const sorted = Array.flatMap(inOrder, (area) => Array.filter(sections, (section) => section.area === area));
+  return Array.take(sorted, usual.length);
 };
 
 export const pageName = ({ frame, titles }: StaffTexts, { group, tag }: Page): string =>

@@ -1,5 +1,5 @@
 /** What a product costs, and when that is paid. */
-import { Array, Match } from "effect";
+import { Array, Match, Result } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -11,6 +11,7 @@ import { type DaysAhead, earliest } from "#domain/Renewals";
 import type { StaffVisit } from "#domain/Site";
 import { Quantities, Withdrawable } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { gatewayChoices, moduleName } from "#localization/Cells";
 
 import { TaxClassField } from "../../TaxField.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
@@ -80,6 +81,16 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
     renewAhead: DaysAhead | null,
   ): Values => ({ ...whole.value, payment: { ...recurring, renewAhead } });
 
+  const inUse = gatewayChoices(words.naming);
+  const ways = [
+    ...inUse,
+    // One that was switched off since is still what was chosen.
+    ...Array.filterMap(whole.value.ways, (value) =>
+      Array.some(inUse, (way) => way.value === value)
+        ? Result.failVoid
+        : Result.succeed({ value, label: moduleName(value, words.naming) }),
+    ),
+  ];
   return [
     prices,
     h.div.class("parts").children(
@@ -131,6 +142,9 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
             },
             { label: own.chargeNextDays, unit: own.days },
           ),
+        payment._tag !== "Free" &&
+          place !== null &&
+          fields.optionalDay(fields.cell("reducedUntil"), { label: own.reducedUntil, hint: own.reducedHint }),
         fields.select(fields.cell("quantities"), {
           label: own.quantities,
           options: Array.map(Quantities.literals, (value) => ({ value, label: vocabulary.quantities[value] })),
@@ -141,6 +155,13 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
           { texts, visit },
           { taxable: fields.cell("taxable"), taxClassId: fields.cell("taxClassId") },
         ),
+        payment._tag !== "Free" &&
+          Array.isReadonlyArrayNonEmpty(ways) &&
+          fields.checks(fields.cell("ways"), {
+            label: own.ways,
+            hint: texts.catalog.promotions.noneMeansAll,
+            options: ways,
+          }),
         fields.select(fields.cell("withdrawable"), {
           label: texts.settings.section.withdrawal,
           options: Array.map(Withdrawable.literals, (value) => ({ value, label: vocabulary.withdrawable[value] })),
@@ -170,7 +191,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
               unit: (days) => texts.setup.settings.units.days(words.format.count(days)),
             },
           ),
-        marks(["payment", "quantities", "taxable", "taxClassId", "withdrawable"]),
+        marks(["payment", "reducedUntil", "quantities", "taxable", "taxClassId", "ways", "withdrawable"]),
       ),
       outcome,
     ),

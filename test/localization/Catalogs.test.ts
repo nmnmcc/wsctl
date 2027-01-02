@@ -18,6 +18,7 @@ import { type Language, OwnLanguage } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { PayoutSource } from "#domain/Payouts";
 import { DeliveryState } from "#domain/Peppol";
+import { SiteTool } from "#domain/SiteTools";
 import { StatementRhythm } from "#domain/Statements";
 import { FileKind, Scan } from "#domain/StoredFile";
 import { Suspension } from "#domain/Suspension";
@@ -94,6 +95,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   choice: NewsChoice.literals,
   closesOn: ["2026-03-01"],
   day: ["2026-03-01"],
+  deed: [{ _tag: "Name", name: { en: "Insert a disc" } }],
   description: ["Moving the mailboxes"],
   device: [
     { browser: "Firefox", system: "Windows" },
@@ -143,6 +145,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: [["INV-2041", "INV-2042"]],
+  ip: ["203.0.113.7"],
   keepDays: [14],
   kind: Array.dedupe([
     ...BillKind.literals,
@@ -252,8 +255,10 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   isOpen: [true, false],
   todo: ["store.example"],
   left: [{ work: "renew", domain: "store.example" }],
+  tool: SiteTool.literals,
   total: [money],
   until: ["2026-03-31", null],
+  signals: [[{ signal: "card_country", points: 100 }]],
   ways: [[], ["password", "totp"]],
   where: [null, "sftp://backups@backup.example:22/wsctl"],
   month: ["2026-11-01"],
@@ -319,6 +324,7 @@ const inWords = HashSet.make(
   "task",
   "tasks",
   "term",
+  "tool",
   "ways",
   "work",
 );

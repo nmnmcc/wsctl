@@ -41,6 +41,18 @@ class MakeBackup extends UiHttpApi.CommandService<MakeBackup>()("customer/MakeBa
 
 const MakeButton = Action.make("MakeBackup", ServiceId, { command: MakeBackup, args: (id) => ({ params: { id } }) });
 
+class RemoveBackup extends UiHttpApi.CommandService<RemoveBackup>()("customer/RemoveBackup", {
+  ...commands,
+  group: "services",
+  endpoint: "removeBackup",
+  invalidates: () => [SiteBackupsTag],
+}) {}
+
+const RemoveButton = Action.make("RemoveBackup", Schema.Struct({ id: ServiceId, backup: Schema.String }), {
+  command: RemoveBackup,
+  args: (params) => ({ params }),
+});
+
 /** What goes on there, or what has become of the last one. One that was only made is among the others. */
 const Standing = <M>(
   h: Html.H<M>,
@@ -87,7 +99,13 @@ export const Backups = Html.component({
         found.makes &&
         rights.edits &&
         MakeButton(h, {
-          props: { subject: id, label: own.make, look: "main", isOff: isGoingOn, success: own.ordered },
+          props: {
+            subject: id,
+            label: own.make,
+            look: "main",
+            isOff: isGoingOn || (found.allowed !== null && found.backups.length >= found.allowed),
+            success: own.ordered,
+          },
         });
       const file = (backup: string) => addresses.services.downloadBackup({ params: { id, backup } });
       const often = Array.map(found?.turns ?? [], ({ _tag }) => own.turns[_tag]);
@@ -120,18 +138,27 @@ export const Backups = Html.component({
             }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "backups"),
             found !== null &&
-              (Array.isReadonlyArrayNonEmpty(found.backups) || Array.isReadonlyArrayNonEmpty(often)) &&
+              (Array.isReadonlyArrayNonEmpty(found.backups) ||
+                Array.isReadonlyArrayNonEmpty(often) ||
+                found.allowed !== null) &&
               Figures(h, [
                 [own.frequency, format.list(often)],
                 [own.last, madeAt(Array.head(found.backups))],
                 [own.next, rights.edits && found.next !== null ? Day(h, words, found.next) : null],
                 [own.earliest, madeAt(Array.last(found.backups))],
-                [own.kept, found.most === null ? format.list(kept) : format.number(found.most)],
+                [
+                  own.kept,
+                  found.allowed !== null
+                    ? texts.services.usage.of(format.number(found.backups.length), format.number(found.allowed))
+                    : found.most === null
+                      ? format.list(kept)
+                      : format.number(found.most),
+                ],
               ]),
             h.div.class("stack").children(
               AsyncResult.isFailure(h.queries.backups)
                 ? h.p.class("faint").children(own.unknown)
-                : Loaded(h, words, h.queries.backups, ({ backups, downloads, keptFor, restores }) =>
+                : Loaded(h, words, h.queries.backups, ({ allowed, backups, downloads, keptFor, restores }) =>
                     Table(h, words, {
                       rows: backups,
                       key: (backup) => backup.id,
@@ -176,6 +203,26 @@ export const Backups = Html.component({
                               },
                             ]
                           : []),
+                        ...(allowed !== null && rights.edits
+                          ? [
+                              {
+                                name: null,
+                                cell: ({ id: backup, madeAt: from }: SiteBackup) =>
+                                  RemoveButton(h, {
+                                    key: backup,
+                                    props: {
+                                      subject: { id, backup },
+                                      label: messages.common.remove,
+                                      look: "text",
+                                      object: format.moment(from),
+                                      isOff: isGoingOn,
+                                      doubt: { question: own.removal(format.moment(from)), consequence: own.lost },
+                                      success: own.removed,
+                                    },
+                                  }),
+                              },
+                            ]
+                          : []),
                         ...(downloads
                           ? [
                               {
@@ -215,4 +262,4 @@ export const Backups = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetBackups.layer, MakeBackup.layer]));
+  .pipe(Component.provide([GetBackups.layer, MakeBackup.layer, RemoveBackup.layer]));

@@ -32,7 +32,7 @@ import * as tables from "../database/schema/index.ts";
 import { after, given } from "../database/Search.ts";
 import { nextTries, tellNow } from "../Jobs.ts";
 import { refuse } from "../Ledger.ts";
-import { secretPrefix } from "../modules/Channels.ts";
+import { secretPrefix } from "../modules/Signing.ts";
 import { asked, audit, first, known } from "../Operation.ts";
 import * as Secrets from "../Secrets.ts";
 import { Reach } from "../security/Reach.ts";

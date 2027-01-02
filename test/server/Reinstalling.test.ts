@@ -104,7 +104,7 @@ layer(World.layer, { buildPerTest: true })("A machine that is made anew", (test)
       assert.lengthOf(theirs.keys ?? [], 1);
       assert.strictEqual(yield* answerOf(offered({ ...machine, customerId: stranger })), "NotFound");
       const other = yield* offered(yield* World.runningCloudMachine);
-      assert.deepStrictEqual(other, { system: null, keys: null, snapshotFor: 7 });
+      assert.deepStrictEqual(other, { system: null, keys: null, snapshotFor: 7, losesSnapshots: false });
     }),
   );
 

@@ -1,7 +1,8 @@
 # @nmnmcc/wsctl-affiliate-steps
 
 An affiliate earns the more, the more they have brought: the commission is a percentage of what was paid, and it rises with the number of referred
-services that run. As long as an affiliate has reached no step, they earn what the settings of wsctl say.
+services that run. As long as an affiliate has reached no step, they earn what the settings of wsctl say. That also holds for
+add-ons and domains, which count for no step.
 
 ## Settings
 

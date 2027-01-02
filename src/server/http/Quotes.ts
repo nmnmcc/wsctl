@@ -7,6 +7,7 @@ import { Api } from "#domain/api/Api";
 import * as Exports from "../Exports.ts";
 import * as Ledger from "../Ledger.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as QuoteLinks from "../QuoteLinks.ts";
 import * as QuoteMessages from "../QuoteMessages.ts";
 import * as Quotes from "../Quotes.ts";
 import { invoiceName } from "../Reference.ts";
@@ -46,6 +47,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
           ),
         );
       }),
+    take: ({ params, payload }) => changeOwn(QuoteLinks.take({ ...params, ...payload })),
     decline: ({ params }) => changeOwn(Quotes.decline(params.id)),
     write: ({ params, payload }) => changeOwn(QuoteMessages.post(params.id, payload)),
     askForChange: ({ params, payload }) =>

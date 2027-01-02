@@ -48,6 +48,7 @@ import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
 import { MachineAction, MachineConnection } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { Weighed } from "./OrderSignals.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
@@ -55,6 +56,7 @@ import { Need } from "./Permission.ts";
 import { Rate } from "./Rate.ts";
 import { Device, SignUp } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
+import { SiteTool } from "./SiteTools.ts";
 import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
 import { FileKind, Held } from "./StoredFile.ts";
@@ -149,6 +151,7 @@ export const RecordKind = Schema.Literals([
   "article",
   "block",
   "trustedNetwork",
+  "ipRange",
   "identity_provider",
   "botProtection",
   "application",
@@ -411,6 +414,8 @@ export const Activity = Schema.TaggedUnion({
   OrderAccepted: Order,
   /** A service has said how likely the order is a fraud, and whether it waits for staff by that. */
   OrderAssessed: { ...Order, score: RiskScore, isHeld: Schema.Boolean },
+  /** It waits for staff by the rules for suspicious orders. */
+  OrderHeld: { ...Order, signals: Weighed },
   /** Without a cause, nobody said one: the customer did it, or nobody has paid. */
   OrderCancelled: { ...Order, cause: Schema.optionalKey(CancelReason) },
   OrderMarkedFraud: Order,
@@ -438,10 +443,15 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
+  /** Its panel has done something for it that only the plugin of the panel knows, which is named in its words. */
+  DeedDone: { ...Service, deed: LoggedValue.cases.Name },
   /** Somebody outside the account is asked whether its mail may be forwarded to them, and what they said. */
   ForwardConsentAsked: { to: Text },
   ForwardConsentGiven: { by: Text },
   ForwardConsentDeclined: { by: Text },
+  /** The license of a program can go to another place. */
+  LicenseReleased: Service,
+  LicenseKeyReplaced: Service,
   /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
   PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
   PassWithdrawn: { ...Service, to: Text },
@@ -464,11 +474,18 @@ export const Activity = Schema.TaggedUnion({
   SiteBackupOrdered: Service,
   SiteBackupFailed: Service,
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
+  /** Of the programs of a website and what they need. A task is named by when it is done, as its command can be secret. */
+  SiteThingMade: { ...Service, tool: SiteTool, name: Text },
+  SiteThingChanged: { ...Service, tool: SiteTool, name: Text },
+  SiteThingRemoved: { ...Service, tool: SiteTool, name: Text },
+  /** Somebody was signed in to one of them. */
+  SiteThingEntered: { ...Service, tool: SiteTool, name: Text },
   /** A public SSH key gets into the account of the service, or does not any more. */
   SshKeyAdded: { ...Service, name: Text, fingerprint: Text },
   SshKeyRemoved: { ...Service, name: Text, fingerprint: Text },
   /** Somebody has got all that is in the website as a file. */
   SiteBackupDownloaded: { ...Service, file: Text },
+  SiteBackupRemoved: { ...Service, madeAt: BackupTime },
   SiteRestored: { ...Service, madeAt: BackupTime },
   SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Its account goes to another server of its panel. The servers have the names that staff gave them. */
@@ -482,6 +499,9 @@ export const Activity = Schema.TaggedUnion({
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
   SiteRedirectsChanged: Service,
+  /** Staff gave it an IP address of the operator, or took one back. */
+  IpAddressGiven: { ...Service, ip: Text },
+  IpAddressReturned: { ...Service, ip: Text },
   /** An address of a machine leads back to another name. Without one, it is the name that it had at first. */
   AddressNamed: { ...Service, address: Text, name: Schema.NullOr(Text) },
   /** Staff let connections of a machine through or stop them. */
@@ -538,6 +558,8 @@ export const Activity = Schema.TaggedUnion({
   CodeLinkWithdrawn: { ...Domain, to: Text },
   /** Somebody outside is asked to do something for a domain, and what they said of it. */
   DomainOrderSent: { ...Domain, work: HandWork, to: Text },
+  /** Whoever got the order has read the code of the transfer. */
+  DomainOrderCodeShown: { ...Domain, to: Text },
   DomainOrderDone: { ...Domain, work: HandWork, by: Text },
   DomainOrderDeclined: { ...Domain, work: HandWork, by: Text, reason: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
@@ -581,6 +603,8 @@ export const Activity = Schema.TaggedUnion({
   QuoteOpened: { quoteId: QuoteId, quote: Text },
   /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */
   QuoteMade: { quoteId: QuoteId, quote: Text, recipient: Schema.NullOr(Text), until: CalendarDate },
+  /** Somebody has taken into their account what was written for somebody without one. */
+  QuoteTaken: { quoteId: QuoteId, quote: Text },
   /** A customer or staff have written to the other side about it. */
   QuoteMessaged: { quoteId: QuoteId, quote: Text },
   QuoteChangeRequested: { quoteId: QuoteId, quote: Text },

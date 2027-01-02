@@ -75,6 +75,8 @@ const largestBody = Layer.succeed(HttpIncomingMessage.MaxBodySize, ByteSize.mebi
 const here = NodeHttpServer.layerConfig(createServer, {
   host: Variables.host.config,
   port: Variables.port.config,
+  /** In bytes. What browsers send there are keys and the way of a mouse. */
+  websocket: Config.succeed({ maxPayload: 1024 * 1024 }),
   /** How long requests may take that are not answered when wsctl ends. */
   gracefulShutdownTimeout: Config.succeed("10 seconds"),
 });

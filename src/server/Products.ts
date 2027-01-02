@@ -54,18 +54,22 @@ import {
   productTraits,
   productTrials,
   productUpgrades,
+  promotionNeeds,
   promotionProducts,
   promotions,
   services,
 } from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as Licenses from "./Licenses.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
 import * as PanelPackages from "./PanelPackages.ts";
+import * as PriceSpans from "./PriceSpans.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
+import * as SigningKeys from "./SigningKeys.ts";
 import * as StockWaits from "./StockWaits.ts";
 import { ownTemplate } from "./Templates.ts";
 import * as Traits from "./Traits.ts";
@@ -99,6 +103,7 @@ export const list = Effect.gen(function* () {
       module: products.module,
       feature: products.feature,
       needsNothing: products.needsNothing,
+      isLicense: sql<boolean>`${products.license} is not null`,
       certificate: products.certificate,
       payType: products.payType,
       setup: products.setup,
@@ -147,6 +152,7 @@ const deliveryColumns = (delivery: Delivery) => {
     serverGroup: "",
     feature: null,
     needsNothing: false,
+    license: null,
     certificate: null,
   };
   return Delivery.match(delivery, {
@@ -157,18 +163,21 @@ const deliveryColumns = (delivery: Delivery) => {
     Account: ({ plan, serverGroup }) =>
       Effect.map(planColumns(plan), (columns) => ({ ...none, ...columns, serverGroup })),
     Feature: ({ feature }) => Effect.succeed({ ...none, feature }),
+    License: ({ terms }) => Effect.succeed({ ...none, needsNothing: true, license: terms }),
   });
 };
 
 const deliveryOf = Effect.fnUntraced(function* ({
   certificate,
   feature,
+  license,
   module: name,
   moduleSettings: settings,
   needsNothing,
   serverGroup,
 }: typeof products.$inferSelect) {
   if (Predicate.isNotNull(feature)) return Delivery.make({ _tag: "Feature", feature });
+  if (Predicate.isNotNull(license)) return Delivery.make({ _tag: "License", terms: license });
   if (Predicate.isNotNull(certificate)) return Delivery.make({ _tag: "Certificate", ...certificate });
   if (Predicate.isNull(name)) return Delivery.make({ _tag: needsNothing ? "Nothing" : "Staff" });
   const plan = yield* Effect.orDie(Schema.decodeEffect(Plan)({ name, settings }));
@@ -202,6 +211,7 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductEdit) {
   if (farewellTemplateId !== null) yield* ownTemplate(farewellTemplateId, "Service");
   return {
     ...columns,
+    ways: [...columns.ways],
     ...(place === null ? { groupId: null, slug: null } : Struct.pick(place, ["groupId", "slug"])),
     ...paymentColumns(payment),
     ...(yield* deliveryColumns(delivery)),
@@ -251,11 +261,12 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
  */
 const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, place }: ProductEdit) {
   const writer = yield* Writer;
-  const { feature, module } = yield* deliveryColumns(delivery);
+  const { feature, license, module } = yield* deliveryColumns(delivery);
   const others = alias(products, "others");
   const isOtherwise = or(
     sql`${others.module} is distinct from ${module}`,
     Predicate.isNull(feature) ? isNotNull(others.feature) : isNull(others.feature),
+    Predicate.isNull(license) ? isNotNull(others.license) : isNull(others.license),
   );
   yield* writer
     .delete(productUpgrades)
@@ -282,6 +293,11 @@ const finish = Effect.fnUntraced(function* (productId: ProductId, input: Product
   yield* connect(productId, input);
   yield* savePrices([{ owner: { productId }, prices: pricesOf(input.payment) }]);
   if (input.place !== null) yield* Traits.learn(input.place.groupId);
+  if (input.delivery._tag === "License") {
+    yield* SigningKeys.prepareLicenses;
+    // Services that were there before have no key yet.
+    yield* Licenses.provide(eq(services.productId, productId));
+  }
   yield* logged("RecordSaved", "product", input.name, productId);
 });
 
@@ -312,12 +328,17 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
     ...Struct.pick(product, [
       "id",
       "name",
+      "tagline",
+      "label",
       "description",
+      "pictureId",
       "searchTexts",
       "kind",
       "suspendsParent",
       "quantities",
       "setup",
+      "reducedUntil",
+      "ways",
       "requireDomain",
       "temporaryUnder",
       "nameservers",
@@ -353,6 +374,7 @@ const remember = Effect.fnUntraced(function* (id: ProductId, before: ProductView
   const parts = yield* ProductDrafts.written(now);
   yield* ProductDrafts.settle(id, parts);
   if (now.status !== "draft") yield* Announcements.release({ _tag: "Product", id });
+  yield* PriceSpans.note(id);
   yield* ProductVersions.keep(
     id,
     before === null ? null : { status: before.status, parts: yield* ProductDrafts.written(before) },
@@ -438,8 +460,13 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
     ...said,
     place:
       groupId === null ? null : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])) },
+    tagline: {},
+    label: {},
     description,
+    pictureId: null,
     suspendsParent: false,
+    reducedUntil: null,
+    ways: [],
     quantities: "one",
     setup: "payment",
     temporaryUnder: null,
@@ -638,11 +665,18 @@ export const outlook = Effect.fn("Products.outlook")(function* (id: ProductId) {
     .select({ id: promotionProducts.promotionId })
     .from(promotionProducts)
     .where(eq(promotionProducts.productId, id));
+  const needing = read
+    .select({ id: promotionNeeds.promotionId })
+    .from(promotionNeeds)
+    .where(eq(promotionNeeds.productId, id));
   return yield* Effect.all({
     pendingOrders: read.$count(orders, and(eq(orders.status, "pending"), inArray(orders.id, ofIt))),
     promotions: read.$count(
       promotions,
-      and(inArray(promotions.id, named), or(isNull(promotions.endsOn), gte(promotions.endsOn, today))),
+      and(
+        or(inArray(promotions.id, named), inArray(promotions.id, needing)),
+        or(isNull(promotions.endsOn), gte(promotions.endsOn, today)),
+      ),
     ),
     bundles: read.$count(
       bundles,

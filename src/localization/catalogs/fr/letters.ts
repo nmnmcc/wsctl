@@ -84,6 +84,7 @@ export const letters: LetterWords = {
     DeletionAhead: `Suppression le {{until}} faute de paiement : ${service}`,
     ServiceMoved: `Nouveau serveur : ${service}`,
     ServiceChanged: `Service modifié : ${service}`,
+    ChangeDropped: `Modification non effectuée : ${service}`,
     PricesChanged: "Nouveaux prix à partir du {{day}}",
     DiscountChanged: "Nouveaux prix dès votre prochaine facture",
     CyclesChanged: "Nouvelle périodicité : {{cycle}}",
@@ -296,6 +297,7 @@ export const letters: LetterWords = {
     refundedBy: "Remboursement au plus tard le",
     refundedVia: "Remboursement par",
     sentAt: "Envoyée le",
+    wanted: "Non effectué",
     withdrawnFrom: alike("Objet de la rétractation"),
     paidOn: "Payée le",
     paidOut: "Commission versée",
@@ -337,6 +339,7 @@ export const letters: LetterWords = {
     triedAs: "Dernier essai avec",
     until: "Valable jusqu’au",
     used: "Consommé",
+    license: "Clé de licence",
     username: "Nom d’utilisateur",
     validUntil: "Valable jusqu’au",
     version: "Version",
@@ -359,6 +362,8 @@ export const letters: LetterWords = {
     closed: "Plus personne ne peut se connecter au compte, et rien n’est prélevé. {{company}} peut le rouvrir.",
     closes:
       "D’ici là, vous pouvez vous connecter et télécharger vos factures et vos fichiers. Ensuite, plus personne ne pourra se connecter au compte.",
+    change_again:
+      "La modification n’a pas été payée avant la facturation de la période suivante, le service reste donc tel quel. Vous pouvez la commander à nouveau à tout moment, au prix du jour.",
     code_by_mail: "Le compte reste tel quel. Un code de connexion arrive par e-mail à cette adresse.",
     credit_back: "Le montant est de nouveau disponible sur le compte.",
     domain_ended: "Dès que le registre libère le domaine, tout le monde peut l’enregistrer.",

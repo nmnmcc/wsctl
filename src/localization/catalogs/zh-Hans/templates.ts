@@ -81,6 +81,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DeletionAhead: "未付费的服务即将删除",
     ServiceMoved: "服务更换服务器",
     ServiceChanged: "服务已变更",
+    ChangeDropped: "服务变更未执行",
     PricesChanged: "新价格",
     DiscountChanged: "新折扣",
     CyclesChanged: "付款周期已变更",

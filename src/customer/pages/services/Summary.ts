@@ -39,9 +39,11 @@ import { Addons } from "./Addons.ts";
 import { deedOf, hrefOf } from "./Address.ts";
 import { AwaitedChange } from "./AwaitedChange.ts";
 import { Checks, checksOf } from "./Checks.ts";
+import { DeedForm } from "./DeedForm.ts";
 import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
 import { LeadHome, RecordChanges } from "./LeadHome.ts";
+import { License } from "./License.ts";
 import * as Machine from "./Machine.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
@@ -114,6 +116,8 @@ export const Summary = Html.component({
         rights.names ? (machine?.addresses ?? []) : [],
         ({ address }) => address === deeds.reverse,
       );
+      /** What only its panel does, and is about to be done. */
+      const asked = Array.findFirst(rights.deeds, ({ name }) => name === deeds.deed);
       /** The last backup, or what the panel packs now, while it is suspended. */
       const shelf = Option.getOrNull(AsyncResult.value(h.queries.backups));
       const [newest] = shelf?.backups ?? [];
@@ -206,6 +210,11 @@ export const Summary = Html.component({
               icon: "cloud",
               href: hrefOf(service, "console"),
             },
+            ...Array.map(rights.deeds, ({ label, name }) => ({
+              label: words.translate(label),
+              icon: "gear" as const,
+              href: deedOf(service, { deed: name }),
+            })),
             Array.contains(rights.actions, "reinstall") && {
               label: vocabulary.machineAction.reinstall,
               icon: "undo",
@@ -356,8 +365,11 @@ export const Summary = Html.component({
         [own.deletion, deletedOn],
       ];
 
+      /** What its panel has counted so far. */
+      const isCounted = abilities.usage || service.space !== null;
+      // Of a machine whose panel says nothing now, there may be nothing else to tell.
       const usage =
-        (has("usage") || machine !== null) &&
+        (machine !== null || (has("usage") && (isCounted || service.isMetered))) &&
         Part(
           h,
           {
@@ -380,7 +392,7 @@ export const Summary = Html.component({
                 machine,
                 Option.getOrNull(AsyncResult.value(h.queries.usage))?.last ?? null,
               )
-            : (abilities.usage || service.space !== null) &&
+            : isCounted &&
                 Loaded(h, words, h.queries.usage, ({ last }) =>
                   last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
                 ),
@@ -476,6 +488,7 @@ export const Summary = Html.component({
               may("domains.change") &&
               RecordChanges(h, { props: { id: registration.id } }),
             isWebsite && Pieces(h, { props: { service } }),
+            rights.seesLicense && License(h, { props: { id } }),
             status === "suspended" &&
               Option.match(AsyncResult.value(h.queries.owed), {
                 onNone: () => null,
@@ -509,6 +522,14 @@ export const Summary = Html.component({
                 name: "do",
               },
               slots: { form: ReinstallForm(h, { props: { service, used: machine?.diskMegabytes ?? null } }) },
+            }),
+            Front(h, {
+              key: "deed",
+              props: { title: Option.isNone(asked) ? null : words.translate(asked.value.label), name: "deed" },
+              slots: {
+                form:
+                  Option.isSome(asked) && DeedForm(h, { key: asked.value.name, props: { service, deed: asked.value } }),
+              },
             }),
             Front(h, {
               key: "reverse",

@@ -33,7 +33,19 @@ import {
 import { Mac } from "effect/crypto";
 import { Headers } from "effect/http";
 
-import { addressOf, causeOf, connect, Currency, listOf, once, saidOf, Trouble, version } from "./Client.ts";
+import {
+  addressOf,
+  causeOf,
+  connect,
+  Currency,
+  listOf,
+  once,
+  type Path,
+  RestrictedKey,
+  saidOf,
+  Trouble,
+  version,
+} from "./Client.ts";
 
 /** With a publishable key, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
 const PublishableKey = Setting.OptionalLine.check(
@@ -43,7 +55,7 @@ const PublishableKey = Setting.OptionalLine.check(
 const Settings = Schema.Struct({
   keepMethods: Setting.Flag,
   publishableKey: PublishableKey,
-  secretKey: Setting.Secret,
+  restrictedKey: RestrictedKey,
   webhookSecret: Setting.OptionalSecret,
 });
 
@@ -686,10 +698,10 @@ export const stripe = Gateway.make({
     events,
     before: "webhookSecret",
   },
-  open: Effect.fnUntraced(function* ({ keepMethods, publishableKey, secretKey, webhookSecret }) {
+  open: Effect.fnUntraced(function* ({ keepMethods, publishableKey, restrictedKey, webhookSecret }) {
     const { verifying: client } = yield* Http.Http;
     const signed = Effect.provideService(Mac.Mac, yield* Mac.Mac);
-    const { get, post, remove, upload } = connect(client, secretKey);
+    const { get, post, remove, upload } = connect(client, restrictedKey);
 
     const paymentOf = (id: string): Events =>
       Effect.map(get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details }), outcomeOf);
@@ -774,7 +786,7 @@ export const stripe = Gateway.make({
     /** All that a list has, a hundred at a time. */
     const allOf = <A extends { readonly id: string }, S extends Schema.Codec<A, unknown>>(
       entry: S,
-      path: string,
+      path: Path,
       parameters: Readonly<Record<string, string | ReadonlyArray<string>>>,
     ) =>
       Stream.paginate({}, (after) =>
@@ -831,8 +843,8 @@ export const stripe = Gateway.make({
     });
 
     const isEmbedded = publishableKey !== "";
-    // Keys of the test mode say so, secret ones and restricted ones alike.
-    const isTest = /^[rs]k_test_/.test(Redacted.value(secretKey));
+    // Keys of the test mode say so.
+    const isTest = String.startsWith("rk_test_")(Redacted.value(restrictedKey));
 
     return {
       // The form of Stripe is one that wsctl knows, and lets in what it loads.
@@ -850,7 +862,15 @@ export const stripe = Gateway.make({
           }
         : {}),
       isTest,
-      trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
+      // A key can lack what no payment works without. Stripe then says which permission that is.
+      trial: Effect.forEach(
+        [
+          ...(["/checkout/sessions", "/payment_intents", "/refunds"] as const),
+          ...(keepMethods ? (["/customers", "/setup_intents"] as const) : []),
+        ],
+        (path) => get(listOf(Schema.Struct({})), path, { limit: 1 }),
+        { concurrency: "unbounded", discard: true },
+      ),
       merchant: Effect.map(get(Owner, "/account"), ({ business_profile: profile, id, settings: { dashboard } }) => {
         const name = dashboard.display_name ?? profile?.name ?? id;
         // Cards that are kept in the test mode are not there in the live one.
@@ -858,7 +878,7 @@ export const stripe = Gateway.make({
       }),
       balance: Effect.gen(function* () {
         const today = yield* DateTime.withCurrentZoneOffset(Domain.Days.today, 0);
-        // A restricted key may be allowed to see the balance and nothing else of it.
+        // The key may be allowed to see the balance and nothing else of it.
         const [holding, arriving, disputes, schedule] = yield* Effect.all(
           [
             get(Holding, "/balance"),

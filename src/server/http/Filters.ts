@@ -117,6 +117,7 @@ const usual: Words = {
   "staffContent.removeCategory.into":
     "The category that gets what is in this one. Without it, only an empty one can be deleted.",
   "staffSignIn.access.needs": "The permission that is missing, or several of which one is enough.",
+  "serverMoves.view.to": "The server that is asked whether it has the accounts by now.",
   "store.directions.name": "The domain that it is about.",
   "catalog.extensions.years": "For how many years the prices are.",
 };
@@ -144,6 +145,7 @@ const parts: Words = {
   "services.backup": "The `id` of a backup, as the list of them has it.",
   bookkeeper: "The program for accounting, by the name that its plugin has.",
   code: "The code of the affiliate, as their link has it.",
+  deed: "What is to be done, by the name that the panel of the service has for it.",
   domain: "The name of the domain.",
   event: "The name of the event.",
   extension: "The extension, such as `.com`.",

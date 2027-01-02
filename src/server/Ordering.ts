@@ -22,9 +22,12 @@ const placedBy = (actor: ActorKind) => {
 /** Writes down what is ordered, by whom and when. */
 export const enter = Effect.fn("Ordering.enter")(function* ({
   isAccepted = false,
+  lowered,
   ...ordered
 }: {
   readonly total: Amount;
+  /** What is paid for what the promotion lowers of something that there is already, and what it takes off that. */
+  readonly lowered?: { readonly amount: Amount; readonly off: Amount };
   /** Whether nobody has to look at it first. */
   readonly isAccepted?: boolean;
   readonly promotionId?: PromotionId | null;
@@ -45,6 +48,7 @@ export const enter = Effect.fn("Ordering.enter")(function* ({
         .insert(tables.orders)
         .values({
           ...ordered,
+          ...(lowered === undefined ? {} : { loweredAmount: lowered.amount, loweredBy: lowered.off }),
           ...(isAccepted ? { status: "active", acceptedAt: now } : {}),
           customerId: customer.id,
           number: yield* Tokens.text(10, "0123456789"),

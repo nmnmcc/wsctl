@@ -24,6 +24,9 @@ The pages for customers are not open yet: whoever comes reads that, and your ema
 signed in see them as they will be. As soon as the four steps are done, press **Open the store**. Until then **Workbench**
 begins with these steps, and those that are left stand at the top of **Settings**.
 
+On a phone, **Workbench**, **Customers**, **Support** and **Sales** are at the bottom of every page, each with what waits there,
+and **Menu** beside them opens everything else. Whoever may not see one of them has another area in its place.
+
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
 
@@ -229,7 +232,8 @@ difference between them and its services. It does so every night too, and the li
 
 - An account that is **Only on the server** has the button **Import**. It becomes a service of the customer with the
   same email address, if they have shown that [it is theirs](security.md#whose-an-address-is), or else of a new
-  customer, or of one whom you choose. An account without an email address stands for postmaster at its domain. Choose
+  customer, or of one whom you choose. An account without an email address stands for postmaster at its domain, and for a
+  machine without one you choose the customer. Choose
   its product: one that is set up with its plan, or a new one with the name of the plan, which the store does not show.
   The service is paid until the day in its cycle on which the account was made, or until a day that you choose. Other
   accounts with the same plan can be taken over at once in the same way. Before you do it, the form says who becomes a
@@ -240,7 +244,8 @@ difference between them and its services. It does so every night too, and the li
   username, IP address, plan or state, or an older day on which it began.
 
 Tick what you want to settle, and all of it is done at once. The accounts of resellers stay out, as their customers are
-the resellers'. Taking an account over changes nothing on the server, and nothing is invoiced before the day that the form
+the resellers'. Taking an account over changes nothing on the server, besides
+the mark that [a machine](integrations.md#machines-that-wsctl-did-not-make) gets, and nothing is invoiced before the day that the form
 says. From then on such a service is like any other: wsctl invoices it before its next due date, and can suspend, change
 and delete its account.
 

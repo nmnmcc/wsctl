@@ -382,7 +382,11 @@ export const Payment = Html.component({
                 id: h.id("way"),
                 name: h.id("way"),
                 label: common.payMethods.method,
-                options: offered,
+                options: Array.map(offered, ({ about: known, label: called, notice, value }) => ({
+                  value,
+                  label: called,
+                  about: known === "" ? notice : known,
+                })),
                 value: way?.value ?? null,
                 isRequired: true,
                 onPick: (value) => Message.ChoseWay({ way: value }),

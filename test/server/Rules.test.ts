@@ -91,6 +91,7 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "delivery_server.public_key",
         "fields.key",
         "invoice_items.code",
+        "licenses.key",
         "options.module_key",
         "promotions.code",
         "services.ssh_key",

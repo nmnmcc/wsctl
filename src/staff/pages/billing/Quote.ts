@@ -432,11 +432,7 @@ export const Quote = Html.component({
                           ],
                           [own.number, quote.number],
                           [own.version, format.number(quote.version)],
-                          // Whoever has no account gets it as a file, of which nobody knows that.
-                          [
-                            own.opened,
-                            prospect !== null || quote.sentOn === null ? null : own.times(format.count(openings)),
-                          ],
+                          [own.opened, quote.sentOn === null ? null : own.times(format.count(openings))],
                           [
                             document.total,
                             format.money(perhaps(quote.isEstimate, { amount: quote.total, currency: quote.currency })),
@@ -527,8 +523,7 @@ export const Quote = Html.component({
                       OrderedWith(h, words, quote),
                       Array.isReadonlyArrayNonEmpty(quote.steps) &&
                         Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
-                      recipient._tag === "Customer" &&
-                        stage !== "draft" &&
+                      stage !== "draft" &&
                         (quote.messages.length > 0 || visit.may("billing.change")) &&
                         Part(
                           h,

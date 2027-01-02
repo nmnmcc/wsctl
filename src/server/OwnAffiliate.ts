@@ -8,6 +8,7 @@ import {
   type AffiliateTerms,
   type AffiliateView,
   CommissionColumn,
+  type CommissionEntry,
   type OwnTerms,
   type PromotedProduct,
   shownMonths,
@@ -44,7 +45,7 @@ export const view = Effect.gen(function* () {
   const affiliate = yield* Affiliates.current;
   if (affiliate === undefined) return null;
   const { id } = affiliate;
-  const { commissions, referrals, services } = tables;
+  const { commissions, domains, referrals, services } = tables;
   const [since, ...later] = months(today);
   const isThen = yield* Affiliates.during({ from: since, until: today });
   const visits = yield* read.query.affiliateVisits.findMany({
@@ -55,14 +56,15 @@ export const view = Effect.gen(function* () {
     first(
       read
         .select({
-          customers: sql`count(distinct ${services.customerId})`.mapWith(Number),
-          // What was bought is forgotten with the account of its customer. It was an order all the same.
-          orders: sql`count(distinct coalesce(${services.orderId}, ${referrals.id})) filter (where ${isThen(
-            referrals,
-          )})`.mapWith(Number),
+          customers: sql`count(distinct coalesce(${services.customerId}, ${domains.customerId}))`.mapWith(Number),
+          // What was bought is forgotten with the account of its customer. It was an order all the same. What somebody adds
+          // later to what they have is none that the affiliate has brought.
+          orders: sql`count(distinct coalesce(${services.orderId}, ${domains.orderId}, ${referrals.id}))
+            filter (where ${services.parentId} is null and ${isThen(referrals)})`.mapWith(Number),
         })
         .from(referrals)
         .leftJoin(services, eq(services.id, referrals.serviceId))
+        .leftJoin(domains, eq(domains.id, referrals.domainId))
         .where(eq(referrals.affiliateId, id)),
     ),
   );
@@ -162,6 +164,11 @@ export const program = Effect.gen(function* () {
   } satisfies AffiliateProgram;
 }).pipe(Effect.withSpan("OwnAffiliate.program"));
 
+const soldName = (sold: CommissionEntry["sold"]) => {
+  if (sold === null) return "";
+  return sold._tag === "Product" ? sold.name : sold.extension;
+};
+
 /** The commissions as a file for a spreadsheet, all of them at once. */
 export const file = Effect.fn("OwnAffiliate.file")(function* (session: CustomerSession) {
   const { settings, today } = yield* Office;
@@ -172,7 +179,7 @@ export const file = Effect.fn("OwnAffiliate.file")(function* (session: CustomerS
         _tag: "Day",
         value: CalendarDate.ofInstant(DateTime.setZone(entry.createdAt, settings.timeZone)),
       },
-      product: { _tag: "Text", value: entry.product ?? "" },
+      product: { _tag: "Text", value: soldName(entry.sold) },
       payment: { _tag: "Money", value: entry.paid },
       share: Predicate.isNull(entry.rate) ? { _tag: "Text", value: "" } : { _tag: "Rate", value: entry.rate },
       status: { _tag: "Text", value: words.messages.vocabulary.commissionState[stateOf(entry, today)] },

@@ -47,6 +47,7 @@ export const topics: StaffTexts["topics"] = {
   DailyWork: "cron, travail quotidien",
   NetworkIssues: "pannes, maintenance, incidents, page d’état",
   Servers: "nœuds, panneau, machines",
+  IpRanges: "IPv4, IPv6, pools, sous-réseaux, passerelle",
   Log: "historique, audit, activité",
   Reports: "statistiques, chiffre d’affaires, graphiques",
   Books: "comptabilité, journal, FEC",

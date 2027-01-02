@@ -33,6 +33,7 @@ const sell = (by: AdminId, id: CustomerId, productId: ProductId, ticketId: Ticke
     gateway: null,
     notes: "",
     remark: "",
+    affiliateId: null,
     isAccepted: false,
     isConfirmed: false,
     invoicing: { _tag: "Sent" },

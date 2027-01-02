@@ -36,8 +36,8 @@ import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { DisputeState } from "#domain/Disputes";
 import { PayableId } from "#domain/Ids";
-import { MachineConnections } from "#domain/Machines";
-import { notificationsPath } from "#domain/Modules";
+import { type CourseSpan, MachineConnections, type MachineMoment } from "#domain/Machines";
+import { notificationsPath, PanelName } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import * as Outgoing from "#domain/Outgoing";
 import { Rate } from "#domain/Rate";
@@ -57,6 +57,7 @@ import type { Inbox } from "#server/modules/Inbox";
 import * as Mailbox from "#server/modules/Mailbox";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
+import { sizeOf } from "#server/modules/panels/Reading";
 import { Probe } from "#server/modules/Probe";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
@@ -71,11 +72,15 @@ import { dollars, play, priceList, RegisteredDomain, registrarsOf, registriesOf,
 
 /** A hosting account at the panel. Those that were there before wsctl tell who has them, and since when. */
 const PanelAccount = Schema.Struct({
+  /** The panel that it is at, as all of them are played by one. */
+  at: PanelName,
   plan: Schema.String,
   isSuspended: Schema.Boolean,
   /** Machines can be off. */
   isOff: Schema.optionalKey(Schema.Boolean),
   connections: Schema.optionalKey(MachineConnections),
+  /** Those that the operator gave a machine. */
+  ips: Schema.optionalKey(Schema.Array(Schema.String)),
   domain: Schema.NullOr(HostName),
   email: Schema.optionalKey(Email),
   since: Schema.optionalKey(CalendarDate.CalendarDate),
@@ -83,10 +88,11 @@ const PanelAccount = Schema.Struct({
 
 /** Accounts that were made at the panel by hand. */
 const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAccount.Type]> = [
-  ["toechter", { plan: "starter", isSuspended: false, domain: HostName.make("toechter.example") }],
+  ["toechter", { at: "cpanel", plan: "starter", isSuspended: false, domain: HostName.make("toechter.example") }],
   [
     "kissaten",
     {
+      at: "cpanel",
       plan: "starter",
       isSuspended: false,
       domain: HostName.make("kissaten-hoshi.example"),
@@ -97,6 +103,7 @@ const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAc
   [
     "lumen",
     {
+      at: "cpanel",
       plan: "business",
       isSuspended: false,
       domain: HostName.make("studio-lumen.example"),
@@ -107,10 +114,21 @@ const earlier: ReadonlyArray<readonly [username: string, account: typeof PanelAc
   [
     "nordverl",
     {
+      at: "cpanel",
       plan: "legacy",
       isSuspended: true,
       domain: HostName.make("verlag-nord.example"),
       since: CalendarDate.CalendarDate.make("2016-11-30"),
+    },
+  ],
+  [
+    "vm118",
+    {
+      at: "proxmox",
+      plan: "",
+      isSuspended: false,
+      domain: HostName.make("staging.studio-lumen.example"),
+      since: CalendarDate.CalendarDate.make("2024-02-19"),
     },
   ],
 ];
@@ -199,6 +217,15 @@ const spaceIn = ({ username }: Panel.Held): SpaceUse => {
   };
 };
 
+const ipsOf = (addresses: ReadonlyArray<Panel.GivenAddress>) => Array.map(addresses, Struct.get("ip"));
+/** How many addresses a product has the operator give to each of its machines, if its panel lets it say so. */
+const countIn = Schema.decodeUnknownOption(
+  Schema.Struct({ ipv4: Schema.NullOr(Schema.Finite), ipv6: Schema.NullOr(Schema.Finite) }),
+);
+
+/** What each machine has. */
+const size = { cores: 2, memoryMegabytes: 4096, diskMegabytes: 40_960 };
+
 /** What the plans of the sample hold, as the store says it. */
 const allowances = {
   starter: { disk: 10_240, websites: 1, mailboxes: 25 },
@@ -213,16 +240,17 @@ const panel = Effect.map(
         Effect.orDie(accounts.set(username, { ...account, ...values })),
       );
     const exists = ({ username }: Panel.Account) => Effect.asVoid(known(accounts.get(username)));
-    const panelOf = (plan: string): Panel.Panel => ({
-      create: ({ domain, options, username }) =>
+    const panelOf = (at: PanelName, plan: string): Panel.Panel => ({
+      create: ({ addresses, domain, options, username }) =>
         accounts
-          .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain })
+          .set(username, { at, plan: options["package"] ?? plan, isSuspended: false, domain, ips: ipsOf(addresses) })
           .pipe(Effect.orDie, Effect.as({ username, data: {} })),
       earlier: ({ username }) => Effect.map(Effect.orDie(accounts.get(username)), Option.as({ username, data: {} })),
       suspend: ({ username }) => change(username, { isSuspended: true }),
       unsuspend: ({ username }) => change(username, { isSuspended: false }),
       terminate: ({ username }) => Effect.orDie(accounts.remove(username)),
-      change: ({ options, username }) => change(username, { plan: options["package"] ?? plan }),
+      change: ({ addresses, options, username }) =>
+        change(username, { plan: options["package"] ?? plan, ips: ipsOf(addresses) }),
       setPassword: ({ username }) => Effect.asVoid(known(accounts.get(username))),
       usage: ({ username }) =>
         Effect.map(known(accounts.get(username)), ({ plan: held }) => {
@@ -245,24 +273,26 @@ const panel = Effect.map(
     /** A machine does a little of everything, which differs between machines and changes with the hour. */
     const machine = ({ username }: Panel.Held) =>
       Effect.gen(function* () {
-        const { connections = { outgoing: true, ssh: true, incoming: true }, isOff = false } = yield* known(
-          accounts.get(username),
-        );
+        const {
+          connections = { outgoing: true, ssh: true, incoming: true },
+          ips = [],
+          isOff = false,
+        } = yield* known(accounts.get(username));
         const { hour } = DateTime.toPartsUtc(yield* DateTime.now);
         const some = (most: number, what: string) => Math.abs(Hash.string(`${what} ${username}`)) % most;
         const last = 20 + some(200, "address");
         return {
           isRunning: !isOff,
-          cores: 2,
+          cores: size.cores,
           load: isOff ? null : (2 + some(20, `hour ${hour}`)) / 100,
           memoryMegabytes: isOff ? null : 700 + some(1800, "memory"),
-          memoryLimit: 4096,
+          memoryLimit: size.memoryMegabytes,
           diskMegabytes: 2100 + some(9000, "disk"),
-          diskLimit: 40_960,
-          addresses: [
-            { address: `203.0.113.${last}`, reverse: null },
-            { address: `2001:db8::${last}`, reverse: null },
-          ],
+          diskLimit: size.diskMegabytes,
+          addresses: Array.map(
+            Array.isReadonlyArrayNonEmpty(ips) ? ips : [`203.0.113.${last}`, `2001:db8::${last}`],
+            (address) => ({ address, reverse: null }),
+          ),
           connections,
         };
       });
@@ -272,29 +302,33 @@ const panel = Effect.map(
         change(username, { isOff });
     const letThrough = ({ username }: Panel.Held, connections: MachineConnections) => change(username, { connections });
     const acts = { start: turnedOff(false), shutdown: turnedOff(true), reboot: turnedOff(false), reinstall: exists };
-    const lists = {
+    const listsOf = ({ name, nature }: Pick<Panel.PanelModule, "name" | "nature">) => ({
       accounts: () =>
         Effect.gen(function* () {
           const usernames = yield* Effect.orDie(accounts.keys);
-          return yield* Effect.forEach(usernames, (username) =>
-            Effect.map(known(accounts.get(username)), ({ domain, email, isSuspended, plan, since }): Panel.Listed => ({
+          const all = yield* Effect.forEach(usernames, (username) =>
+            Effect.map(known(accounts.get(username)), (account) => ({ username, ...account })),
+          );
+          return Array.map(
+            Array.filter(all, ({ at }) => at === name),
+            ({ domain, email, isSuspended, plan, since, username }): Panel.Listed => ({
               id: username,
               username,
               domain,
               name: "",
               company: "",
               email: email ?? null,
-              plan,
+              plan: nature.plan === null ? sizeOf(size) : plan,
               ip: "",
               suspended: isSuspended,
               since: since ?? null,
               usedMegabytes: 180 + 40 * String.length(username),
               reseller: null,
               data: {},
-            })),
+            }),
           );
         }),
-    };
+    });
     const entrance = { signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))) };
     // Its mail is not kept: each account has one mailbox, and the demo shows only that something is asked for.
     const mailing: Pick<Panel.Panel, "mail"> = {
@@ -321,6 +355,52 @@ const panel = Effect.map(
     // Neither are the records that it is given for a domain.
     const naming: Pick<Panel.Panel, "zone"> = {
       zone: { takes: ({ _tag }) => _tag !== "Redirect" && _tag !== "Frame", add: () => Effect.void },
+    };
+    // What the website is made of is that of a shop, and stays so.
+    const making: Pick<Panel.Panel, "tools"> = {
+      tools: {
+        databases: {
+          all: ({ username }) =>
+            Effect.succeed({
+              databases: [
+                { name: `${username}_shop`, users: [`${username}_shop`], usedMegabytes: 84.5 },
+                { name: `${username}_blog`, users: [`${username}_blog`], usedMegabytes: 12.2 },
+              ],
+              naming: { before: `${username}_`, after: "" },
+              host: "localhost",
+            }),
+          add: () => Effect.void,
+          remove: () => Effect.void,
+          setPassword: () => Effect.void,
+        },
+        ftp: {
+          all: ({ domain, username }) =>
+            Effect.succeed({
+              accounts: [{ username: `photos@${domain}`, folder: `/home/${username}/public_html/photos` }],
+              naming: { before: "", after: `@${domain}` },
+            }),
+          add: () => Effect.void,
+          remove: () => Effect.void,
+          setPassword: () => Effect.void,
+        },
+        php: {
+          read: () =>
+            Effect.succeed({
+              current: "ea-php84",
+              versions: Array.map(["8.2", "8.3", "8.4", "8.5"], (version) => ({
+                id: `ea-php${String.replace(".", "")(version)}`,
+                name: `PHP ${version}`,
+              })),
+            }),
+          choose: () => Effect.void,
+        },
+        schedule: {
+          all: () =>
+            Effect.succeed([{ id: "1", schedule: "*/15 * * * *", command: "php ~/public_html/shop/cron.php" }]),
+          add: () => Effect.void,
+          remove: () => Effect.void,
+        },
+      },
     };
     // One is made each night, and thirty of them are kept. What is in them is nothing that a demo could hand out.
     const keeping: Pick<Panel.Panel, "backups"> = {
@@ -352,23 +432,27 @@ const panel = Effect.map(
     /** Any panel, with as much of it as its plugin says that it can do. */
     return ({ driver, fields, name, nature }: Panel.PanelModule): Panel.PanelDriver => ({
       test: () => Effect.void,
-      ...(driver.accounts !== undefined && lists),
+      ...(driver.accounts !== undefined && listsOf({ name, nature })),
       ...(driver.signIn !== undefined && entrance),
       open: (_, settings) => {
         // A panel without plans has what it is told first instead, such as the kind of a machine.
         const plan = nature.plan ?? fields[0]?.name ?? "";
-        const played = panelOf(Predicate.hasProperty(settings, plan) ? globalThis.String(settings[plan]) : "");
+        const played = panelOf(name, Predicate.hasProperty(settings, plan) ? globalThis.String(settings[plan]) : "");
+        const count = countIn(settings);
         return Effect.succeed({
           ...(Array.contains(choosing, name) ? newPasswords(played) : played),
           ...(name === "cpanel" && {
             ...mailing,
             ...naming,
             ...keeping,
+            ...making,
             space: (account: Panel.Held) => Effect.succeed(spaceIn(account)),
           }),
           ...(Array.isReadonlyArrayNonEmpty(nature.actions) && {
             ...(Array.contains(watching, name) && { letThrough, machine }),
+            ...(Array.contains(measuring, name) && { course }),
             act: Struct.pick(acts, nature.actions),
+            ...(Option.isSome(count) && { addressCount: () => Effect.succeed(count.value) }),
           }),
         });
       },
@@ -380,6 +464,30 @@ const panel = Effect.map(
 const choosing = ["hetzner", "solusvm2"];
 /** Those that tell what a machine does at the moment. */
 const watching = ["hetzner", "proxmox"];
+/** Those that tell what it did before. */
+const measuring = ["hetzner", "proxmox"];
+/** How long each span is for which they do. */
+const minutesIn: Readonly<Record<CourseSpan, number>> = { hour: 60, day: 1440, week: 7 * 1440, month: 30 * 1440 };
+/** What a machine did before, and more of it by day than at night. */
+const course = ({ username }: Panel.Held, span: CourseSpan) =>
+  Effect.map(DateTime.now, (now) =>
+    Array.makeBy(120, (index): MachineMoment => {
+      const at = DateTime.subtract(now, { minutes: (index * minutesIn[span]) / 120 });
+      const { hour } = DateTime.toPartsUtc(at);
+      const byDay = 1 - Math.cos((hour / 12) * Math.PI);
+      const some = (most: number, what: string) =>
+        (0.3 + byDay) * (Math.abs(Hash.string(`${what} ${index} ${username}`)) % most);
+      return {
+        at,
+        load: some(18, "load") / 100,
+        memoryMegabytes: 900 + some(700, "memory"),
+        received: some(90_000, "received"),
+        sent: some(400_000, "sent"),
+        read: some(60_000, "read"),
+        written: some(200_000, "written"),
+      };
+    }),
+  );
 
 /** For how many days a domain is on its way from another registrar. */
 const journey = 5;
@@ -631,7 +739,7 @@ const bundledPlayed = Loader.playing(
     panel: played.panel,
     registrar: registrarsOf(play(played.registry)),
     accessPoint: { einvoicebe: accessPoint },
-    assessor: { minfraud: assessor },
+    assessor: { minfraud: assessor, fraudlabspro: assessor },
   })),
 );
 

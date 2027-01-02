@@ -1,5 +1,5 @@
 /** What the fields of a record say, for the entries of the log about what is changed of it. */
-import { Array, BigDecimal, Effect, Equal, Struct } from "effect";
+import { Array, BigDecimal, Effect, Equal, Record, Struct } from "effect";
 import { Hex } from "effect/encoding";
 
 import type { Whereabouts } from "#domain/Address";
@@ -102,6 +102,7 @@ export const service = Effect.fnUntraced(function* (row: typeof tables.services.
     domain: host(row.domain),
     server: text(server?.name ?? null),
     username: text(row.username),
+    kept: Texts.make({ texts: Array.map(Record.toEntries(row.moduleData), ([name, value]) => `${name}: ${value}`) }),
     ip: text(row.ip),
     password: row.password === null ? null : text(Hex.encode(row.password)),
     gateway: payMethod === null ? module(row.gateway) : text(payMethod.label),

@@ -82,6 +82,20 @@ layer(World.layer, { buildPerTest: true })("A domain that shall be led to other 
     }),
   );
 
+  test.effect("is compared for nobody else, who takes none of the comparisons of whoever has it", () =>
+    Effect.gen(function* () {
+      const domain = yield* held;
+      yield* saying("198.51.100.53");
+      const { id: customerId } = yield* World.addCustomer("Grace Hopper");
+      yield* Effect.forEach(Array.range(1, 21), () =>
+        Effect.map(Effect.flip(Delegations.compare({ id: domain.id, customerId }, servers)), (error) =>
+          World.isWith(error, { _tag: "NotFound" }),
+        ),
+      );
+      assert.lengthOf(yield* Delegations.compare(domain, servers), records.length);
+    }),
+  );
+
   test.effect("has what is missing copied to its hosting before, as far as the panel takes it", () =>
     Effect.gen(function* () {
       const domain = yield* held;

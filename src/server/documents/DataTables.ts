@@ -247,17 +247,18 @@ export const read = Effect.fn("DataTables.read")(function* (
       })),
     );
 
-  const happened = Effect.map(eventsIn(kept.activity.activities), (events) =>
-    titled(
-      vocabulary.dataPart.activity,
-      [
-        ["day", "word"],
-        ["description", "text"],
-        ["person", "word"],
-      ],
-      Array.map(events, ({ at, text, who }) => [format.instant(at), text, who]),
-    ),
-  );
+  const logged = (part: DataPart, source: CustomerData.Source) =>
+    Effect.map(eventsIn(source), (events) =>
+      titled(
+        vocabulary.dataPart[part],
+        [
+          ["day", "word"],
+          ["description", "text"],
+          ["person", "word"],
+        ],
+        Array.map(events, ({ at, text, who }) => [format.instant(at), text, who]),
+      ),
+    );
 
   /** What staff wrote for themselves, and what the log tells them alone. Drafts and what else there is are in the other file. */
   const noted = Effect.gen(function* () {
@@ -381,8 +382,9 @@ export const read = Effect.fn("DataTables.read")(function* (
     Match.when("support", () => conversations),
     Match.when("projects", () => plans),
     Match.when("mails", () => mails),
-    Match.when("activity", () => happened),
+    Match.when("activity", () => logged("activity", kept.activity.activities)),
     Match.when("notes", () => noted),
+    Match.when("assessments", () => logged("assessments", kept.assessments.activities)),
     Match.exhaustive,
   );
 

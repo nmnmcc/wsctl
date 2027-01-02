@@ -238,6 +238,9 @@ export const billing: CustomerTexts["billing"] = {
     change: "申请修改",
     workOn: "期望日期",
     messages: "消息",
+    /** What somebody finds who has an old link to it. */
+    taken: "报价单已在客户账户中",
+    takeInto: (account: string) => `以 ${account} 的身份接受`,
     reply: "回复",
   },
   payouts: {

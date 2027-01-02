@@ -29,21 +29,27 @@ import {
   DateTime,
   Effect,
   Function,
-  Number,
+  HashMap,
   Option,
   Predicate,
   Record,
+  Result,
   Schedule,
   Schema,
+  Stream,
   String,
   Struct,
 } from "effect";
 import type { Digest, SecureRandom } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 
-import { hash } from "./ShadowPasswords.ts";
-
-const Settings = Schema.Struct({ serverType: Setting.Line, image: Setting.Line, location: Setting.Line });
+const Settings = Schema.Struct({
+  serverType: Setting.Line,
+  image: Setting.Line,
+  location: Setting.Line,
+  /** How many snapshots its customer may have. Hetzner bills the operator for each. */
+  snapshots: Setting.optional(Setting.Number.check(Schema.isBetween({ minimum: 0, maximum: 50 }))),
+});
 
 /** The label that has the ID of the service of a machine. */
 const mark = "wsctl-service";
@@ -80,6 +86,7 @@ const Machine = Schema.Struct({
     cores: Schema.Int,
     memory: Schema.Finite,
     disk: Schema.Finite,
+    architecture: Schema.String,
   }),
   public_net: Schema.Struct({
     ipv4: Schema.NullOr(Pointer),
@@ -96,14 +103,23 @@ type Machine = typeof Machine.Type;
 
 const One = Schema.Struct({ server: Machine });
 const Several = Schema.Struct({ servers: Schema.Array(Machine) });
+/** Machines as staff see them beside the services, and whether there are more. */
+const Listing = Schema.Struct({
+  servers: Schema.Array(Schema.Struct({ ...Machine.fields, name: Schema.String, created: Schema.String })),
+  meta: Schema.Struct({ pagination: Schema.Struct({ next_page: Schema.NullOr(Schema.Int) }) }),
+});
 /** What was measured, each with the moment and what it was then, the latest last. */
 const Metrics = Schema.Struct({
   metrics: Schema.Struct({
-    time_series: Schema.Struct({
-      cpu: Schema.optionalKey(Schema.Struct({ values: Schema.Array(Schema.Tuple([Schema.Finite, Schema.String])) })),
-    }),
+    time_series: Schema.Record(
+      Schema.String,
+      Schema.Struct({ values: Schema.Array(Schema.Tuple([Schema.Finite, Schema.String])) }),
+    ),
   }),
 });
+
+/** How many hours each span has. */
+const hours: Readonly<Record<Panel.CourseSpan, number>> = { hour: 1, day: 24, week: 7 * 24, month: 30 * 24 };
 
 /** A copy of the disk of a machine, in gigabytes, once it is there. */
 const Image = Schema.Struct({
@@ -120,6 +136,22 @@ const Console = Schema.Struct({
   password: Schema.RedactedFromValue(Schema.String),
   action: Action,
 });
+
+/** The image of a disc, of Hetzner or of the project of the operator. */
+const Iso = Schema.Struct({
+  id: Schema.Int,
+  name: Schema.NullOr(Schema.String),
+  description: Schema.String,
+  /** Nothing for those of the operator, which are for any. */
+  architecture: Schema.NullOr(Schema.String),
+});
+const Isos = Schema.Struct({
+  isos: Schema.Array(Iso),
+  meta: Schema.Struct({ pagination: Schema.Struct({ next_page: Schema.NullOr(Schema.Int) }) }),
+});
+
+/** The system for repairs, into which the machine starts once, and its password of root. */
+const Rescue = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
 
 /** A new password of root, which counts once the action has succeeded. */
 const Reset = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
@@ -147,32 +179,6 @@ const settingsFor = ({ options }: Panel.Account, settings: Settings): Effect.Eff
     ),
     Effect.map((choices) => ({ ...settings, ...choices })),
   );
-
-const Command = Schema.fromJsonString(Schema.Array(Schema.String));
-
-/** Runs a script of the shell with an argument, which the shell does not read as a part of it. */
-const running = (script: string, argument: string) =>
-  Schema.encodeEffect(Command)(["sh", "-c", script, "wsctl", argument]);
-
-/**
- * Hetzner takes no root password, and keys only by the names that they have
- * in its project. So cloud-init sets both as the system starts for the first
- * time. Hetzner keeps what cloud-init is told, and tells it to every program
- * on the machine that asks. So this has only a hash of the password.
- */
-const userDataFor = ({ password, sshKey }: Pick<Panel.Account, "password" | "sshKey">) =>
-  Effect.gen(function* () {
-    const commands = [
-      yield* running(`printf 'root:%s\\n' "$1" | chpasswd -e`, yield* hash(password)),
-      ...(sshKey === null
-        ? []
-        : [yield* running(`mkdir -p -m 700 /root/.ssh && printf '%s\\n' "$1" >> /root/.ssh/authorized_keys`, sshKey)]),
-    ];
-    return `#cloud-config\nruncmd:\n${Array.join(
-      Array.map(commands, (command) => `- ${command}\n`),
-      "",
-    )}`;
-  }).pipe(Effect.orDie);
 
 /** Whether a machine is of a type, which the product may name by its name or by its ID. */
 const isOfType = ({ server_type: { id, name } }: Machine, type: string): boolean => name === type || `${id}` === type;
@@ -229,9 +235,15 @@ const rulesFor = ({ incoming, outgoing, ssh }: Panel.MachineConnections) => [
   ...(outgoing ? [] : [{ direction: "out", protocol: "tcp", port: "9", destination_ips: ["192.0.2.1/32"] }]),
 ];
 
-const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
+const { bodyJsonUnsafe, delete: del, get, post, put } = HttpClientRequest;
 
 const on = ({ id }: Machine, action: string) => post(`/servers/${id}/actions/${action}`);
+
+/** What was measured, if it is a number. */
+const numberIn = Schema.decodeOption(Schema.FiniteFromString);
+
+/** Which part of all its processors a machine has used. Hetzner counts 100 for each. */
+const partOf = ({ server_type: { cores } }: Machine, used: number) => Math.min(used / 100 / cores, 1);
 
 const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const { base, client } = Panel.endpoint(http, server);
@@ -284,19 +296,31 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const perform = (request: HttpClientRequest.HttpClientRequest) =>
     Effect.flatMap(ask(request, Acted), ({ action }) => settle(action));
 
-  /** The machine of a service, if it still exists. */
-  const find = Effect.fn("Hetzner.find")(function* ({ data, id }: Panel.Held) {
-    const { id: machine } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
+  /** The machine that a service is to have, if it still exists, whosever it is. */
+  const lookUp = Effect.fn("Hetzner.lookUp")(function* ({ data }: Panel.Held) {
+    const { id } = yield* Schema.decodeUnknownEffect(Kept)(data).pipe(
       Effect.catchTag("SchemaError", () => Failure.refused("It is not known which machine the service has.")),
     );
-    const answer = yield* send(get(`/servers/${machine}`));
-    if (answer.status === 404) return Option.none<Machine>();
-    const { server: found } = yield* Http.json(One)(answer);
-    return found.labels[mark] === id
-      ? Option.some(found)
+    const answer = yield* send(get(`/servers/${id}`));
+    return answer.status === 404 ? Option.none<Machine>() : Option.some((yield* Http.json(One)(answer)).server);
+  });
+
+  /** The machine of a service, if it still exists. */
+  const find = Effect.fn("Hetzner.find")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    return Option.isNone(found) || found.value.labels[mark] === account.id
+      ? found
       : yield* Failure.refused(
-          `The machine ${machine} does not have the label ${mark}=${id}. It may belong to someone else.`,
+          `The machine ${found.value.id} does not have the label ${mark}=${account.id}. It may belong to someone else.`,
         );
+  });
+
+  /** Gives a machine the label of a service. Hetzner takes all labels at once, so the others are repeated. */
+  const adopt = Effect.fn("Hetzner.adopt")(function* (account: Panel.Held) {
+    const found = yield* lookUp(account);
+    if (Option.isNone(found)) return;
+    const { id, labels } = found.value;
+    yield* ask(put(`/servers/${id}`).pipe(bodyJsonUnsafe({ labels: { ...labels, [mark]: account.id } })), One);
   });
 
   const existing = (account: Panel.Held) =>
@@ -338,19 +362,47 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
   });
 
-  /** How much of its processors a machine has used in the last minutes. Hetzner counts 100 for each processor. */
-  const loadOf = Effect.fn("Hetzner.loadOf")(function* ({ id, server_type: { cores } }: Machine) {
+  /** What was measured of a machine until now, by the names that Hetzner has for that. */
+  const measured = Effect.fn("Hetzner.measured")(function* (
+    { id }: Machine,
+    type: string,
+    since: Parameters<typeof DateTime.subtract>[1],
+  ) {
     const end = yield* DateTime.now;
-    const start = DateTime.subtract(end, { minutes: 5 });
-    const urlParams = { type: "cpu", start: DateTime.formatIso(start), end: DateTime.formatIso(end) };
-    const {
-      metrics: { time_series },
-    } = yield* ask(get(`/servers/${id}/metrics`, { urlParams }), Metrics);
-    return Array.last(time_series.cpu?.values ?? []).pipe(
-      Option.flatMap(([, used]) => Number.parse(used)),
-      Option.map((used) => Math.min(used / 100 / cores, 1)),
+    const start = DateTime.formatIso(DateTime.subtract(end, since));
+    const urlParams = { type, start, end: DateTime.formatIso(end) };
+    const { metrics } = yield* ask(get(`/servers/${id}/metrics`, { urlParams }), Metrics);
+    return metrics.time_series;
+  });
+
+  /** How much of its processors a machine has used in the last minutes. */
+  const loadOf = Effect.fn("Hetzner.loadOf")(function* (machine: Machine) {
+    const { cpu } = yield* measured(machine, "cpu", { minutes: 5 });
+    return Array.last(cpu?.values ?? []).pipe(
+      Option.flatMap(([, used]) => numberIn(used)),
+      Option.map((used) => partOf(machine, used)),
       Option.getOrNull,
     );
+  });
+
+  /** What was measured in a span, by the moment. Hetzner measures everything at the same moments. */
+  const courseOf = Effect.fn("Hetzner.courseOf")(function* (machine: Machine, span: Panel.CourseSpan) {
+    const series = yield* measured(machine, "cpu,disk,network", { hours: hours[span] });
+    const told = Record.map(series, ({ values }) => HashMap.fromIterable(values));
+    const at = (seconds: number, name: string) =>
+      Option.fromUndefinedOr(told[name]).pipe(Option.flatMap(HashMap.get(seconds)), Option.flatMap(numberIn));
+    const moments = Array.dedupe(
+      Array.flatMap(Record.values(series), ({ values }) => Array.map(values, ([seconds]) => seconds)),
+    );
+    return Array.map(moments, (seconds): Panel.MachineMoment => ({
+      at: DateTime.makeUnsafe(seconds * 1000),
+      load: Option.getOrNull(Option.map(at(seconds, "cpu"), (used) => partOf(machine, used))),
+      memoryMegabytes: null,
+      received: Option.getOrNull(at(seconds, "network.0.bandwidth.in")),
+      sent: Option.getOrNull(at(seconds, "network.0.bandwidth.out")),
+      read: Option.getOrNull(at(seconds, "disk.0.bandwidth.read")),
+      written: Option.getOrNull(at(seconds, "disk.0.bandwidth.write")),
+    }));
   });
 
   /** The firewalls of wsctl that a machine has. */
@@ -410,8 +462,27 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return undefined;
   });
 
+  /** All machines of the project. */
+  const machines = Stream.paginate(1, (page) =>
+    Effect.map(
+      ask(get("/servers", { urlParams: { page, per_page: 50 } }), Listing),
+      ({ meta, servers }) => [servers, Option.fromNullOr(meta.pagination.next_page)] as const,
+    ),
+  ).pipe(Stream.runCollect);
+
+  /** All images of discs that machines of the project can have. */
+  const discs = Stream.paginate(1, (page) =>
+    Effect.map(
+      ask(get("/isos", { urlParams: { page, per_page: 50 } }), Isos),
+      ({ isos, meta }) => [isos, Option.fromNullOr(meta.pagination.next_page)] as const,
+    ),
+  ).pipe(Stream.runCollect);
+
   return {
+    adopt,
     ask,
+    discs,
+    courseOf,
     existing,
     find,
     findMade,
@@ -419,12 +490,32 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     forget,
     letThrough,
     loadOf,
+    machines,
     perform,
     settle,
     shutDown,
     snapshotsOf,
   };
 };
+
+/** A machine as staff see it beside the services. */
+const listedAs = (machine: (typeof Listing.Type)["servers"][number]): Panel.Listed => ({
+  id: `${machine.id}`,
+  username: "",
+  domain: Panel.hostIn(machine.name),
+  called: machine.name,
+  name: "",
+  company: "",
+  email: null,
+  plan: machine.server_type.name,
+  ip: machine.public_net.ipv4?.ip ?? "",
+  // To suspend turns a machine off, and so can its customer.
+  suspended: machine.status === "running" ? false : null,
+  since: Panel.dayIn(String.slice(0, 10)(machine.created)),
+  reseller: null,
+  data: { id: `${machine.id}` },
+  mark: Panel.serviceIn(machine.labels[mark] ?? ""),
+});
 
 type Services = Digest.Digest | Http.Http | SecureRandom.SecureRandom;
 
@@ -434,9 +525,11 @@ export const hetzner = Panel.make({
   port: 443,
   // Customers have no user there.
   usernameLength: 32,
-  options: ["serverType", "image", "location"],
+  options: ["serverType", "image", "location", "snapshots"],
   systems: ["image"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
+  deeds: ["rescue", "insert-disc", "eject-disc"],
+  kept: ["id"],
   consoleHosts: ["console.hetzner.cloud"],
   takesKey: Function.constTrue,
   driver: Effect.map(Effect.context<Services>(), (services) => ({
@@ -444,9 +537,13 @@ export const hetzner = Panel.make({
       Effect.asVoid(
         connect(Context.get(services, Http.Http), server).ask(get("/servers", { urlParams: { per_page: 1 } }), Several),
       ),
+    accounts: (server) => Effect.map(connect(Context.get(services, Http.Http), server).machines, Array.map(listedAs)),
     open: (server, settings) => {
       const {
+        adopt,
         ask,
+        discs,
+        courseOf,
         existing,
         find,
         findMade,
@@ -468,6 +565,7 @@ export const hetzner = Panel.make({
       });
 
       return {
+        adopt,
         earlier,
         create: Effect.fn("Hetzner.create")(function* (account) {
           const { image, location, serverType } = yield* settingsFor(account, settings);
@@ -484,7 +582,7 @@ export const hetzner = Panel.make({
                 server_type: serverType,
                 image,
                 location,
-                user_data: yield* userDataFor(account),
+                user_data: yield* Panel.firstBoot(account),
                 labels: { [mark]: account.id },
               }),
             ),
@@ -546,6 +644,7 @@ export const hetzner = Panel.make({
             connections: passesOf(yield* firewallsOf(machine)),
           };
         }),
+        course: (account, span) => Effect.flatMap(existing(account), (machine) => courseOf(machine, span)),
         letThrough: (account, passes) => Effect.flatMap(existing(account), (machine) => letThrough(machine, passes)),
         newPassword: Effect.fn("Hetzner.newPassword")(function* (account) {
           const machine = yield* existing(account);
@@ -575,6 +674,8 @@ export const hetzner = Panel.make({
             };
           }),
           snapshots: {
+            outlast: true,
+            most: (account) => Effect.map(settingsFor(account, settings), ({ snapshots }) => snapshots ?? 0),
             // The machine runs on meanwhile, and the snapshot is there once Hetzner says that it is available.
             make: Effect.fn("Hetzner.makeSnapshot")(function* (account) {
               const machine = yield* existing(account);
@@ -606,6 +707,40 @@ export const hetzner = Panel.make({
           const machine = yield* existing(account);
           yield* perform(on(machine, "change_dns_ptr").pipe(bodyJsonUnsafe({ ip: address, dns_ptr: name })));
         }),
+        deeds: {
+          /** The system for repairs has the disks of the machine, which starts as usual again after that. */
+          rescue: {
+            run: Effect.fn("Hetzner.rescue")(function* (account) {
+              const machine = yield* existing(account);
+              const { action, root_password } = yield* ask(
+                on(machine, "enable_rescue").pipe(bodyJsonUnsafe({ type: "linux64" })),
+                Rescue,
+              );
+              yield* settle(action);
+              yield* perform(on(machine, machine.status === "running" ? "reset" : "poweron"));
+              return root_password;
+            }),
+          },
+          "insert-disc": {
+            choices: Effect.fn("Hetzner.discs")(function* (account) {
+              const { server_type: type } = yield* existing(account);
+              return Array.filterMap(yield* discs, ({ architecture, description, id, name }) =>
+                architecture === null || architecture === type.architecture
+                  ? Result.succeed({ id: `${id}`, name: description || (name ?? `${id}`) })
+                  : Result.failVoid,
+              );
+            }),
+            run: Effect.fn("Hetzner.insertDisc")(function* (account, choice) {
+              const machine = yield* existing(account);
+              yield* perform(on(machine, "attach_iso").pipe(bodyJsonUnsafe({ iso: choice })));
+            }),
+          },
+          "eject-disc": {
+            run: Effect.fn("Hetzner.ejectDisc")(function* (account) {
+              yield* perform(on(yield* existing(account), "detach_iso"));
+            }),
+          },
+        },
         act: {
           start,
           shutdown: Effect.fn("Hetzner.shutdown")(function* (account) {
@@ -621,7 +756,7 @@ export const hetzner = Panel.make({
             const { image } = yield* settingsFor(account, settings);
             const machine = yield* existing(account);
             yield* perform(
-              on(machine, "rebuild").pipe(bodyJsonUnsafe({ image, user_data: yield* userDataFor(account) })),
+              on(machine, "rebuild").pipe(bodyJsonUnsafe({ image, user_data: yield* Panel.firstBoot(account) })),
             );
           }, Effect.provideContext(services)),
         },

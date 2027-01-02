@@ -20,7 +20,7 @@ import { FirstAccount } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import { FirstOrder, Placed, Placement } from "#domain/Orders";
 import type { CustomerVisit } from "#domain/Site";
-import { StoreProduct } from "#domain/Store";
+import { type Offer, StoreProduct } from "#domain/Store";
 
 import { Agreement } from "../../Agreement.ts";
 import { Basket, broughtBy } from "../../Basket.ts";
@@ -52,7 +52,7 @@ import { asOpened, Opened, PriceBasket, productIn } from "./Priced.ts";
 import { ListExtensions, lookOf, QuoteCart } from "./Queries.ts";
 import { refusalOf, wholePrice } from "./Quoted.ts";
 
-const isNothing = ({ price, setupFee }: StoreProduct["offers"][number]): boolean => price === 0 && setupFee === 0;
+const isNothing = ({ price, setupFee }: Offer): boolean => price === 0 && setupFee === 0;
 
 /** Whether nothing that can be chosen for a product costs anything, now or later. A domain that is registered does. */
 const isFree = ({ addons, offers, options, sources, usage }: StoreProduct): boolean =>

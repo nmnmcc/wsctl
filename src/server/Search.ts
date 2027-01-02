@@ -83,6 +83,7 @@ const {
   projects,
   quotes,
   servers,
+  licenses,
   services,
   ticketAliases,
   tickets,
@@ -151,6 +152,7 @@ export const places = {
   Service: place({
     table: services,
     text: searchable.service(services),
+    also: { from: licenses, id: licenses.serviceId, text: searchable.license(licenses) },
     holder: services.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;

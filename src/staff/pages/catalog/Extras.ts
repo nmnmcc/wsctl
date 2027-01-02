@@ -34,9 +34,10 @@ const { OptionGroup: optionsAddress, Product: address } = Router.navigable(Staff
 
 const Message = UiSchema.TaggedEnum({ Started: { id: ProductId }, GroupAdded: { id: OptionGroupId } });
 
-/** What sets an add-on up: a panel by its name, a change of the account of its service, a supplier, staff, or nothing. */
-const deliveryOf = ({ certificate, feature, module, needsNothing }: ProductEntry) => {
+/** What sets an add-on up: a panel by its name, a change of the account of its service, a supplier, staff, a key, or nothing. */
+const deliveryOf = ({ certificate, feature, isLicense, module, needsNothing }: ProductEntry) => {
   if (certificate !== null) return "Certificate";
+  if (isLicense) return "License";
   return feature === null ? (module ?? (needsNothing ? "Nothing" : "Staff")) : "Feature";
 };
 

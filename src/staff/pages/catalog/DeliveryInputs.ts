@@ -9,6 +9,7 @@ import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { Recurring } from "#domain/Cycle";
 import { InclusionTerm } from "#domain/IncludedDomains";
+import { LicenseMark, type LicenseTerms, usualLicense } from "#domain/Licenses";
 import {
   blankSettings,
   type ModuleName,
@@ -100,6 +101,7 @@ const certificateOf = (supplier: ModuleName): string => `certificate/${supplier}
 export const usualWays = (panels: CatalogChoices["panels"], suppliers: ReadonlyArray<SupplierOffers>) => ({
   Staff: { _tag: "Staff" } as const,
   Nothing: { _tag: "Nothing" } as const,
+  License: { _tag: "License", terms: usualLicense } as const,
   ...Record.fromEntries(
     Array.map(panels, (panel) => [panel.name, { _tag: "Account", plan: blankPlan(panel), serverGroup: "" } as const]),
   ),
@@ -129,6 +131,7 @@ export const waysToSetUp = (
 ) => [
   { value: "Staff", label: own.noPanel },
   { value: "Nothing", label: own.nothing },
+  { value: "License", label: own.license },
   ...Array.map(panels, ({ label, name }) => ({ value: name, label: words.translate(label) })),
   ...Array.flatMap(suppliers, ({ offers, supplier }) =>
     Array.isReadonlyArrayEmpty(offers)
@@ -136,6 +139,29 @@ export const waysToSetUp = (
       : [{ value: certificateOf(supplier), label: own.certificateFrom(moduleName(supplier, words.naming)) }],
   ),
 ];
+
+/** What can be said about the keys that a product makes for software. */
+export const LicenseInputs = <M, Whole extends object>(
+  words: Wording,
+  { catalog: { products: own } }: StaffTexts,
+  fields: Fields.Fields<M, Whole>,
+  terms: Form.Cell<LicenseTerms, Whole>,
+) =>
+  [
+    fields.text(Form.at(terms, "prefix"), { label: own.licensePrefix, hint: own.licensePrefixHint }),
+    fields.checks(Form.at(terms, "binds"), {
+      label: own.licenseBinds,
+      hint: own.licenseBindsHint,
+      options: named(words.messages.license.mark, LicenseMark.literals),
+    }),
+    terms.value.binds.length > 0 &&
+      fields.optionalInteger(Form.at(terms, "moves"), {
+        label: own.licenseMoves,
+        hint: own.licenseMovesHint,
+        none: own.licenseUnlimited,
+      }),
+    fields.integer(Form.at(terms, "trustedDays"), { label: own.licenseTrusted, unit: own.days }),
+  ] as const;
 
 type Certified = Extract<Values["delivery"], { readonly _tag: "Certificate" }>;
 
@@ -369,6 +395,13 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
           )
         : []),
       ...(delivery._tag === "Feature" ? feature(delivery) : []),
+      ...(delivery._tag === "License"
+        ? LicenseInputs(words, texts, fields, {
+            path: "delivery.terms",
+            value: delivery.terms,
+            set: (terms) => ({ ...whole.value, delivery: { ...delivery, terms } }),
+          })
+        : []),
       place !== null &&
         fields.lines(fields.cell("nameservers"), {
           label: texts.sales.domain.nameservers,

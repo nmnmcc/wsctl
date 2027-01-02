@@ -274,9 +274,9 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
         { id: "acct_1", name: "Aoi Hosting" },
         { id: "acct_2", name: "Aoi Studio" },
       ];
-      const secretKey = Redacted.make("another");
-      const replace = Modules.replaceSecret("gateway", name, "secretKey", {
-        value: secretKey,
+      const restrictedKey = Redacted.make("rk_another");
+      const replace = Modules.replaceSecret("gateway", name, "restrictedKey", {
+        value: restrictedKey,
         former: "now",
         endsOn: null,
       });
@@ -292,7 +292,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       World.isWith(yield* Effect.flip(replace.pipe(as(studio))), refusal);
 
       // Whoever changes all of the settings means it.
-      const settings = { secretKey, webhookSecret: Redacted.make("whsec"), keepMethods: true, publishableKey: "" };
+      const settings = { restrictedKey, webhookSecret: Redacted.make("whsec"), keepMethods: true, publishableKey: "" };
       yield* Payments.saveGateway({ name, enabled: true, settings }).pipe(as(studio));
       assert.strictEqual(yield* merchant, "Aoi Studio");
       yield* Connections.test({ _tag: "Module", kind: "gateway", name }).pipe(as(studio));
@@ -307,7 +307,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       // One that is not in use is not asked, so that nobody knows whose another key is.
       yield* Payments.saveGateway({ name, enabled: false, settings });
       assert.strictEqual(yield* merchant, "Aoi Studio");
-      const other = { ...settings, secretKey: Redacted.make("third") };
+      const other = { ...settings, restrictedKey: Redacted.make("rk_third") };
       yield* Payments.saveGateway({ name, enabled: false, settings: other });
       assert.isNull(yield* merchant);
     }),
@@ -319,7 +319,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       const merchant = { id: "acct_1", name: "Aoi Hosting" };
       const attempt = (values: ModuleSettings) => Connections.attempt("gateway", name, values).pipe(as(merchant));
       const settings = {
-        secretKey: Redacted.make("another"),
+        restrictedKey: Redacted.make("rk_another"),
         webhookSecret: Redacted.make("whsec"),
         keepMethods: true,
       };

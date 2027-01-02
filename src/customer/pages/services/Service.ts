@@ -27,6 +27,7 @@ import { GetService, GetSite } from "./Queries.ts";
 import { lackedFor, partsOf, rightsOf } from "./Rights.ts";
 import { Setup } from "./Setup.ts";
 import { Summary } from "./Summary.ts";
+import { Tools } from "./Tools.ts";
 import { UsagePage } from "./Usage.ts";
 
 /** The page about it that was asked for. */
@@ -44,8 +45,9 @@ const Asked = Html.component({
     const { texts, visit, words } = h.reads;
     const props = { service };
     if (route._tag === "Service" || route._tag === "Site") {
-      const deeds = route._tag === "Service" ? route.search : {};
-      return service.status === "pending" ? Setup(h, { props }) : Summary(h, { props: { service, deeds } });
+      return service.status === "pending"
+        ? Setup(h, { props })
+        : Summary(h, { props: { service, deeds: route.search } });
     }
     const { params, search } = route;
     const needed = lackedFor(visit, service, params.part);
@@ -61,6 +63,7 @@ const Asked = Html.component({
     const page = {
       certificate: () => Certificate(h, { props: { service, form: search.form ?? null } }),
       mail: () => Mailboxes(h, { props: { service, search } }),
+      tools: () => Tools(h, { props: { service, search } }),
       backups: () => Backups(h, { props: { service, chosen: search.backup ?? null } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
       access: () => Panel(h, { props: { service, search } }),

@@ -3,14 +3,15 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import type { Array, DateTime, Effect, Option, Redacted, Schema, Stream } from "effect";
+import type { Array, DateTime, Effect, Option, Redacted, Schema, Scope, Stream } from "effect";
+import type { Socket } from "effect/socket/Socket";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { MachineConnections, MachineState } from "#domain/Machines";
-import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
+import type { CourseSpan, MachineConnections, MachineMoment, MachineState } from "#domain/Machines";
+import type { Deed, DeedChoice, KeptValue, MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { ArrivalCheck } from "#domain/Relocations";
 import type { Fingerprint } from "#domain/Servers";
@@ -27,6 +28,17 @@ import type {
   Unmatched,
 } from "#domain/SiteMail";
 import type { SiteRedirect } from "#domain/SiteRedirects";
+import type {
+  FtpAccounts,
+  NewDatabase,
+  NewFtpAccount,
+  NewSiteTask,
+  NewWordPress,
+  SiteDatabases,
+  SitePhp,
+  SiteTask,
+  WordPressSite,
+} from "#domain/SiteTools";
 import type { SpaceUse } from "#domain/Space";
 import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
@@ -83,9 +95,26 @@ export interface Mailed extends Held {
   readonly domain: HostName;
 }
 
+/** An IP address that the operator gave a service, as its machine has to be told it. */
+export interface GivenAddress {
+  readonly ip: string;
+  readonly family: "IPv4" | "IPv6";
+  /** The length of the network in which the machine is with it, such as 24. */
+  readonly prefixLength: number;
+  readonly gateway: string;
+}
+
+/** How many addresses of the operator a machine is to have. Of a version without a number, it keeps what it was given. */
+export interface AddressCount {
+  readonly ipv4: number | null;
+  readonly ipv6: number | null;
+}
+
 /** An account as it is to be, for a panel that makes it so. */
 export interface Account extends Held {
   readonly owner: Owner;
+  /** The addresses that the operator gave the service, in the order in which it got them. */
+  readonly addresses: ReadonlyArray<GivenAddress>;
   readonly password: Redacted.Redacted;
   /**
    * The public SSH key that gets into a machine from the day on which it is made, beside the password. Nothing if none was
@@ -137,6 +166,8 @@ export interface Created {
   readonly username: string;
   /** The address that the account got for itself, as far as the panel tells it by then. */
   readonly ip?: string;
+  /** The password that the account got, if the panel gave it another one than it was told. */
+  readonly password?: Redacted.Redacted;
   /**
    * Whether the user whom it went to may have been there before, at a panel where a customer is one user. That one keeps
    * the password that it has, which is that of the other services with it, and the one that came along is given to nobody.
@@ -149,6 +180,11 @@ export interface Created {
 export interface Listed extends PanelAccount {
   /** What the driver needs to find the account again. A service that takes it over keeps it. */
   readonly data: Readonly<Record<string, string>>;
+  /**
+   * The service whose mark it has, or nothing if it has none, at a panel whose driver touches no account without the mark
+   * of its service.
+   */
+  readonly mark?: ServiceId | null;
 }
 
 /**
@@ -249,10 +285,18 @@ export interface PanelBackups {
    */
   readonly make?: (account: Held) => Effect.Effect<void, ModuleError>;
   /**
-   * Copies of a machine that the operator pays for as long as they are kept. One is only made before the machine is made
-   * anew, is then among the others, and is deleted after some days. The driver deletes all of them with the machine.
+   * Copies of a machine that the operator pays for as long as they are kept. All that `all` tells are such ones then. One
+   * is made before the machine is made anew, and deleted after some days, unless customers may have some as long as they
+   * like. The driver deletes all of them with the machine.
    */
   readonly snapshots?: {
+    /** Whether they are still there once the machine was made anew. If not, none is made before that. */
+    readonly outlast: boolean;
+    /**
+     * How many its customer may have at once, who then makes and deletes them, as the product and its options say. Without
+     * it, and with nothing, customers make none.
+     */
+    readonly most?: (account: Account) => Effect.Effect<number, ModuleError>;
     /** Has the panel make one, which may be among the others only after a while. */
     readonly make: (account: Held) => Effect.Effect<void, ModuleError>;
     /** Deletes one. One that does not exist any more is deleted. */
@@ -264,6 +308,55 @@ export interface PanelBackups {
   readonly download?: (account: Held, id: string) => Effect.Effect<Archive, ModuleError>;
   /** Packs what the account has now and hands it out, for a panel that does that, and gives out none of its backups. */
   readonly pack?: (account: Held, content: PackContent) => Effect.Effect<Archive, ModuleError>;
+}
+
+/**
+ * What a website is made of beside its mail and its backups. What is changed was listed for the same account before, so a
+ * driver need not ask whose it is.
+ */
+export interface PanelTools {
+  readonly wordpress?: {
+    readonly all: (account: Mailed) => Effect.Effect<ReadonlyArray<WordPressSite>, ModuleError>;
+    /** Installs one with a database of its own, in the folder or as the website itself. */
+    readonly install: (account: Mailed, wanted: NewWordPress) => Effect.Effect<void, ModuleError>;
+    /** Gives a link that signs somebody in once as the one who looks after it. */
+    readonly signIn?: (account: Mailed, id: string) => Effect.Effect<URL, ModuleError>;
+    /** Brings the newest version. */
+    readonly update?: (account: Mailed, id: string) => Effect.Effect<void, ModuleError>;
+  };
+  readonly databases?: {
+    readonly all: (account: Mailed) => Effect.Effect<SiteDatabases, ModuleError>;
+    /** Makes one with a user of the same name, who may do everything in it. Both get what the panel puts before them. */
+    readonly add: (account: Mailed, wanted: NewDatabase) => Effect.Effect<void, ModuleError>;
+    /** Deletes one, and the users that get into no other. */
+    readonly remove: (account: Mailed, name: string, users: ReadonlyArray<string>) => Effect.Effect<void, ModuleError>;
+    readonly setPassword: (
+      account: Mailed,
+      user: string,
+      password: Redacted.Redacted,
+    ) => Effect.Effect<void, ModuleError>;
+  };
+  readonly ftp?: {
+    readonly all: (account: Mailed) => Effect.Effect<FtpAccounts, ModuleError>;
+    /** Lets one get to a folder of the website, and no higher. */
+    readonly add: (account: Mailed, wanted: NewFtpAccount) => Effect.Effect<void, ModuleError>;
+    /** Takes one away, and leaves the files. */
+    readonly remove: (account: Mailed, username: string) => Effect.Effect<void, ModuleError>;
+    readonly setPassword: (
+      account: Mailed,
+      username: string,
+      password: Redacted.Redacted,
+    ) => Effect.Effect<void, ModuleError>;
+  };
+  readonly php?: {
+    readonly read: (account: Mailed) => Effect.Effect<SitePhp, ModuleError>;
+    readonly choose: (account: Mailed, version: string) => Effect.Effect<void, ModuleError>;
+  };
+  readonly schedule?: {
+    readonly all: (account: Mailed) => Effect.Effect<ReadonlyArray<SiteTask>, ModuleError>;
+    readonly add: (account: Mailed, wanted: NewSiteTask) => Effect.Effect<void, ModuleError>;
+    readonly remove: (account: Mailed, id: string) => Effect.Effect<void, ModuleError>;
+  };
 }
 
 /** A public SSH key as a panel lists it for an account. */
@@ -346,9 +439,20 @@ export type RestoreState = "running" | "done" | "failed";
 
 /** Lets one browser to the screen and the keyboard of a machine, once and only for a short while. */
 export interface ConsoleAccess {
-  /** Where the browser connects to, which is the provider itself. It has the token in it, so it is a secret as well. */
+  /**
+   * Where the browser connects to, which is the provider itself, or wsctl if the panel has `relay`. It has the token in
+   * it, so it is a secret as well.
+   */
   readonly url: URL;
   readonly password: Redacted.Redacted;
+}
+
+/** What a panel does on request that wsctl knows only by the words of its plugin. */
+export interface PanelDeed {
+  /** What can be chosen for it now. Only one of these is done then. Without it, there is nothing to choose. */
+  readonly choices?: (account: Held) => Effect.Effect<ReadonlyArray<DeedChoice>, ModuleError>;
+  /** Does it, and answers with what is told once to whoever wanted it, such as a password, if there is anything. */
+  readonly run: (account: Held, choice: string | null) => Effect.Effect<Redacted.Redacted | void, ModuleError>;
 }
 
 /** A panel, opened for accounts of one product. */
@@ -364,6 +468,11 @@ export interface Panel {
    * that is someone else's is not it. Changes nothing.
    */
   readonly earlier: (account: Account) => Effect.Effect<Option.Option<Created>, ModuleError>;
+  /**
+   * Gives an account that wsctl did not make the mark of its service, in place of another one. Nothing else about it
+   * changes. One that is gone needs none.
+   */
+  readonly adopt?: (account: Held) => Effect.Effect<void, ModuleError>;
   readonly suspend: (account: Account, reason: string) => Effect.Effect<void, ModuleError>;
   readonly unsuspend: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Deletes an account that was created, or what is left of it. One that does not exist any more is deleted. */
@@ -389,6 +498,8 @@ export interface Panel {
   readonly zone?: PanelZone;
   /** The backups of the account, if it can go back to one here or get one. */
   readonly backups?: PanelBackups;
+  /** What else of the website its customer can look after without the panel. */
+  readonly tools?: PanelTools;
   /** What the panel does with a certificate that was bought. Its own ones it gets by itself. */
   readonly certificates?: PanelCertificates;
   /** The SSH keys of the account. */
@@ -405,6 +516,17 @@ export interface Panel {
   readonly space?: (account: Held) => Effect.Effect<SpaceUse, ModuleError>;
   /** What the machine of the account does now. This is asked every minute for as long as somebody looks at it. */
   readonly machine?: (account: Held) => Effect.Effect<MachineState, ModuleError>;
+  /**
+   * What the machine of the account did in the last hour, day, week or month, in as small parts as the panel has, in any
+   * order. wsctl makes averages of them.
+   */
+  readonly course?: (account: Held, span: CourseSpan) => Effect.Effect<ReadonlyArray<MachineMoment>, ModuleError>;
+  /**
+   * How many addresses the account is to have of those that the operator gives out, by its product and its options. wsctl
+   * has them ready when it is made or changed, and takes back what is too much once the change is done. A panel without it
+   * has addresses of its own.
+   */
+  readonly addressCount?: (account: Account) => Effect.Effect<AddressCount, ModuleError>;
   /** Has an address of a machine lead back to a name, or without one to that which it had at first. */
   readonly nameAddress?: (account: Held, address: string, name: HostName | null) => Effect.Effect<void, ModuleError>;
   /**
@@ -413,15 +535,19 @@ export interface Panel {
    * until the next call, also while the machine is off or made anew. Then `machine` tells which get through.
    */
   readonly letThrough?: (account: Held, connections: MachineConnections) => Effect.Effect<void, ModuleError>;
-  /**
-   * Has the provider let somebody to the screen and the keyboard of a machine. Only for a provider that gives a way of its
-   * own for once, as wsctl passes nothing on that comes through there. Without that, there is no console.
-   */
+  /** Has the provider let somebody to the screen and the keyboard of a machine, once. Without it, there is no console. */
   readonly console?: (account: Held) => Effect.Effect<ConsoleAccess, ModuleError>;
-  /** A link that signs the customer in, once. */
-  readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
+  /**
+   * Connects to an address of its own server that `console` has given, where that lets in only whoever shows what wsctl
+   * has and no browser may get. wsctl then passes on what comes through there, and looks at none of it.
+   */
+  readonly relay?: (account: Held, url: URL) => Effect.Effect<Socket, ModuleError, Scope.Scope>;
+  /** A link that signs the customer in, once. A panel may bind it to the address of whoever asked for it. */
+  readonly login?: (account: Held, to: Shortcut | null, address: string) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
   readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
+  /** What only this panel does, by the names that it has for that. */
+  readonly deeds?: Readonly<Record<string, PanelDeed | undefined>>;
   /**
    * Hears until when the account is paid for: once it is made, with each payment for its next term, and when that is moved
    * or taken back, so the day may be earlier than the last one. Nothing if it is not paid for by the term, or if no term
@@ -450,7 +576,7 @@ export interface PanelDriver<At extends Server = Server> {
   readonly open: (server: At, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
-/** What a panel is, apart from its servers. */
+/** What a panel is, apart from its servers, before anything is said of it. */
 export interface Nature {
   /** The port on which it answers unless staff name another. */
   readonly port: number;
@@ -483,7 +609,16 @@ export interface Nature {
   readonly shortcuts: ReadonlyArray<Shortcut>;
 }
 
+/** The same with the words of its plugin for what is its own. */
+interface Called extends Nature {
+  readonly access: PanelAccess;
+  /** What it does on request that other panels do not know. */
+  readonly deeds: ReadonlyArray<Deed>;
+  /** What it keeps with each account that staff see and can put right. */
+  readonly kept: ReadonlyArray<KeptValue>;
+}
+
 /** A panel or hypervisor of a plugin. */
-export interface PanelModule extends Module<Nature & { readonly access: PanelAccess }> {
+export interface PanelModule extends Module<Called> {
   readonly driver: PanelDriver;
 }

@@ -58,6 +58,7 @@ const others = {
   takenBackUntil: "until",
   transaction: "reference",
   triedAs: "email",
+  wanted: "event",
   withdrawnFrom: "holdings",
   work: "description",
 } as const satisfies Record<string, Variable>;
@@ -145,6 +146,7 @@ type Plain = Extract<
   | "until"
   | "used"
   | "username"
+  | "license"
   | "validUntil"
   | "version"
   | "website"
@@ -190,6 +192,7 @@ export type Said =
   | "certificate_proof"
   | "closed"
   | "closes"
+  | "change_again"
   | "code_by_mail"
   | "credit_back"
   | "domain_ended"
@@ -307,7 +310,7 @@ const lineOf = (label: Maybe["maybe"], isSure: boolean, { item, label: names }: 
 /** There is a password, which no mail has unless the operator has written one that does. */
 const passwordApart: Part = ({ item, label, said }) => given("password", item(label.password, said.apart));
 
-/** Whoever has no account can open no page, and accepts a quote in another way. */
+/** Whoever reads a quote that is for somebody else can open no page, and it is accepted in another way. */
 const accepting: Part = ({ said }) => lines("{{link}}", `{{^link}}${said.accept_apart}{{/link}}`);
 
 /** Values below each other, each with its name in front. */
@@ -478,6 +481,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
       maybe("nameservers"),
       maybe("username"),
       passwordApart,
+      maybe("license"),
       maybe("renewsOn"),
     ),
     link,
@@ -491,6 +495,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceUnsuspended: [rows("service"), link],
   ServiceMoved: [rows("service", maybe("server"), maybe("ip"), maybe("nameservers")), say("new_server"), link],
   ServiceChanged: [rows("service", maybe("price")), link],
+  ChangeDropped: [rows("service", "wanted"), say("change_again"), link],
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), event, link],
   DiscountChanged: [plain("{{items}}"), say("new_prices"), link],
   CyclesChanged: [plain("{{items}}"), link],
@@ -521,7 +526,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],
   DomainOfferDeclined: [rows("invited", "domain")],
   TransferCodeSent: [rows("domain", "linkUntil"), say("code_shown"), link],
-  DomainOrdered: [plain("{{items}}"), link],
+  DomainOrdered: [plain("{{items}}"), rows("linkUntil"), link],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
     link,

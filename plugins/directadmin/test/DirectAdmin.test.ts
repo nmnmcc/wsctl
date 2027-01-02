@@ -2,10 +2,11 @@ import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Option, Schema } from "effect";
+import { Base64 } from "effect/encoding";
 
 import { directadmin } from "../src/DirectAdmin.ts";
 
-const { account, givePassword, play, server } = Panels;
+const { account, enter, givePassword, play, server } = Panels;
 
 const done: Reply = { body: "error=0&text=Done&details=\n" };
 const denied: Reply = { body: "error=1&text=Unable%20to%20do%20this&details=That%20is%20not%20possible" };
@@ -104,7 +105,7 @@ layer(database())("DirectAdmin", (it) => {
       });
       assert.deepStrictEqual(yield* failure({ status: 404, body: "<html>Not found</html>" }), {
         reason: "Unsupported",
-        detail: "This version of DirectAdmin makes no login URLs.",
+        detail: "This version of DirectAdmin does not do this.",
       });
       assert.deepStrictEqual(yield* failure({ status: 402, body: '{"type":"LICENSE_OVERUSED"}' }), {
         reason: "Refused",
@@ -299,6 +300,22 @@ layer(database())("DirectAdmin", (it) => {
       const { calls, panel } = yield* open({ CMD_API_MODIFY_USER: done });
       yield* panel.change({ ...account, options: { package: "pro", ip: "1.2.3.4" } });
       assert.strictEqual((yield* calls).length, 1);
+    }),
+  );
+
+  it.effect("signs its user in with a login URL of theirs", () =>
+    Effect.gen(function* () {
+      const url = "https://panel.example.net:2222/api/login/url?key=JZX7CCWZD7QRJILTDOQCJLGFCL5BGEMLPY";
+      const { driver, received } = yield* play(directadmin, {
+        urls: { headers: { "Content-Type": "application/json" }, body: `{"id":"HASHURLX4P7","url":"${url}"}` },
+      });
+      const panel = yield* driver.open(server, users);
+      assert.strictEqual((yield* enter(panel, account)).href, url);
+      // Whoever manages an account may act as its user.
+      assert.deepStrictEqual(
+        Array.map(yield* received, ({ headers }) => headers["authorization"]),
+        [`Basic ${Base64.encode("reseller|joshop:TOKEN123")}`],
+      );
     }),
   );
 

@@ -21,6 +21,7 @@ import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
 import { SqlClient } from "effect/sql";
 
+import type { Brought } from "#domain/Affiliates";
 import {
   type ActivityId,
   type AdminId,
@@ -495,8 +496,8 @@ export const assessOrder = (orderId: OrderId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Assess", orderId }, { id: `assess:${orderId}` }));
 
 /** Has a commission given that nobody can decide about now. */
-export const earnLater = ({ invoiceId, serviceId }: { readonly invoiceId: InvoiceId; readonly serviceId: ServiceId }) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Earn", invoiceId, serviceId }, { id: `earn:${invoiceId}:${serviceId}` }));
+export const earnLater = (earned: { readonly invoiceId: InvoiceId; readonly brought: Brought }) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Earn", ...earned }, { id: `earn:${earned.invoiceId}:${earned.brought.id}` }));
 
 /** Asks an authority about every number that waits for an answer. */
 export const askAuthorityAll = (authority: AuthorityName) =>

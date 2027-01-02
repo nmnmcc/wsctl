@@ -698,7 +698,7 @@ as not everybody [sees all of them](support.md).
 The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
 semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
-knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
+knows it. A text that a spreadsheet would take for a formula begins with an apostrophe, in these files and in all others that are tables.
 
 Lists have an **Export** of their own, which makes a file of what they show, or of what is chosen in them. Whoever takes one is in the
 **Activity log**, as a file can go where nobody sees it any more: also with a report, the books, the recipients of a campaign,
@@ -808,7 +808,9 @@ Two more go with the batch, if you want them:
 - **DATEV debtors**, once customers have accounts of their own: the customers of these days with their account, name,
   company, address, email address, phone number, language and VAT number of today, in DATEV's format for debtors (_Debitoren/Kreditoren_).
   Import it before the batch, so that the accounts have names. What is longer than DATEV takes is cut, and a postcode
-  with letters stands before the town, as DATEV takes only digits. Of a customer who was erased nothing is in it.
+  with letters stands before the town, as DATEV takes only digits. A phone number begins with 00 in place of the plus, and a name with an
+  equals sign gets an apostrophe, as in every other file. Of a customer who was erased nothing is in it. Only staff who may see
+  customers can take this file.
 - **DATEV documents**, with **Settings → Books → Documents for the archive**: a ZIP file with the PDF of each invoice, credit note and debit note of these days, which **Belegtransfer** or
   _Unternehmen online_ takes. They are filed there by year and month under _Buchführung_, as outgoing invoices, and each posting of the batch has the link to its
   document. Load them before your accountant imports the batch. There are at most 5,000 in a file, and DATEV advises against more than about 100 MB: take
@@ -821,7 +823,8 @@ the files of one month first.
 
 **Xero** and **QuickBooks Online** import invoices from files. Set up what you need with **Settings → All connections → New connection**: what each asks for is in
 [Files for Xero and QuickBooks](integrations.md#files-for-xero-and-quickbooks). From then on each month and each handover has a
-file for it beside the others, and **Custom period** has one of any days. They need none of the accounts above.
+file for it beside the others, and **Custom period** has one of any days. They need none of the accounts above. As such a file says who
+each customer is, only staff who may see customers can take it.
 
 Such a file has the invoices, credit notes and debit notes of these days, as far as the program takes them, and no payments: those reach the program from your bank. If the
 program takes only so many at once, you get a ZIP file with several, which you load one after the other. The month lists the documents that are not in the file, with the reason.
@@ -1246,10 +1249,16 @@ installation. What it answers is kept in memory, not in the database. To have Gi
 **Outgoing requests** on the same page has everything that wsctl asks of others without anybody waiting for it: whom, how often,
 when it did so last, and a switch for each or the way to it.
 
-One of them is a list of about 60 MB that the daily work takes from `ftp.ripe.net` once a month, in which the registries of the
-internet publish to whom they gave which addresses. By it the report [Attempts turned away](security.md#who-was-turned-away) knows
-the countries. wsctl takes the whole list, so nobody learns whom it looks for in it. It is taken only after somebody was turned
-away, and takes about 15 MB of the database.
+One of them is off until you switch it on: **Load the countries of networks every month**. With it the daily work takes a list of
+about 60 MB from `ftp.ripe.net` once a month, in which the registries of the internet publish to whom they gave which addresses.
+By it the report [Attempts turned away](security.md#who-was-turned-away) knows the countries, and so do the
+[checks of an order](billing.md#suspicious-orders). wsctl takes the whole list, so nobody
+learns whom it looks for in it. It is taken only after somebody was turned away or has signed in, and takes about 15 MB of the database.
+
+It is off because the RIPE NCC, from whose server it comes, does not clearly allow it. Its [copyright
+statement](https://www.ripe.net/about-us/legal/copyright-statement/) lets everyone use its material for private purposes, for
+research and for what is public and not commercial, and wants to be asked for what is passed on to others. wsctl passes the list
+on to nobody, but a hosting company is none of these. So ask the RIPE NCC before you switch it on.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well. So read what is new before each update: it may want an empty database.

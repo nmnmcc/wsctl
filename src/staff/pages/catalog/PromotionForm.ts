@@ -1,10 +1,11 @@
 /** The form for a promotion, whether it is new or there already, or for many codes at once. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, pipe, Record, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { Fields } from "#components/Fields";
 import * as Form from "#components/Form";
+import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { Cycle } from "#domain/Cycle";
@@ -14,7 +15,7 @@ import { PromotionInput, PromotionTrial } from "#domain/Promotions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { blankOff, OffFields } from "./DiscountFields.ts";
+import { AmountsFields, blankOff, OffFields } from "./DiscountFields.ts";
 import { ProductChecks, type Shelves } from "./Parts.ts";
 import { TriedPromotion } from "./PromotionTrial.ts";
 
@@ -38,7 +39,23 @@ export const termsOf = ({ path, set, value }: Form.Cell<Values, Values>): Form.C
 });
 
 /** What an API may leave out, and what that means. */
-const usual = { domains: null, presentCustomersOnly: false, groups: [] } as const satisfies Partial<Terms>;
+const usual = {
+  subject: { _tag: "Products" },
+  minimum: null,
+  needs: [],
+  needsPresent: false,
+  presentCustomersOnly: false,
+  groups: [],
+} as const satisfies Partial<Terms>;
+
+type Subject = NonNullable<Terms["subject"]>;
+
+/** What a promotion is for as long as nothing more is said of that. */
+const blankSubjects = {
+  Products: { _tag: "Products" },
+  Changes: { _tag: "Changes" },
+  Domains: { _tag: "Domains", extensions: [], kinds: [], years: [] },
+} as const satisfies { readonly [Tag in Subject["_tag"]]: Extract<Subject, { readonly _tag: Tag }> };
 
 export const blank: Terms = {
   ...usual,
@@ -88,7 +105,9 @@ export const PromotionInputs = <M, Whole extends object>(
   const own = catalog.promotions;
   const value = { ...usual, ...given };
   const terms = { path, set, value };
-  const { discount, domains, recurring } = value;
+  const { discount, recurring, subject } = value;
+  // Only new services have a setup fee, and renewals that could cost less too.
+  const isForProducts = subject._tag === "Products";
   const at = <K extends keyof Terms>(key: K) => Form.at(terms, key);
   const off = at("discount");
 
@@ -109,27 +128,24 @@ export const PromotionInputs = <M, Whole extends object>(
     }),
   ] as const;
 
-  const forDomains = (some: NonNullable<Terms["domains"]>) => {
-    const cell = { path: at("domains").path, value: some, set: at("domains").set };
+  const forDomains = (some: Extract<Subject, { readonly _tag: "Domains" }>) => {
+    const cell = { path: at("subject").path, value: some, set: at("subject").set };
     return [
       fields.lines(Form.at(cell, "extensions"), { label: titles.Extensions, hint: own.emptyMeansAll }),
       fields.integers(Form.at(cell, "years"), { label: own.years, hint: own.emptyMeansAll }),
       fields.checks(Form.at(cell, "kinds"), {
-        label: own.domainKinds,
+        label: own.domainSteps,
         hint: own.noneMeansAll,
         options: [
           { value: "register", label: catalog.extensions.register },
           { value: "transfer", label: catalog.extensions.transfer },
+          { value: "renew", label: catalog.extensions.renew },
         ],
       }),
     ] as const;
   };
 
-  const kinds = Array.filter(
-    Struct.keys(own.kinds),
-    // Domains have no setup fee.
-    (kind) => domains === null || kind !== "FreeSetup",
-  );
+  const kinds = Array.filter(Struct.keys(own.kinds), (kind) => isForProducts || kind !== "FreeSetup");
 
   return h.div.class("parts").children(
     h.div.class("stack stack-l").children(
@@ -142,12 +158,10 @@ export const PromotionInputs = <M, Whole extends object>(
             { label: own.discount, options: Array.map(kinds, (kind) => ({ value: kind, label: own.kinds[kind] })) },
           ),
           OffFields(fields, catalog, off, currencies),
-          // There is no setup fee but the first, and domains are renewed at their usual price.
+          // There is no setup fee but the first.
+          discount._tag !== "FreeSetup" && isForProducts && fields.checkbox(at("recurring"), { label: own.recurring }),
           discount._tag !== "FreeSetup" &&
-            domains === null &&
-            fields.checkbox(at("recurring"), { label: own.recurring }),
-          discount._tag !== "FreeSetup" &&
-            domains === null &&
+            isForProducts &&
             recurring &&
             fields.optionalInteger(at("renewals"), { label: own.renewals, none: own.allRenewals }),
         ),
@@ -156,8 +170,8 @@ export const PromotionInputs = <M, Whole extends object>(
         h.h2(own.limits),
         fields.segments(
           {
-            path: `${at("domains").path}-isOn`,
-            value: domains === null ? "products" : "domains",
+            path: `${at("subject").path}._tag`,
+            value: subject._tag,
             set: (next) =>
               terms.set({
                 ...value,
@@ -165,23 +179,44 @@ export const PromotionInputs = <M, Whole extends object>(
                 cycles: [],
                 recurring: false,
                 renewals: null,
-                ...(next === "products"
-                  ? { domains: null }
-                  : {
-                      domains: { extensions: [], kinds: [], years: [] },
-                      discount: discount._tag === "FreeSetup" ? blankOff("Percent", discount) : discount,
-                    }),
+                subject: blankSubjects[next],
+                discount:
+                  next !== "Products" && discount._tag === "FreeSetup" ? blankOff("Percent", discount) : discount,
               }),
           },
           {
             label: own.appliesTo,
-            options: [
-              { value: "products", label: titles.Products },
-              { value: "domains", label: titles.Domains },
-            ],
+            options: Array.map(Struct.keys(own.subjects), (one) => ({ value: one, label: own.subjects[one] })),
           },
         ),
-        ...(domains === null ? forProducts : forDomains(domains)),
+        ...(subject._tag === "Domains" ? forDomains(subject) : forProducts),
+        Unfold(
+          h,
+          own.contents,
+          h.div.class("form").children(
+            AmountsFields(
+              fields,
+              {
+                path: at("minimum").path,
+                value: value.minimum ?? {},
+                set: (amounts) => at("minimum").set(Record.isEmptyRecord(amounts) ? null : amounts),
+              },
+              currencies,
+              { label: own.minimum, hint: own.minimumHint },
+            ),
+            // A change is of one service, and no other is ordered with it.
+            ...(subject._tag === "Changes"
+              ? []
+              : [
+                  ProductChecks(h, words, texts, fields, at("needs"), shelves, {
+                    label: own.needs,
+                    hint: own.needsHint,
+                  }),
+                  Array.isReadonlyArrayNonEmpty(value.needs) &&
+                    fields.checkbox(at("needsPresent"), { label: own.needsPresent }),
+                ]),
+          ),
+        ).attr("open", value.minimum !== null || Array.isReadonlyArrayNonEmpty(value.needs) ? "" : undefined),
         fields.checkbox(at("newCustomersOnly"), { label: own.newCustomersOnly }),
         fields.checkbox(at("presentCustomersOnly"), { label: own.presentCustomersOnly }),
         fields.checkbox(at("oncePerCustomer"), { label: own.oncePerCustomer }),
@@ -206,19 +241,21 @@ export const PromotionInputs = <M, Whole extends object>(
             ),
         ),
     ),
-    TriedPromotion(h, {
-      props: {
-        terms: Option.getOrNull(decode(Struct.pick(value, Struct.keys(Tried.fields)))),
-        isForDomains: domains !== null,
-        maxUses,
-        currencies,
-        products: Array.flatMap(shelves.products, ({ id, name, parents, prices, status }) => {
-          const cycles = Array.map(prices, Struct.get("cycle"));
-          return status === "retired" || Array.isReadonlyArrayEmpty(cycles)
-            ? []
-            : [{ id, name: words.translate(name), cycles, parents }];
-        }),
-      },
-    }),
+    // It tries orders. What a change costs depends on the service.
+    subject._tag !== "Changes" &&
+      TriedPromotion(h, {
+        props: {
+          terms: Option.getOrNull(decode(Struct.pick(value, Struct.keys(Tried.fields)))),
+          isForDomains: subject._tag === "Domains",
+          maxUses,
+          currencies,
+          products: Array.flatMap(shelves.products, ({ id, name, parents, prices, status }) => {
+            const cycles = Array.map(prices, Struct.get("cycle"));
+            return status === "retired" || Array.isReadonlyArrayEmpty(cycles)
+              ? []
+              : [{ id, name: words.translate(name), cycles, parents }];
+          }),
+        },
+      }),
   );
 };

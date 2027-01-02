@@ -140,6 +140,7 @@ export const records: Messages["records"] = {
   article: "article",
   block: "règle de blocage",
   trustedNetwork: "réseau autorisé",
+  ipRange: "plage d’adresses IP",
   identity_provider: "service de connexion",
   botProtection: "protection contre les robots",
   application: "application",
@@ -390,6 +391,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, en attente de l’équipe`
       : `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, rien de suspect`,
+  OrderHeld: ({ order }) => `Commande ${order} en attente de l’équipe selon les règles sur les commandes suspectes`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined
       ? `Commande ${order} annulée`
@@ -417,6 +419,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `Modification du service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
   ConsoleOpened: ({ service }) => `Ouverture de la console de ${service}`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)} : ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) =>
     `Consultation du mot de passe sous « ${field} » du service ${service}`,
   MailboxMade: ({ service, address }) => `Création de la boîte e-mail ${address} du service ${service}`,
@@ -434,10 +437,20 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Échec de la sauvegarde du service ${service}`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Demande de restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
+  SiteThingMade: ({ name, service, tool }) =>
+    `Création pour le service ${service} : ${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingChanged: ({ name, service, tool }) =>
+    `Modification pour le service ${service} : ${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingRemoved: ({ name, service, tool }) =>
+    `Suppression pour le service ${service} : ${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingEntered: ({ name, service, tool }) =>
+    `Connexion pour le service ${service} : ${vocabulary.siteTool[tool]} ${name}`,
   SshKeyAdded: ({ fingerprint, name, service }) => `Ajout de la clé SSH ${name} (${fingerprint}) au service ${service}`,
   SshKeyRemoved: ({ fingerprint, name, service }) =>
     `Suppression de la clé SSH ${name} (${fingerprint}) du service ${service}`,
   SiteBackupDownloaded: ({ file, service }) => `Téléchargement de ${file} du service ${service}`,
+  SiteBackupRemoved: ({ madeAt, service }) =>
+    `Suppression de la sauvegarde du ${format.moment(madeAt)} du service ${service}`,
   SiteRestored: ({ madeAt, service }) =>
     `Restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
@@ -451,6 +464,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Redirections web du service ${service} modifiées`,
+  IpAddressGiven: ({ ip, service }) => `Adresse IP ${ip} attribuée au service ${service}`,
+  IpAddressReturned: ({ ip, service }) => `Adresse IP ${ip} retirée du service ${service}`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `${isOpen ? "Autorisées" : "Bloquées"} pour le service ${service} : ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
@@ -475,6 +490,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `Demande d’accord à ${to} pour une redirection d’e-mails`,
   ForwardConsentGiven: ({ by }) => `Accord de ${by} pour une redirection d’e-mails`,
   ForwardConsentDeclined: ({ by }) => `Refus de ${by} pour une redirection d’e-mails`,
+  LicenseReleased: ({ service }) => `Licence du service ${service} libérée de son emplacement`,
+  LicenseKeyReplaced: ({ service }) => `Clé de licence du service ${service} remplacée`,
   PassGiven: ({ service, to, until }) =>
     `Envoi à ${to} d’un lien vers le panneau de contrôle de ${service}, valable jusqu’au ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Fin de l’accès de ${to} au panneau de contrôle de ${service}`,
@@ -556,6 +573,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Lien vers le code de transfert du domaine ${format.host(domain)} envoyé à ${to} annulé`,
   DomainOrderSent: ({ domain, to, work }) =>
     `Commande envoyée à ${to} : ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `Code de transfert du domaine ${format.host(domain)} consulté par ${to} avec le lien d’une commande`,
   DomainOrderDone: ({ by, domain, work }) =>
     `Commande exécutée par ${by} : ${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
@@ -643,6 +662,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Devis ${quote} établi pour le titulaire du compte, valable jusqu’au ${format.day(until)}`
       : `Devis ${quote} envoyé à ${recipient}, valable jusqu’au ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Devis ${quote} repris dans le compte`,
   QuoteMessaged: ({ quote }) => `Message au sujet du devis ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,

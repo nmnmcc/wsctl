@@ -177,6 +177,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "Noms de compte" },
     panelPasswordLength: { label: "Longueur des nouveaux mots de passe", help: "12–64" },
     panelPasswordSigns: { label: "Caractères spéciaux dans les nouveaux mots de passe" },
+    hostDomainsOnce: {
+      label: "Héberger chaque domaine une seule fois",
+      help: "Les clients ne peuvent pas commander de site web pour un domaine qui en a déjà un ici ; l’équipe le peut",
+    },
     acceptPaidOrders: {
       label: "Accepter automatiquement les commandes payées",
       help: "Sinon, l’équipe accepte chaque commande",
@@ -187,7 +191,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "Contrôler aussi les commandes des clients connus contre la fraude",
-      help: "Sinon, seulement jusqu’au premier service ou domaine actif ; exige un service antifraude",
+      help: "Sinon, seulement jusqu’au premier service ou domaine actif ; par un service antifraude et selon les règles ci-dessous",
+    },
+    orderSignals: {
+      label: "Commandes suspectes",
+      help: "À partir de 100 points, une commande attend l’équipe ; jusqu’au premier service ou domaine actif, sauf si les clients connus sont aussi contrôlés",
     },
     mailFirstInvoice: { label: "Envoyer la première facture par e-mail" },
     firstInvoiceDays: { label: "Délai de paiement d’une commande" },
@@ -272,6 +280,8 @@ export const settings: Messages["settings"] = {
     affiliatesBilled: { label: "Autofacturation des affiliés professionnels" },
     commissionToBank: { label: "Retrait des commissions vers un compte bancaire" },
     commissionRenews: { label: "Commission due pour" },
+    commissionAddons: { label: "Commission sur les options supplémentaires" },
+    domainCommission: { label: "Commission sur les domaines" },
     affiliatesRememberedFor: { label: "Durée d’attribution" },
     affiliatesJoin: { label: "Inscription libre des clients" },
     affiliatesTold: { label: "Bilan mensuel d’affiliation" },
@@ -396,6 +406,8 @@ export const modules: Messages["modules"] = {
     spamFilter: "Filtre antispam (1 ou 0)",
     dnsControl: "Enregistrements DNS (1 ou 0)",
     systemInfo: "Informations système (1 ou 0)",
+    moreIpv4: "Adresses IPv4 supplémentaires",
+    moreIpv6: "Adresses IPv6 supplémentaires",
   },
   addons: "Formule complémentaire",
 };

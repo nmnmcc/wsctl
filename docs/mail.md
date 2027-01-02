@@ -97,6 +97,7 @@ services give. For all others, and if you have chosen another there, you can als
 | Usage limit reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that                                                                                    |
 | New prices                                                               | [A price change](billing.md#new-prices-for-what-runs) was planned with a mail, on the day that was set for it                                                                                              |
 | Service changed                                                          | A change of plan, term or options was made                                                                                                                                                                 |
+| Service change not made                                                  | Nobody had paid for a [change](billing.md#changing-a-plan) when the next period was billed, so the service stays as it is                                                                                  |
 | Service on a new server                                                  | Its account is at [another server](integrations.md#another-server-for-a-service) now, and staff chose to tell the customer                                                                                 |
 | Cancellation received                                                    | Somebody has cancelled a service, or staff have done it because the customer wants that                                                                                                                    |
 | Withdrawal from contract received                                        | A private customer has [withdrawn from a contract](billing.md#withdrawal-from-a-contract). It says from what, when, and what goes back by when                                                             |
@@ -568,9 +569,9 @@ have no other, add a condition on active services with **Customers without them*
 
 ### Newsletters from another program
 
-If you write your newsletters with [Mailchimp, Brevo, listmonk or Mautic](integrations.md#programs-for-newsletters), wsctl keeps your list there
+If you write your newsletters with [Brevo, listmonk or Mautic](integrations.md#programs-for-newsletters), wsctl keeps your list there
 up to date, and somebody who unsubscribes there has unsubscribed here too. A [plugin](plugins.md#a-program-for-newsletters) can bring another
-program.
+program. There is [none for Mailchimp](integrations.md#mailchimp), into which you can load a file.
 
 **Who is on the list**: whoever wants **All** news and offers and has an account that is not closed. Customers who want one per quarter
 are not on it, as the program would not know which one that is. Write to them with a campaign of wsctl. Several accounts with one
@@ -638,8 +639,14 @@ These let a program into a mailbox only if its owner consents. The form shows th
 such as `https://my.example.com/api/mail-accounts/consent`. Enter it at the provider exactly like that.
 
 - **Google:** in the Google Cloud console, enable the Gmail API, and make an OAuth client for a web application with that
-  address as redirect URI. The scope is `https://mail.google.com/`. If the app is internal to your Google Workspace, it needs
-  no review. The consent for an external app that is still in testing ends after seven days.
+  address as redirect URI. The scope is `https://mail.google.com/`, one of those that Google
+  [restricts](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification). So it
+  depends on the mailbox what you choose for the app:
+  - For a mailbox of your Google Workspace, make the app **Internal**. Google reviews none of these, and the consent does not end by itself.
+  - For an address at gmail.com the app can only be **External**. As long as it is in testing, its consent ends after seven days. Once it
+    is published, Google wants to review it, and wants a security assessment by somebody whom it approves at least every 12 months. It
+    makes an exception for personal use: an app that only you use, or a few people whom you know personally. So do not publish it for
+    anything else. A mailbox of a Google Workspace is the better one for a company.
 - **Microsoft 365:** in Microsoft Entra, register an app with that address as redirect URI of the platform web. Give it the
   delegated permissions `IMAP.AccessAsUser.All` of Office 365 Exchange Online, and `Mail.Send` and `offline_access` of
   Microsoft Graph, and make a client secret. A client secret ends after two years at the latest: enter that day as **Valid

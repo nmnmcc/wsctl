@@ -17,6 +17,7 @@ import { limitText } from "#localization/Measures";
 import { commands, queries } from "../../Client.ts";
 import type { Inputs } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
+import { accountsOf } from "../setup/ServerForm.ts";
 import type { Values } from "./Drafts.ts";
 
 export class ListPackageServers extends UiHttpApi.QueryService<ListPackageServers>()("staff/ListPackageServers", {
@@ -100,7 +101,6 @@ export const Placement = <M>(
 ) => {
   const { catalog, setup, titles } = texts;
   const own = catalog.packages;
-  const { number } = words.format;
   const servers = serversOf(all, account);
   const name = packageIn(panel, account.plan);
   /** What the package holds at a server, if that one has it. */
@@ -165,10 +165,9 @@ export const Placement = <M>(
               ),
           },
           {
-            name: titles.Services,
+            name: setup.servers.accounts,
             isNumber: true,
-            cell: ({ accounts, maxAccounts }) =>
-              maxAccounts === null ? number(accounts) : setup.servers.ofAll(number(accounts), number(maxAccounts)),
+            cell: (server) => accountsOf(words, texts, server),
           },
         ],
       }),

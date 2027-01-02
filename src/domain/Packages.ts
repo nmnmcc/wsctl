@@ -62,6 +62,8 @@ export const PackageServer = Schema.Struct({
   groupName: Schema.String,
   /** How many services it has now, and how many it may have. */
   accounts: Schema.Int,
+  /** How many accounts it has besides, when it was last asked. */
+  others: Schema.Int,
   maxAccounts: Schema.NullOr(Schema.Int),
   /** None if it has none, or has not been asked yet. */
   packages: Schema.Array(PanelPackage),

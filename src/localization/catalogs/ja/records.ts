@@ -132,6 +132,7 @@ export const records: Messages["records"] = {
   article: "記事",
   block: "ブロックルール",
   trustedNetwork: "許可したネットワーク",
+  ipRange: "IP アドレス範囲",
   identity_provider: "ログイン用サービス",
   botProtection: "ボット対策",
   application: "アプリケーション",
@@ -355,6 +356,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、スタッフの確認待ち`
       : `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、問題なし`,
+  OrderHeld: ({ order }) => `注文 ${order} は疑わしい注文のルールによりスタッフの確認待ち`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `注文 ${order} を取消` : `注文 ${order} を取消：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
@@ -375,6 +377,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `サービス ${service} を編集`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ConsoleOpened: ({ service }) => `${service} のコンソールを開く`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
@@ -390,9 +393,15 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元するよう指示`,
+  SiteThingMade: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を作成`,
+  SiteThingChanged: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を変更`,
+  SiteThingRemoved: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を削除`,
+  SiteThingEntered: ({ name, service, tool }) =>
+    `サービス ${service} の${vocabulary.siteTool[tool]} ${name} にログイン`,
   SshKeyAdded: ({ fingerprint, name, service }) => `サービス ${service} に SSH 鍵 ${name}（${fingerprint}）を追加`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `サービス ${service} の SSH 鍵 ${name}（${fingerprint}）を削除`,
   SiteBackupDownloaded: ({ file, service }) => `サービス ${service} の ${file} をダウンロード`,
+  SiteBackupRemoved: ({ madeAt, service }) => `サービス ${service} の ${format.moment(madeAt)} のバックアップを削除`,
   SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
@@ -404,6 +413,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   SiteRedirectsChanged: ({ service }) => `サービス ${service} のウェブ転送を変更`,
+  IpAddressGiven: ({ ip, service }) => `サービス ${service} に IP アドレス ${ip} を割り当て`,
+  IpAddressReturned: ({ ip, service }) => `サービス ${service} から IP アドレス ${ip} を回収`,
   ConnectionsSwitched: ({ connection, isOpen, service }) =>
     `サービス ${service} の${vocabulary.machineConnection[connection]}を${isOpen ? "許可" : "遮断"}`,
   AddressNamed: ({ address, name, service }) =>
@@ -428,6 +439,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `${to} にメール転送への同意を依頼`,
   ForwardConsentGiven: ({ by }) => `${by} がメール転送に同意`,
   ForwardConsentDeclined: ({ by }) => `${by} がメール転送を拒否`,
+  LicenseReleased: ({ service }) => `サービス ${service} のライセンスを使用場所から解除`,
+  LicenseKeyReplaced: ({ service }) => `サービス ${service} のライセンスキーを変更`,
   PassGiven: ({ service, to, until }) =>
     `${service} のコントロールパネルへのリンクを ${to} に送信（有効期限 ${format.moment(until)}）`,
   PassWithdrawn: ({ service, to }) => `${to} による ${service} のコントロールパネルへのアクセスを終了`,
@@ -481,6 +494,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CodeLinkWithdrawn: ({ domain, to }) =>
     `${to} に送ったドメイン ${format.host(domain)} の認証コードへのリンクを取り消し`,
   DomainOrderSent: ({ domain, to, work }) => `${to} に依頼を送信：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `${to} が依頼のリンクからドメイン ${format.host(domain)} の認証コードを表示`,
   DomainOrderDone: ({ by, domain, work }) => `${by} が依頼を完了：${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
     `${by} が依頼を辞退：${vocabulary.leftWork[work](format.host(domain))}（${reason}）`,
@@ -561,6 +576,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `アカウントの所有者宛ての見積書 ${quote} を作成（${format.day(until)} まで有効）`
       : `見積書 ${quote} を ${recipient} に送信（${format.day(until)} まで有効）`,
+  QuoteTaken: ({ quote }) => `見積書 ${quote} をアカウントに追加`,
   QuoteMessaged: ({ quote }) => `見積書 ${quote} についてメッセージを送信`,
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,

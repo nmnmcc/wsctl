@@ -101,7 +101,7 @@ const machine = ({
     firewalls: Array.map(firewalls, (id) => ({ id, status: "applied" })),
   },
   private_net: [],
-  server_type: { id: 1, name: type, description: "CPX22", cores: 2, memory: 4, disk: 80 },
+  server_type: { id: 1, name: type, description: "CPX22", cores: 2, memory: 4, disk: 80, architecture: "x86" },
   location: { id: 1, name: "nbg1", network_zone: "eu-central" },
   image: null,
   iso: null,
@@ -150,6 +150,17 @@ const image = (id: number, status = "available"): Schema.Json => ({
 });
 const snapshots = (...images: ReadonlyArray<Schema.Json>) =>
   turn(`GET /images?type=snapshot&label_selector=wsctl-service==${shop.id}&per_page=50`, { data: { images } });
+/** The image of a disc, and a page of the list of them. */
+const disc = (id: number, description: string, architecture: string | null): Schema.Json => ({
+  id,
+  name: architecture === null ? null : `disc-${id}.iso`,
+  description,
+  type: architecture === null ? "private" : "public",
+  deprecation: null,
+  architecture,
+});
+const discs = (page: number, next: number | null, ...isos: ReadonlyArray<Schema.Json>) =>
+  turn(`GET /isos?page=${page}&per_page=50`, { data: { isos, meta: { pagination: { page, next_page: next } } } });
 const lookup = (...servers: ReadonlyArray<Schema.Json>) =>
   turn(`GET /servers?label_selector=wsctl-service==${shop.id}`, {
     data: {
@@ -194,6 +205,9 @@ const naming = (ip: string, name: string | null) => [
     { ip, dns_ptr: name },
   ),
 ];
+
+/** One series of what was measured. */
+const values = (...told: ReadonlyArray<readonly [number, string]>) => ({ values: told });
 
 layer(database())("Hetzner Cloud", (it) => {
   it.effect("lets wsctl in with a token alone, at the address of its API", () =>
@@ -471,6 +485,55 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
         reason: "Unreachable",
         detail: "Hetzner does not tell yet what the machine uses.",
       });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("tells what the machine did before, with all that was measured at one moment together", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-01-30T12:00:00Z")));
+      const at = 1_769_774_100;
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        turn(
+          "GET /servers/42/metrics?type=cpu,disk,network&start=2026-01-29T12:00:00.000Z&end=2026-01-30T12:00:00.000Z",
+          {
+            data: {
+              metrics: {
+                time_series: {
+                  cpu: values([at, "150"], [at + 60, "NaN"]),
+                  "disk.0.iops.read": values([at, "3"]),
+                  "disk.0.bandwidth.read": values([at, "1024.5"]),
+                  "disk.0.bandwidth.write": values([at, "0"]),
+                  "network.0.bandwidth.in": values([at, "77"]),
+                  "network.0.bandwidth.out": values([at + 60, "12"]),
+                },
+              },
+            },
+          },
+        ),
+      ]);
+      const moments = yield* (yield* Effect.fromNullishOr(hypervisor.course))(account, "day");
+      assert.deepStrictEqual(moments, [
+        {
+          at: DateTime.makeUnsafe(at * 1000),
+          load: 0.75,
+          memoryMegabytes: null,
+          received: 77,
+          sent: null,
+          read: 1024.5,
+          written: 0,
+        },
+        {
+          at: DateTime.makeUnsafe((at + 60) * 1000),
+          load: null,
+          memoryMegabytes: null,
+          received: null,
+          sent: 12,
+          read: null,
+          written: null,
+        },
+      ]);
       yield* assertHeard;
     }),
   );
@@ -756,6 +819,71 @@ layer(database())("What can be done to a machine of Hetzner Cloud", (it) => {
     }),
   );
 
+  it.effect("starts it in the system for repairs, and tells the password of root there", () =>
+    Effect.gen(function* () {
+      const rescued = turn(
+        "POST /servers/42/actions/enable_rescue",
+        {
+          status: 201,
+          data: { root_password: "zCWbFhnu950dUTko5f40", action: action(16, "enable_rescue", "success") },
+        },
+        { type: "linux64" },
+      );
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        rescued,
+        ...acting("POST /servers/42/actions/reset", "reset_server"),
+        reading(machine({ status: "off" })),
+        rescued,
+        ...acting("POST /servers/42/actions/poweron", "start_server"),
+      ]);
+      const { rescue } = yield* Effect.fromNullishOr(hypervisor.deeds);
+      assert(rescue !== undefined);
+      assert.deepStrictEqual(yield* rescue.run(account, null), Redacted.make("zCWbFhnu950dUTko5f40"));
+      yield* rescue.run(account, null);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("inserts the image of a disc that its processor can start, and ejects it", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        discs(1, 2, disc(1, "FreeBSD 14", "x86"), disc(2, "FreeBSD 14", "arm")),
+        discs(2, null, disc(3, "", null)),
+        reading(),
+        ...acting("POST /servers/42/actions/attach_iso", "attach_iso", { iso: "1" }),
+        reading(),
+        ...acting("POST /servers/42/actions/detach_iso", "detach_iso"),
+      ]);
+      const deeds = yield* Effect.fromNullishOr(hypervisor.deeds);
+      const { "eject-disc": eject, "insert-disc": insert } = deeds;
+      assert(eject !== undefined && insert?.choices !== undefined);
+      assert.deepStrictEqual(yield* insert.choices(account), [
+        { id: "1", name: "FreeBSD 14" },
+        { id: "3", name: "3" },
+      ]);
+      yield* insert.run(account, "1");
+      yield* eject.run(account, null);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("lets its customer have as many snapshots as the product or its option says", () =>
+    Effect.gen(function* () {
+      const most = Effect.fnUntraced(function* (chosen: Schema.Json, options = {}) {
+        const { hypervisor } = yield* converse([], chosen);
+        const allowance = hypervisor.backups?.snapshots?.most;
+        assert(allowance !== undefined);
+        return yield* allowance({ ...account, options });
+      });
+      // The product is from before there was such a setting.
+      assert.strictEqual(yield* most(settings), 0);
+      assert.strictEqual(yield* most({ ...settings, snapshots: 2 }), 2);
+      assert.strictEqual(yield* most({ ...settings, snapshots: 2 }, { snapshots: "5" }), 5);
+    }),
+  );
+
   it.effect("is kept as a snapshot, to which it can go back", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([
@@ -802,6 +930,58 @@ layer(database())("What can be done to a machine of Hetzner Cloud", (it) => {
         turn("GET /actions/13", { data: { action: action(13, "rebuild_server", "success") } }),
       ]);
       yield* doing(hypervisor, "reinstall");
+      yield* assertHeard;
+    }),
+  );
+});
+
+const page = (number: number, next: number | null, ...servers: ReadonlyArray<Schema.Json>) =>
+  turn(`GET /servers?page=${number}&per_page=50`, { data: { servers, meta: { pagination: { next_page: next } } } });
+
+layer(database())("The machines of Hetzner", (it) => {
+  it.effect("are listed on all pages with their types and their labels", () =>
+    Effect.gen(function* () {
+      const { assertHeard, driver } = yield* converse([
+        page(1, 2, machine()),
+        page(2, null, machine({ labels: { team: "blue" }, status: "off" })),
+      ]);
+      const first = {
+        id: "42",
+        username: "",
+        domain: Domain.HostName.make("example.com"),
+        called: "example.com",
+        name: "",
+        company: "",
+        email: null,
+        plan: "cpx22",
+        ip: "1.2.3.4",
+        suspended: false,
+        since: Domain.CalendarDate.make("2016-01-30"),
+        reseller: null,
+        data: { id: "42" },
+        mark: shop.id,
+      };
+      assert.deepStrictEqual(yield* driver.accounts?.(server) ?? Effect.succeed([]), [
+        first,
+        { ...first, suspended: null, mark: null },
+      ]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("get the label of a service beside those of the operator", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(machine({ labels: { team: "blue", "wsctl-service": "other" } })),
+        turn(
+          "PUT /servers/42",
+          { data: { server: machine() } },
+          { labels: { team: "blue", "wsctl-service": shop.id } },
+        ),
+        gone,
+      ]);
+      yield* hypervisor.adopt?.(account) ?? Effect.void;
+      yield* hypervisor.adopt?.(account) ?? Effect.void;
       yield* assertHeard;
     }),
   );

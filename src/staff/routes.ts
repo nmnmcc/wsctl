@@ -53,6 +53,8 @@ import {
   BackupRunId,
   BillableId,
   BlockId,
+  IpAssignmentId,
+  IpRangeId,
   BundleId,
   CalendarEventId,
   CampaignId,
@@ -99,6 +101,7 @@ import {
   PictureId,
   PriceChangeId,
   ProductGroupId,
+  PriceSpanId,
   ProductId,
   ProjectId,
   ProjectTaskId,
@@ -530,10 +533,14 @@ export const StaffRoute = Route.union({
           "keep",
           "hand",
           "server",
+          "address",
           "reading",
           "limit",
+          "license",
         ]),
       ),
+      /** What only its panel does with it, and is about to be done. */
+      deed: Schema.optionalKey(ModuleName),
     },
   }),
   EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),
@@ -978,7 +985,12 @@ export const StaffRoute = Route.union({
   ProductPrices: Route.make("/admin/products/:id/prices", {
     params: { id: ProductId },
     /** For which cycle and in which currency it is shown what customers pay. */
-    search: { cycle: Schema.optionalKey(Cycle), currency: Schema.optionalKey(CurrencyCode) },
+    search: {
+      cycle: Schema.optionalKey(Cycle),
+      currency: Schema.optionalKey(CurrencyCode),
+      /** After which entry the history of prices goes on. */
+      before: Schema.optionalKey(PriceSpanId),
+    },
   }),
   ProductDelivery: Route.make("/admin/products/:id/delivery", {
     params: { id: ProductId },
@@ -1012,7 +1024,9 @@ export const StaffRoute = Route.union({
       search: Schema.optionalKey(Schema.String),
       productId: Schema.optionalKey(ProductId),
       /** What sets an add-on up: staff, a change of the account of its service, or a panel by its name. */
-      delivery: Schema.optionalKey(Schema.Union([Schema.Literals(["Staff", "Nothing", "Feature"]), PanelName])),
+      delivery: Schema.optionalKey(
+        Schema.Union([Schema.Literals(["Staff", "Nothing", "License", "Feature"]), PanelName]),
+      ),
       status: Schema.optionalKey(ProductStatus),
     },
   }),
@@ -1097,6 +1111,18 @@ export const StaffRoute = Route.union({
     params: { id: ServerId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
   }),
+  IpRanges: Route.make("/admin/ip-ranges", {
+    search: {
+      edit: Schema.optionalKey(New),
+      /** The address of which somebody wants to know which service has or had it. */
+      ip: text,
+      before: Schema.optionalKey(IpAssignmentId),
+    },
+  }),
+  IpRange: Route.make("/admin/ip-ranges/:id", {
+    params: { id: IpRangeId },
+    search: { form: Schema.optionalKey(Schema.Literal("edit")), before: Schema.optionalKey(IpAssignmentId) },
+  }),
   ServerAccounts: Route.make("/admin/servers/:id/accounts", {
     params: { id: ServerId },
     search: {
@@ -1104,6 +1130,11 @@ export const StaffRoute = Route.union({
       /** The account whose takeover is open. */
       take: Schema.optional(Schema.String),
     },
+  }),
+  ServerMoves: Route.make("/admin/servers/:id/moves", {
+    params: { id: ServerId },
+    /** The server that is asked for the accounts. */
+    search: { to: Schema.optionalKey(ServerId) },
   }),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", {
@@ -1588,7 +1619,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Servers: "settings",
   NewServer: "settings.change",
   Server: "settings",
+  IpRanges: "settings",
+  IpRange: "settings",
   ServerAccounts: "services",
+  ServerMoves: "services",
   NewMailAccount: "all",
   MailAccount: "settings",
   Connections: "settings",

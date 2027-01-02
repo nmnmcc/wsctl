@@ -274,7 +274,7 @@ const connect = Effect.fnUntraced(function* (office: Browser) {
         keepMethods: true,
         // The demo has no form of Stripe, which would need Stripe itself.
         publishableKey: "",
-        secretKey: Redacted.make("played"),
+        restrictedKey: Redacted.make("rk_played"),
         webhookSecret: Redacted.make("played"),
       },
     }),

@@ -254,6 +254,7 @@ export const BooksMonth = Html.component({
             handover,
           })),
         ];
+        const seesCustomers = visit.may("customers");
         const file = (label: string, name: string, href: string) =>
           LinkButton(h, { label, icon: "download", look: "text", href: addressIn(visit.site, href) })
             .attrs({ rel: "external", download: "" })
@@ -301,11 +302,12 @@ export const BooksMonth = Html.component({
                       isForDatev && file(own.datev, nameOf(row), addresses.reports.datev({ query })),
                       isForDatev &&
                         (row.handover ?? datev).hasDebtors &&
+                        seesCustomers &&
                         file(own.datevDebtors, nameOf(row), addresses.reports.datevDebtors({ query })),
                       isForDatev &&
                         datev.hasDocuments &&
                         file(own.datevDocuments, nameOf(row), addresses.reports.datevDocuments({ query })),
-                      ...Array.map(exports, ({ label, program }) =>
+                      ...Array.map(seesCustomers ? exports : [], ({ label, program }) =>
                         file(
                           words.translate(label),
                           nameOf(row),

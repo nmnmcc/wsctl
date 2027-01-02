@@ -5,11 +5,12 @@ import type { Html } from "effect/ui/html";
 import { Field } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Part } from "#components/Record";
+import { type Content, Part } from "#components/Record";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ProductId } from "#domain/Ids";
 import { endonymOf, type Language } from "#domain/Language";
+import type { PictureView } from "#domain/Pictures";
 import type { ProductGroupView } from "#domain/ProductGroups";
 import type { ProductView } from "#domain/Products";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -54,6 +55,8 @@ export const textCells = <M>(fields: Fields.Fields<M, Values>) => {
   return [
     fields.cell("name"),
     fields.cell("description"),
+    fields.cell("tagline"),
+    fields.cell("label"),
     Form.at(search, "title"),
     Form.at(search, "description"),
   ] as const;
@@ -65,7 +68,7 @@ const shownOf = (language: Language) => {
   return isWide ? { title: 30, description: 80 } : { title: 60, description: 160 };
 };
 
-export const ContentInputs = <M>(
+export const ContentInputs = <M, Upload extends Content<M>>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
@@ -76,9 +79,16 @@ export const ContentInputs = <M>(
     groups,
     language,
     original,
+    picture,
   }: Pick<Shelves, "groups"> & {
     readonly group: ProductGroupView | null;
     readonly language: Language;
+    /** Those to choose from, for whoever may see them. */
+    readonly picture: {
+      readonly all: ReadonlyArray<PictureView>;
+      /** Where a new one is added. */
+      readonly upload: Upload;
+    } | null;
     /** The language from which the others are translated. */
     readonly original: Language;
   },
@@ -91,7 +101,7 @@ export const ContentInputs = <M>(
   const { number } = words.format;
   const { whole } = form;
   const { place } = whole.value;
-  const [name, description, title, summary] = textCells(fields);
+  const [name, description, tagline, label, title, summary] = textCells(fields);
   const shown = shownOf(language);
 
   /** What a text is to be translated from, unless it is the original. */
@@ -107,6 +117,13 @@ export const ContentInputs = <M>(
       "texts",
       { label: own.texts },
       fields.inLanguage(name, language, { label: common.name, ...hintOf(name) }),
+      place !== null && fields.inLanguage(tagline, language, { label: own.tagline, ...hintOf(tagline) }),
+      place !== null &&
+        fields.inLanguage(label, language, {
+          label: common.extensions.label,
+          hint: own.labelHint,
+          ...hintOf(label),
+        }),
       fields.inLanguage(description, language, { label: common.description, rows: 4 }),
       longer !== "" &&
         Field(
@@ -115,8 +132,20 @@ export const ContentInputs = <M>(
           { id: form.id("original"), label: translations.originalIn(endonymOf(original)), isRequired: true },
           h.textarea.attrs({ id: form.id("original"), rows: "4", disabled: "", lang: original }).value(longer),
         ),
-      marks(["name", "description"]),
+      marks(["name", "tagline", "label", "description"]),
     ),
+    place !== null &&
+      picture !== null &&
+      fields.group(
+        "picture",
+        { label: own.picture },
+        fields.optionalSelect(fields.cell("pictureId"), {
+          label: own.picture,
+          options: Array.map(picture.all, ({ id, name: called }) => ({ value: id, label: called })),
+        }),
+        picture.upload,
+        marks(["pictureId"]),
+      ),
     group !== null && Specifications(h, words, texts, group, product.id),
     place !== null &&
       fields.group(

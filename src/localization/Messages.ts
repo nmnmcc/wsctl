@@ -34,6 +34,7 @@ import type { HoldKind, RespiteKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { InclusionTerm } from "#domain/IncludedDomains";
 import type { LeftWork, Task } from "#domain/Job";
+import type { LicenseMark } from "#domain/Licenses";
 import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction, MachineConnection } from "#domain/Modules";
@@ -54,6 +55,7 @@ import type { Audience } from "#domain/SecondSteps";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
+import type { SiteTool } from "#domain/SiteTools";
 import type { Change } from "#domain/Statements";
 import type { ClosedBy, FileKind } from "#domain/StoredFile";
 import type { SubmissionState } from "#domain/Submissions";
@@ -466,6 +468,8 @@ export interface Vocabulary {
   readonly priceOfYears: (price: string, years: string) => string;
   readonly dataPart: Names<DataPart>;
   readonly takenList: Names<TakenList>;
+  /** One of what a website is made of. */
+  readonly siteTool: Names<SiteTool>;
   readonly dataRequestKind: Names<DataRequestKind>;
   readonly dataRequestState: Names<DataRequestState>;
   readonly erasureGround: Names<ErasureGround>;
@@ -885,6 +889,24 @@ export interface SharedMessages extends Pick<
     readonly from: (moment: string) => string;
   };
   /** What can be done to a virtual machine. */
+  /** The key of a service that is software. */
+  readonly license: {
+    readonly title: string;
+    readonly key: string;
+    /** Where its program runs. */
+    readonly place: string;
+    readonly unused: string;
+    /** In the place of that, if its product does not say where it may run. */
+    readonly anywhere: string;
+    readonly since: string;
+    readonly checkedAt: string;
+    readonly movesLeft: string;
+    readonly release: string;
+    readonly released: string;
+    readonly releaseQuestion: string;
+    readonly releaseConsequence: string;
+    readonly mark: Names<LicenseMark>;
+  };
   readonly machine: {
     readonly title: string;
     readonly on: string;
@@ -902,6 +924,8 @@ export interface SharedMessages extends Pick<
     /** What is said of connections that get through, and of those that are stopped. */
     readonly allowed: string;
     readonly blocked: string;
+    /** Instead of a choice, while there is nothing that could be chosen. */
+    readonly nothingToChoose: string;
   };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */

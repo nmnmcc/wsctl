@@ -1,6 +1,8 @@
 /** What a paid invoice changes besides the books, and what becomes of that when its payment turns out to be none. */
 import { Array, Effect, Layer, Result } from "effect";
 
+import type { OrderId } from "#domain/Ids";
+
 import * as Acceptance from "./Acceptance.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Corrections from "./Corrections.ts";
@@ -11,6 +13,7 @@ import type { Item } from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { auditAccount } from "./Operation.ts";
+import * as OrderReview from "./OrderReview.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as Services from "./Services.ts";
@@ -58,14 +61,29 @@ const each = <K extends "domainExtraId" | "domainId" | "meterId" | "serviceId" |
   return { bring: all(bring), takeBack: all(takeBack) };
 };
 
+/** Does something for each order that an invoice is for. */
+const eachOrder =
+  (bring: Step<[OrderId]>): Step<[Ledger.Invoice]> =>
+  ({ id: invoiceId }) =>
+    Effect.flatMap(
+      Database.use(({ read }) => read.query.orders.findMany({ where: { invoiceId }, columns: { id: true } })),
+      (orders) => Effect.forEach(orders, ({ id }) => bring(id), { discard: true }),
+    );
+
 /** In the order in which they are brought. They are taken back in the opposite one. */
 const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
+  // The payment may say what has the order wait, and then nothing of it may begin.
+  { bring: eachOrder(OrderReview.weigh), takeBack: stays },
   each("serviceId", { bring: Services.paid, takeBack: Services.retract }),
   each("serviceId", {
-    bring: (id, _, invoice) => Affiliates.earn(invoice, id),
-    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, id),
+    bring: (id, _, invoice) => Affiliates.earn(invoice, { _tag: "Service", id }),
+    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, { _tag: "Service", id }),
   }),
   each("domainId", { bring: Domains.paid, takeBack: Domains.retract }),
+  each("domainId", {
+    bring: (id, _, invoice) => Affiliates.earn(invoice, { _tag: "Domain", id }),
+    takeBack: (id, _, invoice) => Affiliates.forfeit(invoice, { _tag: "Domain", id }),
+  }),
   // How long an extra is paid for depends on its domain.
   each("domainExtraId", { bring: DomainExtras.paid, takeBack: DomainExtras.retract }),
   each("upgradeId", { bring: Upgrades.paid, takeBack: stays }),
@@ -75,14 +93,7 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
     takeBack: stays,
   },
   each("meterId", { bring: (_, lines) => Services.relieve(lines), takeBack: stays }),
-  {
-    bring: Effect.fnUntraced(function* ({ id: invoiceId }) {
-      const { read } = yield* Database;
-      const orders = yield* read.query.orders.findMany({ where: { invoiceId }, columns: { id: true } });
-      yield* Effect.forEach(orders, ({ id }) => Acceptance.paid(id), { discard: true });
-    }),
-    takeBack: stays,
-  },
+  { bring: eachOrder(Acceptance.paid), takeBack: stays },
   // What a service was told stays true until a credit note says otherwise, as the money is still owed.
   { bring: ({ id }) => TaxRecords.paid(id), takeBack: stays },
   {

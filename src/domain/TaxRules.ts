@@ -300,12 +300,20 @@ export const taxation = (
   const contained = taxInclusive ? atHome : null;
   const isAbroad = (country: CountryCode) => home.country !== null && country !== home.country;
 
-  /** Whether someone is a company in another country, with a number of another country, and so owes the tax there. */
-  const isReversed = (who: Taxed): boolean =>
-    taxes &&
-    Predicate.isNotNull(who.address) &&
-    isAbroad(who.address.country) &&
-    Option.exists(confirmed(who), ({ country }) => isAbroad(country) && owesItself(country));
+  /**
+   * Whether someone is a company in another country, and so owes the tax there. Everybody can read the numbers of others,
+   * so one says something only of whoever is where it is from.
+   */
+  const isReversed = (who: Taxed): boolean => {
+    const { address } = who;
+    return (
+      taxes &&
+      address !== null &&
+      isAbroad(address.country) &&
+      owesItself(address.country) &&
+      Option.exists(confirmed(who), ({ country }) => country === address.country)
+    );
+  };
   const policyFor = (who: Taxed): Policy =>
     isReversed(who)
       ? reversed

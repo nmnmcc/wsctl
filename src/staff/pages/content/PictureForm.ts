@@ -9,11 +9,13 @@ import { enclosing, Enclosures, Files } from "#components/Files";
 import * as Form from "#components/Form";
 import { type Wording, Words } from "#components/Words";
 import type { Ready } from "#components/Writing";
+import type { PictureId } from "#domain/Ids";
 import type { Page } from "#domain/Page";
 import { markOf, type PictureView } from "#domain/Pictures";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import type { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -22,6 +24,11 @@ export class ListPictures extends UiHttpApi.QueryService<ListPictures>()("staff/
   group: "staffContent",
   endpoint: "pictures",
 }) {}
+export class GetPicture extends UiHttpApi.QueryService<GetPicture>()("staff/GetPicture", {
+  ...queries,
+  group: "staffContent",
+  endpoint: "picture",
+}) {}
 export class AddPictures extends UiHttpApi.CommandService<AddPictures>()("staff/AddPictures", {
   ...commands,
   group: "staffContent",
@@ -29,6 +36,10 @@ export class AddPictures extends UiHttpApi.CommandService<AddPictures>()("staff/
   args: { files: Files },
   request: ({ files }) => ({ payload: enclosing(files) }),
 }) {}
+
+/** What to ask for to learn about a picture, if there is one and staff may see it. */
+export const pictureOf = ({ sees }: { readonly sees: (tag: StaffRoute["_tag"]) => boolean }, id: PictureId | null) =>
+  id === null || !sees("Pictures") ? undefined : { params: { id } };
 
 /** What was added last. A text can do without it until it is there. */
 export const newestOf = <A, E>(found: AsyncResult.AsyncResult<Pick<Page<A>, "entries">, E>): ReadonlyArray<A> =>

@@ -137,7 +137,7 @@ layer(services)("What visitors find", (test) => {
       assert.include(page, 'href="https://my.example/help/privacy"');
       assert.include(yield* asked("/help", "de"), 'href="https://one.example/datenschutz"');
       assert.include(yield* asked("/help", "ja"), 'href="https://my.example/help/privacy"');
-      assert.include(page, 'aria-label="Mastodon"');
+      assert.include(page, '<a href="https://social.example/@one" rel="me noopener">Mastodon</a>');
       assert.include(page, "&lt;b&gt;Half price&lt;/b&gt;");
       assert.include(page, '<a href="https://one.example/sale"');
     }),
@@ -158,7 +158,7 @@ layer(services)("What visitors find", (test) => {
         "Hosting that stays up</h1>",
         "https://blog.example/",
         "https://one.example/legal",
-        'aria-label="Mastodon"',
+        'rel="me noopener">Mastodon</a>',
         "Half price",
         "Since 2009",
       ];

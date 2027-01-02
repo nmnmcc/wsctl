@@ -52,17 +52,13 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
       query: TransferFile,
       success: HttpApiSchema.StreamUint8Array({ contentType: "application/xml" }),
       error,
-    })
-      .annotate(TakesAway, "transfers")
-      .annotate(NeedsOfStaff, "billing.change"),
+    }).annotate(TakesAway, "transfers"),
     /** The transfers of commission as a table for a spreadsheet, in any currency and to any account. */
     HttpApiEndpoint.get("transfersTable", "/affiliates/transfers/table", {
       query: TransferFile,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    })
-      .annotate(TakesAway, "transfers")
-      .annotate(NeedsOfStaff, "billing.change"),
+    }).annotate(TakesAway, "transfers"),
     /** Makes a customer an affiliate, as they can do by themselves, so that staff can say who brought an order. */
     HttpApiEndpoint.post("enrol", "/affiliates", { payload: NewAffiliate, success: AffiliateId, error }).annotate(
       NeedsOfStaff,

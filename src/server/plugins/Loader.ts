@@ -171,7 +171,12 @@ const ModuleWords = Schema.Struct({
 /** There is nothing to set up. */
 const PlainWords = Schema.Struct(Struct.omit(ModuleWords.fields, ["settings"]));
 
-const GatewayWords = Schema.Struct({ ...ModuleWords.fields, pay: Text });
+/** What a service wants to be said where it is used, if it wants that. */
+const noticed = { notice: Schema.optionalKey(Text) };
+
+const GatewayWords = Schema.Struct({ ...ModuleWords.fields, ...noticed, pay: Text });
+
+const CaptchaWords = Schema.Struct({ ...ModuleWords.fields, ...noticed });
 
 const EntryWords = Schema.Struct({ label: Text, hint: Schema.optionalKey(Text) });
 
@@ -181,9 +186,22 @@ const PanelWords = Schema.Struct({
     user: Schema.optionalKey(Schema.Struct({ name: EntryWords, secret: EntryWords })),
     key: Schema.optionalKey(EntryWords),
   }),
+  deeds: Schema.optionalKey(
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        ...EntryWords.fields,
+        choice: Schema.optionalKey(Text),
+        secret: Schema.optionalKey(Text),
+      }),
+    ),
+  ),
+  kept: Schema.optionalKey(Schema.Record(Schema.String, EntryWords)),
 });
 
 const ReportWords = Schema.Struct({ label: Text, about: Text, columns: Schema.Record(Schema.String, Text) });
+
+const isModuleName = Schema.is(ModuleName);
 
 const wordsOf = <S extends Schema.Constraint>(words: S) => Schema.optionalKey(Schema.Record(Schema.String, words));
 
@@ -198,7 +216,7 @@ const Needed = Schema.Struct({
   rateSources: wordsOf(ModuleWords),
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
-  captchas: wordsOf(ModuleWords),
+  captchas: wordsOf(CaptchaWords),
   secondSteps: wordsOf(ModuleWords),
   fileStores: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
@@ -233,6 +251,9 @@ const inEvery = (texts: Plugin["texts"], english: string, path: ReadonlyArray<st
 
 /** A text of a module in every language, which is this one in English and stands there among its words. */
 type Say = (english: string, ...path: ReadonlyArray<string>) => Words;
+
+const noticeOf = ({ notice }: { readonly notice?: string }, say: Say): Words | null =>
+  notice === undefined ? null : say(notice, "notice");
 
 /** What every module of a plugin is. */
 type Described = Omit<Module, "nature">;
@@ -289,7 +310,7 @@ const gateways: Family<Kinds.GatewayKind, typeof GatewayWords.Type, GatewayModul
       : [`The notice about notifications stands before ${notifications.before}, which is no setting.`],
   load: (kind, module, { said, say }, shared) => {
     const { charges, means, notifications, taken } = kind;
-    const nature = { charges, means, notifications, taken, pay: say(said.pay, "pay") };
+    const nature = { charges, means, notifications, taken, pay: say(said.pay, "pay"), notice: noticeOf(said, say) };
     return Effect.succeed({ ...account(kind, module, shared), nature });
   },
 };
@@ -348,7 +369,7 @@ const isFrom = (address: string, hosts: ReadonlyArray<string>): boolean => {
   );
 };
 
-const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule> = {
+const captchas: Family<Kinds.CaptchaKind, typeof CaptchaWords.Type, CaptchaModule> = {
   shelf: "captchas",
   called: "service that tells people from programs",
   wrong: ({ hosts, script }) => [
@@ -358,9 +379,10 @@ const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule
     ),
     ...(isFrom(script, hosts) ? [] : [`The script ${script} is from none of the hosts of its widget.`]),
   ],
-  load: (kind, module, _, shared) => {
+  load: (kind, module, { said, say }, shared) => {
     const { hosts, name, opens, options, script } = kind;
-    return Effect.succeed({ ...account(kind, module, shared), nature: { hosts, name, opens, options, script } });
+    const nature = { hosts, name, opens, options, script, notice: noticeOf(said, say) };
+    return Effect.succeed({ ...account(kind, module, shared), nature });
   },
 };
 
@@ -502,12 +524,22 @@ const registrars: Family<Kinds.RegistrarKind, typeof ModuleWords.Type, Registrar
 const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
   shelf: "panels",
   called: "panel",
-  wrong: ({ access, options, plan }, fields, said) => {
+  wrong: ({ access, deeds, kept, options, plan }, fields, said) => {
     const untold = Array.filter(access, (way) => Option.exists(said, (words) => words.access[way] === undefined));
+    const wordless = [
+      ...Array.filter(deeds, (name) => Option.exists(said, (words) => words.deeds?.[name] === undefined)),
+      ...Array.filter(kept, (name) => Option.exists(said, (words) => words.kept?.[name] === undefined)),
+    ];
     const names = [...Array.map(fields, Struct.get("name")), ...Struct.keys(limits), addonPrefix];
     return [
       ...(Array.isReadonlyArrayEmpty(access) ? ["Nothing lets wsctl in."] : []),
       ...Array.map(untold, (way) => `The English words of its access by ${way} are missing.`),
+      ...Array.map(wordless, (name) => `The English words of ${name} are missing.`),
+      ...Array.map(
+        Array.filter(deeds, (name) => !isModuleName(name)),
+        (name) =>
+          `What it does is called ${globalThis.String(name)}, which is no name of small letters, digits and hyphens.`,
+      ),
       ...(plan === null || Array.contains(names, plan) ? [] : [`The plan is named by ${plan}, which is no setting.`]),
       ...Array.map(
         Array.filter(options, (option) => !Array.contains(names, option)),
@@ -541,6 +573,23 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
       access,
       actions,
       consoleHosts,
+      deeds: Array.flatMap(kind.deeds, (name) => {
+        const words = said.deeds?.[name];
+        if (words === undefined || !isModuleName(name)) return [];
+        const { choice, secret } = words;
+        return [
+          {
+            name,
+            ...entry(words, "deeds", name),
+            choice: choice === undefined ? null : say(choice, "deeds", name, "choice"),
+            secret: secret === undefined ? null : say(secret, "deeds", name, "secret"),
+          },
+        ];
+      }),
+      kept: Array.flatMap(kind.kept, (name) => {
+        const words = said.kept?.[name];
+        return words === undefined ? [] : [{ name, ...entry(words, "kept", name) }];
+      }),
       hasOwnAddress,
       languages,
       oneUser,

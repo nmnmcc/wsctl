@@ -37,7 +37,6 @@ import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
 import type { OptionValueId, ProductGroupId, ProductId } from "#domain/Ids";
 import type { IncludedDomain } from "#domain/IncludedDomains";
-import { PromotionRefusal } from "#domain/Promotions";
 import {
   type CartQuote,
   comparedBy,
@@ -83,13 +82,16 @@ import * as Limits from "./Limits.ts";
 import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as Premiums from "./Premiums.ts";
+import * as PriceSpans from "./PriceSpans.ts";
 import * as Pricing from "./Pricing.ts";
+import * as Promotions from "./Promotions.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
 import { isWorkOfStaff } from "./Services.ts";
 import {
   listed,
   maybeTextFor,
+  listedFor,
   offerFor,
   searchTextsFor,
   type Shopper,
@@ -101,7 +103,6 @@ import {
   type Visitor,
 } from "./Shoppers.ts";
 import * as StockWaits from "./StockWaits.ts";
-import { Tallies } from "./Tallies.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
@@ -125,19 +126,38 @@ const offersOf = (
 const entryOf = (
   product: Pick<
     Pricing.Product,
-    "description" | "id" | "name" | "periods" | "quantities" | "slug" | "stock" | "taxClassId" | "taxable" | "termDays"
+    | "label"
+    | "description"
+    | "id"
+    | "name"
+    | "periods"
+    | "picture"
+    | "quantities"
+    | "slug"
+    | "stock"
+    | "tagline"
+    | "taxClassId"
+    | "taxable"
+    | "termDays"
   > &
     Pricing.Sold,
   buyer: Viewer,
+  before: PriceSpans.Before,
 ) => {
   const textOf = textsFor(buyer);
-  const offers = offersOf(product, buyer);
+  const maybeTextOf = maybeTextFor(buyer);
+  const offers = Array.map(offersOf(product, buyer), (offer) => {
+    const was = before(product.id, offer.cycle);
+    return { ...offer, before: was === null ? null : listedFor(was, buyer, product) };
+  });
   const { slug } = product;
   return Array.isReadonlyArrayNonEmpty(offers) && Predicate.isNotNull(slug)
     ? Option.some({
-        ...Struct.pick(product, ["id", "payType", "quantities", "periods", "termDays"]),
+        ...Struct.pick(product, ["id", "picture", "payType", "quantities", "periods", "termDays"]),
         slug,
         name: textOf(product.name),
+        tagline: maybeTextOf(product.tagline),
+        label: maybeTextOf(product.label),
         description: textOf(product.description),
         offers,
         isSoldOut: Predicate.isNotNull(product.stock) && product.stock <= 0,
@@ -163,13 +183,14 @@ const sectionOf = (
   compared: Compared,
   bundles: StoreGroup["bundles"],
   buyer: Viewer,
+  before: PriceSpans.Before,
 ): StoreGroup => {
   const textOf = textsFor(buyer);
   const maybeTextOf = maybeTextFor(buyer);
   const traits = Array.filter(compared, ({ groupId }) => groupId === id);
   const products = Array.getSomes(
     Array.map(sold, (product) =>
-      Option.map(entryOf(product, buyer), (entry) => ({
+      Option.map(entryOf(product, buyer, before), (entry) => ({
         ...entry,
         traits: Record.fromEntries(
           Array.flatMap(traits, ({ had, id: trait }) =>
@@ -290,8 +311,9 @@ const sections = Effect.fnUntraced(function* (
     ),
   }));
   const offered = Array.flatMap(sold, Struct.get("products"));
+  const before = yield* PriceSpans.beforeOf(offered, buyer.currency);
   return {
-    groups: Array.map(sold, (group) => sectionOf(group, compared, bundles.entriesOf(group.id), buyer)),
+    groups: Array.map(sold, (group) => sectionOf(group, compared, bundles.entriesOf(group.id), buyer, before)),
     extras: extrasOf(offered, buyer),
     taxes: taxesFor(buyer, [
       ...offered,
@@ -302,10 +324,12 @@ const sections = Effect.fnUntraced(function* (
 });
 
 /** The section in which a product is to stand, with nothing else in it, as a visitor would see it. */
-export const sectionWith = Effect.fn("Store.sectionWith")(function* (
+export const sectionWith = Effect.fn("Store.sectionWith")(function* <E, R>(
   id: ProductGroupId,
   /** The product with its prices in the currency in which it is seen. */
   priced: (currency: CurrencyCode) => Entry,
+  /** What it would be said to have cost before. */
+  beforeIn: (currency: CurrencyCode) => Effect.Effect<PriceSpans.Before, E, R>,
   look: Look,
 ) {
   const { read } = yield* Database;
@@ -315,7 +339,13 @@ export const sectionWith = Effect.fn("Store.sectionWith")(function* (
   return {
     currency,
     taxes: taxesFor(buyer, [product]),
-    group: sectionOf({ ...found, products: [product] }, yield* Traits.inGroups([id]), [], buyer),
+    group: sectionOf(
+      { ...found, products: [product] },
+      yield* Traits.inGroups([id]),
+      [],
+      buyer,
+      yield* beforeIn(buyer.currency),
+    ),
     extras: [],
   } satisfies StoreSection;
 });
@@ -446,7 +476,8 @@ const detailsOf = Effect.fnUntraced(function* (found: Pricing.Product, { buyer, 
   const { today } = yield* Office;
   const { id } = found;
   const textOf = textsFor(buyer);
-  const entry = yield* asked(Effect.succeed(Option.getOrUndefined(entryOf(found, buyer))));
+  const before = yield* PriceSpans.beforeOf([found], buyer.currency);
+  const entry = yield* asked(Effect.succeed(Option.getOrUndefined(entryOf(found, buyer, before))));
   const group = yield* asked(Effect.succeed(found.group ?? undefined));
   const maybeTextOf = maybeTextFor(buyer);
   const extensions = yield* extensionsFor(buyer);
@@ -610,6 +641,7 @@ export const recommended = Effect.fn("Store.recommended")(function* (ids: Readon
             status: { in: [...OpenServiceStatus.literals] },
           },
         });
+  const before = yield* PriceSpans.beforeOf(products, buyer.currency);
   const isSold = Schema.is(SoldProductStatus);
   const maybeTextOf = maybeTextFor(buyer);
   return {
@@ -623,7 +655,7 @@ export const recommended = Effect.fn("Store.recommended")(function* (ids: Readon
             group !== null &&
             isSold(status) &&
             !Array.some(owned, ({ productId }) => productId === id)
-            ? Array.map(Option.toArray(entryOf(one, buyer)), (entry) => ({
+            ? Array.map(Option.toArray(entryOf(one, buyer, before)), (entry) => ({
                 ...entry,
                 group: group.slug,
                 reason: maybeTextOf(reason),
@@ -990,21 +1022,6 @@ export const confirm = Effect.fn("Store.confirm")(function* ({
   );
 });
 
-const codes: Limits.Limit = { limit: 60, window: "1 minute" };
-
-/**
- * Nobody shall find the codes of promotions by trying. Whoever has one asks with it at each change of their order, and many
- * behind the same address may have it from the same mail, so only what is no code counts.
- */
-const limitCodes = Effect.fnUntraced(function* ({ promotion: code }: Cart) {
-  if (code === null) return;
-  const tries = ["promotion", Limits.visitorOf(columns(yield* Actor).ip)] as const;
-  yield* Limits.allow(tries, codes);
-  const { read } = yield* Database;
-  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
-  if (found !== undefined) yield* Limits.giveBack(tries, codes);
-});
-
 const renewedNames: Limits.Limit = { limit: 300, window: "1 hour" };
 
 /** Nobody shall go through all names to learn which are with this operator. */
@@ -1015,34 +1032,14 @@ const limitNames = Effect.fnUntraced(function* ({ renewedNames: { length } }: Ca
 
 /** Refuses a cart that a visitor cannot order as it is. */
 export const expectOrderable = Effect.fn("Store.expectOrderable")(function* (cart: Cart, visitor: Visitor) {
-  yield* limitCodes(cart);
+  yield* Promotions.limitCodes(cart.promotion);
   const { buyer } = yield* shopperOf(visitor);
   yield* Renewals.cart(cart, buyer);
 });
 
-const isRefusal = Schema.is(PromotionRefusal);
-
-/**
- * Counts that a code did not count for what somebody wants, so that staff see what keeps people from using it. A cart has
- * its price anew with every change, so each visitor counts once in a day.
- */
-const noteRefusal = Effect.fnUntraced(function* (promotion: CartQuote["promotion"]) {
-  const actor = yield* Actor;
-  // Staff who try it out for a customer are none of them.
-  if (promotion === null || promotion.refusal === null || (actor._tag !== "Guest" && actor._tag !== "User")) return;
-  const { code, refusal } = promotion;
-  const { rule } = refusal;
-  if (!isRefusal(rule)) return;
-  const { read } = yield* Database;
-  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
-  if (found === undefined) return;
-  const isFirst = yield* Limits.isFirst(["refusal", found.id, rule, Limits.visitorOf(actor.ip)], "1 day");
-  if (isFirst) yield* Tallies.use(({ refuse }) => refuse(found.id, rule));
-});
-
 /** What a cart costs without ordering it, and what of it cannot be ordered. */
 export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
-  yield* limitCodes(cart);
+  yield* Promotions.limitCodes(cart.promotion);
   yield* limitNames(cart);
   const { buyer, currency } = yield* shopperOf(visitor);
   const { customerId, finding = null, isUndecided = false, seesCredit = false, stranger = unknown } = visitor;
@@ -1063,6 +1060,6 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
         );
   const rule = WithdrawalRights.ruleOf(settings, who);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
-  if (!isUndecided) yield* noteRefusal(quoted.promotion);
+  if (!isUndecided) yield* Promotions.noteRefusal(quoted.promotion);
   return { ...quoted, taxedIn: buyer.taxedIn, taxesFollowAddress: buyer.followsAddress } satisfies CartQuote;
 });
