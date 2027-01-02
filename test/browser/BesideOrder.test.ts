@@ -1,15 +1,13 @@
 /** How an order is paid with the form of a provider beside it. The provider is played, as a test reaches none. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Schema } from "effect";
+import { Array, Effect, Schema } from "effect";
 import type { Page } from "playwright-core";
 
 import { stripeScript } from "#components/Element";
-import { given, open, signIn } from "#demo/Browser";
-import { staffEmail } from "#demo/Sample";
-import { AccountInput } from "#domain/Modules";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, narrow, opened, settled, visitor } from "./person.ts";
+import { offerStripe } from "./stripe.ts";
 import { agree, at, checkOut, fillCart, looks, send, services } from "./walk.ts";
 
 /**
@@ -61,21 +59,8 @@ const begunWith = Schema.decodeUnknownOption(Schema.fromJsonString(Begun));
 
 /** Has the server offer Stripe with a form of its own, and somebody new put a product into their basket. */
 const shopping = Effect.gen(function* () {
-  const { offer, url } = yield* Installation;
-  const { staff } = yield* open(url).pipe(Effect.tap((api) => signIn(api, "staff", staffEmail)));
-  yield* staff.connections.saveAccount({
-    params: { kind: "gateway", name: "stripe" },
-    payload: yield* given(AccountInput, {
-      enabled: false,
-      settings: {
-        keepMethods: true,
-        publishableKey: "pk_test_1",
-        restrictedKey: Redacted.make("rk_test_1"),
-        webhookSecret: Redacted.make("whsec_1"),
-      },
-    }),
-  });
-  yield* offer("stripe");
+  const { url } = yield* Installation;
+  yield* offerStripe("pk_test_1");
   const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
   const begun = Array.empty<typeof Begun.Type>();
   yield* asked(() =>

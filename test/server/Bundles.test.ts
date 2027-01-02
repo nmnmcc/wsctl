@@ -128,7 +128,10 @@ layer(World.layer, { buildPerTest: true })("Bundles", (test) => {
   test.effect("leave a product with a domain that its customer has to have already, if theirs is taken out", () =>
     Effect.gen(function* () {
       const under = HostName.make("tokyo1.example.net");
-      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { temporaryUnder: under } });
+      const product = yield* World.addProduct({
+        prices: { monthly: 1000 },
+        values: { requireDomain: true, temporaryUnder: under },
+      });
       const id = yield* add([part(hosting(product)), part(domain())], sum(1999));
       const cart = cartOf(id, product);
       assert.deepStrictEqual(yield* owned(cart), [false]);

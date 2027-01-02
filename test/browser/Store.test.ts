@@ -210,7 +210,7 @@ layer(services, {
       yield* asked(() => sum.getByText("JP¥").waitFor());
       yield* asked(() => fieldOf(page, "account.address.country").selectOption("FR"));
       yield* asked(() => sum.getByText("€14.00").waitFor());
-      yield* asked(() => page.locator("main .order-sum").getByRole("link", { name: "Edit", exact: true }).click());
+      yield* asked(() => page.locator("main .order-sum").getByRole("link", { name: "Edit: Order" }).click());
       const cart = page.getByRole("dialog", { name: "Cart" });
       yield* asked(() => cart.getByRole("link", { name: "Checkout €14.00" }).waitFor());
       yield* asked(() => page.keyboard.press("Escape"));
