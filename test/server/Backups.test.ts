@@ -30,6 +30,8 @@ import type { StoreId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import * as Backups from "#server/Backups";
 import { Database } from "#server/database/Database";
+import { Dumper } from "#server/database/Dumper";
+import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
@@ -426,6 +428,43 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       yield* Backups.make;
       assert.deepStrictEqual((yield* course)[0], { state: "verified", steps: ["dump", "connect", "write", "verify"] });
       World.isWith(yield* inquiry(Backups.view), { failures: 0, madeAt });
+    }),
+  );
+
+  test.effect("that cannot be restored change nothing, and say why", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const sql = yield* SqlClient.SqlClient;
+      const { dump, restore: putBack } = yield* Dumper;
+      // This belongs to no schema, so it is still there when the one of the backup comes.
+      yield* Effect.orDie(sql`create publication everything`);
+      const file = yield* files.makeTempFileScoped();
+      yield* dump(file);
+      const { detail } = yield* Effect.flip(putBack(file));
+      assert.include(detail, 'publication "everything" already exists');
+      assert.notInclude(detail, "drop cascades");
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.currencies)), 2);
+    }),
+  );
+
+  test.effect("take the place of all that is there, and leave nothing of it", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const sql = yield* SqlClient.SqlClient;
+      const { dump, restore: putBack } = yield* Dumper;
+      const schemas = Effect.map(
+        Effect.orDie(sql<{ name: string }>`select nspname as name from pg_namespace order by nspname`),
+        Array.map(({ name }) => name),
+      );
+      const before = yield* schemas;
+      const file = yield* files.makeTempFileScoped();
+      yield* dump(file);
+      yield* World.addCustomer("Ada Lovelace");
+      yield* Effect.orDie(sql`create schema elsewhere`);
+      yield* Effect.orDie(sql`create table elsewhere.notes (text text)`);
+      yield* putBack(file);
+      assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.customers)), 0);
+      assert.deepStrictEqual(yield* schemas, before);
     }),
   );
 

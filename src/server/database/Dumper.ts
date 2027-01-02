@@ -10,19 +10,58 @@ import { type ModuleError, unreachable, unsupported } from "../modules/ModuleErr
 import * as Variables from "../Variables.ts";
 import { announcement } from "./TableChanges.ts";
 
-/** Removes everything, and leaves the database as `createdb` makes one. */
+/** What is there instead of a backup is called so until it is gone. */
+const replaced = "replaced_";
+
+/**
+ * Puts everything aside, and leaves the database as `createdb` makes one. To drop it here would take a lock for each table,
+ * index and rule until the end, for which PostgreSQL has no room with its usual settings.
+ */
 const clearing = `
+set client_min_messages = warning;
 begin;
 do $$
 declare
-  name text;
+  one record;
 begin
-  for name in select nspname from pg_namespace where nspname !~ '^pg_' and nspname <> 'information_schema' loop
-    execute format('drop schema %I cascade', name);
+  -- A database has each of them once, so none can stay with what is put aside.
+  for one in
+    select extname as name from pg_extension join pg_namespace on pg_namespace.oid = extnamespace
+    where nspname !~ '^pg_'
+  loop
+    execute format('drop extension if exists %I cascade', one.name);
+  end loop;
+  for one in
+    select oid, nspname as name from pg_namespace
+    where nspname !~ '^(pg_|${replaced})' and nspname <> 'information_schema'
+  loop
+    execute format('alter schema %I rename to %I', one.name, '${replaced}' || one.oid);
   end loop;
 end $$;
 create schema public authorization pg_database_owner;
 grant usage on schema public to public;
+`;
+
+/** Drops what was put aside, each table by itself. Whoever still works with one does not keep it up forever. */
+const sweeping = `
+set client_min_messages = warning;
+set lock_timeout = '1min';
+do $$
+declare
+  one record;
+begin
+  for one in
+    select format('%I.%I', nspname, relname) as name from pg_class join pg_namespace on pg_namespace.oid = relnamespace
+    where nspname ~ '^${replaced}' and relkind in ('r', 'p')
+  loop
+    execute 'drop table if exists ' || one.name || ' cascade';
+    commit;
+  end loop;
+  for one in select nspname as name from pg_namespace where nspname ~ '^${replaced}' loop
+    execute format('drop schema %I cascade', one.name);
+    commit;
+  end loop;
+end $$;
 `;
 
 export class Dumper extends Context.Service<
@@ -68,10 +107,21 @@ export class Dumper extends Context.Service<
           yield* code === 0 ? Effect.void : unreachable(`${program} ended with ${code}: ${said}`);
         });
 
+        /** Has the database do what a script says, until something in it goes wrong. */
+        const reciting = (script: ChildProcess.CommandInput) =>
+          start("psql", ["--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", "--output=/dev/null", database], script);
+
         return Dumper.of({
           dump: Effect.fn("Dumper.dump")(function* (file) {
             // Whoever works on something now does not do so where the file is restored, and would keep others from it there.
-            const args = ["--format=custom", "--no-owner", "--exclude-table-data=leases", `--file=${file}`, database];
+            const args = [
+              "--format=custom",
+              "--no-owner",
+              "--exclude-table-data=leases",
+              `--exclude-schema=${replaced}*`,
+              `--file=${file}`,
+              database,
+            ];
             yield* ended("pg_dump", yield* start("pg_dump", args));
             // It holds everything, also where the directory is open to others.
             yield* Effect.orDie(files.chmod(file, 0o600));
@@ -86,12 +136,12 @@ export class Dumper extends Context.Service<
               Stream.encodeText(Stream.make(clearing)),
               Stream.concat(reading.stdout, Stream.encodeText(Stream.unwrap(end))),
             );
-            const writing = yield* start(
-              "psql",
-              ["--no-psqlrc", "--quiet", "--set=ON_ERROR_STOP=1", "--output=/dev/null", database],
-              script,
-            );
+            const writing = yield* reciting(script);
             yield* Effect.all([ended("psql", writing), ended("pg_restore", reading)], { concurrency: 2 });
+            // The backup is in place already. What could not be dropped is with the next one.
+            yield* Effect.flatMap(reciting(Stream.encodeText(Stream.make(sweeping))), (sweep) =>
+              ended("psql", sweep),
+            ).pipe(Effect.catch((error) => Effect.logWarning("What a backup has replaced is still there", error)));
           }, Effect.scoped),
         });
       }),

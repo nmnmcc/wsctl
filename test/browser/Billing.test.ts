@@ -634,6 +634,7 @@ layer(services, {
 
       yield* asked(() => main.locator(".head a[href*='form=accept']").click());
       yield* asked(() => front.locator("input[name=purchaseOrder]").fill("KA-2026-31"));
+      yield* asked(() => front.locator("input[name=isAgreed]").check());
       yield* asked(() => front.locator(".button-main").click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
       yield* asked(() => page.getByText("KA-2026-31").first().waitFor({ state: "attached" }));
