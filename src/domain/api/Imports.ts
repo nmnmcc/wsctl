@@ -22,6 +22,7 @@ import {
 } from "../Imports.ts";
 import { partOf } from "../Page.ts";
 import { expects } from "../Problem.ts";
+import { SystemView } from "../Reading.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -132,6 +133,11 @@ export class ImportsApi extends HttpApiGroup.make("imports")
     HttpApiEndpoint.post("compare", "/imports/comparisons", { payload: withLater, success: ImportComparison, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /**
+     * The systems of which a plugin reads everything, and what each has to be told for that. The command line reads them, with
+     * `wsctl import from`, and writes the files of an import.
+     */
+    HttpApiEndpoint.get("systems", "/imports/systems", { success: Schema.Array(SystemView), error }),
     /** What is here that the files of an import can name, such as products and servers. Their plan can say that a name there means one of these. */
     HttpApiEndpoint.get("names", "/imports/names", { success: ImportNames, error }),
     /** A file as an import wants it, with every column that it can have and a line or two that show what belongs there. */

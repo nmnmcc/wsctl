@@ -3,6 +3,7 @@ import { Array, Console, Effect, Option, Result, Schema } from "effect";
 
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { ComparedDays, type ComparedInvoice, ImportComparison, type InvoiceDifference } from "#domain/ImportComparison";
+import { planName } from "#domain/Reading";
 import type { Format } from "#localization/Format";
 import { explained } from "#server/http/Elsewhere";
 import * as Imports from "#server/Imports";
@@ -10,8 +11,8 @@ import * as Installations from "#server/Installations";
 
 import { answer, format, table } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
-import { planName, readFiles, readPlan } from "./Folder.ts";
-import { gathered } from "./Importing.ts";
+import { readFiles, readPlan } from "./Folder.ts";
+import { wrongIn } from "./Importing.ts";
 
 const describedBy = ({ lines }: ComparedInvoice): string =>
   Array.join(Array.dedupe(Array.map(lines, ({ description }) => description)), ", ");
@@ -41,8 +42,8 @@ const comparisonText = Effect.fnUntraced(function* (comparison: ImportComparison
   if (faults.length + laterFaults.length > 0) {
     return Array.join(
       [
-        ...gathered(faults, words),
-        ...Array.map(gathered(laterFaults, words), (line) => `${line} (in the later folder)`),
+        ...wrongIn(faults, words),
+        ...Array.map(wrongIn(laterFaults, words), (line) => `${line} (in the later folder)`),
         "Nothing was compared, as the files cannot be read as they are.",
       ],
       "\n",

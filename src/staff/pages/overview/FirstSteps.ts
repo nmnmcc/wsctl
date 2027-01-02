@@ -53,6 +53,10 @@ export const FirstSteps = Html.component({
                     },
                   }),
                 Opening(h, {
+                  key: "move",
+                  props: { label: own.moving, href: StaffRoute.NewImport.href(), needs: "all" },
+                }),
+                Opening(h, {
                   key: "import",
                   props: { label: own.importing, href: StaffRoute.EnterHoldings.href(), needs: "services.change" },
                 }),

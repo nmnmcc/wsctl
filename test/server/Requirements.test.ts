@@ -3,6 +3,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, ConfigProvider, Effect, FileSystem, Path, Record, String, Struct } from "effect";
 
+import { readingVariables } from "#domain/Reading";
 import * as Requirements from "#server/Requirements";
 import * as Variables from "#server/Variables";
 
@@ -70,7 +71,7 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
           Array.map(Array.fromIterable(String.matchAll(/WSCTL_[A-Z]+(?:_[A-Z]+)*/g)(text)), ([name]) => name),
         ),
       );
-      const beginning = String.replace(/_$/u, "")(Variables.ofReaders);
+      const beginning = String.replace(/_$/u, "")(readingVariables);
       assert.sameMembers(Array.dedupe(Array.flatten(named)), [...known, ...Variables.others, beginning]);
     }),
   );

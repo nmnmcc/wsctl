@@ -1242,6 +1242,74 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       }),
   );
 
+  it.effect("knows the headings of a list of services and invoices that somebody has exported", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const report = yield* run(
+        {
+          customers: [{ ...Struct.omit(customer, ["registeredOn"]), "Creation Date": "2024-01-01" }],
+          services: [
+            {
+              ID: "1",
+              "Client ID": "7",
+              "Product/Service": "Plan 1",
+              Status: "Active",
+              "Billing Cycle": "Monthly",
+              "Creation Date": "2024-01-01",
+              "Next Due Date": "2031-01-01",
+              "Recurring Amount": "10.00",
+            },
+          ],
+          invoices: [
+            {
+              ID: "70",
+              "Client ID": "7",
+              "Creation Date": "2024-01-01",
+              Subtotal: "10.00",
+              Total: "10.00",
+              Status: "Unpaid",
+            },
+          ],
+        },
+        trial,
+      );
+      assert.deepEqual(problems(report), []);
+      // It follows from the others.
+      assert.deepEqual(report.ignored, [{ file: "invoices", column: "Subtotal" }]);
+    }),
+  );
+
+  it.effect("says that a file lacks a column, and not that its lines lack what would stand there", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const service = {
+        customer: "7",
+        status: "active",
+        cycle: "monthly",
+        registeredOn: "2024-01-01",
+        paidUntil: "2031-01-01",
+      };
+      const some = [
+        { ...service, id: "1", recurringAmount: "10.00", "Sold as": "Plan 1" },
+        { ...service, id: "2", recurringAmount: "10.00", "Sold as": "Plan 1" },
+      ];
+      assert.deepEqual(problems(yield* run({ customers: [customer], services: some }, trial)), [
+        ["services:2 product", "NoColumn"],
+        ["services:3 product", "NoColumn"],
+      ]);
+      // Here there is such a column, and one line says nothing in it.
+      const [first] = some;
+      const mixed = [
+        { ...service, id: "1", recurringAmount: "", product: "" },
+        { ...first, id: "2", product: "Plan 1" },
+      ];
+      assert.deepEqual(problems(yield* run({ customers: [customer], services: mixed }, trial)), [
+        ["services:2 product", "Field"],
+        ["services:2 recurringAmount", "Field"],
+      ]);
+    }),
+  );
+
   it.effect("says each name and word once that means nothing here, and what could be meant", () =>
     Effect.gen(function* () {
       yield* setUp;

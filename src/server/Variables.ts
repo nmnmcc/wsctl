@@ -6,6 +6,7 @@
 import { Array, Config, Effect, Option, Schema, SchemaTransformation, String } from "effect";
 
 import { Encryption } from "#domain/MailAccounts";
+import { readingVariables } from "#domain/Reading";
 import { Email } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -231,13 +232,10 @@ export const all: ReadonlyArray<Variable<unknown>> = [
 /** Those that are for one command each, the one by which `compose.yaml` chooses the image, and the one of the tests. */
 export const others = ["WSCTL_ADMIN_PASSWORD", "WSCTL_TEST_DATABASE_URL", "WSCTL_VERSION"];
 
-/** With this begin those that have what a reader of another system asks for. Only its plugin knows how they go on. */
-export const ofReaders = "WSCTL_IMPORT_";
-
 /** The names among some that look like one of wsctl and are none. Whoever has misspelt one waits for its effect in vain. */
 export const unknownAmong = (names: ReadonlyArray<string>): ReadonlyArray<string> =>
   Array.difference(
-    Array.filter(names, (name) => String.startsWith("WSCTL_")(name) && !String.startsWith(ofReaders)(name)),
+    Array.filter(names, (name) => String.startsWith("WSCTL_")(name) && !String.startsWith(readingVariables)(name)),
     [...Array.map(all, ({ name }) => name), ...others],
   );
 
