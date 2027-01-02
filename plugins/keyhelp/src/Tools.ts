@@ -35,8 +35,17 @@ const ofServer = "server";
 
 const namingOf = ({ username }: Panel.Mailed) => ({ before: `${username}_`, after: "" });
 
-export const toolsOf = ({ add, change, held, read, remove, withRoom }: Connection): Panel.PanelTools => {
-  const siteOf = ({ domain }: Panel.Mailed) => read(at`/domains/name/${domain}`, Site);
+export const toolsOf = ({ add, change, clientOf, held, read, remove, withRoom }: Connection): Panel.PanelTools => {
+  /**
+   * The domain of a service, as long as its client has it. KeyHelp finds one by its name, whoever has it: the client may
+   * have deleted it since, and another one added it.
+   */
+  const siteOf = Effect.fn("KeyHelp.siteOf")(function* ({ domain, username }: Panel.Mailed) {
+    const [site, { id }] = yield* Effect.all([read(at`/domains/name/${domain}`, Site), clientOf(username)], {
+      concurrency: "unbounded",
+    });
+    return site.id_user === id ? site : yield* Failure.refused("KeyHelp has this domain for another client.");
+  });
 
   return {
     databases: {
@@ -108,8 +117,11 @@ export const toolsOf = ({ add, change, held, read, remove, withRoom }: Connectio
             ],
           }),
         ),
-      choose: ({ domain }, version) =>
-        change(at`/domains/name/${domain}`, { php_version: version === ofServer ? "" : version }),
+      choose: (account, version) =>
+        Effect.andThen(
+          siteOf(account),
+          change(at`/domains/name/${account.domain}`, { php_version: version === ofServer ? "" : version }),
+        ),
     },
     schedule: {
       all: ({ username }) =>
