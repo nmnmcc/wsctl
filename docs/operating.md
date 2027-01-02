@@ -1153,7 +1153,7 @@ of wsctl that made the backup and with every later one, and only into an empty d
    ssh backups@nas.example.com cat backups/wsctl-20261221T030000Z.tar | wsctl restore -
    ```
 
-4. Start wsctl. Everybody can sign in again, but **wsctl does not work by itself yet**: it sends no mails, calls no panel,
+4. Start wsctl. Everybody is signed out and can sign in again, but **wsctl does not work by itself yet**: it sends no mails, calls no panel,
    charges nobody and does no daily work. All pages for staff say so.
 5. Think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on
@@ -1161,6 +1161,8 @@ of wsctl that made the backup and with every later one, and only into an empty d
    - Payments that the payment providers took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
+   - Whoever was locked out since then gets in again: passwords count as they were, administrators and contacts who were removed are
+     there, and so are API keys and the access of other programs. Take it from them again, and change a password that somebody knew.
    - Jobs that waited when the backup was made are done once work goes on, so a mail may go out a second time. Look through
      [what waits](#work-in-the-background) and delete what was done.
 6. Choose **Resume work** on **Operations → Status → Health**. Only administrators who may do everything can, and the activity log keeps who did.

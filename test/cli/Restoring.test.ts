@@ -4,7 +4,9 @@ import { Effect, FileSystem, Layer, Path, Redacted, String } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Backups from "#server/Backups";
+import { operation } from "#server/Operation";
 import * as Envelope from "#server/security/Envelope";
+import * as Sessions from "#server/Sessions";
 import * as Directory from "#server/stores/Directory";
 import { Storage } from "#server/stores/Storage";
 
@@ -17,7 +19,8 @@ import * as World from "../support/world.ts";
 const backedUp = Effect.fnUntraced(function* (sealedFor: string | null) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  yield* World.addCustomer("Ada Lovelace");
+  const { ownerId } = yield* World.addCustomer("Ada Lovelace");
+  yield* operation(Sessions.begin({ _tag: "User", id: ownerId }, ["password"]));
   const { storedAs: here } = yield* addPicture("on the machine");
   yield* addBucketForPictures;
   const { storedAs: elsewhere } = yield* addPicture("in the bucket");
@@ -77,6 +80,8 @@ layer(Layer.merge(World.layer, copying), { buildPerTest: true })("A backup", (te
         assert.include(out, "lie on this machine now: 1.");
         const customers = yield* meddle(env, (sql) => sql<{ name: string }>`select name from customers`);
         assert.deepStrictEqual(customers, [{ name: "Ada Lovelace" }]);
+        // Whoever has signed out since the backup, on a device that was stolen, is not signed in there again.
+        assert.isEmpty(yield* meddle(env, (sql) => sql`select from sessions`));
         const away = yield* meddle(env, (sql) => sql`select from pictures where store_id is not null`);
         assert.isEmpty(away);
         const attachments = path.join(env.WSCTL_DATA_DIR, "attachments");
