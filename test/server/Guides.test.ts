@@ -58,7 +58,7 @@ const samplesIn = (guide: string) =>
 const furnished = Effect.gen(function* () {
   // The guides name days of the year in which they were written.
   yield* World.setDay("2026-12-31");
-  yield* World.setRules({ entryLinks: true });
+  yield* World.setRules({ entryLinks: true, customerKeys: true });
   yield* Payments.saveGateway({
     name: "banktransfer",
     enabled: true,
@@ -117,6 +117,16 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
           days: null,
         }),
       );
+      const theirs = yield* World.onAccount(
+        customerId,
+        Keys.addForCustomer((yield* World.ownerOf(customerId)).id, {
+          description: "Shop",
+          permissions: ["billing"],
+          mayChange: false,
+          networks: [],
+          days: null,
+        }),
+      );
 
       const { answer } = yield* Backend;
       const server = yield* HttpServer.HttpServer;
@@ -148,6 +158,7 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
           env: {
             WSCTL: url,
             KEY: Redacted.value(key),
+            CUSTOMER_KEY: Redacted.value(theirs.key),
             PRODUCT: productId,
             DOWNLOAD: downloadId,
             GROUP: groupId,

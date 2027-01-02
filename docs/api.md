@@ -617,8 +617,10 @@ customers find **API keys** in the menu of their account, where they make a key 
 - **Access** is **Read only** or **Read and change**. With the first, a program can read the invoices and not pay them.
 - **Validity** and **Allowed networks** are those of [your keys](#a-key).
 
+With such a key in `CUSTOMER_KEY`:
+
 ```bash
-curl "$WSCTL/api/invoices?status=unpaid" --header "Authorization: Bearer $KEY"
+curl "$WSCTL/api/invoices?status=unpaid" --header "Authorization: Bearer $CUSTOMER_KEY"
 ```
 
 `/api/account/session` tells a program whose account it is in, and what it may do. What stands here about values, lists, errors and
