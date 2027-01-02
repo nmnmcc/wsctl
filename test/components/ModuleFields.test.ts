@@ -1,6 +1,6 @@
 /** What the form for the settings of a plugin says of each of them follows from the schema that the plugin has. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Result, Schema } from "effect";
+import { Array, Effect, Layer, Predicate, Result, Schema, String } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -40,6 +40,7 @@ const settings = Setting.Struct({
   pause: Setting.when({ setting: "mode", is: "slow", isDemanded: true }, Setting.optional(Setting.Number)),
   burst: Setting.when({ setting: "mode", is: "fast", isDemanded: true }, Setting.optional(Setting.Number)),
   remark: Setting.when({ setting: "mode", is: "slow", isDemanded: false }, Setting.OptionalLine),
+  steps: Setting.Percentages,
 });
 const fields = Array.map(fieldsOf(settings), (field): Field => ({
   ...field,
@@ -52,6 +53,13 @@ const fields = Array.map(fieldsOf(settings), (field): Field => ({
 
 const Sent = Schema.Struct({ settings: ModuleSettings });
 
+/** The two fields of a step, by what its group is called. */
+const step = (place: string) => {
+  const within = HtmlLocator.role("group", { name: place });
+  const field = (name: string) => Locator.inside(within, HtmlLocator.role("textbox", { name }));
+  return { from: field("Ab"), rate: field("Prozentsatz") };
+};
+
 class SaveSettings extends Command.Service<SaveSettings>()("test/SaveSettings", {
   args: Sent,
   success: Schema.Void,
@@ -60,25 +68,35 @@ class SaveSettings extends Command.Service<SaveSettings>()("test/SaveSettings", 
 
 const SettingsForm = Form.make("SettingsForm", { input: Sent, command: SaveSettings, args: (sent) => sent });
 
+const Message = UiSchema.TaggedEnum({ Sent: { steps: Schema.String } });
+
 const SettingsPage = Component.provide(
   Html.component({
     name: "SettingsPage",
     /** What the operator has written already. */
     props: Schema.Struct({ written: ModuleSettings }),
-    model: Schema.Null,
-    message: UiSchema.TaggedEnum({}),
+    /** The steps that were sent. */
+    model: Schema.Struct({ steps: Schema.String }),
+    message: Message,
     reads: { words: Words },
   }).make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
+    init: () => ({ steps: "" }),
+    update: { Sent: (_, { steps }) => ({ steps }) },
+    view: (h, { steps }) => {
       const { words } = h.reads;
       return Telling(h, words, null, () =>
         h.main(
+          h.output(steps),
           SettingsForm(h, {
             props: {
               subject: null,
               initial: { settings: { ...blankSettings(fields), ...h.props.written } },
+            },
+            onEmit: {
+              Sent: ({ values: { settings: sent } }) =>
+                Message.Sent({
+                  steps: Predicate.isString(sent["steps"]) ? String.replaceAll("\n", "|")(sent["steps"]) : "",
+                }),
             },
             view: (form) => {
               const drawn = Fields.of(h, words, form);
@@ -113,7 +131,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
         const others = Array.filterMap(fields, ({ name }) =>
           Array.contains([...optional, "burst", "mode", "tries"], name) ? Result.failVoid : Result.succeed(name),
         );
-        assert.lengthOf(others, 11);
+        assert.lengthOf(others, 12);
         yield* Effect.forEach(others, (name) => form.toHaveText(new RegExp(`${name}(?!\\(optional\\))`)));
       }),
     );
@@ -126,6 +144,20 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
         yield* play.click(HtmlLocator.role("checkbox", { name: "live" }));
         yield* play.expect(tries).toHaveCount(1);
         yield* play.expect(Locator.tag("form")).toHaveText(/remark.*live.*tries/);
+      }),
+    );
+
+    test.effect("have a line for each step, in the notation of whoever fills it in", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(SettingsPage, { written: { plan: "small", steps: "10 5\n50 7.5" } });
+        yield* play.expect(step("steps: Platz 2 von 2").from).toHaveValue("50");
+        yield* play.expect(step("steps: Platz 2 von 2").rate).toHaveValue("7,5");
+        yield* play.click(HtmlLocator.role("button", { name: "Stufe hinzufügen" }));
+        const third = step("steps: Platz 3 von 3");
+        yield* play.type(third.from, "100");
+        yield* play.type(third.rate, "12,25");
+        yield* play.click(HtmlLocator.role("button", { name: "Speichern" }));
+        yield* play.expect(Locator.tag("output")).toHaveText("10 5|50 7.5|100 12.25");
       }),
     );
 

@@ -15,14 +15,14 @@ export const texts = Plugin.texts({
         label: "Products by number",
         about: "The more of a product somebody orders at once, the less each costs",
         settings: {
-          steps: { label: "Steps", hint: "In each line a number and the discount in percent from there on: 10 5" },
+          steps: { label: "Steps", hint: "By number in one order" },
         },
       },
       "domain-volume": {
         label: "Domains by number",
         about: "The more domains somebody has, the less each new one costs",
         settings: {
-          steps: { label: "Steps", hint: "In each line a number and the discount in percent from there on: 10 5" },
+          steps: { label: "Steps", hint: "By all domains, this order included" },
           renewals: { label: "Also for renewals" },
         },
       },
@@ -30,7 +30,7 @@ export const texts = Plugin.texts({
         label: "Large orders",
         about: "The more an order comes to, the less it costs",
         settings: {
-          steps: { label: "Steps", hint: "In each line a sum and the discount in percent from there on: 500 5" },
+          steps: { label: "Steps", hint: "By total of the order" },
           currency: { label: "Currency", hint: "EUR" },
         },
       },
@@ -44,13 +44,13 @@ export const texts = Plugin.texts({
       "product-volume": {
         label: "Produkte nach Anzahl",
         about: "Je mehr von einem Produkt auf einmal bestellt wird, desto weniger kostet jedes",
-        settings: { steps: { label: "Staffel", hint: "Je Zeile eine Anzahl und der Rabatt in Prozent ab dort: 10 5" } },
+        settings: { steps: { label: "Staffel", hint: "Nach Anzahl in einer Bestellung" } },
       },
       "domain-volume": {
         label: "Domains nach Anzahl",
         about: "Je mehr Domains jemand hat, desto weniger kostet jede neue",
         settings: {
-          steps: { label: "Staffel", hint: "Je Zeile eine Anzahl und der Rabatt in Prozent ab dort: 10 5" },
+          steps: { label: "Staffel", hint: "Nach Zahl aller Domains mit dieser Bestellung" },
           renewals: { label: "Auch für Verlängerungen" },
         },
       },
@@ -58,7 +58,7 @@ export const texts = Plugin.texts({
         label: "Große Bestellungen",
         about: "Je höher die Summe einer Bestellung, desto weniger kostet sie",
         settings: {
-          steps: { label: "Staffel", hint: "Je Zeile eine Summe und der Rabatt in Prozent ab dort: 500 5" },
+          steps: { label: "Staffel", hint: "Nach Summe der Bestellung" },
           currency: { label: "Währung", hint: "EUR" },
         },
       },
@@ -73,14 +73,14 @@ export const texts = Plugin.texts({
         label: "Produits par quantité",
         about: "Plus un produit est commandé en nombre, moins chacun coûte",
         settings: {
-          steps: { label: "Paliers", hint: "Par ligne, un nombre et la remise en pour cent à partir de là : 10 5" },
+          steps: { label: "Paliers", hint: "Selon la quantité dans une commande" },
         },
       },
       "domain-volume": {
         label: "Noms de domaine par quantité",
         about: "Plus un client a de noms de domaine, moins chaque nouveau coûte",
         settings: {
-          steps: { label: "Paliers", hint: "Par ligne, un nombre et la remise en pour cent à partir de là : 10 5" },
+          steps: { label: "Paliers", hint: "Selon le nombre total de noms de domaine, cette commande comprise" },
           renewals: { label: "Aussi pour les renouvellements" },
         },
       },
@@ -88,7 +88,7 @@ export const texts = Plugin.texts({
         label: "Grosses commandes",
         about: "Plus le total d’une commande est élevé, moins elle coûte",
         settings: {
-          steps: { label: "Paliers", hint: "Par ligne, un total et la remise en pour cent à partir de là : 500 5" },
+          steps: { label: "Paliers", hint: "Selon le total de la commande" },
           currency: { label: "Devise", hint: "EUR" },
         },
       },
@@ -103,14 +103,14 @@ export const texts = Plugin.texts({
         label: "Produtos por quantidade",
         about: "Quanto mais unidades de um produto em um pedido, menos cada uma custa",
         settings: {
-          steps: { label: "Faixas", hint: "Em cada linha, uma quantidade e o desconto em % a partir dela: 10 5" },
+          steps: { label: "Faixas", hint: "Pela quantidade em um pedido" },
         },
       },
       "domain-volume": {
         label: "Domínios por quantidade",
         about: "Quanto mais domínios um cliente tem, menos cada novo custa",
         settings: {
-          steps: { label: "Faixas", hint: "Em cada linha, uma quantidade e o desconto em % a partir dela: 10 5" },
+          steps: { label: "Faixas", hint: "Pelo total de domínios, incluindo este pedido" },
           renewals: { label: "Também nas renovações" },
         },
       },
@@ -118,7 +118,7 @@ export const texts = Plugin.texts({
         label: "Pedidos grandes",
         about: "Quanto maior o total de um pedido, menos ele custa",
         settings: {
-          steps: { label: "Faixas", hint: "Em cada linha, um total e o desconto em % a partir dele: 500 5" },
+          steps: { label: "Faixas", hint: "Pelo total do pedido" },
           currency: { label: "Moeda", hint: "BRL" },
         },
       },
@@ -132,13 +132,13 @@ export const texts = Plugin.texts({
       "product-volume": {
         label: "商品の数量割引",
         about: "同じ商品の注文数が多いほど単価を割引",
-        settings: { steps: { label: "段階", hint: "1行に数量とその数量からの割引率（%）: 10 5" } },
+        settings: { steps: { label: "段階", hint: "1 件の注文での数量" } },
       },
       "domain-volume": {
         label: "ドメインの数量割引",
         about: "保有ドメインが多いほど新しいドメインを割引",
         settings: {
-          steps: { label: "段階", hint: "1行に数量とその数量からの割引率（%）: 10 5" },
+          steps: { label: "段階", hint: "この注文を含むドメインの総数" },
           renewals: { label: "更新にも適用" },
         },
       },
@@ -146,7 +146,7 @@ export const texts = Plugin.texts({
         label: "高額注文の割引",
         about: "注文の合計が大きいほど全体を割引",
         settings: {
-          steps: { label: "段階", hint: "1行に合計金額とその金額からの割引率（%）: 50000 5" },
+          steps: { label: "段階", hint: "注文の合計金額" },
           currency: { label: "通貨", hint: "JPY" },
         },
       },
@@ -160,13 +160,13 @@ export const texts = Plugin.texts({
       "product-volume": {
         label: "产品数量折扣",
         about: "一次订购同一产品的数量越多，单价越低",
-        settings: { steps: { label: "档位", hint: "每行一个数量及从该数量起的折扣百分比：10 5" } },
+        settings: { steps: { label: "档位", hint: "按一次订单中的数量" } },
       },
       "domain-volume": {
         label: "域名数量折扣",
         about: "客户拥有的域名越多，新域名的价格越低",
         settings: {
-          steps: { label: "档位", hint: "每行一个数量及从该数量起的折扣百分比：10 5" },
+          steps: { label: "档位", hint: "按域名总数，含本次订单" },
           renewals: { label: "续费同样适用" },
         },
       },
@@ -174,7 +174,7 @@ export const texts = Plugin.texts({
         label: "大额订单折扣",
         about: "订单总额越高，折扣越多",
         settings: {
-          steps: { label: "档位", hint: "每行一个总额及从该总额起的折扣百分比：500 5" },
+          steps: { label: "档位", hint: "按订单总额" },
           currency: { label: "货币", hint: "CNY" },
         },
       },
@@ -188,13 +188,13 @@ export const texts = Plugin.texts({
       "product-volume": {
         label: "產品數量折扣",
         about: "一次訂購同一產品的數量越多，單價越低",
-        settings: { steps: { label: "級距", hint: "每行一個數量及從該數量起的折扣百分比：10 5" } },
+        settings: { steps: { label: "級距", hint: "依一次訂單中的數量" } },
       },
       "domain-volume": {
         label: "網域數量折扣",
         about: "客戶擁有的網域越多，新網域的價格越低",
         settings: {
-          steps: { label: "級距", hint: "每行一個數量及從該數量起的折扣百分比：10 5" },
+          steps: { label: "級距", hint: "依網域總數，含本次訂單" },
           renewals: { label: "續費同樣適用" },
         },
       },
@@ -202,7 +202,7 @@ export const texts = Plugin.texts({
         label: "大額訂單折扣",
         about: "訂單總額越高，折扣越多",
         settings: {
-          steps: { label: "級距", hint: "每行一個總額及從該總額起的折扣百分比：500 5" },
+          steps: { label: "級距", hint: "依訂單總額" },
           currency: { label: "貨幣", hint: "TWD" },
         },
       },

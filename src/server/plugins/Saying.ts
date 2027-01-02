@@ -65,6 +65,9 @@ export const wrongSettings = (settings: SettingsSchema, of: string): ReadonlyArr
   ]);
 };
 
+/** Whether a choice says by itself what it is, as a currency does by its code. */
+const isCode = (choice: string): boolean => /^[A-Z\d]+$/u.test(choice);
+
 /** Settings with the words that stand at them, and those whose words are missing. */
 export const labelled = (
   fields: ReturnType<typeof fieldsOf>,
@@ -93,8 +96,16 @@ export const labelled = (
       choices: Record.map(choices, (text, value) => say(text, "settings", name, "choices", value)),
     };
   }),
-  missing: Array.map(
-    Array.filter(fields, ({ name }) => ours[name] === undefined && !Record.has(words, name)),
-    ({ name }) => `The English words of the setting ${name} of ${of} are missing.`,
-  ),
+  missing: Array.flatMap(fields, ({ input, name }) => {
+    if (ours[name] !== undefined) return [];
+    const own = words[name];
+    if (own === undefined) return [`The English words of the setting ${name} of ${of} are missing.`];
+    return Array.map(
+      Array.filter(
+        input._tag === "Choice" ? input.choices : [],
+        (choice) => !isCode(choice) && !Record.has(own.choices ?? {}, choice),
+      ),
+      (choice) => `The English words of the choice ${choice} of the setting ${name} of ${of} are missing.`,
+    );
+  }),
 });
