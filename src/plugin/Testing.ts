@@ -754,14 +754,15 @@ const loaded = Effect.fnUntraced(function* (
  * there. `shown` is what wsctl makes of what the plugin reads, and null if that
  * is nothing. `does` does something there with what was filled in, and with a
  * row if it is for one. It does not look first whether the page offers that
- * now, which is in `shown`.
+ * now, which is in `shown`. What the plugin asks of the database, it asks of the
+ * `database` of the test.
  *
  * **Example** (A page that greets, and how often somebody has waved back)
  *
  * ```ts
  * import { deepStrictEqual } from "node:assert"
  * import { Deed, Page, Part, Plugin } from "@nmnmcc/wsctl/plugin"
- * import { visit } from "@nmnmcc/wsctl/plugin/testing"
+ * import { database, visit } from "@nmnmcc/wsctl/plugin/testing"
  * import { Effect, Ref, Schema } from "effect"
  *
  * const waves = Ref.makeUnsafe(0)
@@ -800,7 +801,7 @@ const loaded = Effect.fnUntraced(function* (
  *     const page = yield* visit(greeter, "hello")
  *     yield* page.does("wave")
  *     return yield* page.shown
- *   }).pipe(Effect.scoped)
+ *   }).pipe(Effect.scoped, Effect.provide(database()))
  * )
  *
  * deepStrictEqual(shown?.offered, ["wave"])

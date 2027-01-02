@@ -1055,7 +1055,7 @@ sees it is meant to know: what it reads is not narrowed down to what they may se
 ## A page
 
 `Page.forStaff` and `Page.forCustomers` bring a page, and `Section` [something on a page of wsctl](#on-a-page-of-wsctl). A plugin says what is there
-and what somebody can do with it, and wsctl draws that as it draws its own: on a telephone as on a wide screen, in light and dark, and for
+and what somebody can do with it, and wsctl draws that as it draws its own: on a phone as on a wide screen, in light and dark, and for
 somebody who has it read out. So no page of a plugin has markup, styles or scripts of its own.
 
 The points that [a plugin above](#what-it-keeps-of-customers) keeps could be shown like this:
