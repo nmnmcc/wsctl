@@ -327,9 +327,28 @@ export const among = <A extends { readonly id: string }>(
 
 /** Says which part of what was sent it is that is refused, so that people find what they have to change. */
 export const inPart =
-  (part: string) =>
+  (place: string) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | Refused, R> =>
-    Effect.mapError(effect, (error) => (isRefused(error) ? new Refused({ ...reasonOf(error), part }) : error));
+    Effect.mapError(effect, (error) =>
+      isRefused(error)
+        ? new Refused({ ...reasonOf(error), part: error.part === undefined ? place : `${place}.${error.part}` })
+        : error,
+    );
+
+/** Refuses what was sent under a name that nobody knows there, and says which names are known. */
+export const requireKnown = (
+  sent: Readonly<Record<string, unknown>>,
+  known: ReadonlyArray<string>,
+  place: string,
+): Effect.Effect<void, Refused> =>
+  Option.match(
+    Array.findFirst(Struct.keys(sent), (name) => !Array.contains(known, name)),
+    {
+      onNone: () => Effect.void,
+      onSome: (name) =>
+        Effect.fail(new Refused({ rule: "field_unknown", detail: name, part: `${place}.${name}`, known })),
+    },
+  );
 
 /** What a query finds because another record refers to it, or because it was just written. */
 export const known = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E, R> =>

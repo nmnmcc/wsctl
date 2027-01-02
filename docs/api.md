@@ -342,6 +342,26 @@ Everything else is for your program, and is the same in every language.
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
 
+### A name that is not known
+
+Some fields have names that no schema can list, because a plugin, a panel or you yourself have made them: the settings of a module, those of a product at its
+panel, and the answers to custom fields. A name that is not known there is refused with the rule `field_unknown`, and nothing is saved. `part` says where it
+stands, and `known` has the names that are right:
+
+```json
+{
+  "_tag": "Refused",
+  "rule": "field_unknown",
+  "detail": "pakcage",
+  "part": "delivery.plan.settings.pakcage",
+  "known": ["package", "ip"],
+  "message": "Unknown field (pakcage)"
+}
+```
+
+You can also read the names before: `GET /api/staff/panels` has what a product tells each panel, and `GET /api/staff/gateways` the settings of each payment
+provider, both as `fields` with what each takes.
+
 ### No valid key
 
 | `why`               | What is wrong                                                                                                |

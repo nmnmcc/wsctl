@@ -817,7 +817,8 @@ echo "whsec_$(openssl rand -base64 32)"
 ```
 
 A product names the **Plan**, which goes to your system as you write it. Then tick what your system can do besides: **Takes new
-passwords**, **Signs customers in**, and **Tells what is used**.
+passwords**, **Signs customers in**, and **Tells what is used**. A program that makes products through the [API](api.md) finds what each of these is called there,
+and the same for every other panel, in the answer of `GET /api/staff/panels`.
 
 Each call is a `POST` of JSON, signed like a [webhook](notifications.md#check-the-signature), with the same headers. Check the
 signature before you do anything. Each call has these fields:
