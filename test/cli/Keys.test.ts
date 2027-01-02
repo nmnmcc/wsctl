@@ -41,7 +41,7 @@ layer(settled, { excludeTestServices: true, timeout: "2 minutes" })("The key of 
         const both = withKeys(`${newKey},${oldKey}`);
         const server = yield* serving(env, ".");
         assert.strictEqual((yield* run(["reseal"], both)).err, "");
-        const { code, err } = yield* Fiber.join(server);
+        const { code, err } = yield* Fiber.join(server.end);
         assert.deepStrictEqual({ code, err }, no);
 
         const again = yield* run(["serve"], env);

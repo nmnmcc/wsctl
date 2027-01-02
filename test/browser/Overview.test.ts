@@ -691,7 +691,8 @@ layer(services, {
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => bell.click());
       yield* asked(() => named.waitFor());
-      yield* asked(() => inFront.getByRole("img", { name: "Unread" }).first().waitFor({ state: "detached" }));
+      // Something else may have come in the meantime, which is new.
+      yield* asked(() => named.getByRole("img", { name: "Unread" }).waitFor({ state: "detached" }));
 
       yield* asked(() => named.getByRole("link").click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Umlaute im Domainnamen" }).waitFor());

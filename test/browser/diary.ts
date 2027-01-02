@@ -103,8 +103,17 @@ const busyWith = Effect.fnUntraced(function* (session: CDPSession) {
   return Array.join(["This script runs in it:", ...told], "\n    ");
 });
 
-const look = `[document.querySelector("#early") === null ? "taken over" : "not taken over", document.readyState,
-  document.body.innerText.slice(0, ${most.text})].join("; ")`;
+/** What stands in the fields is not in the text of a page. */
+const look = `(() => {
+  const held = (field) => (field.matches("[type=checkbox], [type=radio]") ? field.checked : field.value);
+  const fields = [...document.querySelectorAll(":is(input, select, textarea)[name]:not([type=password])")];
+  return [
+    document.querySelector("#early") === null ? "taken over" : "not taken over",
+    document.readyState,
+    fields.filter((field) => field.checkVisibility()).map((field) => field.name + " = " + held(field)).join(", "),
+    document.body.innerText.slice(0, ${most.text}),
+  ].join("; ");
+})()`;
 
 /**
  * Tells what a page did and how it is if the test fails that it is open for. While a debugger is there, a browser makes all
