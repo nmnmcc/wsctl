@@ -213,8 +213,8 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       "logs",
     ),
     /**
-     * Looks at all of them now: at the servers as every minute, and at the connections as the daily work does. Nobody
-     * gets a mail or a message by it.
+     * Looks at all of them now: at the servers as every minute, at their panels, and at the connections as the daily work
+     * does. Nobody gets a mail or a message by it.
      */
     HttpApiEndpoint.post("checkSystems", "/health/checks", { error }).annotate(NeedsOfStaff, "settings.change"),
     /** What is done, and what is still to be done, until customers can come. */

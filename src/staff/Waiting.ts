@@ -2,11 +2,12 @@
 import { Array, Number, Record } from "effect";
 import { UiHttpApi } from "effect/ui";
 
+import { type Finding, problemsIn } from "#domain/Health";
 import type { Overview } from "#domain/Reports";
 import type { QueueKind } from "#domain/Vocabulary";
 import type { QueueCounts } from "#domain/Workbench";
 
-import { queries } from "./Client.ts";
+import { outside, queries } from "./Client.ts";
 import type { StaffRoute } from "./routes.ts";
 
 export class GetCounts extends UiHttpApi.QueryService<GetCounts>()("staff/GetCounts", {
@@ -19,6 +20,17 @@ export class CountQueue extends UiHttpApi.QueryService<CountQueue>()("staff/Coun
   ...queries,
   group: "planning",
   endpoint: "queueCounts",
+}) {}
+
+/**
+ * How the installation is, for the menu. Finding that out takes longer than most pages do, so none waits for it: the
+ * browser asks once the page is there, and again after a while, as it changes by itself.
+ */
+export class WatchHealth extends UiHttpApi.QueryService<WatchHealth>()("staff/WatchHealth", {
+  ...outside,
+  refetchInterval: "5 minutes",
+  group: "overview",
+  endpoint: "health",
 }) {}
 
 /** The page of the menu below which each kind of what waits is found. What has no page there is in the queue alone. */
@@ -42,6 +54,8 @@ const placeOf: Readonly<Partial<globalThis.Record<QueueKind, StaffRoute["_tag"]>
 export const waitingOf = (
   { failures = 0 }: Pick<Overview, "failures">,
   queue: QueueCounts["waiting"],
+  /** What is not well with the installation, as soon as that is known. */
+  findings: ReadonlyArray<Finding> | undefined,
 ): Readonly<Record<string, number>> => ({
   ...Record.fromEntries(
     Array.flatMap(queue, ({ entries, kind }) => {
@@ -50,5 +64,5 @@ export const waitingOf = (
     }),
   ),
   Queue: Number.sumAll(Array.map(queue, ({ entries }) => entries)),
-  Health: failures,
+  Health: findings === undefined ? failures : problemsIn(findings),
 });

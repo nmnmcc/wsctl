@@ -6,7 +6,6 @@ import { Api } from "#domain/api/Api";
 
 import * as Accounts from "../Accounts.ts";
 import * as Colleagues from "../Colleagues.ts";
-import * as Connections from "../Connections.ts";
 import * as Daily from "../Daily.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import * as DailyRules from "../DailyRules.ts";
@@ -23,7 +22,6 @@ import * as Search from "../Search.ts";
 import * as Systems from "../Systems.ts";
 import * as Timeline from "../Timeline.ts";
 import * as Trend from "../Trend.ts";
-import * as Watching from "../Watching.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 import { logFile } from "./LogFile.ts";
@@ -71,7 +69,7 @@ export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
     history: ({ params, query }) => inquiry(Timeline.of(params.kind, params.id, query)),
     health: () => inquiry(Health.state),
     systems: () => inquiry(Systems.list),
-    checkSystems: () => Effect.asVoid(Effect.andThen(Watching.run, Connections.testAll)),
+    checkSystems: () => Systems.check,
     firstSteps: () => inquiry(Health.firstSteps),
     notices: () => inquiry(Notices.all),
     readNotices: ({ payload }) => operation(Notices.settle(payload)),

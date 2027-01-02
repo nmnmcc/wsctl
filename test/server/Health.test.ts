@@ -24,6 +24,7 @@ import * as Payments from "#server/Payments";
 import * as Provisioning from "#server/Provisioning";
 import * as Staff from "#server/Staff";
 import { Storage } from "#server/stores/Storage";
+import * as Systems from "#server/Systems";
 import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
@@ -259,6 +260,26 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         { step: "server", isDone: true, lacks: [] },
         { step: "extensions", isDone: true, lacks: [] },
       ]);
+    }),
+  );
+
+  test.effect("asks each panel again when staff have everything looked at, also while servers are not watched", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      yield* World.setRules({ watchServers: false });
+      const panels = Effect.map(inquiry(Systems.list), (all) =>
+        Array.dedupe(Array.flatMap(all, ({ state, what }) => (what._tag === "Panel" ? [state] : []))),
+      );
+      const silent = Effect.map(
+        findings,
+        Array.countBy(({ _tag }) => _tag === "SystemSilent"),
+      );
+      assert.deepStrictEqual(yield* panels, [null]);
+      yield* Systems.check;
+      assert.deepStrictEqual([yield* panels, yield* silent], [["good"], 0]);
+      yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "No answer." }));
+      yield* Systems.check;
+      assert.deepStrictEqual([yield* panels, (yield* silent) > 0], [["failing"], true]);
     }),
   );
 

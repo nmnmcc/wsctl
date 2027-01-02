@@ -1,5 +1,5 @@
 /** Whether wsctl is well, and whether it is ready for customers. */
-import { Array, pipe, Schema, Struct } from "effect";
+import { Array, Number, pipe, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -107,6 +107,10 @@ export const Finding = Schema.TaggedUnion({
   OneStepOnly: { admins: Schema.Int },
 });
 export type Finding = typeof Finding.Type;
+
+/** How much there is to look after. Of work that has failed, each waits for somebody. */
+export const problemsIn = (findings: ReadonlyArray<Finding>): number =>
+  Number.sumAll(Array.map(findings, (finding) => (finding._tag === "WorkFailed" ? finding.jobs : 1)));
 
 /** What is looked at, by what is found if it is not well. */
 export const checks = Struct.keys(Finding.cases);

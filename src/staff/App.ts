@@ -49,8 +49,8 @@ import { Notices } from "./Notices.ts";
 import * as Offline from "./Offline.ts";
 import { GetSignIn } from "./OwnSignIn.ts";
 import { show } from "./Pages.ts";
-import { GetHealth } from "./pages/overview/Findings.ts";
 import { ListOwnKeys } from "./pages/profile/Keys.ts";
+import { ListPlugins } from "./pages/setup/Parts.ts";
 import { Quiet } from "./Quiet.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
@@ -59,7 +59,7 @@ import * as Sheets from "./Sheets.ts";
 import { caps, KeyList, leadingFor, withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
-import { CountQueue, GetCounts, waitingOf } from "./Waiting.ts";
+import { CountQueue, GetCounts, waitingOf, WatchHealth } from "./Waiting.ts";
 
 const Area = Schema.Literals(Navigation.areas);
 
@@ -151,9 +151,8 @@ const Frame = Html.component({
         hasSeenAccount && visit.sees("OwnKeys") ? {} : undefined,
     },
     health: {
-      query: GetHealth,
-      args: ({ model: { hasSeenAccount }, reads: { visit } }) =>
-        hasSeenAccount && visit.sees("Health") ? {} : undefined,
+      query: WatchHealth,
+      args: ({ reads: { visit } }) => (visit.sees("Health") ? {} : undefined),
     },
   },
 }).make({
@@ -231,7 +230,11 @@ const Frame = Html.component({
     const { frame, titles } = texts;
     const path = StaffRoute.printPath(route);
     // The browser follows it by itself, as only it takes the focus along.
-    const skip = h.a.class("skip").attrs({ href: "#content", rel: "external" }).children(common.skip);
+    const skipTo = (id: string) =>
+      h.a
+        .class("skip")
+        .attrs({ href: `#${id}`, rel: "external" })
+        .children(common.skip);
     const mark: Making = "data-making";
     const main = h.main
       .class("content")
@@ -241,7 +244,7 @@ const Frame = Html.component({
     if (!isIn(session)) {
       return Telling(h, words, takingBack, () =>
         h.div.class("entrance").children(
-          skip,
+          skipTo("content"),
           StaffEntrance(h),
           h.div.class("entrance-page").children(
             Ways(h, { props: waysOn, view: () => main.children(show(h, words, route)) }),
@@ -264,6 +267,7 @@ const Frame = Html.component({
     const waiting = waitingOf(
       Option.getOrElse(AsyncResult.value(h.queries.counts), () => ({})),
       Option.match(AsyncResult.value(h.queries.queue), { onNone: () => [], onSome: Struct.get("waiting") }),
+      Option.getOrUndefined(Option.map(AsyncResult.value(h.queries.health), Struct.get("findings"))),
     );
     /** How much waits on some pages. */
     const countOf = (pages: ReadonlyArray<Pick<Navigation.Entry, "tag">>) =>
@@ -386,7 +390,8 @@ const Frame = Html.component({
     const office = () =>
       frameOf().children(
         ToasterRelay(h, {}),
-        skip,
+        // The list of all settings is a menu as well, which is the same on each of their pages.
+        skipTo(hasColumn ? "setting" : "content"),
         h.nav
           .class("sidebar")
           .attrs({ id: "menu", "aria-label": common.menu })
@@ -528,7 +533,9 @@ const Frame = Html.component({
               ),
           ),
           here?.area === "setup" &&
+            // They say it themselves.
             route._tag !== "SettingsDraft" &&
+            route._tag !== "Setup" &&
             Navigation.maySee(session, "Settings") &&
             DraftNotice(h, { props: {} }),
           Rights(h, {
@@ -550,6 +557,7 @@ const Frame = Html.component({
                             isOpenToThem ? Navigation.above(texts, here, route) : Navigation.placeOf(texts, route),
                           ),
                           hasColumn && SetupColumn(h, { props: { route } }),
+                          hasColumn && h.span.class("unseen").attrs({ id: "setting", tabindex: "-1" }),
                           isOpenToThem
                             ? show(h, words, route)
                             : Forbidden(h, { key: "forbidden", props: { needs: needsOf(route._tag), path } }),
@@ -612,9 +620,10 @@ const Provided = Component.provide(Frame, [
   GetCounts.layer,
   CountQueue.layer,
   FindEverything.layer,
+  ListPlugins.layer,
   GetSignIn.layer,
   ListOwnKeys.layer,
-  GetHealth.layer,
+  WatchHealth.layer,
   LookNormally.layer,
   Layer.mergeAll(Answering.layer, Sheets.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
   Choose.layer,
