@@ -274,6 +274,7 @@ export const catalog: StaffTexts["catalog"] = {
     licensingLater: "首次保存后显示",
     licensingUrl: "检查地址",
     licensingKey: "应答公钥",
+    licensingProduct: "此产品的 ID",
     licensingGuide: "软件如何检查许可证",
     feature: "更改所属服务的账户",
     featureKey: "面板中的设置",

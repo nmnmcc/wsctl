@@ -274,6 +274,7 @@ export const catalog: StaffTexts["catalog"] = {
     licensingLater: "首次儲存後顯示",
     licensingUrl: "檢查位址",
     licensingKey: "回應的公開金鑰",
+    licensingProduct: "此產品的 ID",
     licensingGuide: "軟體如何檢查授權",
     feature: "變更所屬服務的帳戶",
     featureKey: "面板中的設定",

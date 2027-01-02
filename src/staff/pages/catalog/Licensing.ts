@@ -8,6 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
+import { ProductId } from "#domain/Ids";
 import { licensesAddress } from "#domain/Manual";
 
 import { queries } from "../../Client.ts";
@@ -21,7 +22,7 @@ class GetLicensing extends UiHttpApi.QueryService<GetLicensing>()("staff/GetLice
 
 export const LicensingPart = Html.component({
   name: "LicensingPart",
-  props: Schema.Struct({}),
+  props: Schema.Struct({ productId: ProductId }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -42,6 +43,7 @@ export const LicensingPart = Html.component({
             : Facts(h, [
                 [own.licensingUrl, Copyable(h, { key: "url", props: { text: licensing.url } })],
                 [own.licensingKey, Copyable(h, { key: "key", props: { text: licensing.publicKey } })],
+                [own.licensingProduct, Copyable(h, { key: "product", props: { text: h.props.productId } })],
               ]),
         ),
         h.a.attrs({ href: licensesAddress, rel: "external" }).children(own.licensingGuide),

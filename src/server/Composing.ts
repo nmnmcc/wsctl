@@ -25,6 +25,7 @@ export const compose = Effect.fn("Composing.compose")(function* ({
   notify,
   services,
 }: Composition) {
+  yield* Invoices.requireAhead(due);
   const { lines: renewed, ...way } = yield* Renewals.billNext({ domains, services });
   const beside = Array.flatten(yield* Effect.forEach(billables, Billables.now));
   const all: ReadonlyArray<Invoices.Line> = [

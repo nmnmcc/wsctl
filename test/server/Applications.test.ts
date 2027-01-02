@@ -371,7 +371,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           headers: { "content-type": "application/json", authorization },
         });
         assert.match(yield* said(inJson), /^invalid_request: .*application\/x-www-form-urlencoded/);
-        assert.match(yield* Effect.flatMap(post("/oauth/token", {}), said), /^invalid_request: .*client_id/);
+        assert.match(yield* Effect.flatMap(post("/oauth/token", {}), said), /^invalid_request: client_id is missing/);
         assert.match(yield* wrong({}), /^invalid_request: .*grant_type/);
         assert.match(yield* wrong({ grant_type: "password" }), /^unsupported_grant_type: .*authorization_code/);
         assert.match(yield* wrong({ grant_type: "authorization_code" }), /^invalid_request: .*code/);

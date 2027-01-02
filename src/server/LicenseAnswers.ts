@@ -143,7 +143,7 @@ const look = Effect.fnUntraced(function* ({ directory, domain, key, version }: L
   const [license] = yield* writer
     .select()
     .from(licenses)
-    .where(sql`${licenses.key} = ${key}`)
+    .where(sql`upper(${licenses.key}) = upper(${key})`)
     .for("update");
   if (license === undefined) {
     return { ...stranger, until: DateTime.addDuration(now, briefly), state: "unknown" } as const;

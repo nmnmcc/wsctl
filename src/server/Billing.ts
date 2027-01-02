@@ -633,12 +633,11 @@ export const debit = Effect.fn("Billing.debit")(function* (
   id: InvoiceId,
   { due, lines, notify, reason }: DebitNoteInput,
 ) {
-  const { today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   if (!invoice.isFinal) return yield* Ledger.refuse("invoice_not_final");
   if (invoice.status !== "unpaid" && invoice.status !== "paid") return yield* Ledger.refuse("invoice_not_unpaid");
   if (Ledger.fundsOf(invoice) > 0) return yield* Ledger.refuse("invoice_sells_credit");
-  if (due < today) return yield* Ledger.refuse("due_too_early");
+  yield* Invoices.requireAhead(due);
   const correctionId = yield* Corrections.debit(
     invoice,
     Array.map(lines, (line) => ({ kind: "manual" as const, ...line })),

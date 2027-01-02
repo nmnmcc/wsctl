@@ -56,6 +56,7 @@ export const placeName: (domain: string) => string = (domain) =>
 
 /** What a program says when it asks. */
 export const LicenseQuestion = Schema.Struct({
+  /** In capitals or not, and the answer repeats it as it was sent. */
   key: Code.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
   /** The name of the website that the program is, such as `shop.example`. Blank for one that is none. */
   domain: OptionalLine.check(Schema.isMaxLength(300)),
@@ -63,7 +64,7 @@ export const LicenseQuestion = Schema.Struct({
   directory: OptionalLine,
   /** Its own version, which staff see. It can be left blank. */
   version: OptionalLine.check(Schema.isMaxLength(50)),
-  /** Some random characters. The answer has them too, so that nobody gives the program an old one. */
+  /** At least eight random characters. The answer has them too, so that nobody gives the program an old one. */
   nonce: Schema.String.check(Schema.isMinLength(8), Schema.isMaxLength(128)),
 });
 export type LicenseQuestion = typeof LicenseQuestion.Type;

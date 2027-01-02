@@ -19,6 +19,7 @@ import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Keys from "./Keys.ts";
+import { requireForStaff } from "./Languages.ts";
 import { refuse } from "./Ledger.ts";
 import * as LettingIn from "./LettingIn.ts";
 import * as Logins from "./Logins.ts";
@@ -227,6 +228,7 @@ export const invite = Effect.fn("Staff.invite")(function* ({
 }: Invitations) {
   const writer = yield* Writer;
   yield* roleOf(roleId);
+  yield* requireForStaff(language);
   const madeById = yield* actingAdmin;
   return yield* Effect.forEach(
     emails,
@@ -311,6 +313,7 @@ export const chooseEmergency = Effect.fn("Staff.chooseEmergency")(function* (id:
 /** Has somebody say themselves what they are called and in which language they read, which others have only guessed. */
 export const introduce = Effect.fnUntraced(function* (id: AdminId, said: Pick<Joining, "language" | "name">) {
   const writer = yield* Writer;
+  yield* requireForStaff(said.language, (yield* asked(adminWith(id))).language);
   yield* writer.update(admins).set(said).where(eq(admins.id, id));
 });
 
@@ -502,6 +505,7 @@ export const lookAs = Effect.fn("Staff.lookAs")(function* (roleId: RoleId, here:
 /** Changes what administrators say about themselves. */
 export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: AdminId, profile: OwnProfile) {
   const writer = yield* Writer;
+  yield* requireForStaff(profile.language, (yield* asked(adminWith(id))).language);
   yield* writer.update(admins).set(profile).where(eq(admins.id, id));
   yield* audit({ _tag: "ProfileChanged" });
 });

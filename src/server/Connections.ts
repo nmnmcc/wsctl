@@ -398,7 +398,7 @@ export const broken = Effect.map(standing, Array.countBy(needsSomebody));
 export const often = (condition: SQL) => sql`count(*) filter (where ${condition})`.mapWith(Number);
 
 /** The same of what is counted already. */
-const oftenOf = (counts: AnyPgColumn, condition: SQL) =>
+const oftenOf = (counts: AnyPgColumn | SQL, condition: SQL) =>
   sql`coalesce(sum(${counts}) filter (where ${condition}), 0)`.mapWith(Number);
 
 /** A moment before some days up to today, wherever they begin. */
@@ -455,7 +455,11 @@ export const happened = Effect.fnUntraced(function* <When>(
       of: hookDeliveries.hookId,
       when: sentStretch,
       worked: often(sql`${hookDeliveries.status} = 'delivered'`),
-      failed: often(sql`${hookDeliveries.status} = 'failed'`),
+      // Each try that failed is one, also where a later one is still to come or has worked.
+      failed: oftenOf(
+        sql`jsonb_array_length(${hookDeliveries.attempts}) - (${hookDeliveries.status} = 'delivered')::int`,
+        sql`true`,
+      ),
     })
     .from(hookDeliveries)
     .where(gte(hookDeliveries.createdAt, from))

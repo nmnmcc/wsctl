@@ -285,6 +285,9 @@ layer(World.layer, { buildPerTest: true })("A license for software", (test) => {
       assert.strictEqual(yield* stateAt(mine.key), "active");
       assert.strictEqual(yield* replace(mine, "Owned-1a2b3c4d"), "done");
       assert.strictEqual(yield* stateAt("Owned-1a2b3c4d"), "active");
+      // Whoever types it does not mind the case, so nobody else has one that differs in that alone.
+      assert.strictEqual(yield* stateAt("OWNED-1A2B3C4D"), "active");
+      assert.strictEqual(yield* replace(other, "owned-1a2b3c4d"), "licenses_key_taken");
       assert.strictEqual(yield* stateAt(mine.key), "unknown");
       assert.strictEqual(yield* replace(other, "Owned-1a2b3c4d"), "licenses_key_taken");
       assert.strictEqual(yield* replace(mine, null), "done");

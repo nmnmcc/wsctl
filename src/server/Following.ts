@@ -20,6 +20,7 @@ import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
+import { requireOffered } from "./Languages.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, asked, audit, auditAccount, Office, officeWording, operation, requireAll } from "./Operation.ts";
@@ -299,6 +300,7 @@ export const invite = Effect.fn("Following.invite")(function* ({ email, language
     Effect.gen(function* () {
       const { now, settings } = yield* Office;
       yield* Effect.fromResult(admission(settings.networkReaders, reader));
+      yield* requireOffered(language);
       const validUntil = DateTime.add(now, { days: 1 });
       const text = yield* Effect.orDie(Schema.encodeEffect(Invitation)({ email, language, validUntil }));
       const sealed = yield* Vault.use((vault) => vault.seal("follower", Redacted.make(text)));

@@ -274,6 +274,7 @@ export const catalog: StaffTexts["catalog"] = {
     licensingLater: "最初の保存後に表示",
     licensingUrl: "確認先のアドレス",
     licensingKey: "応答の公開鍵",
+    licensingProduct: "この商品の ID",
     licensingGuide: "ソフトウェアによるライセンスの確認方法",
     feature: "サービスのアカウントを変更",
     featureKey: "パネルでの設定名",

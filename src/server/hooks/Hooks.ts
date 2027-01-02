@@ -31,6 +31,7 @@ import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import { after, given } from "../database/Search.ts";
 import { nextTries, tellNow } from "../Jobs.ts";
+import { requireOffered } from "../Languages.ts";
 import { refuse } from "../Ledger.ts";
 import { secretPrefix } from "../modules/Signing.ts";
 import { asked, audit, first, known } from "../Operation.ts";
@@ -141,6 +142,7 @@ const saved = (id: HookId, name: string) => audit({ _tag: "RecordSaved", record:
 export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: NewHook) {
   const writer = yield* Writer;
   yield* requireOwn(needsOfHook(input));
+  yield* requireOffered(input.language);
   const { sealed, secret } = yield* newSecret;
   const { id } = yield* known(
     first(
@@ -165,7 +167,8 @@ const handled = Effect.fnUntraced(function* (id: HookId) {
 
 const change = Effect.fnUntraced(function* (id: HookId, values: Partial<typeof hooks.$inferInsert>) {
   const writer = yield* Writer;
-  const { name } = yield* handled(id);
+  const { language, name } = yield* handled(id);
+  yield* requireOffered(values.language ?? language, language);
   yield* writer.update(hooks).set(values).where(eq(hooks.id, id));
   yield* saved(id, values.name ?? name);
 });

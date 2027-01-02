@@ -356,11 +356,21 @@ export interface Edit {
   readonly lines: ReadonlyArray<Omit<Content, "period"> & { readonly id?: InvoiceItemId | undefined }>;
 }
 
+/** Refuses a day that is over, by which nobody can pay any more, unless the invoice had it before. */
+export const requireAhead = Effect.fnUntraced(function* (
+  due: CalendarDate.CalendarDate,
+  before: CalendarDate.CalendarDate | null = null,
+) {
+  const { today } = yield* Office;
+  return yield* due < today && due !== before ? Ledger.refuse("due_too_early") : Effect.void;
+});
+
 /** Changes a draft or a proforma, which may be paid then. What an invoice says is final. */
 export const edit = Effect.fn("Invoices.edit")(function* ({ id, due, notes, lines }: Edit) {
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.isFinal) return yield* Ledger.refuse("invoices_final");
   if (!isOpen(invoice)) return yield* Ledger.refuse("invoice_not_unpaid");
+  yield* requireAhead(due, invoice.dueOn);
   const writer = yield* Writer;
   const items = tables.invoiceItems;
   const kept = Array.filterMap(lines, ({ id: lineId, ...content }) =>

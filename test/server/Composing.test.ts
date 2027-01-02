@@ -100,7 +100,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that staff put together",
 
   test.effect("is refused if nothing is on it, or something of somebody else", () =>
     Effect.gen(function* () {
-      const { domain, held, service } = yield* begin();
+      const { domain, held, id, service } = yield* begin();
       const other = yield* World.addCustomer("Lena");
       assert.deepStrictEqual(
         yield* Effect.forEach(
@@ -109,6 +109,10 @@ layer(World.layer, { buildPerTest: true })("An invoice that staff put together",
         ),
         ["nothing_to_invoice", "NotFound", "NotFound", "NotFound"],
       );
+      // Nobody writes one that is overdue as it comes, and nobody finds another day on it than they have written.
+      const late = { services: [service.id], due: CalendarDate.make("2020-01-31") };
+      assert.strictEqual(yield* answerOf(compose(id, late)), "due_too_early");
+      assert.strictEqual(yield* answerOf(compose(id, { ...late, isDraft: true })), "due_too_early");
     }),
   );
 

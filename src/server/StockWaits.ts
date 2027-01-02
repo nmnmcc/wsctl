@@ -16,6 +16,7 @@ import { Actor, columns, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
+import { requireOffered } from "./Languages.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { requireProvenActor } from "./Logins.ts";
@@ -136,6 +137,7 @@ export const invite = Effect.fn("StockWaits.invite")(function* (productId: Produ
     Effect.gen(function* () {
       const { now } = yield* Office;
       yield* awaitable(productId, wanted);
+      yield* requireOffered(language);
       const validUntil = DateTime.add(now, { days: 1 });
       const text = yield* Effect.orDie(Schema.encodeEffect(Invitation)({ ...wanted, productId, validUntil }));
       const sealed = yield* Vault.use((vault) => vault.seal("stockWait", Redacted.make(text)));

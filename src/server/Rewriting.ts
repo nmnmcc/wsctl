@@ -267,6 +267,7 @@ export const split = Effect.fn("Rewriting.split")(function* (id: InvoiceId, { du
   if (draft.status !== "draft") return yield* Ledger.refuse("invoice_not_draft");
   yield* Effect.forEach(lines, (line) => among(draft.items, line), { discard: true });
   if (lines.length === draft.items.length) return yield* Ledger.refuse("draft_keeps_no_line");
+  yield* Invoices.requireAhead(due, draft.dueOn);
   const other = yield* Invoices.raise({
     lines: [],
     due,

@@ -6,6 +6,7 @@ import { Base64 } from "effect/encoding";
 
 import { Destination, Event, type EventName, HookConditions, type HookInput, unconditional } from "#domain/Hooks";
 import type { HookId } from "#domain/Ids";
+import { BroughtLanguage } from "#domain/Language";
 import { OwnAmount } from "#domain/OwnAmount";
 import { CountryCode, CurrencyCode, Email, Line } from "#domain/Text";
 import * as Connections from "#server/Connections";
@@ -259,6 +260,8 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
   test.effect("write to mail addresses in their language", () =>
     Effect.gen(function* () {
       const to = Array.map(["books@example.com", "boss@example.com"], (address) => Email.make(address));
+      const unread = addHook({ language: BroughtLanguage.make("xx") }, { _tag: "Mail", to });
+      World.isWith(yield* Effect.flip(unread), { rule: "language_not_offered" });
       const { id, secret } = yield* addHook({ language: "de" }, { _tag: "Mail", to });
       assert.isNull(secret);
       yield* operation(Hooks.test(id));

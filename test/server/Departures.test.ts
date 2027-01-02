@@ -6,6 +6,7 @@ import { TestClock } from "effect/testing";
 
 import { noAction, noTelling } from "#domain/Automation";
 import type { AdminId, TicketId } from "#domain/Ids";
+import { BroughtLanguage } from "#domain/Language";
 import type { Permission } from "#domain/Permission";
 import type { Departure } from "#domain/Staff";
 import { Email } from "#domain/Text";
@@ -252,6 +253,9 @@ layer(World.layer, { buildPerTest: true })("Colleagues who are invited", (test) 
           role: "Desk",
         })),
       );
+      const unread = { emails, roleId, departments: [], language: BroughtLanguage.make("xx"), days: 3 };
+      const refused = yield* Effect.flip(operation(Staff.invite(unread)).pipe(Desk.asAdmin(ada)));
+      World.isWith(refused, { rule: "language_not_offered" });
     }),
   );
 });

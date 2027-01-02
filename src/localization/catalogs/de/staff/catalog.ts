@@ -282,6 +282,7 @@ export const catalog: StaffTexts["catalog"] = {
     licensingLater: "Sichtbar nach dem ersten Speichern",
     licensingUrl: "Adresse für Prüfungen",
     licensingKey: "Öffentlicher Schlüssel der Antworten",
+    licensingProduct: "ID dieses Produkts",
     licensingGuide: "Wie Software ihre Lizenz prüft",
     feature: "Änderung am Konto des Dienstes",
     featureKey: "Einstellung im Panel",

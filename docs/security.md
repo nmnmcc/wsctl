@@ -725,7 +725,7 @@ Your forum, your status page or any other application of yours can let customers
 speaks [OpenID Connect](https://openid.net/developers/how-connect-works/). wsctl is then its provider:
 
 1. In **Settings → All connections**, press **New connection**, choose **Application**, and enter its name, its address, and the redirect URLs
-   that it names, one per line. They have to begin with `https://`, or with `http://localhost` while you try it on your own
+   that it names, one per line. They have to begin with `https://`, or with `http://localhost` or `http://127.0.0.1` while you try it on your own
    computer. An app can also have an address with a scheme of its own, which begins with a domain of its maker backwards:
    `com.example.app:/back`. Below you say [where it runs](#applications-without-a-secret), and [which groups](#groups-for-an-application) it learns of.
 2. wsctl shows the **client secret** only once. Enter it in the application, together with the **client ID** and the

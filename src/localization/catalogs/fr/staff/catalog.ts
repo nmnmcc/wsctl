@@ -296,6 +296,7 @@ export const catalog: StaffTexts["catalog"] = {
     licensingLater: "Affiché après le premier enregistrement",
     licensingUrl: "Adresse des vérifications",
     licensingKey: "Clé publique des réponses",
+    licensingProduct: "ID de ce produit",
     licensingGuide: "Comment un logiciel vérifie sa licence",
     feature: "Modification du compte du service",
     featureKey: "Réglage dans le panneau",

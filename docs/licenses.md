@@ -47,9 +47,9 @@ key only for those who get into the service, and neither **Sent emails** nor a c
 ## What a program is told
 
 The program sends its key, its domain and its folder as a `POST` to `/api/license-checks`. The answer has a `token`, a JSON Web
-Token that is signed with `EdDSA`. On the page **Setup** of the product, below **For the software**, stand the address and the public key with which the program checks
-that. Build both into it. They are the same for all your products, and stay so: a new key would stop every program that has the old one
-built in, so there is no way to change it.
+Token that is signed with `EdDSA`. On the page **Setup** of the product, below **For the software**, stand the address, the public key with which the program checks
+that, and the ID of the product. Build all three into it. The first two are the same for all your products, and stay so: a new key would
+stop every program that has the old one built in, so there is no way to change it.
 
 | Field       | What it says                                                                                                                                                                                                                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,7 +61,7 @@ built in, so there is no way to change it.
 | `quantity`  | How many the customer has of it                                                                                                                                                                                                                                                             |
 | `features`  | The options and what add-ons set, each by its name. What can be had with the product and was not bought is blank                                                                                                                                                                            |
 | `addons`    | The other add-ons that run, each with its ID, name and quantity                                                                                                                                                                                                                             |
-| `nonce`     | What the program has sent. If that is something else, somebody has given it an old answer                                                                                                                                                                                                   |
+| `nonce`     | What the program has sent, at least eight random characters. If that is something else, somebody has given it an old answer                                                                                                                                                                 |
 | `domain`    | The website that the program has named. If that is not the one where it is, the answer is about another place: somebody has copied what the program keeps, or has changed its question on the way                                                                                           |
 | `directory` | The folder that the program has named, which it compares in the same way                                                                                                                                                                                                                    |
 
@@ -252,6 +252,10 @@ export const license = async (settings: Settings): Promise<Answer | null> => {
 It is used in the same way:
 
 ```ts
+import { readFile, writeFile } from "node:fs/promises";
+
+import { license } from "./license.ts";
+
 const found = await license({
   url: "https://my.example.com/api/license-checks",
   publicKey: "The public key from wsctl",

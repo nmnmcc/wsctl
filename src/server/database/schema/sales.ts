@@ -1581,7 +1581,8 @@ export const licenses = snakeCase.table(
     key: text().$type<LicenseKey>().notNull(),
   },
   (t) => [
-    unique("licenses_key_taken").on(t.key),
+    // Whoever types a key does not mind its case, so no two differ in that alone.
+    uniqueIndex("licenses_key_taken").on(sql`upper(${t.key})`),
     index("licenses_searchable").using("gin", sql`${searchable.license(t)} gin_trgm_ops`),
   ],
 );

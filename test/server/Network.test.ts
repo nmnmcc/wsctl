@@ -19,6 +19,7 @@ import { TestClock } from "effect/testing";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { FollowingInput } from "#domain/Following";
 import type { CustomerId, NetworkIssueId, ServerId, TicketId } from "#domain/Ids";
+import { BroughtLanguage } from "#domain/Language";
 import {
   type IssueUpdateInput,
   type NetworkIssueEdit,
@@ -1135,6 +1136,11 @@ layer(Post.layer, { buildPerTest: true })("Mails about the network", (test) => {
       yield* invite();
       yield* invite();
       assert.strictEqual(yield* answerOf(invite()), "TooMany");
+      const unread = Following.invite(
+        { email: Email.make("other@example.com"), language: BroughtLanguage.make("xx") },
+        reader(),
+      );
+      World.isWith(yield* Effect.flip(unread), { rule: "language_not_offered" });
       yield* TestClock.adjust("25 hours");
       World.isWith(yield* Effect.flip(Following.confirm(token)), { rule: "link_expired" });
     }),

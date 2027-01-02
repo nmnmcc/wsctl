@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "792be3c6-bd77-4a76-957c-44a277f9331a",
+  "prevIds": [
+    "66b07cd6-cbb3-47dd-9381-9d98de95b961",
+    "9c62b18b-3632-4d5e-970f-ae6e57228f98"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "licenses"
+      ],
+      "writes": [
+        "s|uq|public.licenses.licenses_key_taken",
+        "n|uq|public.licenses.licenses_key_taken",
+        "e|uq|public.licenses.licenses_key_taken",
+        "n|con|public.licenses.licenses_key_taken",
+        "n|rel|public.licenses_key_taken"
+      ],
+      "reads": [
+        "n|tbl|public.licenses",
+        "n|sch|public",
+        "e|col|public.licenses.key"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.licenses.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "licenses",
+        "licenses_key_taken"
+      ],
+      "writes": [
+        "s|idx|public.licenses_key_taken",
+        "n|idx|public.licenses_key_taken",
+        "e|idx|public.licenses_key_taken",
+        "n|rel|public.licenses_key_taken"
+      ],
+      "reads": [
+        "n|tbl|public.licenses",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "licenses",
+        "name": "licenses_key_taken",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "upper(\"key\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"licenses\",\"licenses_key_taken\"]"
+    }
+  ]
+}

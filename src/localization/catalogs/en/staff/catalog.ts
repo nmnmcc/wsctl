@@ -287,6 +287,7 @@ export const catalog = {
     licensingLater: "Shown after the first save",
     licensingUrl: "Address for checks",
     licensingKey: "Public key of the answers",
+    licensingProduct: "ID of this product",
     licensingGuide: "How software checks its license",
     feature: "Change to the account of the service",
     featureKey: "Setting at the panel",

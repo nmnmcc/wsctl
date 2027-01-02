@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Ref, Schema } from "effect";
+import { Array, DateTime, Effect, Redacted, Ref, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { type Connection, ConnectionView, daysShown } from "#domain/Connections";
@@ -380,6 +380,15 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
         ),
       );
       assert.deepStrictEqual(yield* lately("Accounting", 1), [[1, 0]]);
+      // A day on which it took three tries was none without failures, whatever comes of the next one.
+      const at = yield* DateTime.now;
+      const failed = { at, took: 5, status: 500, answer: "Fault" };
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.hookDeliveries).set({ status: "waiting", attempts: [failed, failed, failed] }),
+        ),
+      );
+      assert.deepStrictEqual(yield* lately("Accounting", 1), [[0, 3]]);
     }),
   );
 });

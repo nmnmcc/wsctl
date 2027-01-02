@@ -9,7 +9,7 @@ import type { SignIn } from "#domain/Credentials";
 import { receivesAsUsual } from "#domain/Electronic";
 import { Refused } from "#domain/Errors";
 import { type AdminId, type CustomerId, RoleId } from "#domain/Ids";
-import type { Language } from "#domain/Language";
+import { BroughtLanguage, type Language } from "#domain/Language";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
@@ -197,6 +197,9 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* answer(changeProfile(id, { language: "ja" }).pipe(as(inPerson(staff)))), "done");
       assert.strictEqual(yield* choose("ja"), "done");
       assert.strictEqual(yield* choose("fr"), "language_not_offered");
+      // In one that is not here nobody could write to them, whoever says that they speak it.
+      const unknown = changeProfile(id, { language: BroughtLanguage.make("xx") });
+      assert.strictEqual(yield* answer(unknown.pipe(as(inPerson(staff)))), "language_not_offered");
     }),
   );
 

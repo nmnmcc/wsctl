@@ -533,6 +533,7 @@ export const usualDays = 14;
 
 /** An invoice without a number as it shall be. */
 export const InvoiceEdit = Schema.Struct({
+  /** Until when it is to be paid: today or later. A draft that is issued after this day is due on the day on which it is. */
   due: CalendarDate,
   /** Are printed on the invoice. */
   notes: Notes,

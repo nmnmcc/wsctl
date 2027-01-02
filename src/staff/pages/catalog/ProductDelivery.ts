@@ -105,7 +105,7 @@ export const ProductDelivery = Html.component({
                       ),
                       fields.save(),
                     ),
-                  delivery._tag === "License" && LicensingPart(h, { key: "licensing", props: {} }),
+                  delivery._tag === "License" && LicensingPart(h, { key: "licensing", props: { productId: id } }),
                   delivery._tag === "Account" &&
                     Option.isSome(panel) &&
                     h.div

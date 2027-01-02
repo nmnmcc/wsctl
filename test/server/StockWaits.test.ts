@@ -5,6 +5,7 @@ import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, ProductId } from "#domain/Ids";
+import { BroughtLanguage } from "#domain/Language";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
@@ -242,6 +243,8 @@ layer(Post.layer, { buildPerTest: true })("The mails to those who wait", (test) 
       const { id } = yield* World.addCustomer("Ada Lovelace", { email: lovelace });
       yield* wait(id, product, 2);
       yield* StockWaits.invite(product, { ...wanted(), email: rafael, language: "de" });
+      const unread = StockWaits.invite(product, { ...stranger(), language: BroughtLanguage.make("xx") });
+      assert.strictEqual(yield* answerOf(unread), "language_not_offered");
       yield* arrive(product, 2);
       const waitId = yield* keptFor(id, product);
       yield* Post.send;

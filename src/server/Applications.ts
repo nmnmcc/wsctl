@@ -728,6 +728,10 @@ const sentBy = Effect.fnUntraced(function* (
   authorization: string | undefined,
 ) {
   const form = Option.getOrUndefined(Schema.decodeOption(Sent)(fields));
+  if (form?.client_id === undefined && authorization === undefined) {
+    const how = "client_id is missing. It belongs in the form or, as Basic, in the header Authorization.";
+    return Result.fail(wrongly("invalid_request", how));
+  }
   const credentials = form === undefined ? undefined : credentialsOf(form, authorization);
   if (form === undefined || credentials === undefined) {
     const how =
