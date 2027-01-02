@@ -41,19 +41,18 @@ export const frameOf = (
     label: surely(label),
     url: pageAt(at, url),
   });
-  const own = ({ label, path }: OwnPages.PageLink) => ({ label, url: pageAt(at, path) });
   return {
     menu: shows.menu
       ? [
           ...Array.map(settings.menu, (entry: MenuEntry) =>
             entry._tag === "Page" ? entry : { _tag: entry._tag, ...linked(entry) },
           ),
-          ...Array.map(pages.menu, (page) => ({ _tag: "Link" as const, ...own(page) })),
+          ...Array.map(pages.menu, (page) => ({ _tag: "Link" as const, ...page })),
         ]
       : [],
     header: shows.header && (until === null || today <= until) ? possibly(settings.pageHeader) : null,
     footer: shows.footer ? possibly(settings.pageFooter) : null,
-    links: shows.links ? [...Array.map(settings.footerLinks, linked), ...Array.map(pages.footer, own)] : [],
+    links: shows.links ? [...Array.map(settings.footerLinks, linked), ...pages.footer] : [],
     accounts: shows.accounts
       ? Array.map(settings.socialAccounts, ({ network, url }) => ({
           name: nameOfNetwork(network),

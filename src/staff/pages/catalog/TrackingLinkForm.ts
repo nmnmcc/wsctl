@@ -10,7 +10,7 @@ import type { Wording } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { TrackingLinkId } from "#domain/Ids";
 import type { PromotionEntry } from "#domain/Promotions";
-import { addressIn, type SiteView } from "#domain/Site";
+import type { SiteView } from "#domain/Site";
 import { Slug, slugOf } from "#domain/Text";
 import { TrackingLinkInput } from "#domain/TrackingLinks";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -66,7 +66,7 @@ const readSlug = Schema.decodeOption(Slug);
 
 /** The whole address that people follow. */
 export const addressOf = (site: Pick<SiteView, "url">, slug: Slug): string =>
-  addressIn(site, CustomerRoute.TrackingLink.href({ params: { slug } }));
+  new URL(CustomerRoute.TrackingLink.href({ params: { slug } }), site.url).href;
 
 export const TrackingLinkInputs = <M>(
   h: Html.H<M>,

@@ -2,7 +2,6 @@
 import { eq, sql } from "drizzle-orm";
 import { Array, Context, Effect, Equal, Option, Result, Struct } from "effect";
 
-import { CustomerRoute } from "#customer/routes";
 import type { Activity, RecordKind } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { OwnPageId, PageVersionId, ProductGroupId } from "#domain/Ids";
@@ -29,6 +28,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { admission, type Reader, reading } from "./Readers.ts";
+import { ownPage } from "./Site.ts";
 
 const { ownPages, pageVersions } = tables;
 
@@ -268,8 +268,6 @@ export const shown = Effect.fn("OwnPages.shown")(function* (slug: Slug, reader: 
   } satisfies OwnPageView;
 });
 
-const pathOf = (slug: Slug) => CustomerRoute.OwnPage.href({ params: { slug } });
-
 /** What pages link to everywhere: the pages that a reader sees, by what each is for, with the title of what it says now. */
 const inUse = Effect.fnUntraced(function* (reader: Reader) {
   const { read } = yield* Database;
@@ -284,7 +282,7 @@ const inUse = Effect.fnUntraced(function* (reader: Reader) {
     Result.isFailure(admission(readersOf(use), reader))
       ? []
       : Array.map(versions, ({ id, publishedAt, title }) => ({
-          path: pathOf(slug),
+          slug,
           use,
           version: id,
           label: textOf(title),
@@ -295,7 +293,7 @@ const inUse = Effect.fnUntraced(function* (reader: Reader) {
 
 export interface PageLink {
   readonly label: Found;
-  readonly path: string;
+  readonly url: string;
 }
 
 /** The pages that stand around every page for a reader. */
@@ -305,7 +303,9 @@ export interface Linked extends Readonly<Record<PagePlace, ReadonlyArray<PageLin
 }
 
 export const linked = Effect.fn("OwnPages.linked")(function* (reader: Reader) {
-  const pages = yield* inUse(reader);
+  const pages = yield* Effect.forEach(yield* inUse(reader), ({ label, slug, use, version }) =>
+    Effect.map(ownPage(slug), ({ href: url }) => ({ label, url, use, version })),
+  );
   const placed = (where: PagePlace) =>
     Array.filter(pages, ({ use }) => use._tag === "Ordinary" && Array.contains(use.places, where));
   const only = (tag: PageUse["_tag"]) => Option.getOrNull(Array.findFirst(pages, ({ use }) => use._tag === tag));

@@ -279,6 +279,10 @@ export const downloadFeed = (id: DownloadId, language: Language) =>
 /** The pages and the addresses of what feed readers get. */
 export const newsPage = link(() => CustomerRoute.News.href());
 export const announcementPage = (id: AnnouncementId) => link(() => CustomerRoute.Announcement.href({ params: { id } }));
+export const articlePage = (slug: Slug) => link(() => CustomerRoute.Article.href({ params: { slug } }));
+/** A page that the operator has written, as it is now or in the version and the language that somebody has read. */
+export const ownPage = (slug: Slug, search: Extract<CustomerRoute, { readonly _tag: "OwnPage" }>["search"] = {}) =>
+  link(() => CustomerRoute.OwnPage.href({ params: { slug }, search }));
 export const newsFeed = (language: Language) => call(addresses.content.newsFeed({ query: { language } }));
 
 export const networkPage = link(() => CustomerRoute.Status.href());

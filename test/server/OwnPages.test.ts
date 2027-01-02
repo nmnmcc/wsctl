@@ -113,8 +113,8 @@ layer(World.layer, { buildPerTest: true })("Own pages", (test) => {
       // Whoever has the address reads it, and so do search engines.
       assert.deepStrictEqual(yield* textOf("hidden"), ["Hidden"]);
       assert.deepStrictEqual(
-        Array.map(yield* inquiry(OwnPages.listed), ({ path }) => path),
-        ["/pages/about", "/pages/hidden"],
+        Array.map(yield* inquiry(OwnPages.listed), ({ slug }) => slug),
+        ["about", "hidden"],
       );
     }),
   );
@@ -186,6 +186,9 @@ layer(World.layer, { buildPerTest: true })("The terms of service", (test) => {
       const rules = yield* inquiry(TermsOfService.rules("de"));
       assert.include(rules.terms?.url, "/pages/terms");
       assert.include(rules.privacyUrl ?? "", "/pages/privacy");
+      const there = yield* World.belowPath(inquiry(TermsOfService.rules("de")));
+      assert.strictEqual(there.terms?.url, `${World.below}/pages/terms`);
+      assert.strictEqual(there.privacyUrl, `${World.below}/pages/privacy`);
     }),
   );
 
@@ -214,6 +217,8 @@ layer(World.layer, { buildPerTest: true })("The terms of service", (test) => {
 
       const { acceptedTerms } = yield* World.onAccount(ada, Orders.view(second.id));
       assert.include(acceptedTerms?.url, "/pages/terms?version=1&in=en");
+      const { acceptedTerms: there } = yield* World.belowPath(World.onAccount(ada, Orders.view(second.id)));
+      assert.strictEqual(there?.url, `${World.below}/pages/terms?version=1&in=en`);
       assert.deepStrictEqual(
         Array.map((yield* inquiry(OwnPages.view(id))).versions, Struct.pick(["number", "acceptances"])),
         [

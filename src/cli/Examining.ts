@@ -11,7 +11,6 @@ import {
   Status,
   type Update,
 } from "#domain/Health";
-import { addressIn } from "#domain/Site";
 import { resolve } from "#domain/Translated";
 import { catalogs } from "#localization/Catalogs";
 import { texts } from "#localization/catalogs/en/staff/index";
@@ -117,7 +116,7 @@ const spoken = Effect.gen(function* () {
     const place = arePagesOpen ? placeOf(finding) : null;
     return Array.join(
       Array.filter(
-        [said(finding), onMachine(finding), place === null ? null : `See ${addressIn({ url: url.href }, place.href)}`],
+        [said(finding), onMachine(finding), place === null ? null : `See ${new URL(place.href, url).href}`],
         Predicate.isNotNull,
       ),
       ". ",

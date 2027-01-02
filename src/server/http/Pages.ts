@@ -191,7 +191,11 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
     settings: Settings,
     route: A,
     standing: SiteClosings.Standing,
-  ) => Effect.Effect<Page, never, Clients | Database | KeyValueStore.KeyValueStore | Router.Services | UntilClosed>;
+  ) => Effect.Effect<
+    Page,
+    never,
+    Clients | Database | KeyValueStore.KeyValueStore | Router.Services | Site | UntilClosed
+  >;
 }
 
 /** A side with the clients that its pages call. */

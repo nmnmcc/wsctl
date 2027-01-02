@@ -233,7 +233,13 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
 
   it.effect("tells how an installation is, to people and to programs alike", () =>
     Effect.gen(function* () {
-      const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "", WSCTL_SMTP_HOTS: "mail.example.com" };
+      const env = {
+        ...(yield* installed),
+        WSCTL_TRUSTED_PROXIES: "",
+        WSCTL_SMTP_HOTS: "mail.example.com",
+        // Below a path of its host, which every address of a page has to name once.
+        WSCTL_URL: "https://my.example.com/billing",
+      };
       yield* meddle(env, (sql) => sql`insert into settings (key, value) values ('settings', '{}') returning key`);
       assert.deepStrictEqual(yield* run(["migrate"], env), {
         out: "The tables were up to date already.\n",
@@ -266,7 +272,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         );
       assert.match(saidOf("VariableUnknown"), /WSCTL_SMTP_HOTS\. Correct the name, or take it out$/);
       assert.match(saidOf("MailsOnlyLogged"), /\. Set WSCTL_SMTP_HOST, or add an email account\. See https:\S+$/);
-      assert.match(saidOf("BackupLate"), /\. See https:\/\/my\.example\.com\/admin\/backups\?do=settings$/);
+      assert.match(saidOf("BackupLate"), /\. See https:\/\/my\.example\.com\/billing\/admin\/backups\?do=settings$/);
     }),
   );
 

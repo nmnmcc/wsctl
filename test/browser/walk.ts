@@ -26,7 +26,6 @@ import {
   Scope,
   Semaphore,
   String,
-  Struct,
 } from "effect";
 import type { Browser, BrowserContext, Locator, Page } from "playwright-core";
 
@@ -118,13 +117,14 @@ interface Link {
   readonly isExternal: boolean;
 }
 
-/** The links of a page to other pages of wsctl. */
-const within = (links: ReadonlyArray<Link>) =>
-  pipe(
-    links,
-    Array.filter(({ href, isExternal }) => String.startsWith("/")(href) && !isExternal),
-    Array.map(Struct.get("href")),
-  );
+/** The links of a page to other pages of wsctl, whether or not they name its host as well. */
+const within = (links: ReadonlyArray<Link>, from: string) => {
+  const here = new URL(from);
+  return Array.flatMap(links, ({ href, isExternal }) => {
+    const { origin, pathname, search } = new URL(href, here);
+    return origin === here.origin && !isExternal ? [`${pathname}${search}`] : [];
+  });
+};
 
 /** Links to where the installation is not, although its own host has them: one that forgets the path that it is below. */
 const astray = (links: ReadonlyArray<Link>, from: string) => {
@@ -273,6 +273,7 @@ const lookIn = Effect.fn("look")(function* ({ heard, other, page }: Windows, add
   const html = yield* asked(() => page.content());
   const { links, offers } = yield* contentsOf(other, html);
   const strayed = astray(links, page.url());
+  const onward = within(links, page.url());
   const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
   const cut = yield* cutOff(page);
   // What stands behind the question mark makes no other page.
@@ -294,7 +295,7 @@ const lookIn = Effect.fn("look")(function* ({ heard, other, page }: Windows, add
     ...(yield* untrueFields(page)),
   ];
   yield* leave(page);
-  return { links: within(links), problems, reloads, offers };
+  return { links: onward, problems, reloads, offers };
 });
 
 /**
@@ -327,7 +328,7 @@ const read = Effect.fn("read")(function* (context: BrowserContext, paper: Page, 
   const answer = yield* answerTo(context, address);
   const { drawn, links, offers } = yield* contentsOf(paper, yield* asked(() => answer.text()));
   return {
-    links: within(links),
+    links: within(links, answer.url()),
     problems: [...(answer.ok() ? [] : [`${answer.status()} GET ${answer.url()}`]), ...astray(links, answer.url())],
     offers,
     drawn,

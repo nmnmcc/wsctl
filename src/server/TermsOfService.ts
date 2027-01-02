@@ -2,7 +2,6 @@
 import type { RelationsFilter } from "drizzle-orm";
 import { Array, Effect, Option } from "effect";
 
-import { CustomerRoute } from "#customer/routes";
 import type { CustomerId, OrderId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
@@ -17,7 +16,7 @@ import { acceptances } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { Office } from "./Operation.ts";
 import * as OwnPages from "./OwnPages.ts";
-import { Site } from "./Site.ts";
+import { ownPage, Site } from "./Site.ts";
 
 type At = Pick<SiteView, "url">;
 
@@ -36,11 +35,11 @@ export const rulesFor = (
   return {
     terms:
       terms !== null
-        ? { url: pageAt(at, terms.path), version: terms.version, language: terms.label.language }
+        ? { url: terms.url, version: terms.version, language: terms.label.language }
         : elsewhere === null
           ? null
           : { ...elsewhere, version: elsewhere.url },
-    privacyUrl: privacy === null ? (placed(settings.privacyPage)?.url ?? null) : pageAt(at, privacy.path),
+    privacyUrl: privacy === null ? (placed(settings.privacyPage)?.url ?? null) : privacy.url,
   };
 };
 
@@ -96,7 +95,6 @@ export const accept = Effect.fn("TermsOfService.accept")(function* (
 /** The last of some terms that were accepted, and where they can be read. */
 const lastOf = Effect.fnUntraced(function* (where: RelationsFilter<typeof relations.acceptances, typeof relations>) {
   const { read } = yield* Database;
-  const { url: home } = yield* Site;
   const found = yield* read.query.acceptances.findFirst({
     columns: { acceptedAt: true, language: true, url: true },
     with: {
@@ -107,17 +105,11 @@ const lastOf = Effect.fnUntraced(function* (where: RelationsFilter<typeof relati
   });
   if (found === undefined) return null;
   const { acceptedAt, language, url, version } = found;
-  const page =
-    version === null
-      ? null
-      : CustomerRoute.OwnPage.href({
-          params: { slug: version.page.slug },
-          search: { version: version.number, in: language },
-        });
+  const page = version === null ? null : yield* ownPage(version.page.slug, { version: version.number, in: language });
   return {
     acceptedAt,
     language,
-    url: pageAt({ url: home.href }, page ?? url ?? ""),
+    url: page?.href ?? url ?? "",
     publishedAt: version?.publishedAt ?? null,
   } satisfies AcceptedTerms;
 });

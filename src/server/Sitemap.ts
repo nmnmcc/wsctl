@@ -54,7 +54,10 @@ export const places = Effect.gen(function* () {
         slug === null ? [] : [{ path: CustomerRoute.Product.href({ params: { group, product: slug } }) }],
       ),
     ]),
-    ...Array.map(ownPages, ({ path, publishedAt }) => ({ path, changedAt: publishedAt })),
+    ...Array.map(ownPages, ({ publishedAt, slug }) => ({
+      path: CustomerRoute.OwnPage.href({ params: { slug } }),
+      changedAt: publishedAt,
+    })),
     ...Array.map(sections, (id) => ({ path: CustomerRoute.HelpCategory.href({ params: { id } }) })),
     ...Array.map(files, (id) => ({ path: CustomerRoute.Download.href({ params: { id } }) })),
     ...Array.map(articles, ({ slug, updatedAt }) => ({

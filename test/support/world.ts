@@ -1503,11 +1503,17 @@ const outer = Layer.mergeAll(
   ),
 );
 
-const config = ConfigProvider.layer(
-  ConfigProvider.fromEnv({
-    env: { WSCTL_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", WSCTL_URL: "https://my.example" },
-  }),
-);
+const configAt = (url: string) =>
+  ConfigProvider.layer(
+    ConfigProvider.fromEnv({
+      env: { WSCTL_SECRET_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", WSCTL_URL: url },
+    }),
+  );
+const config = configAt("https://my.example");
+
+/** The same installation below a path of its host, where a link that forgets the path, or has it twice, leads nowhere. */
+export const below = "https://my.example/billing";
+export const belowPath = Effect.provide(Layer.provide(Site.layer, configAt(below)), { local: true });
 
 /** Checks some of the values of a record. */
 export const isWith = (record: object | undefined, values: Readonly<Record<string, unknown>>) =>
