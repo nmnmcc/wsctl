@@ -10,6 +10,8 @@ export const letters: LetterWords = {
     VerifyEmail: "Endereço de e-mail a confirmar: {{email}}",
     ResetPassword: "Escolha de uma nova senha, até {{until}}",
     SignInCode: "Código de acesso a {{company}}",
+    PasswordCode: "Código para uma nova senha em {{company}}",
+    ConfirmationCode: "Código de confirmação para {{company}}",
     AccountCode: "Código {{code}} para uma nova conta",
     PhoneCode: "Código para a ligação com {{company}}",
     MailCodesOff: "Nenhum código por e-mail: esta forma de acesso está desativada",
@@ -355,6 +357,7 @@ export const letters: LetterWords = {
       "As faturas e os pagamentos são mantidos pelo tempo que a lei exige. Todo o resto é eliminado, inclusive seus chamados e arquivos.",
     reviewed: "Você pode pedir a revisão desta decisão à autoridade de proteção de dados responsável ou à Justiça.",
     apart: "em um e-mail separado, exibida uma vez",
+    approves: "Este código aprova uma alteração na sua conta, iniciada no dispositivo indicado abaixo.",
     ask_code:
       "O código só funciona no navegador em que foi pedido. Ninguém da {{company}} pergunta por ele, por isso não o informe a ninguém.",
     beyond: "O que passar da quantidade incluída é cobrado pelos preços do plano.",

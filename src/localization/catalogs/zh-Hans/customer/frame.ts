@@ -16,6 +16,7 @@ export const frame: CustomerTexts["frame"] = {
     privacy === null ? ["接受", terms] : ["接受", terms, "和", privacy],
   privacyChoices: "隐私选项",
   closedToOthers: "对客户关闭，内部仍可访问",
+  cannotOrder: (account) => `无权为账户“${account}”下单`,
   closeIssue: (issue: string): string => `关闭通知：${issue}`,
   unverified: "电子邮箱未验证",
   sendAgain: "重新发送链接",

@@ -57,7 +57,9 @@ export type WatchedName = typeof WatchedName.Type;
 
 /** What hinders a registry from letting a name go to another registrar, in its words. */
 const moving = "pending transfer";
-const locks = ["client transfer prohibited", "server transfer prohibited", moving];
+/** The lock that whoever has the name takes off at their registrar, whenever they like. */
+const ownLock = "client transfer prohibited";
+const locks = [ownLock, "server transfer prohibited", moving];
 const endings = ["redemption period", "pending delete"];
 
 /** So many days after its registration or its last transfer a name stays where it is, by the rules of ICANN. */
@@ -71,7 +73,8 @@ export interface TransferCheck {
   readonly hindrances: ReadonlyArray<string>;
   /** The first day on which it no longer keeps the name. Nothing if it does not, or if nobody knows. */
   readonly from: CalendarDate | null;
-  readonly isPassed: boolean;
+  /** What is `open` can be settled by whoever has the name, also after they have ordered. */
+  readonly result: "passed" | "open" | "failed";
 }
 
 /** The first day on which a name can go to another registrar that was registered or came to its present one on some day. */
@@ -86,12 +89,23 @@ export const transferChecks = (
 ): ReadonlyArray<TransferCheck> => {
   const byStatus = (check: "expiry" | "lock", day: CalendarDate | null, hindering: ReadonlyArray<string>) => {
     const hindrances = Array.intersection(statuses, hindering);
-    return { check, day, hindrances, from: null, isPassed: Array.isReadonlyArrayEmpty(hindrances) };
+    const result = Array.isReadonlyArrayEmpty(hindrances)
+      ? "passed"
+      : Array.every(hindrances, (hindrance) => hindrance === ownLock)
+        ? "open"
+        : "failed";
+    return { check, day, hindrances, from: null, result } as const;
   };
   const byDay = (check: "registered" | "transferred", day: CalendarDate | null) => {
     const from = day === null ? null : movableAfter(name, day);
     const isPassed = from === null || !isAfter(from, today);
-    return { check, day, hindrances: [], from: isPassed ? null : from, isPassed };
+    return {
+      check,
+      day,
+      hindrances: [],
+      from: isPassed ? null : from,
+      result: isPassed ? "passed" : "failed",
+    } as const;
   };
   return [
     byStatus("lock", null, locks),
@@ -114,7 +128,7 @@ export const settlesUntil = (
 ): CalendarDate | null =>
   pipe(
     transferChecks(record, today),
-    Array.filter(({ check, isPassed }) => (check === "registered" || check === "transferred") && !isPassed),
+    Array.filter(({ check, result }) => (check === "registered" || check === "transferred") && result === "failed"),
     Array.flatMap(({ day }) => (day === null ? [] : [addDays(day, settling)])),
     Array.sortBy(Order.String),
     Array.last,
@@ -125,11 +139,18 @@ export const settlesUntil = (
 export const isMoving = (record: DomainRecord): boolean =>
   record._tag === "Registered" && Array.contains(record.statuses, moving);
 
-/** Whether a name cannot go to another registrar today. Where its registry does not tell, the present one has the last word. */
+/** Whether a name has a lock that whoever has it takes off at their registrar before it can go to another one. */
+export const isLocked = (record: DomainRecord, today: CalendarDate): boolean =>
+  record._tag === "Registered" && Array.some(transferChecks(record, today), ({ result }) => result === "open");
+
+/**
+ * Whether a name cannot go to another registrar today, whatever its owner does. Where its registry does not tell, the present
+ * one has the last word.
+ */
 export const cannotMove = (record: DomainRecord, today: CalendarDate): boolean =>
   Match.valueTags(record, {
     Unregistered: () => true,
-    Registered: (registered) => Array.some(transferChecks(registered, today), ({ isPassed }) => !isPassed),
+    Registered: (registered) => Array.some(transferChecks(registered, today), ({ result }) => result === "failed"),
     Written: () => false,
     Unknown: () => false,
   });

@@ -280,6 +280,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NumberAdvanced: ({ document, number }) => `Número siguiente fijado: ${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `Pago de ${format.money(amount)} recibido para la factura ${number} (${gateway}, ${reference})`,
+  CreditUsed: ({ invoice: number, amount }) => `${format.money(amount)} de la factura ${number} pagados con saldo`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `Importe de ${format.money(amount)} del pago ${reference} de la factura ${number} reembolsado`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>

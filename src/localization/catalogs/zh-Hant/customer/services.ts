@@ -62,6 +62,8 @@ export const services: CustomerTexts["services"] = {
     mail: "同名轉寄",
     done: "已指向網站",
     unable: "此網域不支援",
+    visitsLost: (name, site) => `${name} 不會指向 ${site}：造訪無法到達該網站`,
+    allLost: (name, site) => `${name} 不會指向 ${site}：造訪和郵件皆無法到達`,
   },
   pieces: {
     title: "組成",
@@ -253,6 +255,16 @@ export const services: CustomerTexts["services"] = {
       none: "沒有排程工作",
       when: "執行時間",
       fields: "分鐘、小時、日、月和星期",
+      cron: "Cron 運算式",
+      zone: "伺服器時區",
+      other: "其他",
+      every: {
+        minutes: (n: Count): string => `每 ${n.text} 分鐘`,
+        hour: (minute: string): string => `每小時的第 ${minute} 分鐘`,
+        day: (time: string): string => `每天 ${time}`,
+        week: (day: string, time: string): string => `每週：${day} ${time}`,
+        month: (day: string, time: string): string => `每月 ${day} 日 ${time}`,
+      },
       command: "指令",
       create: "新增排程工作",
       done: "排程工作已建立",
@@ -435,5 +447,6 @@ export const services: CustomerTexts["services"] = {
     applyAndPay: (amount: string) => `變更並支付 ${amount}`,
     changed: "方案已變更",
     oncePaid: "付款後生效",
+    addressStays: (address) => `更換方案後仍為臨時網址：${address}`,
   },
 };

@@ -158,13 +158,16 @@ export const PlaceFields = <M, Whole extends object>(
   isPriced = false,
 ) => {
   const { address, currency } = account.value;
-  const choosesCurrency = !isPriced && site.currencies.length > 1;
+  const isAmongSeveral = site.currencies.length > 1;
+  const choosesCurrency = !isPriced && isAmongSeveral;
   const isOffered = (code: string) => Array.some(site.currencies, (offered) => offered.code === code);
   return h.div.class("stack").children(
     h.div.class("columns").children(
       CountryField(h, words, fields, {
         path: `${account.path}.address.country`,
         value: address.country,
+        // Another country can mean another currency, and the prices are then somewhere else on the page.
+        hint: isPriced && isAmongSeveral && currency !== "" ? register.pricesIn(currency) : undefined,
         set: (country, local = "") =>
           account.set({
             ...account.value,

@@ -46,8 +46,8 @@ key only for those who get into the service, and neither **Sent emails** nor a c
 
 ## What a program is told
 
-The program sends its key, its domain and its folder as a `POST` to `/api/license-checks`. The answer has a `token`, a JSON Web
-Token that is signed with `EdDSA`. On the page **Setup** of the product, below **For the software**, stand the address and the public key with which the program checks
+The program sends its key, its domain, its folder, its version, which can be blank, and a `nonce` of 8 to 128 random characters as
+a `POST` to `/api/license-checks`. The answer has a `token`, a JSON Web Token that is signed with `EdDSA`. On the page **Setup** of the product, below **For the software**, stand the address and the public key with which the program checks
 that. Build both into it. They are the same for all your products, and stay so: a new key would stop every program that has the old one
 built in, so there is no way to change it.
 

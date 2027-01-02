@@ -50,6 +50,7 @@ export const needsOfHistory = {
   CreditNoteIssued: "billing",
   DebitNoteIssued: "billing",
   PaymentReceived: "billing",
+  CreditUsed: "billing",
   PaymentRefunded: "billing",
   CreditSentBack: "billing",
   CreditNotSentBack: "billing",

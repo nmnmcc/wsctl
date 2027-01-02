@@ -108,6 +108,8 @@ const Props = Schema.Struct({
   serviceId: ServiceId,
   /** Whether the website has mail that whoever looks may see. */
   hasMail: Schema.Boolean,
+  /** Whether they may write to the support. */
+  asks: Schema.Boolean,
 });
 type Props = typeof Props.Type;
 
@@ -208,7 +210,7 @@ export const LeadOrder = Html.component({
       const { common, vocabulary } = messages;
       const { store } = texts;
       const { checkout: own, domain: domainTexts } = store;
-      const { currency, found, kind, serviceId, site } = h.props;
+      const { asks, currency, found, kind, serviceId, site } = h.props;
       const { autoRenew, isProtected, lead } = chosen;
       const { session } = visit;
       const domain = domainOf(h.props, chosen, words.language);
@@ -267,8 +269,11 @@ export const LeadOrder = Html.component({
               return fields.rest(
                 h.div.class("stack stack-l").children(
                   ...LeadParts(h, words, texts, {
+                    asks,
                     can: abilitiesOf(h.props),
                     lead,
+                    name: found.name,
+                    serviceId,
                     site,
                     onChosen: (next) => changed({ lead: next }),
                   }),

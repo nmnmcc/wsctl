@@ -86,6 +86,8 @@ export const store = {
     title: "Order",
     subtotal: "Subtotal",
     due: "Due",
+    /** Instead of an amount, as long as a bundle has a domain without a name. */
+    byDomain: "Depends on the domain",
     referral: (code: string): string => `Recommended by ${code}`,
     year: "12-month total",
   },
@@ -238,6 +240,8 @@ export const store = {
       },
       none: "None",
       passed: "Passed",
+      /** Of a lock. Whoever has the domain can take it off after the order as well. */
+      open: "To unlock at the current registrar, before or after the order",
       failed: "Not passed",
       payment: "Payment",
       until: "Transferred by",

@@ -44,6 +44,8 @@ export const ShareForm = Html.component({
     /** What is paid with the link. */
     invoices: Schema.NonEmptyArray(Schema.Struct({ id: InvoiceId, number: Schema.String })),
     balance: Money,
+    /** Whether a transfer is waited for that the customer wanted to make themselves, which ends with it. */
+    isAwaited: Schema.optionalKey(Schema.Boolean),
     /** The page that this is in front of. */
     back: Schema.String,
   }),
@@ -58,7 +60,7 @@ export const ShareForm = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { document } = messages;
-      const { back, balance, invoices } = h.props;
+      const { back, balance, invoices, isAwaited = false } = h.props;
       const own = texts.billing.share;
 
       if (made !== null) {
@@ -102,6 +104,7 @@ export const ShareForm = Html.component({
                 name: format.list(Array.map(invoices, ({ number }) => number)),
                 end: format.money(balance),
               },
+              ...(isAwaited ? [{ icon: "close" as const, name: own.notAwaited }] : []),
             ]),
             fields.finish(to === null ? own.make : own.send, back),
           );

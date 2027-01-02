@@ -11,6 +11,7 @@ import { Day, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { DomainOffer, DomainOfferInput, offeredFor } from "#domain/DomainOffers";
 import { DomainId } from "#domain/Ids";
+import { CurrencyCode } from "#domain/Text";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -42,7 +43,12 @@ const WithdrawButton = Action.make("WithdrawDomainButton", DomainId, {
 
 export const HandOver = Html.component({
   name: "HandOver",
-  props: Schema.Struct({ id: DomainId, offer: Schema.NullOr(DomainOffer) }),
+  props: Schema.Struct({
+    id: DomainId,
+    /** In which the account pays. */
+    currency: CurrencyCode,
+    offer: Schema.NullOr(DomainOffer),
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -53,7 +59,10 @@ export const HandOver = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { handover: own } = texts.domains.transfer;
-      const { id, offer } = h.props;
+      const { currency, id, offer } = h.props;
+      // Nobody is told how the other account pays, or whether there is one. So it is said of all of them.
+      const condition =
+        visit.site.currencies.length > 1 && h.p.class("faint").children(texts.domains.offered.onlyIn(currency));
       if (offer !== null) {
         return Part(
           h,
@@ -62,6 +71,7 @@ export const HandOver = Html.component({
             [own.email, offer.email],
             [own.until, Day(h, words, offer.until)],
           ]),
+          condition,
           h.div.children(WithdrawButton(h, { props: { subject: id, label: own.withdraw } })),
         );
       }
@@ -80,6 +90,7 @@ export const HandOver = Html.component({
                 hint: own.hint(words.format.number(offeredFor)),
                 type: "email",
               }),
+              condition,
               fields.submit(own.send, "side"),
             );
           },

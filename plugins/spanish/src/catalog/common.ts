@@ -269,7 +269,7 @@ export const common: SharedMessages["common"] = {
     state: "Estado",
     valid: "Válido",
     expired: "Caducado",
-    unusable: "Sin uso",
+    unusable: "Proveedor de pago sin uso",
     name: "Nombre",
     way: "Proveedor de pagos",
     anyWay: "Cualquiera",

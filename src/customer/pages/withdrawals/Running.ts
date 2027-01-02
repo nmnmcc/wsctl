@@ -50,7 +50,7 @@ export const Running = Html.component({
       );
       return Option.match(found, {
         onNone: () => h.div.attr("hidden", ""),
-        onSome: ({ begins, beginsOn, order: { id }, unreserved, until }) => {
+        onSome: ({ begins, beginsOn, keepsSetup, order: { id }, unreserved, until }) => {
           const isWaiting = begins === "later";
           return Notice(
             h,
@@ -62,6 +62,7 @@ export const Running = Html.component({
                 isWaiting && ` · ${beginsOn === null ? own.waiting : own.starts(format.day(beginsOn))}`,
               ),
               isWaiting && Unreserved(h, h.reads.words, unreserved),
+              isWaiting && keepsSetup && h.p.class("small").children(messages.document.withdrawal.setup),
               session !== null &&
                 mayAccess(session, "orders") &&
                 h.div.class("row").children(

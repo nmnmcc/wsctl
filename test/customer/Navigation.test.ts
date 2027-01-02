@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Option, Struct } from "effect";
 
 import { wordingOf } from "#components/Words";
-import { above, isAt, lacking, open, placesFor, waysOn } from "#customer/Navigation";
+import { above, cannotOrder, isAt, lacking, open, placesFor, waysOn } from "#customer/Navigation";
 import { CustomerRoute } from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
 import type { CustomerSession, UserSession } from "#domain/Access";
@@ -196,6 +196,12 @@ describe("The menu of a member", () => {
     assert.isNull(lacking(session, checkout));
     assert.isNull(lacking(member, checkout));
     assert.deepStrictEqual(lacking(limited, checkout), { tag: "Checkout", needed: "orders" });
+    // Nobody fills a cart for nothing.
+    const store: CustomerRoute = { _tag: "Store", params: {}, search: {} };
+    assert.isTrue(cannotOrder(limited, store));
+    assert.isFalse(cannotOrder(member, store));
+    assert.isFalse(cannotOrder(null, store));
+    assert.isFalse(cannotOrder(limited, invoices));
   });
 
   it("keeps nobody from a ticket of which they have the link", () => {

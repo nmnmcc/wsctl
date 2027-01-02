@@ -535,6 +535,8 @@ export const CartQuote = Schema.Struct({
       lines: Schema.Array(QuotedProductLine),
       /** The first period; nothing if it does not recur. */
       period: Schema.NullOr(Period),
+      /** Whether its customer has to have its domain already, as neither the cart nor the seller brings that. */
+      isOwnDomain: Schema.Boolean,
       /** The custom fields of the product, which the order asks. */
       fields: Schema.Array(AskedField),
     }),

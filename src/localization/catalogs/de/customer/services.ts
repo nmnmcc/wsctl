@@ -64,6 +64,8 @@ export const services: CustomerTexts["services"] = {
     mail: "An die gleichen Namen",
     done: "Führt zur Website",
     unable: "Mit dieser Domain nicht möglich",
+    visitsLost: (name, site) => `${name} führt nicht zu ${site}: Aufrufe kommen dort nicht an`,
+    allLost: (name, site) => `${name} führt nicht zu ${site}: Weder Aufrufe noch E-Mails kommen dort an`,
   },
   pieces: {
     title: "Bestandteile",
@@ -263,6 +265,16 @@ export const services: CustomerTexts["services"] = {
       none: "Keine geplanten Aufgaben",
       when: "Zeitplan",
       fields: "Minute, Stunde, Tag, Monat und Wochentag",
+      cron: "Cron-Ausdruck",
+      zone: "Zeitzone des Servers",
+      other: "Andere",
+      every: {
+        minutes: (n: Count): string => plural(n, { one: "Jede Minute", other: `Alle ${n.text} Minuten` }),
+        hour: (minute: string): string => `Jede Stunde zur Minute ${minute}`,
+        day: (time: string): string => `Täglich um ${time} Uhr`,
+        week: (day: string, time: string): string => `Jeden ${day} um ${time} Uhr`,
+        month: (day: string, time: string): string => `Monatlich am ${day}. um ${time} Uhr`,
+      },
       command: "Befehl",
       create: "Neue geplante Aufgabe",
       done: "Geplante Aufgabe angelegt",
@@ -445,5 +457,6 @@ export const services: CustomerTexts["services"] = {
     applyAndPay: (amount: string) => `Zahlungspflichtig ändern, ${amount}`,
     changed: "Tarif geändert",
     oncePaid: "Wird ausgeführt, sobald bezahlt ist",
+    addressStays: (address) => `Vorläufige Adresse, auch mit einem anderen Tarif: ${address}`,
   },
 };

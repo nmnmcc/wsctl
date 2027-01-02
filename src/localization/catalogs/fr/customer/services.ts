@@ -65,6 +65,8 @@ export const services: CustomerTexts["services"] = {
     mail: "Vers les mêmes noms",
     done: "Mène au site",
     unable: "Impossible avec ce domaine",
+    visitsLost: (name, site) => `${name} ne mènera pas à ${site} : les visites n’y arrivent pas`,
+    allLost: (name, site) => `${name} ne mènera pas à ${site} : ni les visites ni les e-mails n’y arrivent`,
   },
   pieces: {
     title: "Éléments",
@@ -271,6 +273,21 @@ export const services: CustomerTexts["services"] = {
       none: "Aucune tâche planifiée",
       when: "Planification",
       fields: "Minute, heure, jour, mois et jour de la semaine",
+      cron: "Expression cron",
+      zone: "Fuseau horaire du serveur",
+      other: "Autre",
+      every: {
+        minutes: (n: Count): string =>
+          plural(n, {
+            one: "Toutes les minutes",
+            many: `Toutes les ${n.text} de minutes`,
+            other: `Toutes les ${n.text} minutes`,
+          }),
+        hour: (minute: string): string => `Toutes les heures, à la minute ${minute}`,
+        day: (time: string): string => `Tous les jours à ${time}`,
+        week: (day: string, time: string): string => `Chaque ${day} à ${time}`,
+        month: (day: string, time: string): string => `Tous les mois, le ${day} à ${time}`,
+      },
       command: "Commande",
       create: "Nouvelle tâche planifiée",
       done: "Tâche planifiée créée",
@@ -463,5 +480,6 @@ export const services: CustomerTexts["services"] = {
     applyAndPay: (amount: string) => `Modifier et payer ${amount}`,
     changed: "Formule modifiée",
     oncePaid: "Effectif dès le paiement",
+    addressStays: (address) => `Adresse temporaire, même avec une autre formule : ${address}`,
   },
 };

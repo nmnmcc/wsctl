@@ -192,7 +192,9 @@ export const RightsFields = <M, Whole extends object>(
       label: words.messages.rights.role,
       options: rolesOf(words, held),
     }),
-    role.value === "chosen" && PermissionRows(h, words, fields, whole, held),
+    role.value === "chosen"
+      ? PermissionRows(h, words, fields, whole, held)
+      : role.value !== null && PermissionList(h, words, sets[role.value]),
     ...LimitFields(h, words, fields, whole, websites),
   );
 };

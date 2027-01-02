@@ -8,6 +8,7 @@ export const progress: CustomerTexts["progress"] = {
   payment: (amount) => `付款 ${amount}`,
   review: (order) => `審核訂單 ${order}`,
   domain: (target) => `網域指向 ${target}`,
+  unlock: (domain) => `在目前註冊商處解除 ${domain} 的轉移鎖`,
   waiting: "未開始",
   missing: "未填寫",
   underWay: "進行中",

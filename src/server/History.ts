@@ -1,6 +1,6 @@
 /** What customers read of what happened to something that they have. */
-import { sql } from "drizzle-orm";
-import { Array, Effect, Schema } from "effect";
+import { and, eq, sql } from "drizzle-orm";
+import { Array, Effect, Predicate, Schema } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Activity } from "#domain/Activity";
@@ -12,11 +12,12 @@ import {
   type MemberDeeds,
   needsOfHistory,
 } from "#domain/History";
-import { type ContactId, OrderId } from "#domain/Ids";
+import type { ContactId, CustomerId } from "#domain/Ids";
 import { oneMore, pageOf } from "#domain/Page";
 
 import { contactOf } from "./Contacts.ts";
 import { Database } from "./database/Database.ts";
+import { domains, services } from "./database/schema/index.ts";
 import { after, naming } from "./database/Search.ts";
 import { Account } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
@@ -32,6 +33,29 @@ export const isToldTo =
 /** Whether something happens to the account itself, and to none of its records. */
 const isOfAccount = (kind: HistoryKind) => needsOfHistory[kind] === "profile";
 
+/**
+ * The order of a service or a domain, or the order itself, with its invoice: until something is here nothing else happens to
+ * it, and how it came belongs to it afterwards as well.
+ */
+const orderOf = Effect.fnUntraced(function* (customerId: CustomerId, about: string) {
+  // An order has more in it than one website.
+  if (Predicate.isNotNull(yield* Reach.OnlyWebsite)) return [];
+  const { read } = yield* Database;
+  const ofThing = (things: typeof domains | typeof services) =>
+    read
+      .select({ orderId: things.orderId })
+      .from(things)
+      .where(and(eq(things.customerId, customerId), sql`${things.id}::text = ${about}`));
+  const found = yield* read.query.orders.findMany({
+    where: {
+      customerId,
+      RAW: ({ id }) => sql`${id}::text = ${about} or ${id} in (${ofThing(domains)} union all ${ofThing(services)})`,
+    },
+    columns: { id: true, invoiceId: true },
+  });
+  return Array.flatMap(found, ({ id, invoiceId }) => [id, ...Array.fromNullishOr(invoiceId)]);
+});
+
 /** What happened to a record of the account or to the account itself, the latest first, as far as whoever asks may see it. */
 export const of = Effect.fn("History.of")(function* (
   session: CustomerSession,
@@ -46,15 +70,7 @@ export const of = Effect.fn("History.of")(function* (
   // Whoever gets to one website only hears of nothing else.
   if (about !== undefined && !(yield* Reach.holdsEither(customer.id, about)))
     return pageOf<HistoryEntry>([], { limit });
-  // The invoice of an order is part of what happens to it.
-  const order =
-    about === undefined
-      ? undefined
-      : yield* read.query.orders.findFirst({
-          where: { id: OrderId.make(about), customerId: customer.id },
-          columns: { invoiceId: true },
-        });
-  const records = [...Array.fromNullishOr(about), ...Array.fromNullishOr(order?.invoiceId)];
+  const records = about === undefined ? [] : [about, ...(yield* orderOf(customer.id, about))];
   const found = yield* read.query.activities.findMany({
     where: {
       id: after(before),

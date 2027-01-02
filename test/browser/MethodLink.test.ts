@@ -1,13 +1,11 @@
 /** How staff ask a customer for a payment method with a link, and what whoever has the link sees. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Redacted, String } from "effect";
-
-import { given } from "#demo/Browser";
-import { AccountInput } from "#domain/Modules";
+import { Effect, String } from "effect";
 
 import { Installation } from "./installation.ts";
 import { owing } from "./owing.ts";
 import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, settled, visitor, wide } from "./person.ts";
+import { offerStripe } from "./stripe.ts";
 import { at, Office, services } from "./walk.ts";
 
 const marta = "marta@example.com";
@@ -15,8 +13,8 @@ const marta = "marta@example.com";
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment method", (it) => {
   it.effect("is asked for with a link, which staff can withdraw", () =>
     Effect.gen(function* () {
-      const { methodLinkTo, offer, url } = yield* Installation;
-      const { id, staff } = yield* owing({ name: "Marta Nowak", email: marta }, [4900, 1200]);
+      const { methodLinkTo, url } = yield* Installation;
+      const { id } = yield* owing({ name: "Marta Nowak", email: marta }, [4900, 1200]);
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       const main = page.locator("main");
@@ -28,19 +26,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       yield* asked(() => page.goto(methods, { waitUntil: "networkidle" }));
       yield* settled(page);
       assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "New: Payment method" }).count()), 0);
-      yield* staff.connections.saveAccount({
-        params: { kind: "gateway", name: "stripe" },
-        payload: yield* given(AccountInput, {
-          enabled: false,
-          settings: {
-            keepMethods: true,
-            publishableKey: "",
-            restrictedKey: Redacted.make("rk_test_1"),
-            webhookSecret: Redacted.make("whsec_1"),
-          },
-        }),
-      });
-      yield* offer("stripe");
+      yield* offerStripe("");
 
       // What it keeps is for Stripe to say, which nobody asks here.
       yield* asked(() =>

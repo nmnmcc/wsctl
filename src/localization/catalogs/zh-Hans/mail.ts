@@ -126,6 +126,10 @@ export const mail: Messages["mail"] = {
     let_in: "由其他设备批准的登录，未经第二步验证",
   },
   onceArrived: "到账后即为您开通。",
+  beforeTransfer: {
+    lock: (domains) => `转移 ${domains} 之前，需在当前注册商处解除转移锁。`,
+    code: (domains) => `尚缺 ${domains} 的转移码，可在域名页面填写。`,
+  },
   runsOncePaid: "到账后服务即恢复。银行转账可能需要几天。",
   leavesBefore: "如不接受新价格，请在该日之前于产品页面取消服务或关闭续费。",
   respite: {

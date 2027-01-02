@@ -1490,6 +1490,7 @@ export const setup: StaffTexts["setup"] = {
       total: "总金额",
       transfer: "转账资料",
       unpaid: "未付总额",
+      unreserved: "尚未保留的域名",
       until: "截止时间",
       used: "用量",
       mailbox: "邮箱",

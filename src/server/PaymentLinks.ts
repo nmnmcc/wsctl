@@ -55,6 +55,8 @@ const make = Effect.fnUntraced(function* ({ days, invoices: ids, ...terms }: Ter
   const writer = yield* Writer;
   const { now, today } = yield* Office;
   const id = yield* Payables.join({ invoices: ids });
+  // Whoever has somebody else pay makes no transfer themselves.
+  yield* BankTransfers.withdraw(id);
   const invoices = yield* Payables.openOf(id);
   const { digest, token } = yield* Tokens.make;
   const until = CalendarDate.addDays(today, days);

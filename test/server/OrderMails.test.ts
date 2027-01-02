@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
+import type { CartDomain } from "#domain/Cart";
 import type { CustomerId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
 import { Email } from "#domain/Text";
@@ -40,7 +41,7 @@ const account = Effect.gen(function* () {
   return customer;
 });
 
-const order = (id: CustomerId) =>
+const order = (id: CustomerId, domains: ReadonlyArray<CartDomain> = []) =>
   Effect.gen(function* () {
     const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
     return yield* World.onAccount(
@@ -48,7 +49,7 @@ const order = (id: CustomerId) =>
       Orders.place({
         cart: {
           products: [World.cartProduct(plan)],
-          domains: [],
+          domains,
           renewals: [],
           renewedServices: [],
           renewedNames: [],
@@ -96,6 +97,31 @@ layer(Post.layer, { buildPerTest: true })("Whoever has ordered something", (test
       ])
         assert.include(text, said);
       assert.include((yield* Post.letterTo(payers)).text, reference);
+    }),
+  );
+
+  test.effect("reads which names nobody keeps until then, and what is left to do before others move here", () =>
+    Effect.gen(function* () {
+      const { email, id } = yield* account;
+      yield* order(id, [
+        World.cartDomain("good-bread.com"),
+        World.cartDomain("first-mill.com", { kind: "transfer", authCode: "made-up code" }),
+        World.cartDomain("old-mill.com", { kind: "transfer" }),
+      ]);
+      yield* send;
+      const { text } = yield* Post.letterTo(email);
+      for (const said of [
+        "Neither registered nor reserved until then: good-bread.com\n",
+        "Before the transfer of first-mill.com and old-mill.com, any transfer lock has to be removed",
+        "The transfer code of old-mill.com is still needed, on the page of the domain.",
+      ])
+        assert.include(text, said);
+      yield* Post.clear;
+      yield* order(id);
+      yield* send;
+      const { text: plain } = yield* Post.letterTo(email);
+      assert.notInclude(plain, "reserved");
+      assert.notInclude(plain, "transfer lock");
     }),
   );
 

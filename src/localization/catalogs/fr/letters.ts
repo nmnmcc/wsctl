@@ -10,6 +10,8 @@ export const letters: LetterWords = {
     VerifyEmail: "Adresse e-mail à confirmer : {{email}}",
     ResetPassword: "Nouveau mot de passe à choisir avant le {{until}}",
     SignInCode: "Code de connexion pour {{company}}",
+    PasswordCode: "Code pour un nouveau mot de passe chez {{company}}",
+    ConfirmationCode: "Code de confirmation pour {{company}}",
     AccountCode: "Code {{code}} pour un nouveau compte",
     PhoneCode: "Code pour l’appel avec {{company}}",
     MailCodesOff: "Pas de code par e-mail : ce mode de connexion est désactivé",
@@ -356,6 +358,7 @@ export const letters: LetterWords = {
     reviewed:
       "Vous pouvez faire réexaminer cette décision par l’autorité de protection des données dont vous relevez, ou par un tribunal.",
     apart: "dans un e-mail à part, affiché une seule fois",
+    approves: "Ce code approuve une modification de votre compte, commencée sur l’appareil indiqué ci-dessous.",
     ask_code:
       "Le code ne fonctionne que dans le navigateur où il a été demandé. Personne chez {{company}} ne le demande : ne le communiquez à personne.",
     beyond: "Ce qui dépasse la quantité incluse est facturé aux prix de la formule.",

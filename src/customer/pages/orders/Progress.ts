@@ -34,9 +34,9 @@ export const Progress = <M>(
     directions = [],
     isDelayed = false,
     last,
-    missing = null,
     operator,
     order,
+    own: theirs = [],
     waitsUntil,
     what,
   }: {
@@ -49,8 +49,8 @@ export const Progress = <M>(
     readonly what: string;
     /** The day on which that begins, if it waits for one. */
     readonly waitsUntil: CalendarDate | null;
-    /** What the customer still has to say for it. */
-    readonly missing?: string | null;
+    /** What the customer does for it, and how that stands as long as it is not done. */
+    readonly own?: ReadonlyArray<{ readonly what: string; readonly open: string | null }>;
     /** Whether the operator has failed at it, and knows that. */
     readonly isDelayed?: boolean;
     /** What has to change where they have their domain. The name servers or the address will do. */
@@ -86,16 +86,12 @@ export const Progress = <M>(
             state: stage === "payment" ? waiting : stage === "review" ? underWay : done,
           },
         ]),
-    ...(missing === null
-      ? []
-      : [
-          {
-            key: "missing",
-            what: missing,
-            by: messages.vocabulary.actorKind.customer,
-            state: () => Status(h, "warn", own.missing),
-          },
-        ]),
+    ...Array.map(theirs, ({ open, what: task }) => ({
+      key: task,
+      what: task,
+      by: messages.vocabulary.actorKind.customer,
+      state: open === null ? done : () => Status(h, "warn", open),
+    })),
     {
       key: "setup",
       what,
@@ -103,7 +99,7 @@ export const Progress = <M>(
       state:
         waitsUntil !== null
           ? () => WaitingBadge(h, words, waitsUntil)
-          : stage !== "setup" || missing !== null
+          : stage !== "setup" || Array.some(theirs, ({ open }) => open !== null)
             ? waiting
             : isDelayed
               ? () => Status(h, "warn", own.delayed)

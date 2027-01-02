@@ -75,7 +75,10 @@ export const Whois = Html.component({
           Written: ({ answer }) => RawAnswer(h, words, answer),
           Registered: (found) => {
             const checks = transferChecks(found, words.today);
-            const stuck = Array.findFirst(checks, ({ isPassed }) => !isPassed);
+            // What ends only with time is more to know than a lock that can be taken off today.
+            const stuck = Array.findFirst(checks, ({ result }) => result === "failed").pipe(
+              Option.orElse(() => Array.findFirst(checks, ({ result }) => result === "open")),
+            );
             const from = movableOn(checks);
             return h.div.class("stack stack-l").children(
               Figures(h, [

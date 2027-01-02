@@ -36,11 +36,13 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   waits:
     "Die Leistung beginnt nach Ablauf der Widerrufsfrist, da Sie keinen früheren Beginn verlangt haben. Verlangen können Sie ihn auf der Seite der Bestellung.",
   unreserved: (names) => `Bis dahin weder registriert noch reserviert: ${names}`,
+  setup:
+    "Die Einrichtungsgebühr gilt der Einrichtung, die zu Beginn vollständig erbracht wird. Sie wird nach einem Widerruf nicht erstattet.",
   subject: "Widerruf von",
   refund: "Erstattung",
   provider: "Auf das ursprüngliche Zahlungsmittel",
   credit: "Als Guthaben",
   toBank: "Erstattung auf ein Bankkonto",
-  toBankLater: "Danach auf ein Bankkonto auszahlbar",
+  toBankLater: "Eine Überweisung nennt kein Konto für Erstattungen. Es wird nach dem Widerruf erfragt.",
   ends: "Dienste enden sofort",
 };

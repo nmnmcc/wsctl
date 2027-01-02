@@ -120,6 +120,7 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceCancelled: "Rechnung storniert",
     LateFeeAdded: "Mahngebühr hinzugefügt",
     PaymentReceived: "Zahlung erhalten",
+    CreditUsed: "Rechnung mit Guthaben bezahlt",
     PaymentRefunded: "Zahlung erstattet",
     RefundFailed: "Erstattung einer Zahlung fehlgeschlagen",
     PaymentCredited: "Zahlung in Guthaben umgewandelt",

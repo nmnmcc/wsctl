@@ -424,6 +424,8 @@ export interface DocumentWords {
     readonly waits: string;
     /** Behind that, with the names of the new domains that somebody else can still take. */
     readonly unreserved: (names: string) => string;
+    /** Beside what they tick, and with it in the confirmation, if something has a fee for the setup. */
+    readonly setup: string;
     /** From what they withdraw, and what goes back. */
     readonly subject: string;
     readonly refund: string;
@@ -663,6 +665,8 @@ export interface MailWords {
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;
+  /** What only whoever has a domain can do before it moves here. */
+  readonly beforeTransfer: Readonly<Record<"lock" | "code", (domains: string) => string>>;
   /** What comes of paying for something that is suspended. */
   readonly runsOncePaid: string;
   /** What somebody can do who does not want a new price. */

@@ -39,6 +39,7 @@ import {
   WhileLooking,
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import { openapiPaths } from "#domain/api/StaffSide";
 import { proofHeader } from "#domain/Captcha";
 import type { Cart } from "#domain/Cart";
 import { sets } from "#domain/ContactRights";
@@ -2047,6 +2048,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     Effect.gen(function* () {
       const nowhere = yield* send("/api/staff/custommers");
       assert.deepStrictEqual([nowhere.status, nowhere.headers.get("content-type")], [404, "application/problem+json"]);
+      // A key gets its owner to one side only, so each finds the description of theirs.
+      const { detail } = yield* Schema.decodeUnknownEffect(Schema.Struct({ detail: Schema.String }))(
+        yield* jsonOf(nowhere),
+      );
+      for (const path of Record.values(openapiPaths)) assert.include(detail, path);
       const wrong = yield* send("/api/staff/customers", { method: "DELETE" });
       assert.deepStrictEqual([wrong.status, wrong.headers.get("allow")], [405, "GET, HEAD, POST"]);
       assert.include(yield* jsonOf(wrong), { status: 405, title: "Method Not Allowed" });

@@ -35,11 +35,13 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   waits:
     "Performance begins after the withdrawal period, as you did not request an earlier start. You can request it on the page of the order.",
   unreserved: (names) => `Neither registered nor reserved until then: ${names}`,
+  setup:
+    "The setup fee is for the setup, which is performed in full at the start. It is not refunded after a withdrawal.",
   subject: "Withdrawal from",
   refund: "Refund",
   provider: "To the original payment method",
   credit: "As credit",
   toBank: "Refund to a bank account",
-  toBankLater: "Can then be sent to a bank account",
+  toBankLater: "A bank transfer names no account for refunds. It is asked for after the withdrawal.",
   ends: "Services end at once",
 };

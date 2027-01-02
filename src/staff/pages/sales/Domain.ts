@@ -210,7 +210,8 @@ export const Domain = Html.component({
                     ],
                   ]),
                   timeline: Timeline(h, words, isLive ? vocabulary.domainStatus[domain.status] : null, [
-                    [sales.orderedOn, domain.registeredOn],
+                    [sales.orderedOn, domain.orderedOn],
+                    [sales.enter.registeredOn, domain.registeredOn],
                     [
                       own.expiryNotice,
                       pipe(Array.head(domain.noticesAhead), Option.map(Struct.get("on")), Option.getOrNull),
@@ -248,7 +249,11 @@ export const Domain = Html.component({
                       h,
                       { title: vocabulary.domainKind[domain.kind] },
                       Facts(h, [
-                        [sales.orderedOn, Day(h, words, domain.registeredOn)],
+                        [sales.orderedOn, domain.orderedOn === null ? null : Day(h, words, domain.orderedOn)],
+                        [
+                          sales.enter.registeredOn,
+                          domain.registeredOn === null ? null : Day(h, words, domain.registeredOn),
+                        ],
                         [sales.first, format.money(domain.first)],
                         [titles.Order, order === null ? null : OrderLink(h, visit, order)],
                         [titles.Service, domain.website === null ? null : ServiceLink(h, words, visit, domain.website)],

@@ -1,5 +1,5 @@
 /** What cannot be taken back is asked for once more before. */
-import { Schema, String } from "effect";
+import { Array, Schema, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Button } from "./Button.ts";
@@ -9,6 +9,8 @@ import type { Wording } from "./Words.ts";
 /** What people are asked before it is done, and what follows from it if the question does not say that already. */
 export const Doubt = Schema.Struct({
   question: Schema.String,
+  /** All that it is done to, where the page is about one of them only. */
+  items: Schema.optionalKey(Schema.Array(Schema.String)),
   consequence: Schema.optional(Schema.String),
   /** Whether nothing is lost by it, as with an order. The look of a button within a line of a list does not say so. */
   isHarmless: Schema.optionalKey(Schema.Boolean),
@@ -24,7 +26,7 @@ export const Doubting = <M>(
   h: Html.H<M>,
   words: Pick<Wording, "messages">,
   {
-    doubt: { consequence, question },
+    doubt: { consequence, items = [], question },
     isBad,
     isOpen,
     label,
@@ -45,6 +47,9 @@ export const Doubting = <M>(
     h,
     words,
     { title: question, isOpen, isQuestion: true, onClosed },
+    Array.isReadonlyArrayNonEmpty(items) &&
+      // Two servers of one kind have the same name.
+      h.ul.children(...Array.map(items, (item, index) => h.li.key(`${index}`).children(item))),
     consequence !== undefined && h.p(consequence),
     h.div.class("finish").children(
       Button(h, { label, look: isBad ? "bad" : "main", onPress: onConfirmed }),

@@ -63,6 +63,8 @@ export const services: CustomerTexts["services"] = {
     mail: "A los mismos nombres",
     done: "Lleva al sitio web",
     unable: "No es posible con este dominio",
+    visitsLost: (name, site) => `${name} no llevará a ${site}: las visitas no llegan allí`,
+    allLost: (name, site) => `${name} no llevará a ${site}: ni las visitas ni los correos llegan allí`,
   },
   pieces: {
     title: "Partes",
@@ -273,6 +275,17 @@ export const services: CustomerTexts["services"] = {
       none: "Ninguna tarea programada",
       when: "Programación",
       fields: "Minuto, hora, día, mes y día de la semana",
+      cron: "Expresión cron",
+      zone: "Zona horaria del servidor",
+      other: "Otra",
+      every: {
+        minutes: (n: Count): string =>
+          plural(n, { one: "Cada minuto", many: `Cada ${n.text} de minutos`, other: `Cada ${n.text} minutos` }),
+        hour: (minute: string): string => `Cada hora, en el minuto ${minute}`,
+        day: (time: string): string => `Todos los días, ${time}`,
+        week: (day: string, time: string): string => `Cada ${day}, ${time}`,
+        month: (day: string, time: string): string => `Cada mes, el día ${day}, ${time}`,
+      },
       command: "Comando",
       create: "Nueva tarea programada",
       done: "Tarea programada creada",
@@ -460,5 +473,6 @@ export const services: CustomerTexts["services"] = {
     applyAndPay: (amount: string) => `Cambiar y pagar ${amount}`,
     changed: "Plan cambiado",
     oncePaid: "Se aplica al pagarse",
+    addressStays: (address) => `Dirección temporal, también con otro plan: ${address}`,
   },
 };

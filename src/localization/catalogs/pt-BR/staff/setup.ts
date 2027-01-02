@@ -1605,6 +1605,7 @@ export const setup: StaffTexts["setup"] = {
       total: "Total",
       transfer: "Dados da transferência",
       unpaid: "Total em aberto",
+      unreserved: "Domínios ainda não reservados",
       until: "Até",
       used: "Uso",
       mailbox: "Caixa de e-mail",

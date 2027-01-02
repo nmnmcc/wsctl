@@ -63,12 +63,15 @@ export const Summary = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
-      const { overview: own } = texts.domains;
+      const {
+        incoming: { asked: ordered },
+        overview: own,
+      } = texts.domains;
       const { invoice: billing } = texts.billing;
       const { late: lateness } = messages.registry;
       const { domain } = h.props;
-      const { expiresOn, id, late, name, order, outlook, planned, registeredOn, registrant, status, years } = domain;
-      const { inclusion, priceGuaranteedUntil, recurring } = domain;
+      const { expiresOn, id, kind, late, name, order, orderedOn, outlook, planned, registeredOn, registrant } = domain;
+      const { inclusion, priceGuaranteedUntil, recurring, status, years } = domain;
       const rights = rightsOf(visit, domain);
       const { may } = rights;
       const parts = partsOf(rights, domain);
@@ -135,7 +138,16 @@ export const Summary = Html.component({
         phase === null || expired === null
           ? Figures(h, [
               [own.registrant, nameOf(registrant)],
-              [own.registered, Day(h, words, registeredOn)],
+              // One that came from another registrar was registered there, and one that ended before it came never was.
+              [ordered, registeredOn === null ? dayOf(orderedOn) : null],
+              [
+                own.registered,
+                registeredOn !== null
+                  ? Day(h, words, registeredOn)
+                  : isOpenDomain(status) || kind === "transfer"
+                    ? null
+                    : own.never,
+              ],
               [own.expires, dayOf(lastDay)],
               [messages.common.payMethods.method, method],
               [
@@ -194,7 +206,7 @@ export const Summary = Html.component({
             ]);
 
       const events: ReadonlyArray<Event> = [
-        [own.registered, registeredOn],
+        registeredOn === null ? [ordered, orderedOn] : [own.registered, registeredOn],
         ...(isLive && phase === null && outlook !== null && outlook.isAutomatic
           ? [[own.renewal(format.money(outlook.price)), outlook.day] satisfies Event]
           : [[own.expires, lastDay] satisfies Event]),

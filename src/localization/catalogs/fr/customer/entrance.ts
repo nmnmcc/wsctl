@@ -11,6 +11,7 @@ export const entrance: CustomerTexts["entrance"] = {
     known: "Se connecter avec un compte existant",
     currency: "Devise",
     currencyHint: "Non modifiable par la suite",
+    pricesIn: (currency) => `Prix en ${currency}`,
     create: "Créer un compte",
     elsewhere: (provider: string) => `Connexion avec ${provider}`,
     emailHint: "Une autre adresse doit être confirmée",

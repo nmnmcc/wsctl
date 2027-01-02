@@ -260,7 +260,7 @@ export const common: Common = {
     state: "狀態",
     valid: "有效",
     expired: "已過期",
-    unusable: "已停用",
+    unusable: "付款平台已停用",
     name: "名稱",
     way: "付款平台",
     anyWay: "不限",

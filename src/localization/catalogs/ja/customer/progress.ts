@@ -8,6 +8,7 @@ export const progress: CustomerTexts["progress"] = {
   payment: (amount) => `${amount} のお支払い`,
   review: (order) => `ご注文 ${order} の確認`,
   domain: (target) => `ドメインを ${target} に向ける設定`,
+  unlock: (domain) => `現在のレジストラでの ${domain} の移管ロック解除`,
   waiting: "未着手",
   missing: "未入力",
   underWay: "進行中",

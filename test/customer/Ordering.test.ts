@@ -21,6 +21,7 @@ const plan = {
   refusal: null,
   lines: [],
   period: null,
+  isOwnDomain: false,
   fields: [
     asking("panel_password", { _tag: "Password", pattern: null }),
     asking("project", { _tag: "Line", most: 80, pattern: null }),
