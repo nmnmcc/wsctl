@@ -37,7 +37,6 @@ const copiedElsewhere = Backups.save({
   isElsewhere: true,
   timing: { _tag: "AfterDailyWork" },
   keepDays: 30,
-  sealedFor: null,
   withStores: true,
   isTested: true,
 });

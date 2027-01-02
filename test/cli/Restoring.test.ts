@@ -13,10 +13,11 @@ import { Storage } from "#server/stores/Storage";
 import * as TestDatabase from "../support/database.ts";
 import { addBucketForPictures, addPicture } from "../support/files.ts";
 import { installed, meddle, run, untouched } from "../support/program.ts";
+import { sealFor } from "../support/seals.ts";
 import * as World from "../support/world.ts";
 
 /** Makes a backup of an installation with a customer, a file on its machine and one in a bucket, and answers where it lies. */
-const backedUp = Effect.fnUntraced(function* (sealedFor: string | null) {
+const backedUp = Effect.fnUntraced(function* (key: Envelope.Key | null) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { ownerId } = yield* World.addCustomer("Ada Lovelace");
@@ -24,6 +25,7 @@ const backedUp = Effect.fnUntraced(function* (sealedFor: string | null) {
   const { storedAs: here } = yield* addPicture("on the machine");
   yield* addBucketForPictures;
   const { storedAs: elsewhere } = yield* addPicture("in the bucket");
+  if (key !== null) yield* sealFor(key);
   const directory = yield* files.makeTempDirectoryScoped();
   const copies = yield* Directory.placeOf(directory, { isOwn: false });
   yield* Effect.provideService(
@@ -33,7 +35,6 @@ const backedUp = Effect.fnUntraced(function* (sealedFor: string | null) {
         isElsewhere: false,
         timing: { _tag: "AfterDailyWork" },
         keepDays: 7,
-        sealedFor,
         withStores: true,
         isTested: false,
       }),
@@ -59,8 +60,8 @@ layer(Layer.merge(World.layer, copying), { buildPerTest: true })("A backup", (te
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const { identity, recipient } = yield* Envelope.keyLike("");
-        const { directory, elsewhere, file, here } = yield* backedUp(recipient);
+        const own = yield* Envelope.keyLike("");
+        const { directory, elsewhere, file, here } = yield* backedUp(own);
         const env = yield* untouched;
         const tablesIn = meddle(env, (sql) => sql`select tablename from pg_tables where schemaname = 'public'`);
 
@@ -71,7 +72,7 @@ layer(Layer.merge(World.layer, copying), { buildPerTest: true })("A backup", (te
         assert.isEmpty(yield* tablesIn);
 
         const key = path.join(directory, "key.txt");
-        yield* files.writeFileString(key, `# public key: ${recipient}\n${Redacted.value(identity)}\n`);
+        yield* files.writeFileString(key, `# public key: ${own.recipient}\n${Redacted.value(own.identity)}\n`);
         const { code, err, out } = yield* run(["restore", file, "--key", key], env);
         assert.strictEqual(err, "");
         assert.strictEqual(code, 0);

@@ -1,6 +1,7 @@
 /** The command `restore`: it brings back everything from a backup. */
-import { Array, Console, Effect, FileSystem, Option, Redacted, Result, Stdio, Stream, String } from "effect";
+import { Array, Console, Effect, FileSystem, Option, Stdio, Stream } from "effect";
 
+import { privateKeysIn } from "#domain/Backups";
 import { refused } from "#server/modules/ModuleError";
 import * as Requirements from "#server/Requirements";
 import * as Restoring from "#server/Restoring";
@@ -8,13 +9,9 @@ import * as Restoring from "#server/Restoring";
 import { format } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
 
-/** The private keys in a file as `age-keygen` writes it. What begins with `#` there is for people. */
 const keysIn = Effect.fnUntraced(function* (file: string) {
   const files = yield* FileSystem.FileSystem;
-  const keys = Array.filterMap(String.split(yield* files.readFileString(file), /\r?\n/u), (line) => {
-    const key = String.trim(line);
-    return key === "" || String.startsWith("#")(key) ? Result.failVoid : Result.succeed(Redacted.make(key));
-  });
+  const keys = privateKeysIn(yield* files.readFileString(file));
   return Array.isReadonlyArrayNonEmpty(keys)
     ? keys
     : yield* new Ended({ code: codes.refused, says: `There is no private key in ${file}.` });

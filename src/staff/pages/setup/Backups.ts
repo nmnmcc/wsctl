@@ -42,7 +42,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { often } from "../logs/Daily.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
-import { SealKey } from "./SealKey.ts";
+import { Encryption } from "./Encryption.ts";
 
 const group = "backups";
 
@@ -215,7 +215,6 @@ const PlanInFront = Html.component({
                 h.div.class("form-pairs").children(h.div.class("stack").children(short));
               const target = fields.cell("target");
               const timing = fields.cell("timing");
-              const sealedFor = fields.cell("sealedFor");
               const isDaily = timing.value._tag !== "AtHours" || timing.value.every === 24;
               const chosen = Option.getOrNull(Option.flatMap(Option.fromNullOr(target.value), targetIn));
               return fields.form(
@@ -325,16 +324,6 @@ const PlanInFront = Html.component({
                 ),
                 target.value?._tag === "Sftp" && ServerKey(h, { props: { publicKey: plan.publicKey } }),
                 chosen !== null && trialPart(chosen),
-                h.section.class("stack").children(
-                  h.h3(own.sealing),
-                  fields.optionalText(sealedFor, { label: own.publicKey, hint: own.sealHint }),
-                  fields.drawn(form.whole, (within, tell) =>
-                    SealKey(within, {
-                      props: Struct.pick(own, ["makeSeal", "privateKey", "privateOnce"]),
-                      onEmit: { Made: ({ recipient }) => tell(sealedFor.set(recipient)) },
-                    }),
-                  ),
-                ),
                 fields.checkbox(fields.cell("withStores"), { label: own.withStores }),
                 fields.checkbox(fields.cell("isTested"), { label: own.isTested, hint: own.testHint }),
                 h.p.class("faint small").children(own.holds),
@@ -507,6 +496,11 @@ export const Backups = Html.component({
                         look: plan.target === null ? "main" : "side",
                         href: settings,
                       }),
+                      LinkButton(h, {
+                        label: own.sealing,
+                        icon: "lock",
+                        href: StaffRoute.Backups.href({ search: { do: "encryption" } }),
+                      }),
                     ],
                   }),
                   plan.target !== null &&
@@ -533,6 +527,8 @@ export const Backups = Html.component({
                           ? null
                           : h.span.children(Moment(h, words, plan.lastTest.madeAt), " ", became(plan.lastTest)),
                       ],
+                      // Beside the test, which opens a copy with a key of its own and says nothing of this one.
+                      [own.confirmed, plan.seal === null ? null : Moment(h, words, plan.seal.provenAt)],
                     ]),
                   failed !== null && broken(failed),
                   plan.lastTest !== null &&
@@ -608,8 +604,18 @@ export const Backups = Html.component({
               }),
             ),
             Front(h, {
-              props: { title: front === undefined ? null : own.settings, name: "do" },
-              slots: { form: front === undefined ? null : PlanInFront(h, { props: {} }) },
+              props: {
+                title: front === undefined ? null : front === "settings" ? own.settings : own.sealing,
+                name: "do",
+              },
+              slots: {
+                form:
+                  front === undefined
+                    ? null
+                    : front === "settings"
+                      ? PlanInFront(h, { props: {} })
+                      : Loaded(h, words, h.queries.plan, ({ seal }) => Encryption(h, { props: { seal } })),
+              },
             }),
           ),
       });
