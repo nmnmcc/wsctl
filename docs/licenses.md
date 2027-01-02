@@ -41,8 +41,18 @@ the address where it asks. The search finds a service by its key.
 
 ## What a program is told
 
-The program sends its key, its domain and its folder as a `POST` to `/api/license-checks`. The answer has a `token`, a JSON Web
-Token that is signed with `EdDSA`. On the page **Setup** of the product, below **For the software**, stand the address and the public key with which the program checks
+The program asks with a `POST` to `/api/license-checks`, and sends five things as JSON. All of them have to be there, and those
+that do not fit the program can be blank:
+
+| Field       | What the program sends                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `key`       | The license key                                                                                                              |
+| `domain`    | The name of the website that the program is, such as `shop.example`. Blank for a program that is no website                  |
+| `directory` | The folder in which it is, or blank                                                                                          |
+| `version`   | Its own version, which your staff see, or blank                                                                              |
+| `nonce`     | 8 to 128 random characters, which are others each time. The answer has them too, so that nobody gives the program an old one |
+
+The answer has a `token`, a JSON Web Token that is signed with `EdDSA`. On the page **Setup** of the product, below **For the software**, stand the address and the public key with which the program checks
 that. Build both into it. They are the same for all your products, and stay so: a new key would stop every program that has the old one
 built in, so there is no way to change it.
 

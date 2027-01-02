@@ -1,5 +1,5 @@
 /** What a product costs by how much of something is used, on top of its price. It holds from the next month on, so that it never waits in the draft. */
-import { Array, Option, Record, Schema } from "effect";
+import { Array, Option, Predicate, Record, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -176,7 +176,11 @@ const UsageInputs = <M>(
 
 export const UsagePricing = Html.component({
   name: "UsagePricing",
-  props: Schema.Struct({ id: ProductId }),
+  props: Schema.Struct({
+    id: ProductId,
+    /** Whether services of it use anything. If not, only what is set already is shown, so that it can be taken out. */
+    isCounted: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -190,7 +194,8 @@ export const UsagePricing = Html.component({
       const { currencies } = visit.site;
       return Loaded(h, words, h.queries.prices, (prices) =>
         h.div.children(
-          Array.isReadonlyArrayNonEmpty(currencies) &&
+          (h.props.isCounted || Array.some(Record.values(prices), Predicate.isNotNull)) &&
+            Array.isReadonlyArrayNonEmpty(currencies) &&
             UsageForm(h, {
               props: { subject: h.props.id, initial: filled(prices), success: texts.catalog.products.usage.saved },
               view: (form) => UsageInputs(h, words, texts, form, currencies),

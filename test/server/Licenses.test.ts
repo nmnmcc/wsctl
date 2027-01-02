@@ -227,6 +227,16 @@ layer(World.layer, { buildPerTest: true })("A license for software", (test) => {
     }),
   );
 
+  test.effect("gets no IP address, as it is on no server, unlike what staff set up", () =>
+    Effect.gen(function* () {
+      const { id } = yield* bought();
+      const { id: customerId } = yield* World.addCustomer("Grace Hopper");
+      const byHand = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      assert.isTrue((yield* inquiry(Services.staffView(id))).needsNothing);
+      assert.isFalse((yield* inquiry(Services.staffView(byHand.id))).needsNothing);
+    }),
+  );
+
   test.effect("is there for services that were bought before their product made any", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer("Ada Lovelace");
