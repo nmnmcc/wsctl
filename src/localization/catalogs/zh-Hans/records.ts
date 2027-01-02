@@ -159,6 +159,7 @@ export const records: Messages["records"] = {
   currency: "货币",
   customer: "客户",
   customerGroup: "客户组",
+  ownPage: "页面",
   department: "部门",
   dispatch: "定期发送",
   deliveryServer: "报表用 SFTP 服务器",

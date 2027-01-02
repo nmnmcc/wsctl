@@ -16,6 +16,7 @@ export type PictureType = typeof PictureType.Type;
 export const PictureUse = Schema.Literals([
   "article",
   "announcement",
+  "own_page",
   "network_issue",
   "product",
   "bundle",

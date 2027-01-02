@@ -10,6 +10,7 @@ import { QuoteSteps } from "#components/QuoteSteps";
 import { Figures, Part } from "#components/Record";
 import { Day, Facts } from "#components/Show";
 import { Table } from "#components/Table";
+import { TermsAccepted } from "#components/TermsAccepted";
 import type { Wording } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { QuoteView } from "#domain/Quotes";
@@ -39,7 +40,7 @@ export const QuoteDetails = <M>(
   h: Html.H<M>,
   words: Wording,
   { billing: { invoice, quotes: own }, titles }: CustomerTexts,
-  { buyer, contact, deposit, invoices, seller }: QuoteView,
+  { acceptedTerms, buyer, contact, deposit, invoices, seller }: QuoteView,
 ) => {
   const { format, messages } = words;
   const { document } = messages;
@@ -59,6 +60,7 @@ export const QuoteDetails = <M>(
       ],
       [document.billTo, PartyLines(h, words, buyer)],
       [invoice.issuer, PartyLines(h, words, seller)],
+      [messages.terms.title, TermsAccepted(h, words, acceptedTerms)],
       [
         titles.Invoices,
         Array.isReadonlyArrayEmpty(invoices)

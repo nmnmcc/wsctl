@@ -19,6 +19,7 @@ import { ShareNetwork } from "./Sharing.ts";
 import { PagesState, SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
 import { PricesListed } from "./Store.ts";
 import { TaxClassName } from "./TaxClasses.ts";
+import { RulesView } from "./TermsOfService.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { inEach } from "./Translated.ts";
 import { ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
@@ -145,8 +146,9 @@ export const SiteView = Schema.Struct({
 export type SiteView = typeof SiteView.Type;
 
 /** What a store has to know of the operator that is not on the pages of wsctl: what is on offer, and what an account takes. */
-export const StoreRules = Schema.Struct(
-  Struct.pick(SiteView.fields, [
+export const StoreRules = Schema.Struct({
+  ...RulesView.fields,
+  ...Struct.pick(SiteView.fields, [
     "affiliates",
     "chargesTaxes",
     "companyName",
@@ -163,7 +165,7 @@ export const StoreRules = Schema.Struct(
     "verifyEmail",
     "withdrawals",
   ]),
-);
+});
 export type StoreRules = typeof StoreRules.Type;
 
 /** The whole address of a page that the operator leads to, which can be one here. */

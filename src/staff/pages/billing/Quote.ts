@@ -17,6 +17,7 @@ import { QuoteMessages } from "#components/QuoteMessages";
 import { QuoteSteps } from "#components/QuoteSteps";
 import { type Content, Detail, Figures, Part } from "#components/Record";
 import { Breaking, Day, Facts, Status } from "#components/Show";
+import { TermsAccepted } from "#components/TermsAccepted";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
@@ -456,6 +457,7 @@ export const Quote = Html.component({
                                 stage === "accepted" || quote.dueOn === null ? null : Day(h, words, quote.dueOn),
                               ],
                               [own.contact, quote.contact],
+                              [messages.terms.title, TermsAccepted(h, words, quote.acceptedTerms)],
                             ]),
                           ),
                           quote.told !== null &&

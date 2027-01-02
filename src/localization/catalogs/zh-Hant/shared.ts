@@ -96,5 +96,11 @@ export const shared: SharedMessages = closely({
   rule,
   statement,
   suspension,
+  terms: {
+    title: "服務條款",
+    version: (day) => `版本（${day}）`,
+    elsewhere: "其他網站",
+    accepted: (moment) => `同意時間：${moment}`,
+  },
   vocabulary,
 });

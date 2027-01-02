@@ -46,6 +46,7 @@ import { SiteLead } from "./SiteLeads.ts";
 import { DomainState } from "./Store.ts";
 import { TicketName } from "./Support.ts";
 import { ToldTotal } from "./Tax.ts";
+import { AcceptedTerms, AcceptingTerms } from "./TermsOfService.ts";
 import { CountryCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
@@ -85,6 +86,7 @@ export const Placement = Schema.Struct({
   beginsAtOnce: Schema.optionalKey(Schema.Boolean),
   /** Who is to pay it, if that is somebody else. What it costs stays as it is until the last day of their link. */
   payer: Schema.optionalKey(OtherPayer),
+  ...AcceptingTerms,
 });
 export type Placement = typeof Placement.Type;
 
@@ -106,7 +108,7 @@ export const OrderToQuote = Schema.Struct({
 });
 export type OrderToQuote = typeof OrderToQuote.Type;
 
-/** What a customer renews where it stands, without a cart. */
+/** What a customer renews where it stands, without a cart. The terms under which they ordered it hold for it as well. */
 export const RenewalOrder = Schema.Struct({
   ...Struct.pick(Cart.fields, ["renewals", "renewedServices"]),
   ...Struct.pick(Placement.fields, ["total", "beginsAtOnce"]),
@@ -394,6 +396,8 @@ export const OrderView = Schema.Struct({
   renewedServices: Schema.Array(RenewedService),
   /** The change of a service that was there before, if the order is for one. */
   change: Schema.NullOr(ChangedService),
+  /** The terms of service that were accepted with it. Nothing if staff have placed it, or if there were none. */
+  acceptedTerms: Schema.NullOr(AcceptedTerms),
 });
 export type OrderView = typeof OrderView.Type;
 

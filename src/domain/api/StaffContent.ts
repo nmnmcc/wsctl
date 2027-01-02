@@ -42,6 +42,7 @@ import {
   DownloadId,
   DownloadVersionId,
   NetworkIssueId,
+  OwnPageId,
   PictureId,
   TicketId,
 } from "../Ids.ts";
@@ -56,6 +57,7 @@ import {
 } from "../IssueRecords.ts";
 import { Language } from "../Language.ts";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit, NetworkIssueInput } from "../NetworkIssues.ts";
+import { NewPage, OwnPageEntry, OwnPageRecord, PageChoices, PagePlacement, PageTexts } from "../OwnPages.ts";
 import { inParts, Page } from "../Page.ts";
 import { PictureFigures, PictureFilter, PictureInput, PictureOrder, PictureView } from "../Pictures.ts";
 import { Refusals, some } from "../Several.ts";
@@ -73,6 +75,7 @@ const download = { id: DownloadId };
 const version = { ...download, version: DownloadVersionId };
 const picture = { id: PictureId };
 const networkIssue = { id: NetworkIssueId };
+const ownPage = { id: OwnPageId };
 
 export class StaffContentApi extends HttpApiGroup.make("staffContent")
   .add(
@@ -119,6 +122,43 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
     }).annotate(NeedsOfStaff, "content.change"),
     /** Deletes an announcement. */
     HttpApiEndpoint.delete("removeAnnouncement", "/announcements/:id", { params: announcement, error }).annotate(
+      NeedsOfStaff,
+      "content.delete",
+    ),
+    /** The pages that the operator has written, the oldest first. */
+    HttpApiEndpoint.get("pages", "/pages", { success: Schema.Array(OwnPageEntry), error }),
+    /** Begins a page, which readers do not see before it is published. Its address is made from its title. */
+    HttpApiEndpoint.post("addPage", "/pages", { payload: NewPage, success: OwnPageId, error }).annotate(
+      NeedsOfStaff,
+      "content.change",
+    ),
+    /** The groups of products that a page can show, and the departments to which readers can write on it. */
+    HttpApiEndpoint.get("pageChoices", "/page-choices", { success: PageChoices, error }),
+    /** A page with its draft in every language, and all of its versions. */
+    HttpApiEndpoint.get("page", "/pages/:id", { params: ownPage, success: OwnPageRecord, error }),
+    /** Changes the address of a page, for whom it is and where it is linked, which holds at once. */
+    HttpApiEndpoint.put("placePage", "/pages/:id/placement", {
+      params: ownPage,
+      payload: PagePlacement,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Saves the draft of a page. Readers see it once it is published. */
+    HttpApiEndpoint.put("writePage", "/pages/:id/draft", { params: ownPage, payload: PageTexts, error }).annotate(
+      NeedsOfStaff,
+      "content.change",
+    ),
+    /** Publishes the draft of a page as its next version. One that says the same as the last is shown again as it is. */
+    HttpApiEndpoint.post("publishPage", "/pages/:id/publications", { params: ownPage, error }).annotate(
+      NeedsOfStaff,
+      "content.change",
+    ),
+    /** Takes a page away from readers. Versions that somebody has accepted can still be read by their number. */
+    HttpApiEndpoint.delete("withdrawPage", "/pages/:id/publications", { params: ownPage, error }).annotate(
+      NeedsOfStaff,
+      "content.change",
+    ),
+    /** Deletes a page with its versions, unless somebody has accepted one of them. */
+    HttpApiEndpoint.delete("removePage", "/pages/:id", { params: ownPage, error }).annotate(
       NeedsOfStaff,
       "content.delete",
     ),

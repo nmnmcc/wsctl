@@ -49,6 +49,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/"),
           at("/store#cart"),
           at("/checkout"),
+          // What the operator has linked stands at the foot with its whole address, as anything that is elsewhere.
+          at("/pages/about-us"),
+          at("/pages/terms-of-service?version=1"),
           at("/domains?renew=schmidt-und-toechter.org&renew=nobody.org"),
           at("/login/code"),
           at("/login/recover"),

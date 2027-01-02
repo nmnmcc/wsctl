@@ -117,6 +117,8 @@ export const titles: StaffTexts["titles"] = {
   Announcements: "Actualités",
   NewAnnouncement: "Nouvelle actualité",
   Announcement: "Actualité",
+  OwnPages: "Pages",
+  OwnPage: "Page",
   Articles: "Articles d’aide",
   NewArticle: "Nouvel article d’aide",
   Article: "Article d’aide",

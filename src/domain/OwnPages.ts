@@ -1,0 +1,153 @@
+/** The pages that the operator writes, such as one about the company, its terms of service, or one that leads to some products. */
+import { Schema, Struct } from "effect";
+import { UrlParams } from "effect/http";
+
+import { NewsReaders, Publication } from "./Content.ts";
+import { AdminId, DepartmentId, OwnPageId, ProductGroupId } from "./Ids.ts";
+import { Language } from "./Language.ts";
+import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
+import { Slug } from "./Text.ts";
+import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
+
+/** Where a page can be linked on every page for customers: in the menu, or at the foot. */
+export const PagePlace = Schema.Literals(["menu", "footer"]);
+export type PagePlace = typeof PagePlace.Type;
+
+/** What a page is for. There is one page with the terms of service at most, and one about privacy, which everyone reads. */
+export const PageUse = Schema.TaggedUnion({
+  Ordinary: {
+    readers: NewsReaders,
+    /** Where it is linked. Whoever has its address reads it anyway. */
+    places: Schema.UniqueArray(PagePlace),
+  },
+  /** What whoever orders or becomes a customer accepts. It takes the place of the address in the settings. */
+  Terms: {},
+  /** What is done with the data of customers. It takes the place of the address in the settings as well. */
+  Privacy: {},
+});
+export type PageUse = typeof PageUse.Type;
+
+/** A part of a page: a text, or something that wsctl fills with what there is at the moment. */
+export const PageBlock = Schema.TaggedUnion({
+  /** Text in Markdown. */
+  Text: { text: TranslatedBody },
+  /** The products of a group with their prices, line by line. */
+  Products: { groupId: ProductGroupId },
+  /** The products of a group beside each other, with all that they are compared by. */
+  Comparison: { groupId: ProductGroupId },
+  /** The search for a domain, with what the extensions cost. */
+  Domains: {},
+  /** How the network is, for those who may see it. */
+  Status: {},
+  /** A form with which readers write to a department. */
+  Contact: { departmentId: DepartmentId },
+});
+export type PageBlock = typeof PageBlock.Type;
+
+/** What a page says. */
+export const PageTexts = Schema.Struct({
+  title: TranslatedLine,
+  /** What it is made of, from the top. */
+  blocks: Schema.Array(PageBlock).check(Schema.isMaxLength(50)),
+  searchTexts: SearchTexts,
+});
+export type PageTexts = typeof PageTexts.Type;
+
+/** Where a page is, and for whom. It holds as soon as it is saved. */
+export const PagePlacement = Schema.Struct({
+  /** The end of its address, such as `about` in `/pages/about`. */
+  slug: Slug,
+  use: PageUse,
+});
+export type PagePlacement = typeof PagePlacement.Type;
+
+/** What a page can show besides texts: the groups of products, and the departments that can be written to. */
+export const PageChoices = Schema.Struct({
+  groups: Schema.Array(Schema.Struct({ id: ProductGroupId, name: TranslatedLine })),
+  departments: Schema.Array(Schema.Struct({ id: DepartmentId, name: TranslatedLine })),
+});
+export type PageChoices = typeof PageChoices.Type;
+
+/** A page that is begun, with an address made from its title. */
+export const NewPage = Schema.Struct({ title: TranslatedLine, use: PageUse });
+export type NewPage = typeof NewPage.Type;
+
+/** Whether readers see a page. None has a time from which they do. */
+export const PageState = Publication.pick(["draft", "published"]);
+export type PageState = typeof PageState.Type;
+
+/** What a page has said from some moment on. A version is never changed. */
+export const PageVersion = Schema.Struct({
+  /** The first one has the number 1. */
+  number: Schema.Int,
+  publishedAt: Schema.DateTimeUtc,
+  /** Who of the staff has published it, as long as they have an account. */
+  author: Schema.NullOr(Schema.Struct({ id: AdminId, name: Schema.String })),
+  /** How often somebody has accepted it as the terms of service. */
+  acceptances: Schema.Int,
+});
+export type PageVersion = typeof PageVersion.Type;
+
+export const OwnPageRecord = Schema.Struct({
+  ...PagePlacement.fields,
+  id: OwnPageId,
+  state: PageState,
+  /** The texts as they are written at the moment. Readers see them once they are published. */
+  draft: PageTexts,
+  /** Whether they say something else than what was published last. */
+  isChanged: Schema.Boolean,
+  /** When the draft was saved last. */
+  savedAt: Schema.DateTimeUtc,
+  /** What was published, the newest first. */
+  versions: Schema.Array(PageVersion),
+});
+export type OwnPageRecord = typeof OwnPageRecord.Type;
+
+/** A line in the list of the pages. */
+export const OwnPageEntry = Schema.Struct({
+  ...Struct.pick(OwnPageRecord.fields, ["id", "slug", "use", "state", "isChanged"]),
+  title: TranslatedLine,
+  /** When its newest version was published, if there is one. */
+  publishedAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type OwnPageEntry = typeof OwnPageEntry.Type;
+
+/** A part of a page for a reader. */
+export const PageBlockView = Schema.TaggedUnion({
+  Text: { text: FoundText },
+  /** The end of the address of the group, by which its products are read. */
+  Products: { group: Slug },
+  Comparison: { group: Slug },
+  Domains: {},
+  Status: {},
+  Contact: { departmentId: DepartmentId },
+});
+export type PageBlockView = typeof PageBlockView.Type;
+
+/** A page for a reader. */
+export const OwnPageView = Schema.Struct({
+  slug: Slug,
+  title: FoundText,
+  blocks: Schema.Array(PageBlockView),
+  searchTexts: SearchTextsView,
+  /** Which version it is. */
+  version: Schema.Int,
+  publishedAt: Schema.DateTimeUtc,
+  /** Every version of the terms of service or of the page about privacy, the newest first. Other pages do not tell them. */
+  versions: Schema.Array(Schema.Struct({ number: Schema.Int, publishedAt: Schema.DateTimeUtc })),
+});
+export type OwnPageView = typeof OwnPageView.Type;
+
+/** What the address of a page says that staff look at before readers do. */
+export const OwnPagePreview = Schema.Struct({
+  id: OwnPageId,
+  language: Language,
+  mode: Schema.Literals(["light", "dark"]),
+});
+export type OwnPagePreview = typeof OwnPagePreview.Type;
+
+export const ownPagePreviewPath = "/admin/preview/page";
+
+/** Where the draft of a page is seen, below the address of the installation. */
+export const ownPagePreviewOf = ({ id, language, mode }: OwnPagePreview): `/${string}` =>
+  `${ownPagePreviewPath}?${UrlParams.toString({ id, language, mode })}`;

@@ -40,7 +40,12 @@ export class StoreApi extends HttpApiGroup.make("store")
     /** The front of the shop: the groups that have something for sale, with their products and prices. */
     HttpApiEndpoint.get("front", "/", { query: ListLook, success: Storefront, error }),
     /** What the operator has decided that a store has to know: currencies and languages, and what an account takes. */
-    HttpApiEndpoint.get("rules", "/rules", { success: StoreRules, error }),
+    HttpApiEndpoint.get("rules", "/rules", {
+      // The terms are read in it. Without it they come in the language of the operator.
+      query: { language: Schema.optionalKey(Language) },
+      success: StoreRules,
+      error,
+    }),
     /** One group, also if it is hidden from the front. */
     HttpApiEndpoint.get("section", "/groups/:slug", { params, query: ListLook, success: StoreSection, error }),
     /** A product with its prices and everything that can be chosen. */

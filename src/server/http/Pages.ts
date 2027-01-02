@@ -47,6 +47,7 @@ import { stepsLeft } from "#domain/Health";
 import { InvoiceId } from "#domain/Ids";
 import type { Language, OwnLanguage } from "#domain/Language";
 import { noTheme } from "#domain/Look";
+import { OwnPagePreview, ownPagePreviewPath } from "#domain/OwnPages";
 import { inUse } from "#domain/OwnWords";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
@@ -75,8 +76,9 @@ import { frameOf } from "../Front.ts";
 import * as Identities from "../Identities.ts";
 import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
-import { type Inquirer, inquiry, office, supposing } from "../Operation.ts";
+import { type Inquirer, inquiry, type KeptSettings, Office, office, supposing } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
+import * as OwnPages from "../OwnPages.ts";
 import * as OwnWords from "../OwnWords.ts";
 import * as PageTexts from "../PageTexts.ts";
 import * as Payments from "../Payments.ts";
@@ -84,6 +86,7 @@ import type { BroughtReports } from "../plugins/Loader.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Previews from "../Previews.ts";
 import * as Provisioning from "../Provisioning.ts";
+import { readerOf } from "../Readers.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Rules from "../Settings.ts";
 import { Site } from "../Site.ts";
@@ -186,7 +189,7 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
     settings: Settings,
     route: A,
     standing: SiteClosings.Standing,
-  ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services | UntilClosed>;
+  ) => Effect.Effect<Page, never, Clients | Database | KeyValueStore.KeyValueStore | Router.Services | UntilClosed>;
 }
 
 /** A side with the clients that its pages call. */
@@ -579,6 +582,10 @@ const customers = ready({
           language,
           ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone)),
           seen.site,
+          yield* OwnPages.linked(readerOf(language, seen.session)).pipe(
+            Effect.provideServiceEffect(Office, office),
+            Effect.orDie,
+          ),
         ),
         others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
         words: inUse(settings.ownWords[language]),
@@ -716,15 +723,63 @@ const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.Customer
 /** Those that nobody sees without an account. */
 const ofCustomers: ReadonlyArray<PreviewPage> = ["overview", "cart", "invoice"];
 
-/**
- * Shows staff what a visitor would see if the draft of the rules held, and the colours that they are choosing. Nothing
- * runs there and nothing can be pressed.
- */
-const previewOf = (whole: Effect.Success<typeof customers>) =>
+/** A page for customers under certain rules, as staff look at it. Nothing runs there and nothing can be pressed. */
+const pictureOf = (
+  whole: Effect.Success<typeof customers>,
+  {
+    language,
+    mode,
+    route,
+    settings,
+    viewer = {},
+  }: {
+    readonly language: Language;
+    readonly mode: Preview["mode"];
+    readonly route: Customer.CustomerRoute;
+    readonly settings: KeptSettings;
+    /** Whoever sees it, if that is not a visitor whom nobody knows. */
+    readonly viewer?: Partial<Pick<CustomerViewer, "basket" | "person" | "session">>;
+  },
+) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
+    const { url } = yield* Site;
+    const { styles } = yield* Assets;
+    // They come without a cookie, and so are nobody whom wsctl knows.
+    const visitor = request.modify({ headers: Headers.remove(request.headers, "cookie") });
+    const { made } = yield* seenBy(whole, {
+      here: CustomerRoute.print(route),
+      reading: { ...readingOf(visitor, settings, yield* readableByCustomers(settings), { language }), mode },
+      request: visitor,
+      route,
+      settings,
+      // While the site is closed its pages are as they will be.
+      standing: SiteClosings.open,
+      viewer: { person: null, session: null, ...viewer, wasIn: false, closedIssues: [], isStaff: true },
+    });
+    const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, yield* Look.dressed(settings))}`;
+    return documentOf(made, head, `<div id="app" inert>${made.rendered.html}</div>`);
+  });
+
+/** A document that only staff get to see, beside a form. */
+const besideForm = (language: Language, html: string) =>
+  Effect.map(Assets, ({ vite }) =>
+    HttpServerResponse.text(html, {
+      contentType: "text/html; charset=utf-8",
+      headers: {
+        "cache-control": "no-store",
+        "content-language": language,
+        "content-security-policy": still(vite),
+        "x-robots-tag": "noindex",
+      },
+    }),
+  );
+
+/** Shows staff what a visitor would see if the draft of the rules held, and the colours that they are choosing. */
+const previewOf = (whole: Effect.Success<typeof customers>) =>
+  Effect.gen(function* () {
     const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(Preview));
-    if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
+    if (!(yield* mayPreview("settings")) || Option.isNone(wanted)) return notFound;
 
     const { language, mode, page, texts, theme, ...chosen } = wanted.value;
     const proposed = yield* inquiry(Rules.proposed);
@@ -738,32 +793,21 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
           ? ownWords
           : { ...ownWords, [language]: yield* OwnWords.allMarked(language, ownWords[language] ?? {}) },
     };
-    const { url } = yield* Site;
-    const { styles, vite } = yield* Assets;
     const pictured = Effect.gen(function* () {
       if (page === "mail") {
         const { html } = yield* inquiry(Previews.sample("InvoiceCreated", language));
         return shownAlways(mode, html);
       }
-      const route = previewed[page];
-      // They come without a cookie, and so are nobody whom wsctl knows.
-      const visitor = request.modify({ headers: Headers.remove(request.headers, "cookie") });
       const isCustomer = Array.contains(ofCustomers, page);
       const front = yield* inquiry(Store.front({ language, customerId: null }));
-      const { made } = yield* seenBy(whole, {
-        here: CustomerRoute.print(route),
-        reading: { ...readingOf(visitor, settings, yield* readableByCustomers(settings), { language }), mode },
-        request: visitor,
-        route,
+      return yield* pictureOf(whole, {
+        language,
+        mode,
+        route: previewed[page],
         settings,
-        // While the site is closed its pages are as they will be.
-        standing: SiteClosings.open,
         viewer: {
-          ...(isCustomer ? Exemplary.viewer(language, front) : { person: null, session: null }),
+          ...(isCustomer ? Exemplary.viewer(language, front) : {}),
           ...(page === "cart" ? { basket: Exemplary.basket(front) } : {}),
-          wasIn: false,
-          closedIssues: [],
-          isStaff: true,
         },
       }).pipe(
         Effect.provideService(Backend.IsPicture, isCustomer),
@@ -773,24 +817,30 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
           expiresAt: yield* DateTime.now,
         }),
       );
-      const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, yield* Look.dressed(settings))}`;
-      return documentOf(made, head, `<div id="app" inert>${made.rendered.html}</div>`);
     });
-    return HttpServerResponse.text(yield* supposing(settings)(pictured), {
-      contentType: "text/html; charset=utf-8",
-      headers: {
-        "cache-control": "no-store",
-        "content-language": language,
-        "content-security-policy": still(vite),
-        "x-robots-tag": "noindex",
-      },
-    });
+    return yield* besideForm(language, yield* supposing(settings)(pictured));
+  });
+
+/** Shows staff what is written of a page of the operator, as readers will find it. */
+const ownPagePreview = (whole: Effect.Success<typeof customers>) =>
+  Effect.gen(function* () {
+    const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(OwnPagePreview));
+    if (!(yield* mayPreview("content")) || Option.isNone(wanted)) return notFound;
+    const { id, language, mode } = wanted.value;
+    const found = yield* Effect.option(inquiry(OwnPages.view(id)));
+    if (Option.isNone(found)) return notFound;
+    const { settings } = yield* office;
+    const route = CustomerRoute.OwnPage({ params: { slug: found.value.slug }, search: {} });
+    const pictured = pictureOf(whole, { language, mode, route, settings }).pipe(
+      Effect.provideService(OwnPages.Drafted, id),
+    );
+    return yield* besideForm(language, yield* supposing(settings)(pictured));
   });
 
 /** Shows staff a widget as a page of an own website has it, with the script that such a page has. */
 const widgetPreview = Effect.gen(function* () {
   const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(WidgetPreview));
-  if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
+  if (!(yield* mayPreview("settings")) || Option.isNone(wanted)) return notFound;
   const { language, ...widget } = wanted.value;
   const { url } = yield* Site;
   const { settings } = yield* office;
@@ -843,6 +893,7 @@ export const layer = HttpRouter.use((router) =>
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
     yield* router.add("GET", previewPath, previewOf(whole));
+    yield* router.add("GET", ownPagePreviewPath, ownPagePreview(whole));
     yield* router.add("GET", widgetPreviewPath, widgetPreview);
     yield* router.add("POST", "/*", staying);
     // The log does not say what lets somebody in, whatever stands behind it in the address.

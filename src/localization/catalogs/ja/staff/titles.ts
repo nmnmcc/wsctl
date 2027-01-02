@@ -117,6 +117,8 @@ export const titles: StaffTexts["titles"] = {
   Announcements: "お知らせ",
   NewAnnouncement: "お知らせの作成",
   Announcement: "お知らせ",
+  OwnPages: "ページ",
+  OwnPage: "ページ",
   Articles: "ヘルプ記事",
   NewArticle: "ヘルプ記事の作成",
   Article: "ヘルプ記事",

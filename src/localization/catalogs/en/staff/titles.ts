@@ -116,6 +116,8 @@ export const titles = {
   Announcements: "News",
   NewAnnouncement: "New announcement",
   Announcement: "Announcement",
+  OwnPages: "Pages",
+  OwnPage: "Page",
   Articles: "Help articles",
   NewArticle: "New help article",
   Article: "Help article",

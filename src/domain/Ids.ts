@@ -22,6 +22,15 @@ export type ApiKeyId = typeof ApiKeyId.Type;
 export const ArticleId = id().pipe(Schema.brand("ArticleId"));
 export type ArticleId = typeof ArticleId.Type;
 
+export const OwnPageId = id().pipe(Schema.brand("OwnPageId"));
+export type OwnPageId = typeof OwnPageId.Type;
+
+export const PageVersionId = id().pipe(Schema.brand("PageVersionId"));
+export type PageVersionId = typeof PageVersionId.Type;
+
+export const AcceptanceId = id().pipe(Schema.brand("AcceptanceId"));
+export type AcceptanceId = typeof AcceptanceId.Type;
+
 export const AttachmentId = id().pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 

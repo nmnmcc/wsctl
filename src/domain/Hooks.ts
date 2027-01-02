@@ -572,6 +572,7 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   currency: "settings",
   customer: "customers",
   customerGroup: "customers",
+  ownPage: "content",
   department: "settings",
   dispatch: "billing",
   deliveryServer: "settings",

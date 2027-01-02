@@ -20,8 +20,10 @@ import { StartView } from "../Front.ts";
 import { AnnouncementId, CategoryId, DownloadId, DownloadVersionId, NetworkIssueId, PictureId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "../NetworkIssues.ts";
+import { OwnPageView } from "../OwnPages.ts";
 import { inParts, Page } from "../Page.ts";
 import { Slug } from "../Text.ts";
+import { VersionInAddress } from "../Versions.ts";
 import { NewsPlace } from "../Vocabulary.ts";
 import { VisitorAccess, WhileLooking } from "./Access.ts";
 import { Calendar, Download } from "./Files.ts";
@@ -64,6 +66,17 @@ export class ContentApi extends HttpApiGroup.make("content")
       params: { id: AnnouncementId },
       error: guarded,
     }).annotate(WhileLooking, true),
+    /** A page that the operator has written, such as the terms of service, with what it is made of from the top. */
+    HttpApiEndpoint.get("page", "/pages/:slug", {
+      params: article,
+      query: {
+        ...query,
+        /** One of its versions. Without it, that is the newest. Only what somebody can have accepted is read as it was. */
+        version: Schema.optionalKey(VersionInAddress),
+      },
+      success: OwnPageView,
+      error: guarded,
+    }),
     /** The categories of the knowledge base that the reader may see, with the articles and files in each. */
     HttpApiEndpoint.get("sections", "/knowledge-base", { query, success: Schema.Array(Section), error }),
     /** A category of the knowledge base with its articles. */

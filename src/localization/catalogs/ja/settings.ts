@@ -42,8 +42,14 @@ export const settings: Messages["settings"] = {
     offeredLanguages: { label: "顧客向けの言語", help: "既定の言語は常に含まれます" },
     footerLinks: { label: "各ページ下部のリンク" },
     timeZone: { label: "タイムゾーン" },
-    termsPage: { label: "利用規約", help: "外部サイト、または /help/terms のようなこのサイトのページ" },
-    privacyPage: { label: "プライバシーポリシー", help: "外部サイト、または /help/terms のようなこのサイトのページ" },
+    termsPage: {
+      label: "利用規約",
+      help: "外部サイトのアドレス（同じ用途のページがこのサイトにある場合は、そのページを優先）",
+    },
+    privacyPage: {
+      label: "プライバシーポリシー",
+      help: "外部サイトのアドレス（同じ用途のページがこのサイトにある場合は、そのページを優先）",
+    },
     theme: { label: "テーマ", help: "色、色合い、角も設定されます" },
     brandColor: { label: "色" },
     brandPalette: { label: "色合い" },

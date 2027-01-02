@@ -96,6 +96,7 @@ import * as ServiceChanges from "./ServiceChanges.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
 import { ofTerms } from "./Terms.ts";
+import * as TermsOfService from "./TermsOfService.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Upgrades from "./Upgrades.ts";
 import { wordingFor } from "./Wording.ts";
@@ -864,11 +865,12 @@ export const acceptable = Effect.fnUntraced(function* (id: QuoteId, read: QuoteR
  */
 export const accept = Effect.fn("Quotes.accept")(function* <E, R>(
   id: QuoteId,
-  { beginsAtOnce, purchaseOrder, total, ...read }: OwnQuoteAcceptance,
+  { acceptedTerms, beginsAtOnce, purchaseOrder, total, ...read }: OwnQuoteAcceptance,
   mayOrder: Effect.Effect<void, E, R>,
 ) {
   const quote = yield* acceptable(id, read);
   if (yield* placesOrder(id)) yield* mayOrder;
+  yield* TermsOfService.accept((yield* Account).customer.id, acceptedTerms, { quoteId: id });
   yield* mailStaff({ _tag: "StaffQuoteAnswered", quoteId: id, stage: "accepted" });
   return yield* fulfil(quote, {
     notify: true,
@@ -1337,6 +1339,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, { customerI
     taxes: Tax.charges(totals, wording.translate),
     taxInclusive: policy.inclusive,
     steps: quote.steps,
+    acceptedTerms: yield* TermsOfService.withQuote(id),
     invoices: invoicesOf(quote),
     messages: Array.map(
       messages,

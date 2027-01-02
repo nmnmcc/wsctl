@@ -62,6 +62,11 @@ export const content: CustomerTexts["content"] = {
       port: (number) => `${number}、SSL/TLS`,
     },
   },
+  page: {
+    publishedOn: (day) => `${day} 公開`,
+    newest: (day) => `現行版（${day}）`,
+    versions: "すべての版",
+  },
   status: {
     follow: {
       intro: "障害とメンテナンスの予定をメールでお知らせします",

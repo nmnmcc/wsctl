@@ -75,6 +75,7 @@ export const Pictures = Html.component({
       const uses: Readonly<Record<PictureUse, string>> = {
         article: titles.Articles,
         announcement: titles.Announcements,
+        own_page: titles.OwnPages,
         network_issue: titles.NetworkIssues,
         product: titles.Products,
         bundle: titles.Bundles,

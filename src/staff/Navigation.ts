@@ -313,6 +313,7 @@ const all: ReadonlyArray<Section> = [
       page("Articles", StaffRoute.Articles),
       page("CannedReplies", StaffRoute.CannedReplies),
       page("Announcements", StaffRoute.Announcements),
+      page("OwnPages", StaffRoute.OwnPages),
       pages("files", entry("Downloads", StaffRoute.Downloads), entry("Pictures", StaffRoute.Pictures)),
     ],
   },

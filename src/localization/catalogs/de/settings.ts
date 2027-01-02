@@ -45,8 +45,14 @@ export const settings: Messages["settings"] = {
     offeredLanguages: { label: "Sprachen der Kundenseiten", help: "Standardsprache immer dabei" },
     footerLinks: { label: "Links am Ende jeder Seite" },
     timeZone: { label: "Zeitzone" },
-    termsPage: { label: "Geschäftsbedingungen", help: "Andere Website oder Seite hier, etwa /help/terms" },
-    privacyPage: { label: "Datenschutzerklärung", help: "Andere Website oder Seite hier, etwa /help/terms" },
+    termsPage: {
+      label: "Geschäftsbedingungen",
+      help: "Adresse auf einer anderen Website, sofern keine Seite hier diesen Zweck hat",
+    },
+    privacyPage: {
+      label: "Datenschutzerklärung",
+      help: "Adresse auf einer anderen Website, sofern keine Seite hier diesen Zweck hat",
+    },
     theme: { label: "Design", help: "Legt auch Farbe, Farbtöne und Ecken fest" },
     brandColor: { label: "Farbe" },
     brandPalette: { label: "Farbtöne" },

@@ -95,5 +95,11 @@ export const shared: SharedMessages = {
   rule,
   statement,
   suspension,
+  terms: {
+    title: "Terms of service",
+    version: (day) => `Version of ${day}`,
+    elsewhere: "On another website",
+    accepted: (moment) => `Accepted on ${moment}`,
+  },
   vocabulary,
 };

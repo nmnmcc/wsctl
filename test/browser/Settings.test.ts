@@ -7,7 +7,8 @@ import { password } from "#demo/Browser";
 import { colleagueEmail, staffEmail } from "#demo/Sample";
 import { partOf as partOfList } from "#domain/Page";
 import { SettingsForm } from "#domain/Settings";
-import { SettingsDraft, SettingsVersion, VersionNumber } from "#domain/SettingsVersions";
+import { SettingsDraft, SettingsVersion } from "#domain/SettingsVersions";
+import { VersionNumber } from "#domain/Versions";
 import * as Colors from "#style/Colors";
 
 import { Installation } from "./installation.ts";

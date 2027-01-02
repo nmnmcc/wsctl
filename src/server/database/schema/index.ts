@@ -10,6 +10,7 @@ export * from "./drivers.ts";
 export * from "./fields.ts";
 export * from "./imports.ts";
 export * from "./mailings.ts";
+export * from "./pages.ts";
 export * from "./peppol.ts";
 export * from "./planning.ts";
 export * from "./post.ts";

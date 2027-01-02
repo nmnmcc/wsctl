@@ -53,8 +53,6 @@ import {
   SettingsVersion,
   SettingsVersionFilter,
   SettingsVersionView,
-  VersionInAddress,
-  VersionNumber,
 } from "../SettingsVersions.ts";
 import { SetupState } from "../SetupState.ts";
 import { Refusals, some } from "../Several.ts";
@@ -63,6 +61,7 @@ import { ServerState } from "../Systems.ts";
 import { TaxClassInput, TaxClassView } from "../TaxClasses.ts";
 import { TaxRuleInput, TaxRuleView, TaxServiceView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, Email } from "../Text.ts";
+import { VersionInAddress, VersionNumber } from "../Versions.ts";
 import { DocumentKind } from "../Vocabulary.ts";
 import { WebsiteView } from "../Websites.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";

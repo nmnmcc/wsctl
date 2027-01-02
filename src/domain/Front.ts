@@ -3,6 +3,7 @@ import { Array, Schema } from "effect";
 
 import { Network } from "./Networks.ts";
 import { expects } from "./Problem.ts";
+import { RulesView } from "./TermsOfService.ts";
 import { PageAddress, WebAddress } from "./Text.ts";
 import { FoundText, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
@@ -115,8 +116,6 @@ export const FrameView = Schema.Struct({
   links: Schema.Array(LinkView),
   /** Each with the name of its network, as several let nobody draw their logo in another way than their own. */
   accounts: Schema.Array(Schema.Struct({ name: Schema.String, url: Schema.String })),
-  /** The rules of the operator that whoever orders or becomes a customer accepts, and what is done with their data. */
-  termsUrl: Schema.NullOr(Schema.String),
-  privacyUrl: Schema.NullOr(Schema.String),
+  ...RulesView.fields,
 });
 export type FrameView = typeof FrameView.Type;

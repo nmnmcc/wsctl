@@ -43,6 +43,7 @@ import {
   HeldId,
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
+import { Language } from "#domain/Language";
 import { MailFilter } from "#domain/Mail";
 import { GatewayName, ModuleName } from "#domain/Modules";
 import { OrderFilter } from "#domain/Orders";
@@ -58,6 +59,7 @@ import { SpanFilter } from "#domain/Spans";
 import { DomainSource, DomainState, Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
 import { HostName, NameLanguage, Line, OptionalLine, Slug } from "#domain/Text";
+import { VersionInAddress } from "#domain/Versions";
 import { DomainExtra } from "#domain/Vocabulary";
 import { RecordKind, RecordUse } from "#domain/Zone";
 
@@ -489,6 +491,16 @@ export const CustomerRoute = Route.union({
     search: { before: Schema.optionalKey(DownloadVersionId) },
   }),
   Article: Route.make("/help/:slug", { params: { slug: Slug } }),
+  /** A page that the operator has written. */
+  OwnPage: Route.make("/pages/:slug", {
+    params: { slug: Slug },
+    search: {
+      /** As it was then, if it is one of those that can still be read. */
+      version: Schema.optionalKey(VersionInAddress),
+      /** In this language, whatever the one of the pages is, as somebody has accepted it in it. */
+      in: Schema.optionalKey(Language),
+    },
+  }),
   News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
   Status: Route.make("/status", {
@@ -551,6 +563,7 @@ const open: ReadonlyArray<Name> = [
   "HelpCategory",
   "Download",
   "Article",
+  "OwnPage",
   "News",
   "Announcement",
   "Status",

@@ -1,6 +1,6 @@
 ---
-title: Help, news and network status
-description: How help articles, files to download, pictures, news and the state of your network reach readers, and who sees them.
+title: Help, pages, news and network status
+description: How help articles, pages of your own, files to download, pictures, news and the state of your network reach readers, and who sees them.
 order: 9
 ---
 
@@ -59,8 +59,7 @@ Texts are written in [Markdown](https://commonmark.org/help/). The buttons above
 look. Products, news and the state of the network have the same.
 
 **Page address** is the end of its address below `/help`, made of the first title: an article about umlauts in domains is at
-`/help/umlauts-in-domains`. You can choose another one, such as `terms` for the page to which **Settings** lead as your terms of
-service. Whoever has the former address finds nothing there any more.
+`/help/umlauts-in-domains`. You can choose another one. Whoever has the former address finds nothing there any more.
 
 **Tags** are single words. The search finds an article by them as by its title, and an article leads to the five others that share
 the most tags with it.
@@ -108,6 +107,55 @@ often. It does not say by whom, and somebody who looks for the same several time
 ## Support hours
 
 If the hours of the support are [shown to customers](support.md#when-an-answer-is-due), they stand in the help too, with the holidays that come next.
+
+## Pages of your own
+
+**Support → Pages** has pages that are yours alone: one about your company, one that leads to some products, a legal notice,
+your terms of service. **New page** asks for its title and its purpose. Its address is made of the title, such as
+`/pages/about-us`.
+
+A page is made of sections, from the top down:
+
+| Section          | What readers find there                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Text             | What you write in Markdown, with headings and [pictures](#pictures), one language at a time                                                                  |
+| Price list       | The products of a group with what they cost whoever reads, line by line                                                                                      |
+| Comparison table | The products of a group [side by side](customizing.md#plans-side-by-side)                                                                                    |
+| Domain search    | The search for a domain, with what your extensions cost                                                                                                      |
+| Network status   | How your servers are, for those who may see that                                                                                                             |
+| Contact form     | A form that begins a ticket in the department that you choose, with what that [asks](fields.md). Visitors can use it if the department takes their questions |
+
+Prices, taxes and the state of the network are those of the moment, so nobody has to change a page when a price does. What is
+gone is left out: a list of products without any, or a form for a department that takes no questions.
+
+What you save is a draft. Beside it stands how readers will find it, on a phone or a desktop. **Publish** has them see it,
+as a new version, and the list says which pages have **Unpublished changes**. **Revert to draft** takes a page away from
+readers.
+
+**Address and readers** is where a page is and who can read it, which holds as soon as you save it. It can be linked in the menu
+and at the foot of every page, after what stands there from [your settings](customizing.md#what-the-pages-have-on-them) and in
+the order in which the pages were made. A page that is linked nowhere is read by whoever has its address, and search engines
+find it in the sitemap if everyone may read it. Each page can have its own title and description for search engines.
+
+### Terms of service
+
+A page with the purpose **Terms of service** is what whoever orders, accepts a quote or opens an account agrees to. One with the
+purpose **Privacy policy** is linked beside it. There is one of each at most, everyone can read them, and each takes the place
+of the address in **Settings → Pages and menus**.
+
+Every version of them stays and has its own address, such as `/pages/terms-of-service?version=2`, and at the end of the page
+stand all of them with their days. wsctl keeps with each order, each quote and each new account **which version** the customer
+has agreed to, when, and in which language. It stands on the page of the order, for you and for them, on the page of the
+customer, and in the [copy of their data](security.md). If you publish new terms while somebody is ordering, they are told so
+and agree to the new ones first.
+
+A version that somebody has agreed to can be read for as long as their account is there, also after **Revert to draft**, and
+such a page cannot be deleted. Terms that are on another website are kept with an order by their address only, as wsctl does not
+know what they said that day.
+
+Staff agree to nothing for a customer: an order that they place has no terms, and neither has the renewal of something that was
+ordered before. wsctl does not ask customers to agree to new terms in between. Write to them with a [campaign](mail.md) instead.
+What is in such terms, and what it takes for them to hold, is a question for a lawyer.
 
 ## Pictures
 

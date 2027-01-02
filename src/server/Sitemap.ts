@@ -8,6 +8,7 @@ import * as Content from "./Content.ts";
 import { Database } from "./database/Database.ts";
 import * as Extensions from "./Extensions.ts";
 import { Office } from "./Operation.ts";
+import * as OwnPages from "./OwnPages.ts";
 
 interface Place {
   readonly path: string;
@@ -35,6 +36,7 @@ export const places = Effect.gen(function* () {
   const sellsDomains = yield* Extensions.areSold;
   const { articles, files, sections } = yield* Content.readable;
   const announcements = yield* Announcements.listed;
+  const ownPages = yield* OwnPages.listed;
   const always = [
     CustomerRoute.Home,
     CustomerRoute.Store,
@@ -52,6 +54,7 @@ export const places = Effect.gen(function* () {
         slug === null ? [] : [{ path: CustomerRoute.Product.href({ params: { group, product: slug } }) }],
       ),
     ]),
+    ...Array.map(ownPages, ({ path, publishedAt }) => ({ path, changedAt: publishedAt })),
     ...Array.map(sections, (id) => ({ path: CustomerRoute.HelpCategory.href({ params: { id } }) })),
     ...Array.map(files, (id) => ({ path: CustomerRoute.Download.href({ params: { id } }) })),
     ...Array.map(articles, ({ slug, updatedAt }) => ({

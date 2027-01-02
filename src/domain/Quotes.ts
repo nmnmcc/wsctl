@@ -21,6 +21,7 @@ import { SshKey } from "./SshKey.ts";
 import { Scan } from "./StoredFile.ts";
 import * as Tax from "./Tax.ts";
 import { fitsAddress } from "./TaxId.ts";
+import { AcceptedTerms, AcceptingTerms } from "./TermsOfService.ts";
 import { Body, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { ServiceChange } from "./Upgrades.ts";
@@ -216,6 +217,7 @@ export const OwnQuoteAcceptance = Schema.Struct({
    */
   beginsAtOnce: Schema.optionalKey(Schema.Boolean),
   total: Tax.ToldTotal,
+  ...AcceptingTerms,
 });
 export type OwnQuoteAcceptance = typeof OwnQuoteAcceptance.Type;
 
@@ -371,6 +373,8 @@ export const QuoteView = Schema.Struct({
   withdrawal: Schema.NullOr(CartWithdrawal),
   /** What both sides have written about it, the first one first. */
   messages: Schema.Array(QuoteMessageView),
+  /** The terms of service that were accepted with it. Nothing if staff have accepted it, or if there were none. */
+  acceptedTerms: Schema.NullOr(AcceptedTerms),
 });
 export type QuoteView = typeof QuoteView.Type;
 

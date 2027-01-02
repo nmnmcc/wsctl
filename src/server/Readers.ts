@@ -1,6 +1,7 @@
 /** Who reads what the operator publishes, and how much of the help they see. */
 import { Array, DateTime, Effect, HashMap, Option, Order, Predicate, Result } from "effect";
 
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Publication } from "#domain/Content";
 import { NotFound, Unauthorized } from "#domain/Errors";
 import type { CategoryId, CustomerId } from "#domain/Ids";
@@ -17,6 +18,19 @@ export interface Reader {
   /** The account that they are signed in to, and whether they may know its services and its money. */
   readonly customer: { readonly id: CustomerId; readonly seesServices: boolean; readonly seesMoney: boolean } | null;
 }
+
+/** Somebody who reads in a language, signed in to an account or not. */
+export const readerOf = (language: Language, customer: CustomerSession | null): Reader => ({
+  language,
+  customer:
+    customer === null
+      ? null
+      : {
+          id: customer.id,
+          seesServices: mayAccess(customer, "services"),
+          seesMoney: mayAccess(customer, "billing"),
+        },
+});
 
 /** Whether readers see something already, as far as it depends on the time. */
 export const publicationOf = Effect.map(

@@ -7,7 +7,7 @@ import { mentionedIn, strangersIn } from "#domain/Mentions";
 import { isLatestFirst, type ReplyView } from "#domain/Support";
 
 import { Button } from "./Button.ts";
-import { type About, nameOf, Note } from "./Control.ts";
+import { type About, calledAt, nameOf, Note } from "./Control.ts";
 import type * as Fields from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import { Icon, type IconName } from "./Icon.ts";
@@ -298,9 +298,10 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
           .class(look)
           .attr("for", form.id(cell.path))
           .children(...nameOf(h, words, about));
-      const group = h.div
-        .class("marks")
-        .attrs({ role: "group", "aria-label": words.messages.common.about(own.marks, about.label) });
+      const group = h.div.class("marks").attrs({
+        role: "group",
+        "aria-label": words.messages.common.about(own.marks, calledAt(words, cell.path, about.label)),
+      });
       const list = ({ texts, title }: Ready) =>
         h.div
           .key(title)

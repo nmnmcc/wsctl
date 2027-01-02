@@ -324,6 +324,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   preview: ["It is faster now."],
   price: ["€5.95"],
   "price.name": [{ en: "Web hosting" }],
+  privacyUrl: ["https://my.example.com/pages/privacy"],
   problem: ["CERT_HAS_EXPIRED"],
   product: [{ en: "Web hosting" }, "Web hosting"],
   "product.text": ["Web hosting"],

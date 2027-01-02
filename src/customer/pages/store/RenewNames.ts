@@ -30,7 +30,7 @@ import type { Stranger } from "#domain/Store";
 import { HostName } from "#domain/Text";
 import { refusalText } from "#localization/Refusals";
 
-import { Agreement } from "../../Agreement.ts";
+import { Agreement, termsRead } from "../../Agreement.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -109,7 +109,11 @@ const goingTo = ({ search }: DomainsRoute, renew: ReadonlyArray<HostName>) =>
   Here.Domains.push({ search: { ...search, renew } });
 
 /** What stands beside the fields of either form. */
-const subjectOf = ({ cart: priced, quote: { total } }: Priced, paidBy: ReadonlyArray<OrderWay>) => ({
+const subjectOf = (
+  { cart: priced, quote: { total } }: Priced,
+  paidBy: ReadonlyArray<OrderWay>,
+  { frame }: CustomerVisit,
+) => ({
   ids: [],
   cart: priced,
   total,
@@ -117,6 +121,7 @@ const subjectOf = ({ cart: priced, quote: { total } }: Priced, paidBy: ReadonlyA
   registrant: null,
   ways: paidBy,
   isBasket: false,
+  ...termsRead(frame),
 });
 
 /** The order as long as no domain is named. */
@@ -344,7 +349,7 @@ export const RenewNames = Html.component({
           props: {
             success: null,
             kept: keptFor(kept, paidBy),
-            subject: { ...subjectOf(priced, paidBy), handedOn: null, leadsTo: null },
+            subject: { ...subjectOf(priced, paidBy, visit), handedOn: null, leadsTo: null },
             initial: { order: beginningOrder(priced, paidBy, { gateway: reader.gateway, frame: visit.frame }) },
           },
           onEmit: {
@@ -377,7 +382,7 @@ export const RenewNames = Html.component({
                 WithdrawalPart(h, words, texts, priced.quote.withdrawal, (box) =>
                   fields.checkbox(Form.at(order, "beginsAtOnce"), box),
                 ),
-                Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["terms"])),
                 ...sending(form.submission),
               ),
             );
@@ -394,7 +399,7 @@ export const RenewNames = Html.component({
           props: {
             success: null,
             kept: keptFor(kept, paidBy),
-            subject: { ...subjectOf(priced, paidBy), isFromElsewhere: false },
+            subject: { ...subjectOf(priced, paidBy, visit), isFromElsewhere: false },
             initial: {
               // The prices that they have seen are those that they pay.
               account: {
@@ -447,7 +452,7 @@ export const RenewNames = Html.component({
                       account.value.company === null ? priced.quote.withdrawal : null,
                       (box) => fields.checkbox(Form.at(order, "beginsAtOnce"), box),
                     ),
-                    Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                    Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["terms"])),
                     ...sending(submission),
                   ),
               }),

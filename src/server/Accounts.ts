@@ -115,6 +115,7 @@ import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import { isAgreed as ofGroups } from "./Terms.ts";
+import * as TermsOfService from "./TermsOfService.ts";
 import * as Users from "./Users.ts";
 
 const { currencies, customerGroups, customers, domains, invoices, services, sessions, tldPrices } = tables;
@@ -238,7 +239,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
  */
 export const register = Effect.fn("Accounts.register")(function* (
   token: Redacted.Redacted,
-  { key, ...values }: Registration,
+  { acceptedTerms, key, ...values }: Registration,
 ) {
   // Strangers do not make wsctl hash passwords without a code.
   const { email, id } = yield* inquiry(SignIns.newcomer(token));
@@ -249,7 +250,12 @@ export const register = Effect.fn("Accounts.register")(function* (
       yield* SignIns.take(token, "new_account");
       const { from } = yield* Arrival;
       const way: FirstWay = passwordHash === null ? { _tag: "Passkey" } : { _tag: "Password" };
-      const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt }, { way, from });
+      const { customerId, person } = yield* welcome(
+        { ...values, email },
+        { id, passwordHash, verifiedAt },
+        { way, from },
+      );
+      yield* TermsOfService.accept(customerId, acceptedTerms);
       const codes = yield* FirstKeys.keep(person, key);
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),
@@ -608,6 +614,7 @@ export const staffView = Effect.gen(function* () {
     },
     group,
     terms: Struct.pick(customer, Term.literals),
+    acceptedTerms: yield* TermsOfService.byCustomer(customer.id),
     payer: Predicate.isNull(payerId)
       ? null
       : yield* Effect.map(known(read.query.contacts.findFirst({ where: { id: payerId } })), (contact) => ({

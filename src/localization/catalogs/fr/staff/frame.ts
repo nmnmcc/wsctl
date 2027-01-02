@@ -79,6 +79,7 @@ export const frame: StaffTexts["frame"] = {
     asked: "Droit demandé",
   },
   none: {
+    pages: "Aucune page",
     announcements: "Aucune actualité",
     articles: "Aucun article d’aide",
     categories: "Aucune catégorie",

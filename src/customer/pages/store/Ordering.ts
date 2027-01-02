@@ -87,7 +87,7 @@ export type OrderWay = typeof OrderWay.Type;
 export const Ordering = Schema.Struct({
   ids: Schema.Array(Schema.String),
   cart: KeptCart,
-  ...Struct.pick(Placement.fields, ["link", "referrer", "registrant"]),
+  ...Struct.pick(Placement.fields, ["acceptedTerms", "link", "referrer", "registrant"]),
   total: Amount,
   ways: Schema.Array(OrderWay),
   /** Whether it is what the basket holds, which is empty once that is ordered. */
@@ -200,7 +200,7 @@ export const beginningOrder = (
     readonly gateway?: GatewayName | null | undefined;
     /** The rules are accepted with the quote then, and not when it is made. */
     readonly isForQuote?: boolean;
-    readonly frame: Pick<FrameView, "termsUrl">;
+    readonly frame: Pick<FrameView, "terms">;
   },
 ): OrderWritten => {
   const products = Array.zipWith(ids, quote.products, (id, { fields }) => {
@@ -225,7 +225,7 @@ export const beginningOrder = (
       ? {}
       : Record.fromEntries(Array.map(products, ({ id, passwords }) => [id, asking(passwords)])),
     domains: Record.fromEntries(Array.map(quote.domains, ({ fields, name }) => [name, asking(fields)])),
-    isAgreed: isForQuote || frame.termsUrl === null,
+    isAgreed: isForQuote || frame.terms === null,
     beginsAtOnce: false,
   };
 };

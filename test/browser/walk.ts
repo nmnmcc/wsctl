@@ -653,7 +653,13 @@ export const consentOf = Effect.fn("consentOf")(function* (
 /** The page on which a customer signs out because an application asks for it. */
 export const partingOf = (customer: BrowserContext, url: string) => ledFrom(customer, url, "/oauth/logout");
 
-/** Fills in the form of a page and sends it, which leads to another page. */
+/** The box for the terms of service, which whoever orders ticks. */
+const terms = (page: Pick<Page, "locator">) => page.locator('[name$="isAgreed"]');
+
+/** Accepts the terms of service, without which nobody orders anything. */
+export const agree = (page: Pick<Page, "locator">) => asked(() => terms(page).check());
+
+/** Fills in the form of a page and sends it, which leads to another page. Whoever orders with it accepts the terms. */
 export const send = Effect.fn("send")(function* (
   page: Page,
   values: Readonly<Record<string, string>>,
@@ -662,6 +668,7 @@ export const send = Effect.fn("send")(function* (
   yield* Effect.forEach(Record.toEntries(values), ([name, value]) =>
     asked(() => page.locator(`main form [name="${name}"]`).fill(value)),
   );
+  if ((yield* asked(() => terms(page).count())) > 0) yield* agree(page);
   yield* asked(() => page.locator("main form button[type=submit]").click());
   yield* asked(() => page.waitForURL(next));
 });

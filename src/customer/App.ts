@@ -181,7 +181,7 @@ const Frame = Html.component({
     const foot = h.footer.class("foot").children(
       around("footer", own.footer),
       h.span(site.companyName),
-      own.termsUrl !== null && h.a.attrs({ href: own.termsUrl, "data-part": "links" }).children(frame.terms),
+      own.terms !== null && h.a.attrs({ href: own.terms.url, "data-part": "links" }).children(frame.terms),
       own.privacyUrl !== null && h.a.attrs({ href: own.privacyUrl, "data-part": "links" }).children(frame.privacy),
       // The law wants it where whoever looks for it finds it at any time.
       site.withdrawals &&

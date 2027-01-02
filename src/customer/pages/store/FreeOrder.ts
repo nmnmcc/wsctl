@@ -22,7 +22,7 @@ import { FirstOrder, Placed, Placement } from "#domain/Orders";
 import type { CustomerVisit } from "#domain/Site";
 import { type Offer, StoreProduct } from "#domain/Store";
 
-import { Agreement } from "../../Agreement.ts";
+import { Agreement, termsRead } from "../../Agreement.ts";
 import { Basket, broughtBy } from "../../Basket.ts";
 import { CustomerClient } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -92,7 +92,7 @@ const FreeOrderForm = Form.about(
   "FreeOrderForm",
   Schema.Struct({
     ...Struct.pick(Subject.fields, ["productId", "waitId", "look"]),
-    ...Struct.pick(Placement.fields, ["link", "referrer"]),
+    ...Struct.pick(Placement.fields, ["acceptedTerms", "link", "referrer"]),
   }),
   {
     input: Schema.Struct({
@@ -166,7 +166,7 @@ export const FreeOrder = Html.component({
         FreeOrderForm(h, {
           props: {
             success: null,
-            subject: { productId: id, waitId, look, ...broughtBy(basket.contents) },
+            subject: { productId: id, waitId, look, ...broughtBy(basket.contents), ...termsRead(visit.frame) },
             initial: {
               configuration,
               order: beginningOrder(priced, [], { frame: visit.frame }),
@@ -281,7 +281,7 @@ export const FreeOrder = Html.component({
                     WithdrawalPart(h, words, texts, quote?.withdrawal ?? null, (box) =>
                       fields.checkbox(Form.at(order, "beginsAtOnce"), box),
                     ),
-                    Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                    Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["terms"])),
                     Submit(h, own.orderFree, submission, "main", refusal !== null || quoted.waiting),
                   );
                 },

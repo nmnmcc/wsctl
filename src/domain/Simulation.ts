@@ -7,7 +7,7 @@ import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { FlowStep } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
-import { VersionInAddress } from "./SettingsVersions.ts";
+import { VersionInAddress } from "./Versions.ts";
 
 /** An invoice whose services would be suspended on another day. */
 export const MovedSuspension = Schema.Struct({

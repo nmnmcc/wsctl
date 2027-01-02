@@ -29,7 +29,7 @@ import { HostName } from "#domain/Text";
 import { type DomainExtra, DomainKind } from "#domain/Vocabulary";
 import { priceWithTerm } from "#localization/Priced";
 
-import { Agreement } from "../../Agreement.ts";
+import { Agreement, termsRead } from "../../Agreement.ts";
 import { Basket, broughtBy, type Contents, empty } from "../../Basket.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -239,6 +239,7 @@ export const LeadOrder = Html.component({
                 ...broughtBy(basket.contents),
                 ways: paidBy,
                 isBasket: false,
+                ...termsRead(visit.frame),
                 autoRenew,
                 leadsTo: leads(lead) ? { ...lead, serviceId } : null,
               },
@@ -348,7 +349,7 @@ export const LeadOrder = Html.component({
                   WithdrawalPart(h, words, texts, quote.withdrawal, (box) =>
                     fields.checkbox(Form.at(order, "beginsAtOnce"), box),
                   ),
-                  Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                  Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["terms"])),
                   Outcome(h, words, submission),
                   Submit(h, payLabel(words, texts.store, quote), submission, "main", isRefused || quoted.waiting),
                 ),

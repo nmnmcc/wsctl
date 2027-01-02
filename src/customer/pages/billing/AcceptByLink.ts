@@ -16,8 +16,9 @@ import { OwnQuoteAcceptance, Prospect, QuoteView } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import type { CustomerVisit } from "#domain/Site";
 import { Stranger } from "#domain/Store";
+import { AcceptingTerms } from "#domain/TermsOfService";
 
-import { Agreed, Agreement } from "../../Agreement.ts";
+import { Agreed, Agreement, termsRead } from "../../Agreement.ts";
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -49,26 +50,30 @@ class PriceQuote extends UiHttpApi.QueryService<PriceQuote>()("customer/PriceQuo
 
 const { total, version } = QuoteView.fields;
 
-const Body = Form.about("AcceptByLinkForm", Schema.Struct({ id: QuoteId, token: QuoteKey, version, total }), {
-  input: Schema.Struct({
-    account: OpeningInput,
-    ...Struct.pick(FirstAccount.to.fields, ["email"]),
-    ...Struct.pick(OwnQuoteAcceptance.fields, ["purchaseOrder"]),
-    isAgreed: Agreed,
-    /** Whether it is to begin before the time is over in which a private customer can withdraw. */
-    beginsAtOnce: Schema.Boolean,
-  }),
-  command: AcceptByLinkCommand,
-  args: ({ account, beginsAtOnce, email, purchaseOrder }, { id, token, ...read }) => ({
-    params: { id, token },
-    payload: {
-      account: { ...Struct.omit(openingOf(account), ["currency"]), email },
-      // Only a company is asked for its number, and what is out of sight is not sent.
-      acceptance: { ...read, purchaseOrder: account.company === null ? "" : purchaseOrder, beginsAtOnce },
-    },
-  }),
-  isOnceOnly: true,
-});
+const Body = Form.about(
+  "AcceptByLinkForm",
+  Schema.Struct({ id: QuoteId, token: QuoteKey, version, total, ...AcceptingTerms }),
+  {
+    input: Schema.Struct({
+      account: OpeningInput,
+      ...Struct.pick(FirstAccount.to.fields, ["email"]),
+      ...Struct.pick(OwnQuoteAcceptance.fields, ["purchaseOrder"]),
+      isAgreed: Agreed,
+      /** Whether it is to begin before the time is over in which a private customer can withdraw. */
+      beginsAtOnce: Schema.Boolean,
+    }),
+    command: AcceptByLinkCommand,
+    args: ({ account, beginsAtOnce, email, purchaseOrder }, { id, token, ...read }) => ({
+      params: { id, token },
+      payload: {
+        account: { ...Struct.omit(openingOf(account), ["currency"]), email },
+        // Only a company is asked for its number, and what is out of sight is not sent.
+        acceptance: { ...read, purchaseOrder: account.company === null ? "" : purchaseOrder, beginsAtOnce },
+      },
+    }),
+    isOnceOnly: true,
+  },
+);
 
 const Saying = saying(Schema.NullOr(Stranger));
 
@@ -116,19 +121,19 @@ export const AcceptByLink = Html.component({
       const { billing, entrance } = texts;
       const { back, reader, token } = h.props;
       const visit = reader.address === null ? reads.visit : demanding(reads.visit, ["address"]);
-      const { privacyUrl, termsUrl } = visit.frame;
+      const { privacyUrl, terms } = visit.frame;
       const priced = Option.getOrNull(AsyncResult.value(h.queries.priced));
       const quote = priced?._tag === "Found" ? priced.quote : h.props.quote;
       const { currency } = quote;
       return Body(h, {
         props: {
           success: null,
-          subject: { token, ...Struct.pick(quote, ["id", "version", "total"]) },
+          subject: { token, ...Struct.pick(quote, ["id", "version", "total"]), ...termsRead(visit.frame) },
           initial: {
             account: beginning(visit, reader),
             email: reader.email,
             purchaseOrder: "",
-            isAgreed: termsUrl === null,
+            isAgreed: terms === null,
             beginsAtOnce: false,
           },
         },
@@ -156,7 +161,7 @@ export const AcceptByLink = Html.component({
             WithdrawalPart(h, words, texts, company === null ? quote.withdrawal : null, (box) =>
               fields.checkbox(fields.cell("beginsAtOnce"), box),
             ),
-            Agreement(texts, fields, fields.cell("isAgreed"), { termsUrl, privacyUrl }),
+            Agreement(texts, fields, fields.cell("isAgreed"), { terms, privacyUrl }),
             ConsentField(texts, words, visit, fields, account),
             Effects(h, words, [
               { icon: "customer", name: texts.store.checkout.withoutAccount, end: fields.cell("email").value },

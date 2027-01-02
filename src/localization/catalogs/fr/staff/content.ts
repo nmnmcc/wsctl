@@ -23,6 +23,30 @@ export const content: StaffTexts["content"] = {
       NetworkIssue: "Publier avec la première information sur l’incident",
     },
   },
+  pages: {
+    add: "Nouvelle page",
+    use: "Usage",
+    uses: { Ordinary: "Général", Terms: "Conditions générales", Privacy: "Politique de confidentialité" },
+    places: "Lien dans",
+    place: { menu: "Menu", footer: "Pied de page" },
+    blocks: "Contenu",
+    addBlock: "Ajouter une section",
+    block: "Section",
+    kinds: {
+      Text: "Texte",
+      Products: "Liste de prix",
+      Comparison: "Tableau comparatif",
+      Domains: "Recherche de domaine",
+      Status: "État du réseau",
+      Contact: "Formulaire de contact",
+    },
+    changed: "Modifications non publiées",
+    savedAt: "Brouillon enregistré",
+    publishedAt: "Publication",
+    versions: "Versions publiées",
+    acceptances: "Acceptations",
+    placement: "Adresse et lecteurs",
+  },
   articles: {
     category: "Catégorie",
     address: "Adresse de la page",
@@ -156,6 +180,8 @@ export const content: StaffTexts["content"] = {
           many: `${count.text} d’actualités`,
           other: `${count.text} actualités`,
         }),
+      own_page: (count) =>
+        plural(count, { one: `${count.text} page`, many: `${count.text} de pages`, other: `${count.text} pages` }),
       network_issue: (count) =>
         plural(count, {
           one: `${count.text} incident réseau`,

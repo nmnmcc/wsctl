@@ -18,7 +18,8 @@ import { undoable } from "#components/Undo";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { misfits, sectionOf } from "#domain/Settings";
-import { PlannedRule, RuleName, SettingsPlan, VersionNumber } from "#domain/SettingsVersions";
+import { PlannedRule, RuleName, SettingsPlan } from "#domain/SettingsVersions";
+import { VersionNumber } from "#domain/Versions";
 
 import { commands } from "../../Client.ts";
 import { addressOfRules } from "../../Navigation.ts";

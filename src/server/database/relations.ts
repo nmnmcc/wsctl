@@ -979,6 +979,16 @@ export const relations = defineRelations(schema, (r) => ({
     priceChange: r.one.priceChanges({ from: r.announcements.priceChangeId, to: r.priceChanges.id }),
     networkIssue: r.one.networkIssues({ from: r.announcements.networkIssueId, to: r.networkIssues.id }),
   },
+  ownPages: { versions: r.many.pageVersions() },
+  pageVersions: {
+    page: r.one.ownPages({ from: r.pageVersions.pageId, to: r.ownPages.id, optional: false }),
+    admin: r.one.admins({ from: r.pageVersions.adminId, to: r.admins.id }),
+    acceptances: r.many.acceptances(),
+  },
+  acceptances: {
+    version: r.one.pageVersions({ from: r.acceptances.pageVersionId, to: r.pageVersions.id }),
+    quote: r.one.quotes({ from: r.acceptances.quoteId, to: r.quotes.id }),
+  },
   articles: {
     category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }),
     texts: r.many.articleTexts(),

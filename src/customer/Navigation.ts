@@ -114,6 +114,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Download: { area: "support", of: "Help" },
   Article: { area: "support", of: "Help" },
   News: { area: "support", of: "News" },
+  OwnPage: null,
   Announcement: { area: "support", of: "News" },
   Status: { area: "support", of: "Status" },
   ConfirmFollowing: { area: "support", of: "Status" },

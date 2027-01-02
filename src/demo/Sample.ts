@@ -38,6 +38,7 @@ import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
+import { Language } from "#domain/Language";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
 import { usualSender } from "#domain/Message";
@@ -47,6 +48,7 @@ import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { StaffNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
+import { PageTexts, type PageUse } from "#domain/OwnPages";
 import { StaffPaymentLinkInput } from "#domain/PaymentLinks";
 import { PayoutWish } from "#domain/Payouts";
 import { markOf, PictureInput } from "#domain/Pictures";
@@ -57,6 +59,7 @@ import { ProjectInput, ProjectMessageInput, TaskListInput, TimeInput } from "#do
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
+import { noSearchTexts } from "#domain/SearchTexts";
 import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
 import { Publication, RulesChange } from "#domain/SettingsVersions";
@@ -1601,6 +1604,100 @@ const articles = [
   },
 ] as const;
 
+/** What the company says of itself, and what whoever orders accepts. */
+const ownPages = Effect.fn("Sample.ownPages")(function* (
+  { staff: { staffContent } }: Browser,
+  departmentId: DepartmentId,
+) {
+  const publish = Effect.fnUntraced(function* (use: PageUse, texts: typeof PageTexts.Encoded) {
+    const payload = yield* given(PageTexts, texts);
+    const id = yield* staffContent.addPage({ payload: { title: payload.title, use } });
+    yield* staffContent.writePage({ params: { id }, payload });
+    yield* staffContent.publishPage({ params: { id } });
+  });
+  const { groups } = yield* staffContent.pageChoices();
+  const title = {
+    en: "About us",
+    de: "Über uns",
+    fr: "À propos",
+    "pt-BR": "Sobre nós",
+    ja: "会社概要",
+    "zh-Hans": "关于我们",
+    "zh-Hant": "關於我們",
+  };
+  yield* publish(
+    { _tag: "Ordinary", readers: "everyone", places: ["footer"] },
+    {
+      title,
+      blocks: [
+        {
+          _tag: "Text",
+          text: {
+            en: "We run our servers in two data centers. Whoever answers your question is one of those who look after them.",
+            de: "Wir betreiben unsere Server in zwei Rechenzentren. Wer Ihre Fragen beantwortet, betreut auch die Server.",
+            fr: "Nous exploitons nos serveurs dans deux centres de données. Les personnes qui vous répondent sont celles qui s’en occupent.",
+            "pt-BR":
+              "Operamos nossos servidores em dois data centers. Quem responde às suas perguntas também cuida deles.",
+            ja: "2 か所のデータセンターで自社のサーバーを運用しています。お問い合わせには、サーバーを管理している担当者がお答えします。",
+            "zh-Hans": "我们在两个数据中心运营自己的服务器。回答您问题的，正是维护这些服务器的人。",
+            "zh-Hant": "我們在兩座資料中心營運自己的伺服器。回答您問題的，正是維護這些伺服器的人。",
+          },
+        },
+        ...Array.map(Array.take(groups, 1), ({ id: groupId }) => ({ _tag: "Products" as const, groupId })),
+        {
+          _tag: "Text",
+          text: {
+            en: `## Write to us\n\nWe answer on every working day.`,
+            de: `## Schreiben Sie uns\n\nWir antworten an jedem Werktag.`,
+            fr: `## Nous écrire\n\nNous répondons chaque jour ouvré.`,
+            "pt-BR": `## Fale conosco\n\nRespondemos em todos os dias úteis.`,
+            ja: `## お問い合わせ\n\n営業日に毎日お答えしています。`,
+            "zh-Hans": `## 联系我们\n\n我们每个工作日都会回复。`,
+            "zh-Hant": `## 聯絡我們\n\n我們每個工作天都會回覆。`,
+          },
+        },
+        { _tag: "Contact", departmentId },
+      ],
+      searchTexts: noSearchTexts,
+    },
+  );
+  yield* publish(
+    { _tag: "Terms" },
+    {
+      title: {
+        en: "Terms of service",
+        de: "Geschäftsbedingungen",
+        fr: "Conditions générales",
+        "pt-BR": "Termos de serviço",
+        ja: "利用規約",
+        "zh-Hans": "服务条款",
+        "zh-Hant": "服務條款",
+      },
+      blocks: [
+        {
+          _tag: "Text",
+          text: {
+            en: `These terms belong to a company that does not exist. They show where yours stand.\n\n## Contract\n\nIt begins once we have accepted an order.\n\n## Payment\n\nAn invoice is due on the day that it names.\n\n## End\n\nEach service can be cancelled at the end of a paid period.`,
+            de: `Diese Bedingungen gehören zu einer Firma, die es nicht gibt. Sie zeigen, wo Ihre stehen.\n\n## Vertrag\n\nEr beginnt, sobald wir eine Bestellung angenommen haben.\n\n## Zahlung\n\nEine Rechnung ist an dem Tag fällig, der auf ihr steht.\n\n## Ende\n\nJeder Dienst kann zum Ende eines bezahlten Zeitraums gekündigt werden.`,
+            fr: `Ces conditions sont celles d’une entreprise qui n’existe pas. Elles montrent où se trouvent les vôtres.\n\n## Contrat\n\nIl prend effet dès que nous avons accepté une commande.\n\n## Paiement\n\nUne facture est due le jour qui y est indiqué.\n\n## Fin\n\nChaque service peut être résilié à la fin d’une période payée.`,
+            "pt-BR": `Estes termos são de uma empresa que não existe. Eles mostram onde ficam os seus.\n\n## Contrato\n\nComeça assim que aceitamos um pedido.\n\n## Pagamento\n\nA fatura vence no dia indicado nela.\n\n## Término\n\nCada serviço pode ser cancelado ao fim de um período pago.`,
+            ja: `この規約は実在しない会社のものです。御社の規約が表示される場所を示しています。\n\n## 契約\n\n当社がご注文を承諾した時点で成立します。\n\n## お支払い\n\n請求書に記載された期日までにお支払いください。\n\n## 終了\n\n各サービスは、お支払い済みの期間の終わりに解約できます。`,
+            "zh-Hans": `这些条款属于一家并不存在的公司，用来展示您的条款会出现在哪里。\n\n## 合同\n\n我们接受订单后合同即开始生效。\n\n## 付款\n\n账单应在其注明的日期前付清。\n\n## 终止\n\n每项服务都可以在已付款周期结束时取消。`,
+            "zh-Hant": `這些條款屬於一家並不存在的公司，用來展示您的條款會出現在哪裡。\n\n## 契約\n\n我們接受訂單後，契約即開始生效。\n\n## 付款\n\n帳單應於其註明的日期前付清。\n\n## 終止\n\n每項服務都可以在已付款週期結束時取消。`,
+          },
+        },
+      ],
+      searchTexts: noSearchTexts,
+    },
+  );
+});
+
+/** Which terms somebody has read who orders or becomes a customer. */
+export const termsRead = ({ customer }: Browser, language: Language) =>
+  Effect.map(customer.store.rules({ query: { language } }), ({ terms }) =>
+    terms === null ? {} : { acceptedTerms: Struct.pick(terms, ["version", "language"]) },
+  );
+
 const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser, shop: ProductId) {
   const { desk, setup, staffContent } = staff;
   /** Adds a picture, and answers what shows it in a text. */
@@ -2250,7 +2347,11 @@ export const signUp = Effect.fn("Sample.signUp")(function* (
     return yield* new Cause.NoSuchElementError(`The database has no ${email}. Is it that of ${baseUrl}?`);
   }
   yield* entrance.register({
-    payload: yield* given(Registration, { ...person, key: { password: Redacted.make(password) } }),
+    payload: yield* given(Registration, {
+      ...person,
+      ...(yield* termsRead(visitor, yield* given(Language, person.language))),
+      key: { password: Redacted.make(password) },
+    }),
   });
   return visitor;
 });
@@ -2304,6 +2405,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.setup.openSite();
   const { machine, migration, shop, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(baseUrl, office, shop);
+  yield* ownPages(office, departmentId);
   yield* mailings(office, starter);
   yield* questions(office);
 
@@ -2427,7 +2529,13 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     phone: "+49 30 901820",
     address: people[0].address,
   };
-  const placement = { gateway: "banktransfer", notes: "", referrer: null, registrant: null } as const;
+  const placement = {
+    ...(yield* termsRead(visitor, "de")),
+    gateway: "banktransfer",
+    notes: "",
+    referrer: null,
+    registrant: null,
+  } as const;
   // The newsletter has brought her.
   const link = "spring";
   yield* visitor.customer.trackingLinks.follow({ params: { slug: Slug.make(link) } });

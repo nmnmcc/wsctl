@@ -3,7 +3,7 @@
  * switched. A field says above the control what it is called, and below it
  * what is wrong with it, or in which form it is written.
  */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Number, Option, pipe, Schema, String, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -50,6 +50,14 @@ export const Note = <M>(h: Html.H<M>, { hint, id, problem }: Pick<About, "hint" 
         .attrs({ id: noteOf(id), role: "alert" })
         .children(problem)
     : hint !== undefined && h.p.class("field-hint").id(noteOf(id)).children(Said(h, hint));
+
+/** What something is called that each entry of a list has: with the numbers of the entries that its path leads through. */
+export const calledAt = ({ format, messages }: Wording, path: string, label: string): string =>
+  pipe(
+    String.split(path, "."),
+    Array.flatMap((segment) => Option.toArray(Number.parse(segment))),
+    Array.reduce(label, (called, index) => messages.common.about(called, format.number(index + 1))),
+  );
 
 /** What a field is called, and whether it can be left out. */
 export const nameOf = <M>(

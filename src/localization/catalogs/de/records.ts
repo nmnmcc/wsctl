@@ -165,6 +165,7 @@ export const records: Messages["records"] = {
   currency: "Währung",
   customer: "Kundenkonto",
   customerGroup: "Kundengruppe",
+  ownPage: "Seite",
   department: "Abteilung",
   dispatch: "regelmäßiger Versand",
   deliveryServer: "SFTP-Server für Berichte",

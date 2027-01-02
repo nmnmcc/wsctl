@@ -18,6 +18,7 @@ import { Words } from "#components/Words";
 import { Registration } from "#domain/Accounts";
 import type { BegunSignIn } from "#domain/Credentials";
 import { RecoveryCodes } from "#domain/Password";
+import { AcceptingTerms } from "#domain/TermsOfService";
 import { GetBegun } from "#entrance/Begun";
 import { Elsewhere, forNewcomers } from "#entrance/Elsewhere";
 import { KeyFields, keyFor, KeyInput, usualKey } from "#entrance/FirstKey";
@@ -25,7 +26,7 @@ import { FreshCodes } from "#entrance/FreshCodes";
 import { Or } from "#entrance/Or";
 import { Steps, titleOf } from "#entrance/Steps";
 
-import { Agreed, Agreement } from "../../Agreement.ts";
+import { Agreed, Agreement, termsRead } from "../../Agreement.ts";
 import { Basket } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -55,7 +56,7 @@ class SignUp extends Command.Service<SignUp>()("customer/SignUp", {
   );
 }
 
-const RegistrationForm = Form.about("RegistrationForm", Intent, {
+const RegistrationForm = Form.about("RegistrationForm", Schema.Struct({ ...Intent.fields, ...AcceptingTerms }), {
   input: Schema.Struct({
     account: OpeningInput,
     password: KeyInput,
@@ -125,7 +126,7 @@ export const Register = Html.component({
       const { register } = entrance;
       const { security, signIn } = words.messages.entrance;
       const { begun } = h.queries;
-      const { privacyUrl, termsUrl } = visit.frame;
+      const { privacyUrl, terms } = visit.frame;
       const intent = intentOf(visit, basket);
 
       /** What is asked once the address is known to be theirs. */
@@ -135,10 +136,10 @@ export const Register = Html.component({
           RegistrationForm(h, {
             props: {
               success: null,
-              subject: intent ?? {},
+              subject: { ...intent, ...termsRead(visit.frame) },
               initial: {
                 account: beginningOf(visit, "", search.field),
-                isAgreed: termsUrl === null,
+                isAgreed: terms === null,
                 password: usualKey(words),
               },
             },
@@ -148,7 +149,7 @@ export const Register = Html.component({
               return fields.form(
                 AccountFields(h, words, texts, visit, fields, fields.cell("account")),
                 ...KeyFields(words, fields, fields.cell("password")),
-                Agreement(texts, fields, fields.cell("isAgreed"), { termsUrl, privacyUrl }),
+                Agreement(texts, fields, fields.cell("isAgreed"), { terms, privacyUrl }),
                 ConsentField(texts, words, visit, fields, fields.cell("account")),
                 fields.submit(register.create),
               );

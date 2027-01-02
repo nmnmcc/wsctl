@@ -58,6 +58,7 @@ import * as SignIns from "./SignIns.ts";
 import * as Site from "./Site.ts";
 import * as Staff from "./Staff.ts";
 import { Tallies } from "./Tallies.ts";
+import * as TermsOfService from "./TermsOfService.ts";
 
 const { identities, identityProviderRules, identityProviders } = tables;
 
@@ -727,7 +728,7 @@ export const welcome = Effect.fn("Identities.welcome")(function* (
 export const register = Effect.fn("Identities.register")(function* (
   token: Redacted.Redacted,
   note: string | null,
-  values: RegistrationElsewhere,
+  { acceptedTerms, ...values }: RegistrationElsewhere,
 ) {
   const { ip } = columns(yield* Actor);
   return yield* operation(
@@ -736,11 +737,12 @@ export const register = Effect.fn("Identities.register")(function* (
       const back = yield* registering(note);
       const { email, id } = yield* SignIns.newcomer(token);
       yield* SignIns.take(token, "new_account");
-      const { person } = yield* Accounts.welcome(
+      const { customerId, person } = yield* Accounts.welcome(
         { ...values, email },
         { id, passwordHash: null, verifiedAt },
         signUpWith(back),
       );
+      yield* TermsOfService.accept(customerId, acceptedTerms);
       yield* connect(person, back).pipe(asThemselves(person, ip));
       return { token: yield* Sessions.begin(person, ["service"], back.providerId), next: back.next };
     }),

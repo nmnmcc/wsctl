@@ -4,10 +4,8 @@ import {
   Equal,
   identity,
   Match,
-  Number,
   Option,
   pipe,
-  Result,
   Predicate,
   Redacted,
   String,
@@ -34,6 +32,7 @@ import {
   type About,
   BareCheck,
   BareSwitch,
+  calledAt,
   Check,
   Field,
   FieldSet,
@@ -740,16 +739,7 @@ export const of = <M, Whole extends object>(
     adding: D,
   ) => {
     // A list in an entry of another one says which, as each entry has one of the same name.
-    const called = pipe(
-      String.split(cell.path, "."),
-      Array.filterMap((segment) =>
-        Option.match(Number.parse(segment), {
-          onNone: () => Result.failVoid,
-          onSome: (index) => Result.succeed(numberOf(index)),
-        }),
-      ),
-      Array.reduce(options.label, (label, number) => common.about(label, number)),
-    );
+    const called = calledAt(words, cell.path, options.label);
     return grouped(
       cell.path,
       options,

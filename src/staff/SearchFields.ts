@@ -7,7 +7,12 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 export const searchFields = <M, Whole extends object>(
   fields: Fields.Fields<M, Whole>,
   { searchTexts: own }: StaffTexts["catalog"],
-  { path, set, value = noSearchTexts }: Form.Cell<SearchTexts | undefined, Whole>,
+  /** Some have none before anybody writes one. */
+  {
+    path,
+    set,
+    value = noSearchTexts,
+  }: Pick<Form.Cell<SearchTexts, Whole>, "path" | "set"> & { readonly value: SearchTexts | undefined },
 ) => {
   const cell: Form.Cell<SearchTexts, Whole> = { path, set, value };
   return fields.group(

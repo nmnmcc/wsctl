@@ -71,13 +71,13 @@ export const wsctl = async (method, path, body, proof = {}) => {
 
 ## Show what there is to buy
 
-| Call                         | What it answers                                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| `GET /store/rules`           | Currencies and languages, and what an account takes: required fields, custom fields, consent       |
-| `GET /store/`                | The sections with their products, bundles and prices                                               |
-| `GET /store/products/{slug}` | A product with its options and add-ons                                                             |
-| `GET /store/domains`         | Whether a name is free, and what it costs                                                          |
-| `POST /store/quotes`         | What a cart costs, with taxes, promotion and what comes later, and why something cannot be ordered |
+| Call                         | What it answers                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /store/rules`           | Currencies and languages, your terms, and what an account takes: required fields, custom fields, consent |
+| `GET /store/`                | The sections with their products, bundles and prices                                                     |
+| `GET /store/products/{slug}` | A product with its options and add-ons                                                                   |
+| `GET /store/domains`         | Whether a name is free, and what it costs                                                                |
+| `POST /store/quotes`         | What a cart costs, with taxes, promotion and what comes later, and why something cannot be ordered       |
 
 Amounts are whole numbers in the smallest unit of the currency, whose `decimals` say how many digits come after the point.
 
@@ -89,6 +89,10 @@ quote whenever it changes. For whoever is signed in, `PUT /cart` keeps it on all
 `POST /registration/order` makes the account of somebody new, signs them in and places their order, all at once or nothing of it.
 They need no password: wsctl mails them a code whenever they sign in. Whoever is signed in orders with `POST /orders`. Send the `total` of
 the quote along, so that nobody orders at a price that they have not seen.
+
+If you have [terms of service](content.md#terms-of-service), whoever orders agrees to them. `terms` in the answer of `GET /store/rules` has
+their `url` for a link beside a box to tick, and their `version` and `language`. Send these two as `acceptedTerms` with the order.
+Without them it is refused with the rule `terms_not_accepted`, and with `terms_changed` if you have published others since.
 
 If somebody has an account already, the order is refused with the rule `users_email_taken`. Then mail them a code with
 `POST /sessions/customer/code`, and order once they have entered it.
@@ -144,6 +148,12 @@ This page sells the products of the store for a domain that somebody has already
             >Country
             <select name="country" autocomplete="country" required></select
           ></label>
+        </p>
+        <p id="terms" hidden>
+          <label
+            ><input name="agreed" type="checkbox" /> I have read and accept the
+            <a target="_blank">terms of service</a></label
+          >
         </p>
         <button>Order and pay</button>
       </form>
@@ -230,7 +240,17 @@ const pay = async ({ invoice }) => {
 const placement = () => {
   const domain = order.elements.domain.value || null;
   const products = cart.products.map((product) => ({ ...product, domain }));
-  return { cart: { products }, registrant: null, gateway: null, notes: "", referrer: null, total: quote.total };
+  // Which terms they have read.
+  const accepted = terms && { acceptedTerms: { version: terms.version, language: terms.language } };
+  return {
+    cart: { products },
+    registrant: null,
+    gateway: null,
+    notes: "",
+    referrer: null,
+    total: quote.total,
+    ...accepted,
+  };
 };
 
 order.elements.country.addEventListener("change", trying(price));
@@ -265,6 +285,11 @@ code.addEventListener(
     await pay(await wsctl("POST", "/orders", placement()));
   }),
 );
+
+const { terms } = await wsctl("GET", `/store/rules?language=${language}`);
+part("terms").hidden = terms === null;
+order.elements.agreed.required = terms !== null;
+if (terms !== null) part("terms").querySelector("a").href = terms.url;
 
 const { countries } = await wsctl("GET", "/places");
 const names = new Intl.DisplayNames(language, { type: "region" });

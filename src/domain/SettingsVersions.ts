@@ -4,6 +4,7 @@ import { Schema, Struct } from "effect";
 import { inParts } from "./Page.ts";
 import { SafeguardsChange, sectionOf, SettingsChange, SettingsForm } from "./Settings.ts";
 import { OptionalLine } from "./Text.ts";
+import { VersionInAddress, VersionNumber } from "./Versions.ts";
 
 /** What a rule is called in the API. */
 export const RuleName = Schema.Literals(Struct.keys(sectionOf));
@@ -62,10 +63,6 @@ export const SettingsDraft = Schema.Struct({
   ),
 });
 export type SettingsDraft = typeof SettingsDraft.Type;
-
-export const VersionNumber = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2_147_483_647 }));
-/** The same in an address. */
-export const VersionInAddress = Schema.FiniteFromString.pipe(Schema.decodeTo(VersionNumber));
 
 export const SettingsVersion = Schema.Struct({
   number: VersionNumber,

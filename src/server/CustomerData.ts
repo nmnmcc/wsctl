@@ -22,6 +22,7 @@ import * as tables from "./database/schema/index.ts";
 import { Account, auditAccount, type KeptSettings, Office } from "./Operation.ts";
 
 const {
+  acceptances,
   activities,
   allocations,
   attachments,
@@ -290,6 +291,7 @@ const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSe
       mergers: own(mergers, mergers.customerId),
       formerAccounts: own(formerAccounts, formerAccounts.customerId),
       dataRequests: own(dataRequests, dataRequests.customerId),
+      acceptedTerms: own(acceptances, acceptances.customerId),
     },
     orders: {
       orders: suspects.orders.shown,

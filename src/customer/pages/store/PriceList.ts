@@ -123,6 +123,7 @@ export const PriceList = <M>(
   { home, store }: CustomerTexts,
   { currency, rows }: { readonly currency: Currency; readonly rows: Array.NonEmptyReadonlyArray<Listed> },
 ) => {
+  const isOneSection = Array.every(rows, ({ group }) => group.slug === rows[0].group.slug);
   const to = ({ group, slug }: Listed) => CustomerRoute.Product.href({ params: { group: group.slug, product: slug } });
   return Rows(h, words, {
     rows,
@@ -139,10 +140,15 @@ export const PriceList = <M>(
             ...Limits(h, words, store, row),
           ),
       },
-      {
-        name: store.category,
-        cell: ({ group }) => h.span.class("words").attr("lang", foreign(words, group.name)).children(group.name.text),
-      },
+      ...(isOneSection
+        ? []
+        : [
+            {
+              name: store.category,
+              cell: ({ group }: Listed) =>
+                h.span.class("words").attr("lang", foreign(words, group.name)).children(group.name.text),
+            },
+          ]),
       // Words like "Arbeitsspeicher" in the one, and a fee for the setup below the price in the other.
       { name: store.specifications, cell: (row) => inShort(store, row), room: 8 },
       ...priceColumns(h, words, store, currency, rows),

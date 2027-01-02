@@ -47,11 +47,11 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "Zona horaria" },
     termsPage: {
       label: "Condiciones del servicio",
-      help: "Otro sitio web o una página de este, por ejemplo /help/terms",
+      help: "Dirección en otro sitio web, salvo que una página de este tenga esa finalidad",
     },
     privacyPage: {
       label: "Política de privacidad",
-      help: "Otro sitio web o una página de este, por ejemplo /help/terms",
+      help: "Dirección en otro sitio web, salvo que una página de este tenga esa finalidad",
     },
     theme: { label: "Tema", help: "Define también el color, los tonos y las esquinas de más abajo" },
     brandColor: { label: "Color" },

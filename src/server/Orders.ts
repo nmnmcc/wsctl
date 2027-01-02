@@ -129,6 +129,7 @@ import { permitted } from "./Staff.ts";
 import * as Stock from "./Stock.ts";
 import { colleague, seenBy } from "./Support.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TermsOfService from "./TermsOfService.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import { together } from "./Together.ts";
 import * as TrackingLinks from "./TrackingLinks.ts";
@@ -612,7 +613,7 @@ export const enter = Effect.fnUntraced(function* (
  * Turns a cart into services and domains that wait to be set up, and raises
  * the invoice for them.
  */
-export const place = Effect.fn("Orders.place")(function* (placement: Placement) {
+const turnInto = Effect.fnUntraced(function* (placement: Omit<Placement, "acceptedTerms">) {
   const { cart, gateway, payer } = placement;
   const actor = yield* Actor;
   const { customer } = yield* Account;
@@ -667,9 +668,17 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   return { order, invoice };
 });
 
+/** Orders what is in a cart, for which whoever orders accepts the terms. */
+export const place = Effect.fn("Orders.place")(function* ({ acceptedTerms, ...placement }: Placement) {
+  const placed = yield* turnInto(placement);
+  const { customer } = yield* Account;
+  yield* TermsOfService.accept(customer.id, acceptedTerms, { orderId: placed.order.id });
+  return placed;
+});
+
 /** Orders what a customer renews where it stands. */
 export const renew = ({ renewals, renewedServices, ...agreed }: RenewalOrder) =>
-  place({
+  turnInto({
     cart: { products: [], domains: [], renewals, renewedServices, renewedNames: [], promotion: null },
     registrant: null,
     gateway: null,
@@ -1385,6 +1394,7 @@ export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
     isCancellable,
     givenUpOn: isCancellable && invoice !== null ? lapsesOn(invoice, settings) : null,
     next: yield* nextOf(order),
+    acceptedTerms: yield* TermsOfService.withOrder(id),
   } satisfies OrderView;
 });
 
@@ -1487,6 +1497,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     renewsOn: renewsOn(order, today),
     ticket: yield* askedIn(id),
     quote: yield* quoteOf(id),
+    acceptedTerms: yield* TermsOfService.withOrder(id),
     placedAt: order.createdAt,
     promotion,
     label,

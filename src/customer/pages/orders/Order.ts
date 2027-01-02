@@ -15,6 +15,7 @@ import { Detail, Figures, Part } from "#components/Record";
 import { Day, Moment, Notice, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
+import { TermsLink } from "#components/TermsAccepted";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { OwnInvoiceView } from "#domain/Invoices";
@@ -138,7 +139,7 @@ export const Order = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, naming } = words;
-      const { document, vocabulary } = words.messages;
+      const { document, terms, vocabulary } = words.messages;
       const { billing, orders: own, progress } = texts;
       const { params, search } = h.props.route;
       const may = (needed: Parameters<typeof mayAccess>[1]) =>
@@ -329,6 +330,7 @@ export const Order = Html.component({
                   ],
                   [own.review, status === "pending" && !isUnpaid ? own.checking : null],
                   [own.next, next === null ? null : own.nextPayment(format.day(next.on), format.money(next.total))],
+                  [terms.title, TermsLink(h, words, order.acceptedTerms)],
                 ]),
                 aside: [
                   History(h, { props: { about: params.id } }),

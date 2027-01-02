@@ -43,7 +43,7 @@ import { PasswordStep } from "#entrance/PasswordStep";
 import { Steps } from "#entrance/Steps";
 import { refusalText } from "#localization/Refusals";
 
-import { Agreement, Allowed } from "../../Agreement.ts";
+import { Agreement, Allowed, termsRead } from "../../Agreement.ts";
 import { Basket, broughtBy, Change, changing, type Contents, countOf } from "../../Basket.ts";
 import { toCart } from "../../CartSheet.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -542,6 +542,7 @@ export const Checkout = Html.component({
         registrant: Option.getOrNull(who),
         ways: paidBy,
         isBasket: true,
+        ...termsRead(visit.frame),
       });
       const mayPay = session === null || mayAccess(session, "billing");
       const taxId = quote?.taxId ?? null;
@@ -653,7 +654,7 @@ export const Checkout = Html.component({
                           fields.checkbox(Form.at(order, "beginsAtOnce"), box),
                         ),
                       !isForQuote &&
-                        Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                        Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["terms"])),
                     ),
                 }),
               );
@@ -735,7 +736,7 @@ export const Checkout = Html.component({
                         account.value.company === null ? priced.quote.withdrawal : null,
                         (box) => fields.checkbox(Form.at(order, "beginsAtOnce"), box),
                       ),
-                      Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["termsUrl"])),
+                      Agreement(texts, fields, Form.at(order, "isAgreed"), Struct.pick(visit.frame, ["terms"])),
                     ),
                 }),
               );

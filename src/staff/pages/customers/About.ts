@@ -7,6 +7,7 @@ import { Copyable } from "#components/Copyable";
 import { keptFactsWith } from "#components/CustomFields";
 import * as Revealed from "#components/Revealed";
 import { Breaking, Facts, Status } from "#components/Show";
+import { TermsAccepted } from "#components/TermsAccepted";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { FieldKey } from "#domain/CustomFields";
@@ -91,6 +92,7 @@ export const AboutCustomer = Html.component({
           }),
         ),
         [labels.payer, customer.payer?.name ?? null],
+        [messages.terms.title, TermsAccepted(h, words, customer.acceptedTerms)],
         [
           labels.unwanted,
           Array.isReadonlyArrayEmpty(unwanted)

@@ -73,6 +73,11 @@ export const content = {
       port: (number: string): string => `${number}, SSL/TLS`,
     },
   },
+  page: {
+    publishedOn: (day: string): string => `Published on ${day}`,
+    newest: (day: string): string => `Current version of ${day}`,
+    versions: "All versions",
+  },
   status: {
     follow: {
       intro: "Emails about outages and maintenance",

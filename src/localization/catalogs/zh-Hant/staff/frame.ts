@@ -79,6 +79,7 @@ export const frame: StaffTexts["frame"] = {
     asked: "已申請權限",
   },
   none: {
+    pages: "沒有頁面",
     announcements: "沒有最新消息",
     articles: "沒有說明文章",
     categories: "沒有分類",

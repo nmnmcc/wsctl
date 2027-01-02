@@ -15,6 +15,7 @@ import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
 import { namedForCustomers, siteView } from "../Surroundings.ts";
 import * as TaxIds from "../TaxIds.ts";
+import * as TermsOfService from "../TermsOfService.ts";
 import * as WithdrawalRights from "../WithdrawalRights.ts";
 
 /** Whoever looks at the store, and how. */
@@ -29,12 +30,13 @@ const carts: Limits.Limit = { limit: 300, window: "1 hour" };
 
 export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
   handlers.handleAll({
-    rules: () =>
+    rules: ({ query }) =>
       inquiry(
         Effect.gen(function* () {
           const { settings } = yield* Office;
           const site = yield* siteView(settings, yield* namedForCustomers, yield* SiteClosings.standing);
-          return Struct.pick(site, Struct.keys(StoreRules.fields));
+          const rules = yield* TermsOfService.rules(query.language ?? settings.language);
+          return Struct.pick({ ...site, ...rules }, Struct.keys(StoreRules.fields));
         }),
       ),
     front: ({ query }) => Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.front(visitor))),

@@ -19,9 +19,10 @@ import { mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { InvoiceId, PayMethodId, QuoteId } from "#domain/Ids";
 import { OwnQuoteAcceptance, QuoteView } from "#domain/Quotes";
+import { AcceptingTerms } from "#domain/TermsOfService";
 import type { HostName } from "#domain/Text";
 
-import { Agreed, Agreement } from "../../Agreement.ts";
+import { Agreed, Agreement, termsRead } from "../../Agreement.ts";
 import { CustomerClient } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -63,7 +64,7 @@ const registeredWith = ({ order }: QuoteView): ReadonlyArray<HostName> =>
     ({ name }) => name,
   );
 
-const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version, total: sum }), {
+const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version, total: sum, ...AcceptingTerms }), {
   input: Schema.Struct({
     purchaseOrder: OwnQuoteAcceptance.fields.purchaseOrder,
     isAgreed: Agreed,
@@ -133,10 +134,10 @@ export const AcceptQuote = Html.component({
       return Body(h, {
         props: {
           success: null,
-          subject: Struct.pick(quote, ["id", "version", "total"]),
+          subject: { ...Struct.pick(quote, ["id", "version", "total"]), ...termsRead(frame) },
           initial: {
             purchaseOrder: "",
-            isAgreed: frame.termsUrl === null,
+            isAgreed: frame.terms === null,
             beginsAtOnce: false,
             method: methodOf(usable, null, null)?.id ?? null,
           },
@@ -174,7 +175,7 @@ export const AcceptQuote = Html.component({
             WithdrawalPart(h, words, texts, quote.withdrawal, (box) =>
               fields.checkbox(fields.cell("beginsAtOnce"), box),
             ),
-            Agreement(texts, fields, fields.cell("isAgreed"), Struct.pick(frame, ["termsUrl"])),
+            Agreement(texts, fields, fields.cell("isAgreed"), Struct.pick(frame, ["terms"])),
             Effects(h, words, [
               ...(charged === null
                 ? []

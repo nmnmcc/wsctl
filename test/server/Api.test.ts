@@ -231,6 +231,7 @@ describe("The contract", () => {
       "content.newsFeed",
       "content.announcement",
       "content.countAnnouncementView",
+      "content.page",
       "content.sections",
       "content.section",
       "content.search",

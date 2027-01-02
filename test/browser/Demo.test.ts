@@ -9,6 +9,7 @@ import { lena, staffEmail } from "#demo/Sample";
 
 import { Host } from "./Host.ts";
 import { asked, browsers, listenTo, narrow, obstacles, opened, visitor, wide } from "./person.ts";
+import { agree } from "./walk.ts";
 
 const host = Layer.unwrap(
   Effect.gen(function* () {
@@ -604,6 +605,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => sum.getByText("Renewals").waitFor({ state: "detached" }));
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => sum.getByRole("combobox", { name: "Payment method" }).selectOption("stripe"));
+      yield* agree(shop);
       yield* asked(() => order.click());
       yield* asked(() => shop.getByRole("heading", { name: "Payment provider of the demo" }).waitFor());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());

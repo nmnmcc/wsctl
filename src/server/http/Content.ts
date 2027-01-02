@@ -1,8 +1,7 @@
-import { Effect, Predicate } from "effect";
+import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { mayAccess } from "#domain/Access";
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { Language } from "#domain/Language";
@@ -20,25 +19,15 @@ import * as Following from "../Following.ts";
 import * as Front from "../Front.ts";
 import * as Network from "../Network.ts";
 import { inquiry, office, operation } from "../Operation.ts";
+import * as OwnPages from "../OwnPages.ts";
 import * as Pictures from "../Pictures.ts";
-import type { Reader } from "../Readers.ts";
+import { type Reader, readerOf } from "../Readers.ts";
 import * as Several from "../Several.ts";
 import { download, keeping, picture } from "./Files.ts";
 
 /** Does something for whoever reads, in the language that they want. */
 export const forReader = <A, E, R>(language: Language, run: (reader: Reader) => Effect.Effect<A, E, R>) =>
-  Effect.flatMap(CurrentVisitor, ({ customer }) =>
-    run({
-      language,
-      customer: Predicate.isNull(customer)
-        ? null
-        : {
-            id: customer.id,
-            seesServices: mayAccess(customer, "services"),
-            seesMoney: mayAccess(customer, "billing"),
-          },
-    }),
-  );
+  Effect.flatMap(CurrentVisitor, ({ customer }) => run(readerOf(language, customer)));
 
 /** The same where no text is read. */
 const forAnyone = <A, E, R>(run: (reader: Reader) => Effect.Effect<A, E, R>) =>
@@ -57,6 +46,8 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
     announcement: ({ params, query }) =>
       forReader(query.language, (reader) => inquiry(Announcements.page(params.id, reader))),
     countAnnouncementView: ({ params }) => forAnyone((reader) => Announcements.countView(params.id, reader)),
+    page: ({ params, query }) =>
+      forReader(query.language, (reader) => inquiry(OwnPages.shown(params.slug, reader, query.version))),
     sections: ({ query }) => forReader(query.language, (reader) => inquiry(Content.knowledgeBase(reader))),
     section: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.section(params.id, reader))),
     search: ({ query: { language, search } }) =>
@@ -106,6 +97,15 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     publishAnnouncement: ({ params }) => operation(Announcements.publish(params.id)),
     withdrawAnnouncement: ({ params }) => operation(Announcements.withdraw(params.id)),
     removeAnnouncement: ({ params }) => operation(Announcements.remove(params.id)),
+    pages: () => inquiry(OwnPages.list),
+    addPage: ({ payload }) => operation(OwnPages.add(payload)),
+    pageChoices: () => inquiry(OwnPages.choices),
+    page: ({ params }) => inquiry(OwnPages.view(params.id)),
+    placePage: ({ params, payload }) => operation(OwnPages.place(params.id, payload)),
+    writePage: ({ params, payload }) => operation(OwnPages.write(params.id, payload)),
+    publishPage: ({ params }) => operation(OwnPages.publish(params.id)),
+    withdrawPage: ({ params }) => operation(OwnPages.withdraw(params.id)),
+    removePage: ({ params }) => operation(OwnPages.remove(params.id)),
     categories: () => inquiry(Categories.list),
     addCategory: ({ payload }) => operation(Categories.add(payload)),
     editCategory: ({ params, payload }) => operation(Categories.edit(params.id, payload)),

@@ -23,6 +23,30 @@ export const content: StaffTexts["content"] = {
       NetworkIssue: "Mit der ersten Mitteilung zur Störung oder Wartung veröffentlichen",
     },
   },
+  pages: {
+    add: "Neue Seite",
+    use: "Zweck",
+    uses: { Ordinary: "Allgemein", Terms: "Geschäftsbedingungen", Privacy: "Datenschutzerklärung" },
+    places: "Verlinkt in",
+    place: { menu: "Menü", footer: "Fußzeile" },
+    blocks: "Inhalt",
+    addBlock: "Abschnitt hinzufügen",
+    block: "Abschnitt",
+    kinds: {
+      Text: "Text",
+      Products: "Preisliste",
+      Comparison: "Vergleichstabelle",
+      Domains: "Domainsuche",
+      Status: "Netzwerkstatus",
+      Contact: "Kontaktformular",
+    },
+    changed: "Unveröffentlichte Änderungen",
+    savedAt: "Entwurf gespeichert",
+    publishedAt: "Veröffentlicht",
+    versions: "Veröffentlichte Versionen",
+    acceptances: "Akzeptiert",
+    placement: "Adresse und Leserkreis",
+  },
   articles: {
     category: "Kategorie",
     address: "Adresse der Seite",
@@ -136,6 +160,7 @@ export const content: StaffTexts["content"] = {
     uses: {
       article: (count) => plural(count, { one: `${count.text} Hilfeartikel`, other: `${count.text} Hilfeartikel` }),
       announcement: (count) => plural(count, { one: `${count.text} Neuigkeit`, other: `${count.text} Neuigkeiten` }),
+      own_page: (count) => plural(count, { one: `${count.text} Seite`, other: `${count.text} Seiten` }),
       network_issue: (count) =>
         plural(count, { one: `${count.text} Störung oder Wartung`, other: `${count.text} Störungen oder Wartungen` }),
       product: (count) => plural(count, { one: `${count.text} Produkt`, other: `${count.text} Produkte` }),

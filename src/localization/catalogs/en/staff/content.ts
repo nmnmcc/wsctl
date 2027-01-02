@@ -24,6 +24,30 @@ export const content = {
       NetworkIssue: "Publish with the first update on the issue",
     },
   },
+  pages: {
+    add: "New page",
+    use: "Purpose",
+    uses: { Ordinary: "General", Terms: "Terms of service", Privacy: "Privacy policy" },
+    places: "Linked in",
+    place: { menu: "Menu", footer: "Footer" },
+    blocks: "Content",
+    addBlock: "Add section",
+    block: "Section",
+    kinds: {
+      Text: "Text",
+      Products: "Price list",
+      Comparison: "Comparison table",
+      Domains: "Domain search",
+      Status: "Network status",
+      Contact: "Contact form",
+    },
+    changed: "Unpublished changes",
+    savedAt: "Draft saved",
+    publishedAt: "Published",
+    versions: "Published versions",
+    acceptances: "Accepted",
+    placement: "Address and readers",
+  },
   articles: {
     category: "Category",
     address: "Page address",
@@ -141,6 +165,7 @@ export const content = {
       article: (count: Count) => plural(count, { one: `${count.text} article`, other: `${count.text} articles` }),
       announcement: (count: Count) =>
         plural(count, { one: `${count.text} announcement`, other: `${count.text} announcements` }),
+      own_page: (count: Count) => plural(count, { one: `${count.text} page`, other: `${count.text} pages` }),
       network_issue: (count: Count) =>
         plural(count, { one: `${count.text} network issue`, other: `${count.text} network issues` }),
       product: (count: Count) => plural(count, { one: `${count.text} product`, other: `${count.text} products` }),

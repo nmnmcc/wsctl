@@ -27,6 +27,7 @@ import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
 import { fitsAddress, TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Term, Terms } from "./Terms.ts";
+import { AcceptedTerms, AcceptingTerms } from "./TermsOfService.ts";
 import {
   CountryCode,
   CurrencyCode,
@@ -120,11 +121,11 @@ export type AccountOpening = typeof AccountOpening.Type;
 const intent = { cart: Schema.optionalKey(Cart) };
 
 /** What someone says to become a customer, once they have shown with a code that an address is theirs. */
-export const Registration = located(Schema.Struct({ ...opening, ...intent, key: FirstKey }));
+export const Registration = located(Schema.Struct({ ...opening, ...intent, ...AcceptingTerms, key: FirstKey }));
 export type Registration = typeof Registration.Type;
 
 /** The same for whoever has come back from another service, with which they sign in from then on. */
-export const RegistrationElsewhere = located(Schema.Struct({ ...opening, ...intent }));
+export const RegistrationElsewhere = located(Schema.Struct({ ...opening, ...intent, ...AcceptingTerms }));
 export type RegistrationElsewhere = typeof RegistrationElsewhere.Type;
 
 /** The same with an address that they have not shown to be theirs here. */
@@ -226,6 +227,8 @@ export const CustomerView = Schema.Struct({
   group: Schema.NullOr(Schema.Struct({ ...GroupName.fields, ...GroupTerms.fields })),
   /** What is agreed with them apart from all others. */
   terms: Terms,
+  /** The terms of service that they have accepted last, when they came, or with an order or a quote. */
+  acceptedTerms: Schema.NullOr(AcceptedTerms),
   /** Every custom field of customers, with what is kept of it. */
   fields: Schema.Array(FilledField),
   /** Where everything about the account is sent. */

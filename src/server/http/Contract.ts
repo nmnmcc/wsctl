@@ -123,6 +123,9 @@ export const nounOf = (group: string): string =>
 const sentFor = (ast: SchemaAST.AST): SchemaAST.AST =>
   ast.encoding === undefined ? ast : sentFor(Array.lastNonEmpty(ast.encoding).to);
 
+/** What an address has for a number, whatever it counts. The name of one of them would say something wrong of all others. */
+const digits = sentFor(Schema.toCodecJson(Schema.FiniteFromString).ast);
+
 /**
  * What the source calls its schemas, by what they look like in JSON. Several
  * texts look alike there, such as an email address and the name of a host if
@@ -139,7 +142,7 @@ const names = Effect.gen(function* () {
       );
     }),
   );
-  const all = Array.flatten(found);
+  const all = Array.filter(Array.flatten(found), ({ ast }) => ast !== digits);
   const first = Array.filter(all, (one) => {
     const same = Array.filter(all, ({ ast }) => ast === one.ast);
     return one === same[0] && (SchemaAST.isObjects(one.ast) || same.length === 1);

@@ -85,6 +85,7 @@ export const frame = {
   },
   /** What a list says that has nothing in it yet. */
   none: {
+    pages: "No pages",
     announcements: "No news",
     articles: "No help articles",
     categories: "No categories",

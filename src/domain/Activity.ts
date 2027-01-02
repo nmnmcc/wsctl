@@ -148,6 +148,7 @@ export const RecordKind = Schema.Literals([
   "announcement",
   "apiKey",
   "article",
+  "ownPage",
   "block",
   "trustedNetwork",
   "identity_provider",

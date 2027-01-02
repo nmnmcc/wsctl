@@ -27,7 +27,7 @@ import { type Browser, given, open, signIn } from "./Browser.ts";
 import * as Company from "./Company.ts";
 import * as Debits from "./Debits.ts";
 import { Channels, Elsewhere, pay, putEarlier, question, scan, suspiciousAt } from "./Elsewhere.ts";
-import { furnish, people, placeHosting, signUp, staffEmail, unwanted, written } from "./Sample.ts";
+import { furnish, people, placeHosting, signUp, termsRead, staffEmail, unwanted, written } from "./Sample.ts";
 import { passDay, settled, wait } from "./Time.ts";
 import { World } from "./World.ts";
 
@@ -382,7 +382,7 @@ const ways = {
 const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   const { domain, origin, pays, place, product, ...person } = newcomer;
   const [country, postcode, locality, line, area = "", district = ""] = place;
-  const { customer } = yield* signUp(address.href, {
+  const browser = yield* signUp(address.href, {
     reading: "",
     company: "",
     taxId: "",
@@ -393,6 +393,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
     answers: origin === undefined ? {} : { origin: Redacted.make(origin) },
     address: { country, area, locality, district, postcode, sortingCode: "", lines: [line] },
   });
+  const { customer } = browser;
   const offer = yield* customer.store.product({
     params: { slug: Slug.make(product) },
     query: { language: person.language },
@@ -400,6 +401,7 @@ const arrive = Effect.fnUntraced(function* (newcomer: Newcomer) {
   const gateway = ways[pays];
   const { invoice } = yield* customer.orders.place({
     payload: yield* given(Placement, {
+      ...(yield* termsRead(browser, person.language)),
       cart: {
         products: [
           {

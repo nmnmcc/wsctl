@@ -20,7 +20,8 @@ import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import type { SettingsForm } from "#domain/Settings";
-import { RuleName, type SettingsVersion, SettingsVersionView, VersionNumber } from "#domain/SettingsVersions";
+import { RuleName, type SettingsVersion, SettingsVersionView } from "#domain/SettingsVersions";
+import { VersionNumber } from "#domain/Versions";
 
 import { commands, queries } from "../../Client.ts";
 import { Pager } from "../../Pager.ts";

@@ -10,7 +10,7 @@ import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { InvoiceId } from "#domain/Ids";
-import { VersionNumber } from "#domain/SettingsVersions";
+import { VersionNumber } from "#domain/Versions";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber, serviceTitle } from "../../Links.ts";

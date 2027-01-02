@@ -91,6 +91,7 @@ import {
   NetworkIssueId,
   OptionGroupId,
   OrderId,
+  OwnPageId,
   OwnProjectStatusId,
   OwnTicketStatusId,
   PayMethodId,
@@ -159,7 +160,6 @@ import { HitKind, SearchFilter } from "#domain/Search";
 import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, RulesPage } from "#domain/Settings";
-import { VersionInAddress } from "#domain/SettingsVersions";
 import { SpanFilter } from "#domain/Spans";
 import { KeyFilter } from "#domain/Staff";
 import { SupplierInvoiceFilter } from "#domain/SupplierInvoices";
@@ -172,6 +172,7 @@ import { TodoFilter } from "#domain/Todos";
 import { TrackingLinkFilter } from "#domain/TrackingLinks";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
+import { VersionInAddress } from "#domain/Versions";
 import { DocumentKind, MailKind, ProductStatus, ProviderKind, StaffSource } from "#domain/Vocabulary";
 import { WhoseWork } from "#domain/WhoseWork";
 import { WidgetKind } from "#domain/Widgets";
@@ -910,6 +911,12 @@ export const StaffRoute = Route.union({
     params: { id: AnnouncementId },
     search: { language: Schema.optionalKey(Language) },
   }),
+  OwnPages: Route.make("/admin/pages", { search: { edit: Schema.optionalKey(Schema.Literal("new")) } }),
+  /** With the form for where it is and for whom in front of it. */
+  OwnPage: Route.make("/admin/pages/:id", {
+    params: { id: OwnPageId },
+    search: { language: Schema.optionalKey(Language), edit: Schema.optionalKey(Schema.Literal("place")) },
+  }),
   /** With the form for one of the sections of the help in front of it, or the question of what becomes of what is in it. */
   Articles: Route.make("/admin/articles", {
     search: { ...ArticleFilter.fields, edit: editing(CategoryId), remove: Schema.optionalKey(CategoryId), saving },
@@ -1554,6 +1561,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Announcements: "content",
   NewAnnouncement: "content.change",
   Announcement: "content",
+  OwnPages: "content",
+  OwnPage: "content",
   Articles: "content",
   NewArticle: "content.change",
   Article: "content",

@@ -210,8 +210,9 @@ layer(services)("What visitors find", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({ pageHeader: { en: "Half price" }, pageHeaderUntil: "2025-01-15" });
       const { settings } = yield* office;
+      const nowhere = { menu: [], footer: [], terms: null, privacy: null };
       const shown = (day: string) =>
-        Front.frameOf(settings, "en", CalendarDate.make(day), { url: "https://my.example.com/" }).header?.text;
+        Front.frameOf(settings, "en", CalendarDate.make(day), { url: "https://my.example.com/" }, nowhere).header?.text;
       assert.strictEqual(shown("2025-01-15"), "Half price");
       assert.isUndefined(shown("2025-01-16"));
     }),

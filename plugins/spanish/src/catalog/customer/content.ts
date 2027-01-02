@@ -76,6 +76,11 @@ export const content: CustomerTexts["content"] = {
       port: (number) => `${number}, SSL/TLS`,
     },
   },
+  page: {
+    publishedOn: (day) => `Publicado el ${day}`,
+    newest: (day) => `Versión vigente del ${day}`,
+    versions: "Todas las versiones",
+  },
   status: {
     follow: {
       intro: "Correos sobre interrupciones y mantenimiento",

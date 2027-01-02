@@ -252,6 +252,8 @@ export const pages = {
   TicketRule: Component.lazy("TicketRule", () =>
     import("./pages/support/TicketRule.ts").then((file) => file.TicketRule),
   ),
+  OwnPages: Component.lazy("OwnPages", () => import("./pages/content/OwnPages.ts").then((file) => file.OwnPages)),
+  OwnPage: Component.lazy("OwnPage", () => import("./pages/content/OwnPage.ts").then((file) => file.OwnPage)),
   Announcements: Component.lazy("Announcements", () =>
     import("./pages/content/Announcements.ts").then((file) => file.Announcements),
   ),
@@ -577,6 +579,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     TicketRules: (route) => pages.TicketRules(h, of(route)),
     NewTicketRule: (route) => pages.NewTicketRule(h, of(route)),
     TicketRule: (route) => pages.TicketRule(h, of(route)),
+    OwnPages: (route) => pages.OwnPages(h, of(route)),
+    OwnPage: (route) => pages.OwnPage(h, of(route)),
     Announcements: (route) => pages.Announcements(h, of(route)),
     NewAnnouncement: (route) => pages.NewAnnouncement(h, of(route)),
     Announcement: (route) => pages.Announcement(h, of(route)),

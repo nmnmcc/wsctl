@@ -79,6 +79,7 @@ export const frame: StaffTexts["frame"] = {
     asked: "権限を申請済み",
   },
   none: {
+    pages: "ページなし",
     announcements: "お知らせなし",
     articles: "ヘルプ記事なし",
     categories: "カテゴリーなし",

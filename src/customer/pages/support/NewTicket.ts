@@ -1,18 +1,15 @@
 /** Where customers and visitors write to the operator. Visitors say who they are, and get the answer by mail. */
-import { Array, Function, Option, Predicate, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Function, Option, Predicate, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { QuestionFields } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
-import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
-import { Leave } from "#components/Leave";
 import { Arriving, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languageOptions } from "#components/Profile";
 import { Head } from "#components/Record";
 import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
 import { Notice } from "#components/Show";
@@ -20,11 +17,10 @@ import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { questionOf } from "#domain/CustomFields";
-import { withAnswers, withQuestions } from "#domain/Questions";
-import { askedBy, CopiesInput, GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
+import { askedBy, OpenedTicket } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 
-import { commands, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { unsentAt, Visit } from "../../Visit.ts";
@@ -32,62 +28,26 @@ import { ListContacts } from "../account/ListContacts.ts";
 import { Hours } from "../content/Hours.ts";
 import { GetService } from "../services/Queries.ts";
 import { CopyFields } from "./CopyFields.ts";
+import {
+  following,
+  ListDepartments,
+  Open,
+  OpenTicket,
+  OpenTicketAsGuest,
+  Question,
+  SenderFields,
+  unnamed,
+  usualPriority,
+} from "./Question.ts";
 import { RelatedArticles } from "./RelatedArticles.ts";
 
-class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
-  ...queries,
-  group: "guestTickets",
-  endpoint: "departments",
-}) {}
 class ListOwnServices extends UiHttpApi.QueryService<ListOwnServices>()("customer/ListOwnServices", {
   ...queries,
   group: "services",
   endpoint: "list",
 }) {}
 
-const packQuestion = packing(TicketInput);
-const packQuestionOfGuest = packing(GuestTicketInput);
-
-class OpenTicket extends UiHttpApi.CommandService<OpenTicket>()("customer/OpenTicket", {
-  ...commands,
-  group: "tickets",
-  endpoint: "open",
-  args: { input: TicketInput, files: Files },
-  request: ({ files, input }) => ({ payload: packQuestion(input, files) }),
-}) {}
-class OpenTicketAsGuest extends UiHttpApi.CommandService<OpenTicketAsGuest>()("customer/OpenTicketAsGuest", {
-  ...commands,
-  group: "guestTickets",
-  endpoint: "open",
-  args: { input: GuestTicketInput, files: Files },
-  request: ({ files, input }) => ({ payload: packQuestionOfGuest(input, files) }),
-}) {}
-
-const { email, language, name } = GuestTicketInput.fields;
-
-/** The question of a customer, or of a guest, who says as well who they are, with what their department asks. */
-const Question = withQuestions({
-  ...TicketInput.fields,
-  ...CopiesInput.fields,
-  enclosures: Enclosures,
-  guest: Schema.NullOr(Schema.Struct({ name, email, language })),
-});
-
-const Open: Form.Sender<typeof Question.Type, OpenedTicket, OpenTicket | OpenTicketAsGuest> = {
-  success: OpenTicket.success,
-  make: ({ enclosures: { files }, guest, ...question }) => {
-    const input = withAnswers(question);
-    return guest === null
-      ? OpenTicket.make({ input, files })
-      : OpenTicketAsGuest.make({
-          input: { ...Struct.omit(input, ["copies", "priority", "serviceId"]), ...guest },
-          files,
-        });
-  },
-};
-
 const readPriority = Schema.decodeUnknownOption(Priority);
-const usualPriority: Priority = "medium";
 
 /** Who somebody without an account says that they are. */
 const guestIn = <Whole extends Pick<typeof Question.Encoded, "guest">>(whole: Form.Cell<Whole, Whole>) => {
@@ -119,8 +79,6 @@ const seesServices = (session: CustomerSession | null) => session !== null && ma
 
 const Message = UiSchema.TaggedEnum({ Opened: { ticket: OpenedTicket } });
 
-const { Ticket: address } = Router.navigable(CustomerRoute);
-
 export const NewTicket = Html.component({
   name: "NewTicket",
   props: Schema.Struct({ route: CustomerRoute.subset(["NewTicket"]) }),
@@ -150,16 +108,7 @@ export const NewTicket = Html.component({
   .make({
     init: () => null,
     update: {
-      Opened: ($, { ticket: { key, number } }) =>
-        $.run(
-          (key === null
-            ? address.push({ params: { number } })
-            : // The scripts of other makers that run here by now do not learn the address with the key.
-              Leave.make({
-                to: CustomerRoute.Ticket.href({ params: { number }, search: { key: Redacted.value(key) } }),
-              })
-          ).pipe(Command.asNoop),
-        ),
+      Opened: ($, { ticket }) => $.run(following(ticket)),
     },
     view: (h) => {
       const { texts, unsent, visit, words } = h.reads;
@@ -168,7 +117,6 @@ export const NewTicket = Html.component({
       const { common, vocabulary } = messages;
       const { question: own } = texts.support;
       const { session, site } = visit;
-      const languages = languageOptions(site.languages, [words.language]);
       const leaving = search.leaving === undefined ? null : own.leaving(words.format.host(search.leaving));
       const about = Option.map(AsyncResult.value(h.queries.about), (service) => serviceChoice(words, service));
       const isAsking = search.service !== undefined && seesServices(session) && AsyncResult.isInitial(h.queries.about);
@@ -233,7 +181,7 @@ export const NewTicket = Html.component({
                             copies: [],
                             serviceId: Option.getOrNull(Option.map(about, ({ value }) => value)),
                             enclosures: { files: [], limits: site.files.messages },
-                            guest: session === null ? { name: "", email: "", language: words.language } : null,
+                            guest: unnamed(words.language, visit),
                           },
                         },
                         onEmit: { Sent: ({ result }) => Message.Opened({ ticket: result }) },
@@ -255,25 +203,9 @@ export const NewTicket = Html.component({
                           return fields.beside(
                             h.div.class("form").children(
                               sender !== null &&
-                                h.div.class("form-pairs").children(
-                                  h.div.class("stack").children(
-                                    fields.text(Form.at(sender, "name"), {
-                                      label: texts.account.profile.name,
-                                      autocomplete: "name",
-                                    }),
-                                    fields.text(Form.at(sender, "email"), {
-                                      label: messages.entrance.signIn.email,
-                                      type: "email",
-                                      autocomplete: "email",
-                                    }),
-                                    // The answers come in it, whatever the language of the page is by then.
-                                    languages.length > 1 &&
-                                      fields.select(Form.at(sender, "language"), {
-                                        label: common.language,
-                                        options: languages,
-                                      }),
-                                  ),
-                                ),
+                                h.div
+                                  .class("form-pairs")
+                                  .children(SenderFields(h, words, texts, visit, fields, sender)),
                               isOnly && description !== "" && h.p.children(description),
                               h.div.class("form-pairs").children(
                                 h.div.class("stack").children(

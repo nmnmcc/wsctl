@@ -959,6 +959,7 @@ export const records: Messages["records"] = {
   currency: "currency",
   customer: "customer",
   customerGroup: "customer group",
+  ownPage: "page",
   department: "department",
   dispatch: "regular report",
   deliveryServer: "SFTP server for reports",

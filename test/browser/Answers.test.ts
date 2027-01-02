@@ -9,7 +9,7 @@ import { CustomerId, ServiceId, TicketId } from "#domain/Ids";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, signIn, visitor } from "./person.ts";
-import { at, firstOf, Office, services } from "./walk.ts";
+import { agree, at, firstOf, Office, services } from "./walk.ts";
 
 /** A password with what is easily lost on the way: spaces beside each other, signs of markup and letters beyond ASCII. */
 const typed = (place: string) => `${place}  & <ö> "x"`;
@@ -93,6 +93,7 @@ layer(services, {
       yield* asked(() => order.click());
       yield* asked(() => page.waitForURL("**/checkout"));
       yield* asked(() => page.locator("main input[type=password]").fill(typed("order")));
+      yield* agree(page);
       yield* asked(() => order.click());
       yield* asked(() => page.waitForURL("**/orders/**"));
       const service = yield* firstOf(office, `services?customerId=${customerId}`);

@@ -10,7 +10,7 @@ import { AccountInput } from "#domain/Modules";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, settled, visitor } from "./person.ts";
-import { at, checkOut, fillCart, looks, send, services } from "./walk.ts";
+import { agree, at, checkOut, fillCart, looks, send, services } from "./walk.ts";
 
 /**
  * What the script of Stripe does as far as the page uses it: one field for the number of a card, of which 4000 is
@@ -128,6 +128,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The form o
       yield* asked(() => page.locator('main form [name="account.name"]').fill("Sam Reed"));
       yield* asked(() => page.locator('main form [name="email"]').fill("sam.reed@example.com"));
       yield* asked(() => page.getByRole("checkbox", { name: /^Save/u }).check());
+      yield* agree(page);
       yield* asked(() => page.locator("main form button[type=submit]").click());
       yield* asked(() => page.getByText("Your card number is incomplete.").waitFor());
       assert.isEmpty(begun);

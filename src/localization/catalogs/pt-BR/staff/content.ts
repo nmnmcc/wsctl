@@ -23,6 +23,30 @@ export const content: StaffTexts["content"] = {
       NetworkIssue: "Publicar com a primeira atualização do incidente",
     },
   },
+  pages: {
+    add: "Nova página",
+    use: "Finalidade",
+    uses: { Ordinary: "Geral", Terms: "Termos de serviço", Privacy: "Política de privacidade" },
+    places: "Link em",
+    place: { menu: "Menu", footer: "Rodapé" },
+    blocks: "Conteúdo",
+    addBlock: "Adicionar seção",
+    block: "Seção",
+    kinds: {
+      Text: "Texto",
+      Products: "Lista de preços",
+      Comparison: "Tabela comparativa",
+      Domains: "Busca de domínio",
+      Status: "Status da rede",
+      Contact: "Formulário de contato",
+    },
+    changed: "Alterações não publicadas",
+    savedAt: "Rascunho salvo",
+    publishedAt: "Publicação",
+    versions: "Versões publicadas",
+    acceptances: "Aceites",
+    placement: "Endereço e leitores",
+  },
   articles: {
     category: "Categoria",
     address: "Endereço da página",
@@ -155,6 +179,12 @@ export const content: StaffTexts["content"] = {
           one: `${count.text} novidade`,
           many: `${count.text} de novidades`,
           other: `${count.text} novidades`,
+        }),
+      own_page: (count) =>
+        plural(count, {
+          one: `${count.text} página`,
+          many: `${count.text} de páginas`,
+          other: `${count.text} páginas`,
         }),
       network_issue: (count) =>
         plural(count, {

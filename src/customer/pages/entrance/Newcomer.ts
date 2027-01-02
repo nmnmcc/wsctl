@@ -7,8 +7,9 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
 import { Newcomer as Described } from "#domain/Identities";
+import { AcceptingTerms } from "#domain/TermsOfService";
 
-import { Agreed, Agreement } from "../../Agreement.ts";
+import { Agreed, Agreement, termsRead } from "../../Agreement.ts";
 import { Basket } from "../../Basket.ts";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -22,7 +23,7 @@ class RegisterNewcomer extends UiHttpApi.CommandService<RegisterNewcomer>()("cus
   endpoint: "register",
 }) {}
 
-const NewcomerForm = Form.about("NewcomerForm", Intent, {
+const NewcomerForm = Form.about("NewcomerForm", Schema.Struct({ ...Intent.fields, ...AcceptingTerms }), {
   input: Schema.Struct({ account: OpeningInput, isAgreed: Agreed }),
   command: RegisterNewcomer,
   args: ({ account }, intent) => ({
@@ -57,7 +58,7 @@ export const Newcomer = Html.component({
     view: (h) => {
       const { basket, texts, visit, words } = h.reads;
       const { email, name } = h.props;
-      const { privacyUrl, termsUrl } = visit.frame;
+      const { privacyUrl, terms } = visit.frame;
       const intent = intentOf(visit, basket);
       return intent === null
         ? OrderFirst(h, texts)
@@ -66,15 +67,15 @@ export const Newcomer = Html.component({
             NewcomerForm(h, {
               props: {
                 success: null,
-                subject: intent,
-                initial: { account: beginningOf(visit, name), isAgreed: termsUrl === null },
+                subject: { ...intent, ...termsRead(visit.frame) },
+                initial: { account: beginningOf(visit, name), isAgreed: terms === null },
               },
               onEmit: { Sent: ({ result }) => Message.Arrived(result) },
               view: (form) => {
                 const fields = Fields.of(h, words, form);
                 return fields.form(
                   AccountFields(h, words, texts, visit, fields, fields.cell("account")),
-                  Agreement(texts, fields, fields.cell("isAgreed"), { termsUrl, privacyUrl }),
+                  Agreement(texts, fields, fields.cell("isAgreed"), { terms, privacyUrl }),
                   ConsentField(texts, words, visit, fields, fields.cell("account")),
                   fields.submit(texts.entrance.register.create),
                 );

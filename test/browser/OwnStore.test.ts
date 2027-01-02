@@ -77,6 +77,7 @@ layer(website.pipe(Layer.provideMerge(services), Layer.provideMerge(NodeServices
         yield* asked(() => page.getByLabel("Email address").fill("mia@journey.example"));
         yield* asked(() => page.getByLabel("Country").selectOption("DE"));
         assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => page.getByLabel(/terms of service/).check());
         yield* asked(() => page.getByRole("button", { name: "Order and pay" }).click());
         yield* asked(() => page.getByText("Reference").waitFor());
         return yield* asked(() => page.locator("#transfer").innerText());
@@ -94,6 +95,7 @@ layer(website.pipe(Layer.provideMerge(services), Layer.provideMerge(NodeServices
       yield* asked(() => page.getByLabel("Your domain").fill("mia-journey.example"));
       yield* asked(() => page.getByLabel("Name", { exact: true }).fill("Mia Journey"));
       yield* asked(() => page.getByLabel("Email address").fill("mia@journey.example"));
+      yield* asked(() => page.getByLabel(/terms of service/).check());
       yield* asked(() => page.getByRole("button", { name: "Order and pay" }).click());
       yield* asked(() => page.getByLabel("Code").fill("000000"));
       yield* asked(() => page.getByRole("button", { name: "Sign in and order" }).click());

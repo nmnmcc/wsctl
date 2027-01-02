@@ -9,12 +9,14 @@ import type { Language } from "#domain/Language";
 import { nameOfNetwork } from "#domain/Networks";
 import type { Settings } from "#domain/Settings";
 import { pageAt, type SiteView } from "#domain/Site";
-import { find, type Found, type InEach, type Translated } from "#domain/Translated";
+import { find, type Found, type Translated } from "#domain/Translated";
 
 import * as Announcements from "./Announcements.ts";
 import { Office } from "./Operation.ts";
+import type * as OwnPages from "./OwnPages.ts";
 import { Site } from "./Site.ts";
 import * as Store from "./Store.ts";
+import * as TermsOfService from "./TermsOfService.ts";
 
 /** Texts of the operator: those that have to be there, and those that may be missing. */
 const reading = (language: Language, settings: Settings) => {
@@ -23,37 +25,42 @@ const reading = (language: Language, settings: Settings) => {
 };
 
 /** Where the pages here are. */
-type At = Pick<SiteView, "url">;
+export type At = Pick<SiteView, "url">;
 
-/** What stands around every page on a day. */
-export const frameOf = (settings: Settings, language: Language, today: CalendarDate, at: At): FrameView => {
+/** What stands around every page on a day, with the pages of the operator that are linked there. */
+export const frameOf = (
+  settings: Settings,
+  language: Language,
+  today: CalendarDate,
+  at: At,
+  pages: OwnPages.Linked,
+): FrameView => {
   const { possibly, surely } = reading(language, settings);
   const { frameParts: shows, pageHeaderUntil: until } = settings;
   const linked = ({ label, url }: { readonly label: Translated; readonly url: string }) => ({
     label: surely(label),
     url: pageAt(at, url),
   });
-  const placed = (pages: InEach<string>): string | null => {
-    const found = find(pages, [language, settings.language]);
-    return found === undefined ? null : pageAt(at, found.text);
-  };
+  const own = ({ label, path }: OwnPages.PageLink) => ({ label, url: pageAt(at, path) });
   return {
     menu: shows.menu
-      ? Array.map(settings.menu, (entry: MenuEntry) =>
-          entry._tag === "Page" ? entry : { _tag: entry._tag, ...linked(entry) },
-        )
+      ? [
+          ...Array.map(settings.menu, (entry: MenuEntry) =>
+            entry._tag === "Page" ? entry : { _tag: entry._tag, ...linked(entry) },
+          ),
+          ...Array.map(pages.menu, (page) => ({ _tag: "Link" as const, ...own(page) })),
+        ]
       : [],
     header: shows.header && (until === null || today <= until) ? possibly(settings.pageHeader) : null,
     footer: shows.footer ? possibly(settings.pageFooter) : null,
-    links: shows.links ? Array.map(settings.footerLinks, linked) : [],
+    links: shows.links ? [...Array.map(settings.footerLinks, linked), ...Array.map(pages.footer, own)] : [],
     accounts: shows.accounts
       ? Array.map(settings.socialAccounts, ({ network, url }) => ({
           name: nameOfNetwork(network),
           url: url.href,
         }))
       : [],
-    termsUrl: placed(settings.termsPage),
-    privacyUrl: placed(settings.privacyPage),
+    ...TermsOfService.rulesFor(settings, language, at, pages),
   };
 };
 

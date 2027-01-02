@@ -5,7 +5,11 @@ import type { Html } from "effect/ui/html";
 import { Figures } from "#components/Record";
 import type { Wording } from "#components/Words";
 import type { StoreExtensions } from "#domain/Store";
+import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { priceWithTerm } from "#localization/Priced";
+
+import { TaxNote } from "./PriceList.ts";
+import { SearchForm } from "./SearchForm.ts";
 
 /** So many stand beside each other. */
 const most = 9;
@@ -32,3 +36,14 @@ export const ExtensionPrices = <M>(
       most,
     ),
   );
+
+/** The search for a domain on a page about something else, with what the extensions cost. */
+export const DomainsOnSale = <M>(h: Html.H<M>, words: Wording, texts: CustomerTexts, sold: StoreExtensions) =>
+  h.div
+    .class("wide stack")
+    .children(
+      h.h2.children(texts.titles.Domains),
+      SearchForm(h, words, texts, {}),
+      ExtensionPrices(h, words, sold),
+      TaxNote(h, words, texts.store, sold.taxes),
+    );

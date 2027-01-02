@@ -885,7 +885,15 @@ export interface SharedMessages extends Pick<
     /** For one whose end nobody knows. */
     readonly from: (moment: string) => string;
   };
-  /** What can be done to a virtual machine. */
+  /** The terms of service that somebody has accepted. */
+  readonly terms: {
+    readonly title: string;
+    /** The version that was published on this day. */
+    readonly version: (day: string) => string;
+    /** Instead of it where the operator has them on another website. */
+    readonly elsewhere: string;
+    readonly accepted: (moment: string) => string;
+  };
   /** The key of a service that is software. */
   readonly license: {
     readonly title: string;
@@ -904,6 +912,7 @@ export interface SharedMessages extends Pick<
     readonly releaseConsequence: string;
     readonly mark: Names<LicenseMark>;
   };
+  /** What can be done to a virtual machine. */
   readonly machine: {
     readonly title: string;
     readonly on: string;

@@ -20,10 +20,9 @@ import { isOpenTo } from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ExtensionPrices } from "../store/ExtensionPrices.ts";
+import { DomainsOnSale } from "../store/ExtensionPrices.ts";
 import { listedIn, PriceList, TaxNote } from "../store/PriceList.ts";
 import { ListExtensions, listLookOf, ShowFront } from "../store/Queries.ts";
-import { SearchForm } from "../store/SearchForm.ts";
 import { NetworkBrief } from "./NetworkBrief.ts";
 import { Overview } from "./Overview.ts";
 
@@ -116,16 +115,7 @@ export const Home = Html.component({
                   ),
               ),
             ),
-          domains: () =>
-            Option.isSome(sold) &&
-            h.div
-              .class("wide stack")
-              .children(
-                h.h2.children(titles.Domains),
-                SearchForm(h, words, texts, {}),
-                ExtensionPrices(h, words, sold.value),
-                TaxNote(h, words, store, sold.value.taxes),
-              ),
+          domains: () => Option.isSome(sold) && DomainsOnSale(h, words, texts, sold.value),
           products: () =>
             Option.isSome(listed) &&
             h.div

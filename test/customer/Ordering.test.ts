@@ -29,7 +29,7 @@ const plan = {
 const priced = { ids: ["plan"], quote: { products: [plan], domains: [], later: [], total: zero } };
 
 const askedFor = (isForQuote: boolean) => {
-  const { passwords, products } = beginningOrder(priced, [], { isForQuote, frame: { termsUrl: null } });
+  const { passwords, products } = beginningOrder(priced, [], { isForQuote, frame: { terms: null } });
   return Array.map([products, passwords], (parts) =>
     Record.map(parts, ({ questions }) => Array.map(questions, ({ key }) => key)),
   );

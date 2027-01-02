@@ -118,7 +118,8 @@ const usual: Words = {
     "The category that gets what is in this one. Without it, only an empty one can be deleted.",
   "staffSignIn.access.needs": "The permission that is missing, or several of which one is enough.",
   "store.directions.name": "The domain that it is about.",
-  "catalog.extensions.years": "For how many years the prices are.",
+  years: "For how many years the prices are.",
+  discount: "Another discount for the group, in thousandths of a percent: 19000 is 19 %.",
 };
 
 /**

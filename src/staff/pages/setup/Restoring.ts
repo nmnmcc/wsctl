@@ -9,7 +9,8 @@ import { Loaded } from "#components/Loaded";
 import { Finish } from "#components/Submission";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { type RuleName, RulesChange, VersionNumber } from "#domain/SettingsVersions";
+import { type RuleName, RulesChange } from "#domain/SettingsVersions";
+import { VersionNumber } from "#domain/Versions";
 
 import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";

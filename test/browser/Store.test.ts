@@ -24,7 +24,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { affiliateOf, answerTo, at, checkOut, fillCart, firstOf, looks, send, services } from "./walk.ts";
+import { affiliateOf, agree, answerTo, at, checkOut, fillCart, firstOf, looks, send, services } from "./walk.ts";
 
 /** What a domain says and has to say that somebody has elsewhere. The installation has none, so it is played. */
 const elsewhere = [
@@ -379,6 +379,7 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Annehmen" }).click());
       yield* asked(() => inFront.locator("[name=purchaseOrder]").fill("PO-7"));
       yield* looks(page, problems);
+      yield* agree(page);
       yield* asked(() => inFront.getByRole("button", { name: "Annehmen" }).click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
       yield* asked(() => page.goto(at("/products")));
@@ -575,6 +576,7 @@ layer(services, {
       yield* asked(() => field("promotion").press("Enter"));
       yield* asked(() => page.locator("main").getByText("Promotion code unknown or no longer valid").waitFor());
       assert.strictEqual(yield* asked(() => page.getByText("Nothing charged").count()), 0);
+      yield* agree(page);
       yield* asked(() => place.click());
       yield* asked(() => page.getByText("Nothing charged, 1 item cannot be ordered").waitFor());
       assert.deepStrictEqual(yield* written, all);
@@ -760,6 +762,7 @@ layer(services, {
       yield* asked(() => page.locator('main form [name="account.address.country"]').selectOption("GB"));
       yield* asked(() => fieldOf(page, "account.name").fill("Noah Reed"));
       yield* asked(() => fieldOf(page, "email").fill("noah@example.com"));
+      yield* agree(page);
       // The field for one more domain is a form of its own.
       yield* asked(() => pay.click());
       yield* asked(() => page.waitForURL("**/orders/*"));
@@ -1205,6 +1208,7 @@ layer(services, {
       yield* asked(() => page.getByRole("row", { name: /^Transfersperre Keine Bestanden/u }).waitFor());
       yield* asked(() => order.click());
       yield* asked(() => page.waitForURL("**/checkout"));
+      yield* agree(page);
       yield* asked(() => order.click());
       yield* asked(() => page.waitForURL("**/orders/**"));
       const ordered = page.getByRole("row", { name: /good-bread\.com Transfer/u });

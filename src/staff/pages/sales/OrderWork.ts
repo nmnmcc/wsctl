@@ -18,6 +18,7 @@ import { Page } from "#components/Page";
 import { Detail, Figures, Head, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Day, Empty, Facts, Moment } from "#components/Show";
+import { TermsLink } from "#components/TermsAccepted";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
@@ -454,6 +455,7 @@ export const OrderWork = Html.component({
                     ),
                   ),
             ],
+            [words.messages.terms.title, TermsLink(h, words, order.acceptedTerms)],
             [own.label, order.label === null ? none : LabelTag(h, order.label)],
           ]),
         );
