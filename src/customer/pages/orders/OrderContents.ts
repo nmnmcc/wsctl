@@ -155,6 +155,7 @@ export const OrderContents = <M>(
               : OwnDomainBadge(h, words, { status: of.status, waitsUntil });
             return Array.contains(toMove, of.id)
               ? RegistryRecord(h, {
+                  key: of.id,
                   props: { name: of.name },
                   view: (found) =>
                     h.div
