@@ -87,7 +87,7 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isReached, proof } from "./Logins.ts";
+import { isConfirmed, isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { type Concern, logged, panelInUse } from "./Modules.ts";
 import { untrusted } from "./modules/Http.ts";
@@ -264,13 +264,14 @@ export const settingsOf = Effect.fnUntraced(function* (service: Services.Service
 export const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
+  const owner = (yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } })) ?? null;
   return {
     ...heldOf(service),
     owner: {
       ...Struct.pick(customer, ["name", "company", "email"]),
       language: service.language ?? customer.language,
-      isProven: isReached(customer.email, owner ?? null),
+      isConfirmed: isConfirmed(customer.email, owner),
+      isProven: isReached(customer.email, owner),
       country: customer.address?.country ?? null,
     },
     password: Option.getOrElse(yield* Services.keptPassword(service), () => Redacted.make("")),

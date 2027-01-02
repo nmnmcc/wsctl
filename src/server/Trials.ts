@@ -152,6 +152,7 @@ const accountOf = Effect.fnUntraced(function* (trial: Trial) {
       name: admin?.name ?? settings.companyName,
       company: settings.companyName,
       email: admin?.email ?? settings.companyEmail ?? Email.make(`postmaster@${domain}`),
+      isConfirmed: false,
       isProven: true,
       language: admin?.language ?? settings.language,
       country: companyCountry(settings),

@@ -847,6 +847,10 @@ signature before you do anything. Each call has these fields:
 any name here, and `fields` what they filled into the custom fields that have such a name. `customer` has `name`, `company`,
 `email`, `isEmailConfirmed`, `language` and `country`.
 
+`isEmailConfirmed` is `true` once the customer has shown that they read the mails that go to `email`. Until then it can be
+[the address of somebody else](security.md#whose-an-address-is), so do not take whoever has it in your system for this customer. wsctl does not call
+again when they confirm it. A [webhook](notifications.md) hears of it with the event `EmailVerified`.
+
 **What to answer.** Any status from 200 to 299 says that it is done. The rest of the answer is JSON:
 
 - To `create` and `find`: `username`, `password` and `ip` if they are others than wsctl sent, and as `data` whatever texts you
