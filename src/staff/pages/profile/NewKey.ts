@@ -37,12 +37,13 @@ const Message = UiSchema.TaggedEnum({ Added: { secret: ApiKeySecret }, Kept: {} 
 
 const blank = { ...blankKey, permissions: [] } as const;
 
-/** What programs need for what keys are often made for. None of them changes anything. */
+/** What programs need for what keys are often made for. None of them changes what is there. */
 const templatesFrom = (offered: ReadonlyArray<Permission>) =>
   ({
     accounting: ["customers", "billing", "catalog", ...Array.filter(offered, String.startsWith("reports."))],
     prices: ["catalog"],
-    monitoring: ["services", "settings", "logs"],
+    status: ["logs"],
+    events: ["events.report"],
     tickets: ["support"],
   }) as const satisfies Record<string, ReadonlyArray<Permission>>;
 

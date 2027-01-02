@@ -584,6 +584,8 @@ export const Reason = Schema.Struct({
   detail: Schema.optionalKey(Schema.String),
   /** What staff call that system, if it is known which one it was. */
   system: Schema.optionalKey(Schema.String),
+  /** The names that are known there, if what was sent has another one. */
+  known: Schema.optionalKey(Schema.Array(Schema.String)),
   /** The country in which the company cannot be, if that is why. */
   country: Schema.optionalKey(CountryCode),
 });

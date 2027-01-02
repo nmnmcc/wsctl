@@ -96,6 +96,33 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show a key that takes the place of another one until whoever made it has it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "de", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const main = page.locator("main");
+      yield* asked(() => page.goto(at("/account/keys"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: "Neuer Schlüssel" }).click());
+      yield* asked(() => main.getByLabel("Zweck").fill("Kennzahlen"));
+      yield* asked(() => main.getByRole("checkbox", { name: "Rechnungen, Zahlungen" }).check());
+      yield* asked(() => main.getByRole("button", { name: "Schlüssel erstellen" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Fertig" }).click());
+      yield* asked(() => main.getByRole("link", { name: "Ersetzen" }).click());
+      const form = page.getByRole("dialog");
+      // By then the page knows that the key was replaced, which cannot be done twice.
+      const known = page.waitForResponse((response) => String.endsWith("/api/account/keys")(response.url()));
+      yield* asked(() => form.getByRole("button", { name: "Ersetzen" }).click());
+      yield* asked(() => known);
+      yield* asked(() => main.getByText("Ersetzt").first().waitFor());
+      const key = form.locator("code").first();
+      assert.match(yield* asked(() => key.innerText()), /^wsctl_/u);
+      yield* asked(() => form.getByRole("button", { name: "Fertig" }).click());
+      yield* asked(() => page.waitForURL(/\/account\/keys\/[^?]+$/u));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("keep what customers have written until they sign out, and ask before the rest is lost", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
