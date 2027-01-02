@@ -437,6 +437,12 @@ const unseen = (configured: typeof Configured.Type) =>
       : Result.failVoid,
   );
 
+/**
+ * Whether a part of what is set of a guest says how much of everything it has, and which addresses. An address that it had
+ * once can be that of somebody else.
+ */
+const isGiven = (part: string): boolean => /^(?:cores|memory|(?:net|ipconfig)\d+)$/u.test(part);
+
 /** The addresses that others can use, among those that the system of a guest has on some of its cards. */
 const addressesOn = (given: ReadonlyArray<string>, cards: ReadonlyArray<typeof Card.Type>) =>
   pipe(
@@ -582,8 +588,8 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return counts ? passes : all;
   });
 
-  /** Has the firewall of a guest look at what comes and goes. */
-  const guard = Effect.fn("Proxmox.guard")(function* (guest: Guest) {
+  /** Has the firewall of a guest look at what comes and goes, and at what the cards call themselves if that is `known`. */
+  const guard = Effect.fn("Proxmox.guard")(function* (guest: Guest, known = false) {
     const isOn = yield* isGuarded(guest);
     yield* ask(
       put(pathTo(guest, "firewall", "options")).pipe(
@@ -593,6 +599,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
           dhcp: 1,
           // What was not stopped before is stopped only by the rules of wsctl.
           ...(isOn ? {} : { policy_in: "ACCEPT", policy_out: "ACCEPT", macfilter: 0 }),
+          ...(known ? { macfilter: 1 } : {}),
         }),
       ),
       Schema.Unknown,
@@ -626,7 +633,8 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
 
   /**
    * Gives a guest the addresses that the operator has for it, and the cards for them. Where its product counts those of
-   * IPv4, it can send from no other address, so that no customer takes that of another one.
+   * IPv4, it can send from no other address, neither of the internet nor of a network card, so that no customer takes that
+   * of another one.
    */
   const seat = Effect.fn("Proxmox.seat")(function* (
     guest: Guest,
@@ -650,7 +658,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     if (!isDynamic) {
       const known = Array.map(yield* ask(get(pathTo(guest, "firewall", "ipset")), Lists), Struct.get("name"));
       yield* Effect.forEach(seats, (one) => confine(guest, one, known), { discard: true });
-      yield* guard(guest);
+      yield* guard(guest, true);
     }
     return yield* configure(guest, {
       ...cards,
@@ -1031,9 +1039,16 @@ export const proxmox = Panel.make({
               const doing = yield* ask(get(pathTo(guest, "status", "current")), Condition);
               const configured = yield* configurationOf(guest);
               const passes = yield* connectionsOf(guest, configured);
-              const { cores, memory } = configured;
+              const given = Record.filter(configured, (_, part) => isGiven(part));
               yield* perform(guest.node, post(pathTo(guest, "snapshot", name, "rollback")));
-              yield* configure(guest, Record.filter({ cores, memory }, Predicate.isNotUndefined));
+              const surplus = Array.filter(
+                Record.keys(yield* configurationOf(guest)),
+                (part) => isGiven(part) && !Record.has(given, part),
+              );
+              yield* configure(guest, {
+                ...given,
+                ...(Array.isReadonlyArrayEmpty(surplus) ? {} : { delete: Array.join(surplus, ",") }),
+              });
               if (!isAll(passes)) yield* letThrough(guest, passes);
               if (doing.status !== "stopped") yield* start(guest);
             }),
