@@ -30,7 +30,7 @@ const Page = Component.provide(
     update: ($) => $.model,
     view: (h) => Telling(h, h.reads.words, null, () => h.main(Signing(h, { props: { id } }))),
   }),
-  [{ provider: Words, props: () => reader }, Rights, framing, Undo.layer],
+  [{ provider: Words, props: () => reader }, Rights, Undo.layer.pipe(Layer.provideMerge(framing))],
 );
 
 /** Answers whatever it is asked with these keys. */

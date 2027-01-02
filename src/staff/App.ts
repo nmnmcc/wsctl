@@ -615,9 +615,11 @@ const Provided = Component.provide(Frame, [
   ListOwnKeys.layer,
   GetHealth.layer,
   LookNormally.layer,
-  Layer.mergeAll(Answering.layer, Sheets.layer, Offline.layer).pipe(Layer.provideMerge(Undo.layer)),
+  Layer.mergeAll(Answering.layer, Sheets.layer, Offline.layer).pipe(
+    Layer.provideMerge(Undo.layer),
+    Layer.provideMerge(framing),
+  ),
   Choose.layer,
-  framing,
   stepping,
 ]);
 
