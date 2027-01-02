@@ -1,6 +1,7 @@
 /** What each part of a product says, in words, for where what it is stands beside what it would be. */
 import { Array, Match, Option, pipe, Predicate, Redacted } from "effect";
 
+import { brought } from "#components/ModuleFields";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import type { CurrencyView } from "#domain/Currencies";
@@ -22,7 +23,6 @@ import type { TranslatedNotes } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-import { brought } from "../../ModuleFields.ts";
 import { classNamed } from "../../TaxField.ts";
 import { compared, each, line, type Line, named, perhaps, translated } from "../../Values.ts";
 import type { Shelves } from "./Parts.ts";

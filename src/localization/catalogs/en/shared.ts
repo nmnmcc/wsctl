@@ -71,6 +71,10 @@ export const shared: SharedMessages = {
     blocked: "Blocked",
     nothingToChoose: "Nothing to choose from",
   },
+  pluginPages: {
+    empty: "No entries",
+    first: (rows) => `First ${rows} rows`,
+  },
   metering,
   network: {
     availability: "Availability over 90 days",

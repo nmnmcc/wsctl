@@ -3,6 +3,7 @@ import { Array, Order, pipe, String, Struct } from "effect";
 import type { Component } from "effect/ui";
 
 import type { IconName } from "#components/Icon";
+import { pagesIn } from "#components/PluginPages";
 import type { Wording } from "#components/Words";
 import { TimelineKind } from "#domain/Logs";
 import { TemplateName } from "#domain/Templates";
@@ -91,6 +92,10 @@ const known = (texts: StaffTexts, words: Wording, visit: Seeing): ReadonlyArray<
         titles.Reports,
       ),
     ),
+    Array.map(pagesIn(site), ({ about, name, title }) => ({
+      ...other(StaffRoute.PluginPage.href({ params: { name } }), "plug", words.translate(title), titles.PluginPages),
+      topics: words.translate(about),
+    })),
     visit.sees("Log")
       ? Array.map(TimelineKind.literals, (kind) =>
           other(StaffRoute.Log.href({ search: { kind } }), "note", texts.logs.views[kind], titles.Log),

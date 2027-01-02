@@ -309,6 +309,7 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "缺少設定或金鑰",
   module_settings_unfit: "設定或金鑰無效",
   plugin_refused: "遭擴充功能拒絕；未作變更",
+  deed_declined: "擴充功能拒絕了此操作",
   address_not_encrypted: "位址不以 https:// 開頭",
   address_known: "電子郵件地址屬於現有使用者",
   address_out_of_reach: "位址不在網際網路上，也不在 WSCTL_REACHABLE_NETWORKS 中",

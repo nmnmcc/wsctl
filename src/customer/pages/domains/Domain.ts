@@ -9,6 +9,7 @@ import { Words } from "#components/Words";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { isComingDomain } from "#domain/Vocabulary";
 
+import { PluginSections } from "../../PluginPages.ts";
 import { Visit } from "../../Visit.ts";
 import { DomainRoute } from "./Address.ts";
 import { Dns } from "./Dns.ts";
@@ -36,11 +37,15 @@ const Asked = Html.component({
   view: (h) => {
     const { domain, route } = h.props;
     const props = { domain };
-    const rights = rightsOf(h.reads.visit, domain);
+    const { visit } = h.reads;
+    const rights = rightsOf(visit, domain);
     if (route._tag === "Domain")
-      return domain.status === "pending" || isComingDomain(domain.status)
-        ? Incoming(h, { props })
-        : Summary(h, { props });
+      return h.div
+        .class("stack stack-l")
+        .children(
+          domain.status === "pending" || isComingDomain(domain.status) ? Incoming(h, { props }) : Summary(h, { props }),
+          ...PluginSections(h, visit, { _tag: "Domain", id: domain.id }, route),
+        );
     if (route._tag === "DomainServers") return rights.can("nameservers") ? Servers(h, { props }) : Missing(h, {});
     if (route._tag === "DomainHosts") return rights.can("hosts") ? Hosts(h, { props }) : Missing(h, {});
     const { params, search } = route;

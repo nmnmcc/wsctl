@@ -3,6 +3,7 @@ import { assert, describe, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, Number, Option, pipe, Record, Result, String } from "effect";
 
 import { limitsOf } from "#domain/Files";
+import { type PluginPage, PluginPageName } from "#domain/PluginPages";
 import { texts } from "#localization/catalogs/en/staff/index";
 import { labelOf } from "#server/Modules";
 import { decodeSettings } from "#server/Operation";
@@ -11,7 +12,14 @@ import { brought } from "#server/plugins/Loader";
 import * as Navigation from "#staff/Navigation";
 
 const all = { permissions: ["all"], needsSecondStep: false, needsService: false } as const;
-const everything = { projects: true };
+const calls: PluginPage = {
+  name: PluginPageName.make("our-phones:calls"),
+  on: null,
+  area: null,
+  title: { en: "Calls" },
+  about: { en: "Who has called." },
+};
+const everything = { projects: true, pluginPages: [calls] };
 
 /** Where the menu leads, as the manual says it, such as "Operations → Servers", or "Operations → Records → Sent mails". */
 const places: ReadonlyArray<string> = Array.flatMap(Navigation.sectionsFor(all, everything), ({ area, pages }) =>

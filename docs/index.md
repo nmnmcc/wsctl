@@ -51,10 +51,10 @@ If you come from another billing system, look here first.
   tickets from a WHMCS or a WISECP. Help articles come from CSV files or any of them but a WHMCS, and tax rules from CSV files, a HostBill, a FOSSBilling, a Blesta or a WISECP.
   Cards and mandates that a payment provider keeps [come along](moving-in.md#kept-payment-methods) as well, if you stay with
   that provider. Reading the other systems was never tried with a real one, and no other system is read by itself.
-- **Plugins bring what wsctl speaks to and rules of your own, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
+- **Plugins bring what wsctl speaks to, rules of your own, and pages that wsctl draws.** A panel, a registrar, a payment provider, a tax authority or an
   access point that is missing can be [added](plugins.md) without a change of wsctl. A plugin can decide what something costs or whether a suspension waits,
   act on what happens, or tell your CRM of it.
-  A [theme](customizing.md#themes) changes how the pages for customers look, and a [language](languages.md#more-languages) says them in one more. No plugin can add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
+  A [theme](customizing.md#themes) changes how the pages for customers look, and a [language](languages.md#more-languages) says them in one more. A plugin can add [a page, a section at the end of a page of wsctl](plugins.md#a-page) and [a command](plugins.md#a-command). It says what is there, and wsctl draws it: no plugin has markup, styles or scripts of its own, and there are no templates. The [look, the words, the menu and the
   start page](customizing.md) are set up on the pages, and [pages of your own](content.md#pages-of-your-own) are made of texts and of what wsctl has to show. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP, also at Google, Mailgun, SendGrid and SparkPost. Only at
   Microsoft 365 it sends through Microsoft Graph, and through Postmark or [another service](mail.md#without-a-mail-server) over

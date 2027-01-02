@@ -11,15 +11,40 @@ import { fileURLToPath } from "node:url";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { PgliteClient } from "@effect/sql-pglite";
-import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Layer,
+  MutableHashMap,
+  Option,
+  pipe,
+  Record,
+  Result,
+  Schema,
+  String,
+} from "effect";
 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import { CalendarDate } from "#domain/CalendarDate";
+import { CalendarDate, today } from "#domain/CalendarDate";
 import type { Document } from "#domain/Clearances";
-import { ActivityId, AffiliateId, CustomerId, InvoiceId, ProductId, ServiceId, TransactionId } from "#domain/Ids";
+import {
+  ActivityId,
+  AdminId,
+  AffiliateId,
+  CustomerId,
+  InvoiceId,
+  ProductId,
+  ServiceId,
+  TransactionId,
+  UserId,
+} from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
+import type { PluginPage } from "#domain/PluginPages";
 import { Rate } from "#domain/Rate";
 import { read, type VatNumber } from "#domain/TaxId";
 import { CountryCode, CurrencyCode, Email, Extension, HostName } from "#domain/Text";
@@ -30,6 +55,7 @@ import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
 import type { Placed as Ordered } from "#server/modules/Assessor";
 import type { Bill, Buyer, Payment } from "#server/modules/Bookkeeper";
+import { Lent } from "#server/modules/Connector";
 import type { Questions } from "#server/modules/Decider";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import type { Before } from "#server/modules/InvoiceSystem";
@@ -38,10 +64,11 @@ import type { Subscriber } from "#server/modules/MailingList";
 import type { Question, Sale, Trade } from "#server/modules/TaxService";
 import { none as noWires, type Wires } from "#server/modules/Wires";
 import { type Placed, verifyPlace } from "#server/Places";
-import { problems } from "#server/plugins/Loader";
+import type { BroughtPage, Uses } from "#server/plugins/BroughtPages";
+import { loadable, problems } from "#server/plugins/Loader";
 
 import { type Heard, tell } from "./Activity.ts";
-import type { GatewayKind, ImporterKind, Kind, Settings } from "./Kinds.ts";
+import type { GatewayKind, ImporterKind, Kind, Settings, Viewed } from "./Kinds.ts";
 import type { Plugin } from "./Plugin.ts";
 import { type Received, type Reply, services, simulate } from "./Systems.ts";
 
@@ -681,6 +708,163 @@ export const hear = Effect.fnUntraced(function* (
     Effect.provide(yield* Layer.build(services(http))),
   );
   return yield* received;
+}, Effect.scoped);
+
+/**
+ * What a test says of whoever is on a page of a plugin, and of the system that
+ * this asks: what it `answer`s, and the `connector` settings with which it is
+ * in use, if the page names one.
+ *
+ * @since 0.1.0
+ */
+export interface Visit {
+  readonly answer?: (received: Received) => Reply | Effect.Effect<Reply>;
+  readonly connector?: Schema.Json;
+  /** The account that it is about: always on a page for customers, and in a section unless it is that of a ticket of a stranger. */
+  readonly customer?: CustomerId;
+  /** The ID of the record on whose page a section is. */
+  readonly record?: string;
+  readonly language?: Language;
+}
+
+/** What wsctl makes of a plugin that it loads, whose `answer` and connector a test plays. */
+const loaded = Effect.fnUntraced(function* (
+  plugin: Plugin,
+  { answer = () => ({ status: 500, body: null }), connector = {} }: Pick<Visit, "answer" | "connector">,
+) {
+  const [checked] = yield* loadable([
+    { source: "bundled", origin: "", version: "", directory: null, exported: Result.succeed(plugin) },
+  ]);
+  if (checked === undefined) return yield* Effect.die(new TypeError("There is no plugin."));
+  const { http, received } = yield* simulate(answer);
+  const given = yield* Layer.build(services(http));
+  const through = <A, E>(by: string | null, task: Effect.Effect<A, E, Uses>) => {
+    const kind = by === null ? undefined : plugin.provides.connectors?.[by];
+    return (
+      kind === undefined
+        ? Effect.provideService(task, Lent, {})
+        : Effect.flatMap(kind.open(connector), ({ lend }) => lend(task))
+    ).pipe(Effect.provideContext(given));
+  };
+  return { ...checked, received, through };
+});
+
+/**
+ * Opens a page or a section of a plugin as somebody who may do everything
+ * there. `shown` is what wsctl makes of what the plugin reads, and null if that
+ * is nothing. `does` does something there with what was filled in, and with a
+ * row if it is for one. It does not look first whether the page offers that
+ * now, which is in `shown`. What the plugin asks of the database, it asks of the
+ * `database` of the test.
+ *
+ * **Example** (A page that greets, and how often somebody has waved back)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Deed, Page, Part, Plugin } from "@nmnmcc/wsctl/plugin"
+ * import { database, visit } from "@nmnmcc/wsctl/plugin/testing"
+ * import { Effect, Ref, Schema } from "effect"
+ *
+ * const waves = Ref.makeUnsafe(0)
+ * const hello = Page.forStaff({
+ *   needs: "customers",
+ *   parts: { waves: Part.facts({ times: "Count" }) },
+ *   deeds: {
+ *     wave: Deed.make({
+ *       needs: "customers",
+ *       asks: Schema.Struct({}),
+ *       does: () => Ref.update(waves, (times) => times + 1)
+ *     })
+ *   },
+ *   read: () => Effect.map(Ref.get(waves), (times) => ({ waves: { times } }))
+ * })
+ * const greeter = Plugin.make({
+ *   name: "greeter",
+ *   texts: {
+ *     en: {
+ *       about: "Greets",
+ *       pages: {
+ *         hello: {
+ *           label: "Hello",
+ *           about: "Who has waved",
+ *           parts: { waves: { columns: { times: "Times" } } },
+ *           deeds: { wave: { label: "Wave" } }
+ *         }
+ *       }
+ *     }
+ *   },
+ *   provides: { pages: { hello } }
+ * })
+ *
+ * const shown = await Effect.runPromise(
+ *   Effect.gen(function* () {
+ *     const page = yield* visit(greeter, "hello")
+ *     yield* page.does("wave")
+ *     return yield* page.shown
+ *   }).pipe(Effect.scoped, Effect.provide(database()))
+ * )
+ *
+ * deepStrictEqual(shown?.offered, ["wave"])
+ * deepStrictEqual(shown?.parts, [
+ *   {
+ *     _tag: "Facts",
+ *     name: "waves",
+ *     title: null,
+ *     facts: [{ label: { en: "Times" }, value: { _tag: "Count", value: 1 } }]
+ *   }
+ * ])
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const visit = Effect.fnUntraced(function* (
+  plugin: Plugin,
+  name: string,
+  { customer: customerId, language = "en", record, ...played }: Visit = {},
+) {
+  const { pages, received, through } = yield* loaded(plugin, played);
+  const isIt = ({ view }: { readonly view: PluginPage }) => view.name === `${plugin.name}:${name}`;
+  const isOfStaff = Array.some(pages.staff, isIt);
+  const all: ReadonlyArray<BroughtPage<unknown, Uses>> = isOfStaff ? pages.staff : pages.customer;
+  const page = yield* Effect.orDie(Effect.fromOption(Array.findFirst(all, isIt)));
+  const viewed: Viewed = {
+    who: isOfStaff
+      ? { _tag: "Admin", id: AdminId.make("0194f1b0-0000-7000-8000-0000000000a1") }
+      : { _tag: "User", id: UserId.make("0194f1b0-0000-7000-8000-0000000000a2") },
+    language,
+    today: yield* today.pipe(DateTime.withCurrentZoneOffset(0)),
+    timeZone: "UTC",
+    customerId: customerId ?? null,
+    id: record ?? null,
+  };
+  return {
+    shown: through(page.by, page.read(viewed)),
+    does: (deed: string, filled: Schema.Json = {}, row: string | null = null) =>
+      Effect.fromOption(Array.findFirst(page.deeds, ({ view }) => view.name === deed)).pipe(
+        Effect.orDie,
+        Effect.flatMap(({ does }) => through(page.by, does(viewed, row, filled))),
+      ),
+    received,
+  };
+});
+
+/**
+ * Runs a command of a plugin with what it is told, and answers with the lines
+ * that it prints.
+ *
+ * @since 0.1.0
+ */
+export const run = Effect.fnUntraced(function* (
+  plugin: Plugin,
+  name: string,
+  given: Schema.Json = {},
+  played: Pick<Visit, "answer" | "connector"> = {},
+) {
+  const { commands, through } = yield* loaded(plugin, played);
+  const { by, does } = yield* Effect.orDie(
+    Effect.fromOption(Array.findFirst(commands, (command) => command.name === name)),
+  );
+  return yield* through(by, does(given));
 }, Effect.scoped);
 
 /**

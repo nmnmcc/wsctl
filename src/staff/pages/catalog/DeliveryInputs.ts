@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { brought, ModuleFields } from "#components/ModuleFields";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { Recurring } from "#domain/Cycle";
@@ -24,7 +25,6 @@ import { DomainKind, ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-import { brought, ModuleFields } from "../../ModuleFields.ts";
 import type { Marks, Values } from "./Drafts.ts";
 import { panelKeys } from "./PanelKeys.ts";
 import { type Account, choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";

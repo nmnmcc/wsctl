@@ -939,6 +939,12 @@ export interface SharedMessages extends Pick<
     /** Instead of a choice, while there is nothing that could be chosen. */
     readonly nothingToChoose: string;
   };
+  /** What stands on pages and in sections that plugins bring, beside their own words. */
+  readonly pluginPages: {
+    readonly empty: string;
+    /** Under a table that has more rows than are shown. */
+    readonly first: (rows: string) => string;
+  };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */
   readonly network: {

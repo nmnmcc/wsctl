@@ -32,7 +32,7 @@ import { routing, traced } from "./Protocol.ts";
 const foundation = inquiry(
   Effect.gen(function* () {
     const { settings } = yield* Office;
-    return yield* siteView(settings, yield* namedForCustomers, SiteClosings.open);
+    return yield* siteView(settings, yield* namedForCustomers(null), SiteClosings.open);
   }),
 );
 

@@ -232,6 +232,7 @@ export const hooks: StaffTexts["hooks"] = {
     ServicePasswordShown: "已查看服務的密碼",
     ConsoleOpened: "已開啟機器的主控台",
     DeedDone: "已對服務執行擴充功能的操作",
+    PluginDeedDone: "已在擴充功能的頁面上執行操作",
     ServiceFieldPasswordShown: "已查看服務的自訂欄位的密碼",
     CancellationRequested: "已申請取消服務",
     CancellationDismissed: "已撤銷取消申請",

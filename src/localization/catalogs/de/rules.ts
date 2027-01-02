@@ -319,6 +319,7 @@ export const rule: Messages["rule"] = {
   mail_server_silent: "Mailserver erreicht, aber keine Antwort; vielleicht geht TLS",
   module_unreachable: "Panel, Registrar, Zahlungsanbieter, Mailserver, Speicher oder anderes System nicht erreichbar",
   plugin_refused: "Von einer Erweiterung abgelehnt; nichts geändert",
+  deed_declined: "Aktion von der Erweiterung abgelehnt",
   address_not_encrypted: "Adresse ohne https://",
   address_known: "E-Mail-Adresse gehört einer vorhandenen Person",
   address_out_of_reach: "Adresse außerhalb des Internets, nicht in WSCTL_REACHABLE_NETWORKS",

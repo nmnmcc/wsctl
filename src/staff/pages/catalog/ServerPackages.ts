@@ -4,6 +4,7 @@ import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import type { Inputs } from "#components/ModuleFields";
 import { Part } from "#components/Record";
 import { Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -15,7 +16,6 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { limitText } from "#localization/Measures";
 
 import { commands, queries } from "../../Client.ts";
-import type { Inputs } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { accountsOf } from "../setup/ServerForm.ts";
 import type { Values } from "./Drafts.ts";

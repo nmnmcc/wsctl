@@ -131,6 +131,28 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "database.name": ["kimlee_shop"],
   "database.user": ["kimlee_shop"],
   decimals: [2],
+  deeds: [
+    [
+      {
+        name: "give",
+        label: { en: "Give points" },
+        hint: null,
+        isGrave: false,
+        fields: [
+          {
+            name: "points",
+            input: { _tag: "Number" },
+            label: { en: "Points" },
+            hint: null,
+            choices: {},
+            isRequired: true,
+            occasion: null,
+          },
+        ],
+        answers: null,
+      },
+    ],
+  ],
   department: [{ en: "Support" }, "Support"],
   "department.name": ["Support", { en: "Support" }],
   description: ["Web hosting", { en: "Web hosting" }],
@@ -270,7 +292,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   moduleKey: ["disk_space"],
   moduleValue: ["51200"],
   month: ["2026-11"],
-  name: ["Kim Lee", "stripe", { en: "Web hosting" }],
+  // Only what a plugin brings has such a name.
+  name: ["Kim Lee", "stripe", { en: "Web hosting" }, "loyalty:ranking"],
   "newest.label": ["INV-1024"],
   next: ["/account"],
   nonce: ["b7e1c0d2f3a4958677"],
@@ -280,6 +303,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "notifications.before": ["webhookSecret"],
   now: [["ns1.example.org", "ns2.example.org"]],
   number: ["INV-1024", "ABCD2345"],
+  offered: [[]],
   "option.name": [{ en: "Storage" }],
   "option.text": ["Storage"],
   options: [["Storage"], [{ en: "Storage" }]],
@@ -306,6 +330,28 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
       {
         content: { _tag: "Domain", extensions: ["de"], kinds: ["register"], years: 1, extras: [] },
         discount: { _tag: "Percent", rate: 50_000 },
+      },
+    ],
+    [
+      {
+        _tag: "Table",
+        name: "ranking",
+        title: { en: "Most points" },
+        columns: [
+          { name: "customer", kind: "Record", label: { en: "Customer" } },
+          { name: "points", kind: "Count", label: { en: "Points" } },
+        ],
+        rows: [
+          {
+            id,
+            cells: [
+              { _tag: "Record", value: { name: "Kim Lee", about: { _tag: "Customer", id } } },
+              { _tag: "Count", value: 12 },
+            ],
+            deeds: ["give"],
+          },
+        ],
+        isComplete: true,
       },
     ],
   ],
@@ -386,6 +432,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   returned: ["550 5.1.1 There is no such mailbox."],
   returnUrl: ["https://my.example.com/elsewhere/customers/example-id"],
   role: ["Administrator"],
+  row: [id],
   "rp.id": ["my.example.com"],
   rpId: ["my.example.com"],
   running: ["0.1.0"],

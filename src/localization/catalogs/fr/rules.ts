@@ -324,6 +324,7 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
+  deed_declined: "Action refusée par l’extension",
   address_not_encrypted: "Adresse sans https://",
   address_known: "Adresse e-mail d’un utilisateur existant",
   address_out_of_reach: "Adresse hors d’Internet, absente de WSCTL_REACHABLE_NETWORKS",

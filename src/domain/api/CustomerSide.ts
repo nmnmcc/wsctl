@@ -21,6 +21,7 @@ import { MethodLinksApi } from "./MethodLinks.ts";
 import { OrdersApi } from "./Orders.ts";
 import { PaymentLinksApi } from "./PaymentLinks.ts";
 import { PlacesApi } from "./Places.ts";
+import { OwnPluginPagesApi } from "./PluginPages.ts";
 import { OwnProjectsApi } from "./Projects.ts";
 import { QuoteLinksApi } from "./QuoteLinks.ts";
 import { QuotesApi } from "./Quotes.ts";
@@ -78,6 +79,7 @@ const customer = HttpApi.make("customer")
     ConsentsApi,
     ArrivalsApi,
     PartingsApi,
+    OwnPluginPagesApi,
   )
   .add(StatementsApi, OwnProjectsApi, OwnFilesApi, OwnKeysApi);
 

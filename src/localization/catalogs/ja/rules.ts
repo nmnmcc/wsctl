@@ -322,6 +322,7 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",
+  deed_declined: "プラグインが操作を拒否しました",
   address_not_encrypted: "アドレスが https:// で始まっていません",
   address_known: "このメールアドレスのユーザーはすでに存在します",
   address_out_of_reach: "インターネット上にないアドレスで、WSCTL_REACHABLE_NETWORKS にもありません",

@@ -48,7 +48,12 @@ export const SectionPath = <M>(
   path: ReadonlyArray<Step>,
 ) =>
   Path(h, words, [
-    ...Navigation.above(words, texts, session === null ? [] : Navigation.placesFor(session, site, route), route),
+    ...Navigation.above(
+      words,
+      texts,
+      session === null ? [] : Navigation.placesFor(words, texts, session, site, route),
+      route,
+    ),
     ...Array.map(path, ({ id, name }) => ({
       label: name.text,
       href: CustomerRoute.HelpCategory.href({ params: { id } }),

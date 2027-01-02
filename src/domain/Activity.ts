@@ -446,6 +446,8 @@ export const Activity = Schema.TaggedUnion({
   ServiceActed: { ...Service, action: ServiceAction },
   /** Its panel has done something for it that only the plugin of the panel knows, which is named in its words. */
   DeedDone: { ...Service, deed: LoggedValue.cases.Name },
+  /** Somebody has done something on a page of a plugin, or in a section that it has on the page of a record. */
+  PluginDeedDone: { deed: LoggedValue.cases.Name, page: LoggedValue.cases.Name, about: Schema.NullOr(Related) },
   /** Somebody outside the account is asked whether its mail may be forwarded to them, and what they said. */
   ForwardConsentAsked: { to: Text },
   ForwardConsentGiven: { by: Text },

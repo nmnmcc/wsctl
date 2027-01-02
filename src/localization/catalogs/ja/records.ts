@@ -381,6 +381,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ConsoleOpened: ({ service }) => `${service} のコンソールを開く`,
   DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
+  PluginDeedDone: ({ deed, page }) => `「${inWords(page)}」で「${inWords(deed)}」を実行`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,

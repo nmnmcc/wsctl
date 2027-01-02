@@ -210,6 +210,7 @@ export const titles: StaffTexts["titles"] = {
   NewRole: "新しい役割",
   Role: "役割",
   ApiKeys: "API キー",
+  PluginPages: "プラグインのページ",
   Reports: "レポート",
   Report: "レポート",
   Exports: "エクスポート",

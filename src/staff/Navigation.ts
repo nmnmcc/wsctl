@@ -4,6 +4,7 @@ import { Array, Option, pipe, Record, Schema, String } from "effect";
 import type { IconName } from "#components/Icon";
 import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
 import type { Shared, Step } from "#components/Place";
+import { pagesIn } from "#components/PluginPages";
 import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
 import { ConnectionKind, kindOfModule } from "#domain/Connections";
@@ -345,6 +346,7 @@ const all: ReadonlyArray<Section> = [
       page("Servers", StaffRoute.Servers),
       page("IpRanges", StaffRoute.IpRanges),
       page("Log", StaffRoute.Log),
+      page("PluginPages", StaffRoute.PluginPages),
     ],
   },
   {
@@ -374,7 +376,7 @@ export const maySee = ({ needsSecondStep, needsService, permissions }: Session, 
   );
 };
 
-type Installation = Pick<SiteView, "projects">;
+type Installation = Pick<SiteView, "pluginPages" | "projects">;
 
 /** The pages of projects, which nobody sees while the operator does without them. Their rules stay to be found. */
 const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
@@ -389,7 +391,9 @@ const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
 
 /** Whether the installation has a page, as the operator has set it up. */
 export const isThere = (site: Installation, tag: StaffRoute["_tag"]): boolean =>
-  site.projects || !Array.contains(ofProjects, tag);
+  tag === "PluginPages"
+    ? Array.isReadonlyArrayNonEmpty(pagesIn(site))
+    : site.projects || !Array.contains(ofProjects, tag);
 
 /** The pages that an administrator gets to. If the first of those that share a place is not among them, the next one is. */
 export const sectionsFor = (session: Session, site: Installation): ReadonlyArray<Section> => {

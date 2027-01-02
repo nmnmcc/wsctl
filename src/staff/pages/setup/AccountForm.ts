@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { brought, ModuleFields } from "#components/ModuleFields";
 import { Words } from "#components/Words";
 import { SettingsTrial } from "#domain/Connections";
 import {
@@ -19,7 +20,6 @@ import {
 } from "#domain/Modules";
 
 import { commands } from "../../Client.ts";
-import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Steps } from "./ConnectionParts.ts";

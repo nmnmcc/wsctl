@@ -3,11 +3,12 @@ import { Array, Match, Order, Predicate, Record, Redacted } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import type { Fields } from "#components/Fields";
-import type * as Form from "#components/Form";
-import type { Wording } from "#components/Words";
 import type { Field, Input, ModuleSettings } from "#domain/Modules";
 import type { TranslatedNotes } from "#domain/Translated";
+
+import type { Fields } from "./Fields.ts";
+import type * as Form from "./Form.ts";
+import type { Wording } from "./Words.ts";
 
 type Setting = ModuleSettings[string];
 

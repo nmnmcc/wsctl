@@ -72,6 +72,10 @@ export const shared: SharedMessages = closely({
     blocked: "已阻止",
     nothingToChoose: "没有可选项",
   },
+  pluginPages: {
+    empty: "没有条目",
+    first: (rows) => `前 ${rows} 行`,
+  },
   metering,
   network: {
     availability: "90 天可用率",

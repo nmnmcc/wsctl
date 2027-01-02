@@ -226,6 +226,9 @@ const coded = Effect.fnUntraced(function* (domain: string) {
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
+/** The folders of plugins that it has besides those that come with wsctl. */
+export const Folders = Context.Reference<ReadonlyArray<string>>("wsctl/test/Folders", { defaultValue: () => [] });
+
 export class Installation extends Context.Service<
   Installation,
   {
@@ -288,6 +291,7 @@ export class Installation extends Context.Service<
         WSCTL_DATABASE_CONNECTIONS: "8",
         // Its mails go to its log, whichever mail server runs beside the tests.
         WSCTL_SMTP_HOST: undefined,
+        WSCTL_PLUGINS: Array.join(yield* Folders, ","),
       };
       // What somebody has built for themselves stays as it is.
       const directory = yield* release(packageJson.version);

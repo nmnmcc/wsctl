@@ -38,8 +38,11 @@ const pagesOf = (part: keyof typeof parts): ReadonlyArray<string> =>
     }),
   );
 
-/** Only mails and what the server writes lead to the first two. `Updating.test.ts` goes on from there. */
-const unlinked = ["ChoosePassword", "Installation", "LettingIn", "NotFound"];
+/**
+ * Only mails and what the server writes lead to the first two. `Updating.test.ts` goes on from there. The sample has no plugin
+ * that brings a page, and `PluginPages.test.ts` has one.
+ */
+const unlinked = ["ChoosePassword", "Installation", "LettingIn", "NotFound", "PluginPage", "PluginPages"];
 
 const Products = Schema.Array(
   Schema.Struct({ id: Schema.String, place: Schema.NullOr(Schema.Struct({ slug: Schema.String })) }),

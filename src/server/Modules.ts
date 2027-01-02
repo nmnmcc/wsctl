@@ -225,7 +225,11 @@ type Before = Option.Option<Account & { readonly merchant: Merchant | null }>;
  * stay as they are. They stay only as long as they go to the place that they
  * were entered for.
  */
-const completed = (before: Option.Option<Pick<Account, "settings">>, given: Schema.JsonObject, module: Module) => {
+const completed = (
+  before: Option.Option<Pick<Account, "settings">>,
+  given: Schema.JsonObject,
+  module: Pick<Module, "fields" | "settings">,
+) => {
   const places = placesIn(module.fields);
   const kept = Option.match(
     Option.filter(before, ({ settings }) =>
@@ -241,7 +245,7 @@ const completed = (before: Option.Option<Pick<Account, "settings">>, given: Sche
 
 /** Settings as a form sends them for a module, checked, and with the secrets that it left out where there were some before. */
 export const accepted = (
-  module: Module,
+  module: Pick<Module, "fields" | "settings">,
   given: ModuleSettings,
   before: Option.Option<Schema.JsonObject> = Option.none(),
   /** What stays as it is, whatever is sent. */

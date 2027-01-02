@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a supplier of certificates, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a program for newsletters, a theme, a language, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a supplier of certificates, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a program for newsletters, a theme, a language, a reader of another billing system, a report, a page, a section of a page, a command or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [suppliers of certificates](#a-supplier-of-certificates), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [files for them](#a-format-of-files-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [files for them](#a-format-of-files-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report), [pages](#a-page) and [sections of those of wsctl](#on-a-page-of-wsctl), [commands](#a-command) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -159,7 +159,7 @@ stands with what it said.
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
   providers, its authorities are not asked, its registrars are not reached, its panels take no new server, no file store is added at its services, and nobody sets up a second step there. What began
   with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
-  that a panel has is suspended, changed and deleted as before. Files go to the stores that are there, and come from them. Whoever has a second step at a service signs in with it. It no longer hears of what happens, and its reports are not
+  that a panel has is suspended, changed and deleted as before. Files go to the stores that are there, and come from them. Whoever has a second step at a service signs in with it. It no longer hears of what happens, and its reports, its pages and its commands are not
   there. Its settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
   removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
@@ -1052,6 +1052,205 @@ report that reads its rows in parts is never in memory as a whole.
 Each report has a permission of its own, which [roles](security.md#roles) grant one by one or with all reports. So it says no more than whoever
 sees it is meant to know: what it reads is not narrowed down to what they may see elsewhere.
 
+## A page
+
+`Page.forStaff` and `Page.forCustomers` bring a page, and `Section` [something on a page of wsctl](#on-a-page-of-wsctl). A plugin says what is there
+and what somebody can do with it, and wsctl draws that as it draws its own: on a phone as on a wide screen, in light and dark, and for
+somebody who has it read out. So no page of a plugin has markup, styles or scripts of its own.
+
+The points that [a plugin above](#what-it-keeps-of-customers) keeps could be shown like this:
+
+```ts
+import { type Customers, Deed, Ids, Page, Part, Plugin, Setting, Tables } from "@nmnmcc/wsctl/plugin";
+import { desc, eq, sql } from "drizzle-orm";
+import { Effect, Schema } from "effect";
+
+import { points } from "./tables.ts";
+
+const { customers } = Tables.records;
+
+const give = (customer: Customers.CustomerId, sum: number) =>
+  Tables.Database.use(({ transaction }) =>
+    transaction(
+      Tables.Writer.use((writer) =>
+        writer
+          .insert(points)
+          .values({ customer, sum })
+          .onConflictDoUpdate({ target: points.customer, set: { sum: sql`${points.sum} + ${sum}` } }),
+      ),
+    ),
+  ).pipe(Effect.asVoid);
+
+/** Whoever has points, those with the most of them first. */
+export const ranking = Page.forStaff({
+  needs: "customers",
+  parts: {
+    sum: Part.facts({ customers: "Count" }),
+    ranking: Part.table({ customer: "Record", points: "Count" }),
+  },
+  deeds: {
+    give: Deed.ofRow("ranking", {
+      needs: "customers.change",
+      asks: Schema.Struct({ points: Setting.Number }),
+      does: ({ row, values }) => give(Ids.CustomerId.make(row), values.points),
+    }),
+  },
+  read: () =>
+    Effect.gen(function* () {
+      const { read } = yield* Tables.Database;
+      const all = yield* read
+        .select({ id: customers.id, name: customers.name, sum: points.sum })
+        .from(points)
+        .innerJoin(customers, eq(customers.id, points.customer))
+        .orderBy(desc(points.sum))
+        .limit(200);
+      return {
+        sum: { customers: all.length },
+        ranking: all.map(({ id, name, sum }) => ({
+          id,
+          customer: { name, about: { _tag: "Customer", id } },
+          points: sum,
+        })),
+      };
+    }),
+});
+
+/** What a customer has of them. */
+export const own = Page.forCustomers({
+  area: "account",
+  needs: "billing",
+  parts: { sum: Part.facts({ points: "Count" }), none: Part.notice },
+  read: ({ customerId }) =>
+    Effect.gen(function* () {
+      const { read } = yield* Tables.Database;
+      const [found] = yield* read.select().from(points).where(eq(points.customer, customerId));
+      return found === undefined
+        ? { sum: null, none: { look: "info", text: "No points yet" } }
+        : { sum: { points: found.sum }, none: null };
+    }),
+});
+
+export const texts = Plugin.texts({
+  en: {
+    about: "Points for paid invoices",
+    pages: {
+      ranking: {
+        label: "Points",
+        about: "Customers with points",
+        parts: {
+          sum: { columns: { customers: "Customers" } },
+          ranking: { label: "Most points", columns: { customer: "Customer", points: "Points" } },
+        },
+        deeds: { give: { label: "Give points", settings: { points: { label: "Points" } } } },
+      },
+      own: { label: "Points", about: "One for each paid invoice", parts: { sum: { columns: { points: "Points" } } } },
+    },
+  },
+});
+```
+
+`provides: { pages: { ranking, own } }` brings both. Staff find theirs under **Operations → Plugin pages**, and customers in the part of their menu that `area`
+names: `products`, `billing`, `support` or `account`. The [API](api.md) has them too, where the first is called `loyalty:ranking` after its plugin and itself.
+
+- **`needs`** is what somebody has to be allowed to do to see it: for staff a permission of wsctl, which [roles](security.md#roles) grant, and for
+  customers one of those that an owner gives a member. Nobody else finds it. A member who gets to one website only sees no page of a plugin, as that is about the whole account.
+- **`parts`** are what it shows, from top to bottom: `Part.facts` with a name for each value, `Part.table`, `Part.notice` for a sentence or two
+  that stand out, and `Part.text`. What is in a fact or in a column has a kind, as in a [report](#a-report), and `Link` besides, for an address. The text of a part keeps its
+  lines, and nothing in it is markup.
+- **`read`** gives what is in each part, or `null` for one that is not there now. A text is in the language that it is told, or in each that the plugin has, as `Plugin.translated` gives it. `read` is told who looks, their language, the day and the time zone,
+  and on a page for customers the `customerId`. **Read only what is of that account**: wsctl cannot know whose a row is that you have read. It
+  has ten seconds, and is asked each time, as nothing of its answer is kept.
+- Each row of a table says its `id`, and a page shows the first 200.
+
+A page that speaks to another system names the [connector](#a-connector) of the plugin with `by`. Then `yield* crm.opened` in `read` is what
+its `open` gave, and the page is there only while the connector is in use. Without `by` a page is there as long as the plugin is on.
+
+### What somebody does there
+
+`deeds` are what somebody can do on the page. `Deed.make` is for the whole and stands beside the title, and `Deed.ofRow` for a row of a table, whose `id` it is told as `row`.
+
+- **`needs`** is what somebody has to be allowed to do for it, besides to see the page.
+- **`asks`** is what is filled in, of the shapes of `Setting`. With `Schema.Struct({})` there is nothing to fill in, and a button does it at once. A `hint`
+  among its words is what comes of it: whoever presses the button reads that first.
+- **`isGrave`** is for what cannot be taken back. wsctl asks first, and has whoever does it show that it is them.
+- **`answers`** is `"secret"` for something that is shown once, such as a code, and `"link"` for a page to go to: one of wsctl, as `/services`, or one on
+  the web with `https://`. Nothing else is taken for a link. A secret is given as `Redacted`, shown to nobody who has not shown just now that it is them, and kept in no log.
+- **`Deed.decline`** does not do it, and says why to whoever wanted it. What fails with `Failure.refused` or `Failure.unreachable` is for the staff: customers
+  read only that it did not work.
+
+wsctl reads the page once more before anything is done. So nobody does anything with a row that they are not shown, whatever they send. If some things can
+be done with some rows only, a row says which with `deeds`, and the page with `deeds` beside its parts what can be done with the whole. A deed has two minutes, and
+two of the same page are never done at once: whoever comes second reads "Already in progress". Customers do not keep each other waiting that way, and one
+record does not hold up another. The log of activities says who did what, and **Operations → Logs → Module calls** how it went.
+
+### On a page of wsctl
+
+`Section.forStaff` and `Section.forCustomers` bring a section at the end of the page of a `Customer`, a `Service`, a `Domain`, an `Invoice` or a `Ticket`. It is
+written as a page is, and is told the `id` of the record:
+
+```ts
+import { Part, Section, Tables } from "@nmnmcc/wsctl/plugin";
+import { eq } from "drizzle-orm";
+import { Effect } from "effect";
+
+import { points } from "./tables.ts";
+
+/** The points of a customer, on their page. */
+export const held = Section.forStaff("Customer", {
+  needs: "customers",
+  parts: { sum: Part.facts({ points: "Count" }) },
+  read: ({ id }) =>
+    Effect.gen(function* () {
+      const { read } = yield* Tables.Database;
+      const [found] = yield* read.select().from(points).where(eq(points.customer, id));
+      return found === undefined ? null : { sum: { points: found.sum } };
+    }),
+});
+```
+
+`provides: { sections: { held } }` brings it, and its words are under `sections`. If `read` gives `null`, there is nothing to say, and the section is not there. Each
+section loads by itself, so no page of wsctl waits for a plugin or breaks with it. wsctl has checked that whoever looks gets to the record: a member
+with one website sees sections on what belongs to that.
+
+## A command
+
+`Command.make` adds a command for whoever runs wsctl, such as one that fetches something anew:
+
+```ts
+import { Command, Plugin, Setting, Tables } from "@nmnmcc/wsctl/plugin";
+import { lt } from "drizzle-orm";
+import { Effect, Schema } from "effect";
+
+import { points } from "./tables.ts";
+
+/** Forgets those who have too few points to do anything with. */
+export const tidy = Command.make({
+  asks: Schema.Struct({ below: Setting.Number }),
+  does: ({ below }) =>
+    Tables.Database.use(({ transaction }) =>
+      transaction(Tables.Writer.use((writer) => writer.delete(points).where(lt(points.sum, below)).returning())),
+    ).pipe(Effect.map((gone) => [`Accounts that had less than ${below} points: ${gone.length}`])),
+});
+
+export const texts = Plugin.texts({
+  en: {
+    about: "Points for paid invoices",
+    commands: {
+      tidy: { about: "Forgets accounts with few points", settings: { below: { label: "Points at least" } } },
+    },
+  },
+});
+```
+
+`provides: { commands: { tidy } }` brings it. `wsctl plugins commands` says which commands there are and what each asks for, and `wsctl plugins run` runs one:
+
+```bash
+wsctl plugins run loyalty tidy --with below=10
+```
+
+What it `asks` for is never a secret, as others on the machine can read a command line. Its answer is the lines that it prints, and the log of calls says that it ran. It
+runs for as long as it needs, and as a page it can name a connector with `by`. wsctl does not run it by itself: a timer of your machine can.
+
 ## A decider
 
 A decider has the answers that no setting of wsctl has: what a product, a domain or a change of plan costs somebody, what is added to a cart or taken
@@ -1228,8 +1427,9 @@ nothing, and is not told later either.
 - **Change what happens in ways of its own**, such as refuse an order or write a line on an invoice. It [decides](#a-decider) what wsctl asks it about, and
   hears of the rest afterwards. Rules for orders and texts are [settings](customizing.md), and what an order still has to pass can be
   [accepted by a program](api.md).
-- **Add pages**, or boxes on the pages of staff and customers. What it knows of a customer it can write where the pages show it: in a
-  [custom field](fields.md) or a note, through the [API](api.md).
+- **Draw pages of its own.** It says what is on a [page](#a-page), and wsctl draws that. There is no markup, no style and no script of a plugin, no form that
+  begins with values, no address of a page with more in it than its name, and nothing of a plugin on the overview, in the [panel](#a-panel) of a service or for somebody who has not
+  signed in.
 - **Answer calls of its own** below the address of wsctl, apart from the notifications of a payment provider. A program beside
   wsctl can, with the API for what it needs of wsctl.
 - **Work at a time that it chooses.** It hears of the end of the daily work, once a day.
@@ -1313,6 +1513,39 @@ what the module sends. A server that has said all it had to say has closed the c
 it nobody answers there either.
 
 The `RateLimiter` counts from nothing in every `open`, and its calls come back with the clock of the test.
+
+`visit` opens a [page](#a-page) or a section: `shown` is what wsctl makes of what the plugin reads, and `does` does something there. `run` runs a
+[command](#a-command), and answers with the lines that it prints. Both take what the system answers, and the settings of the connector that is used:
+
+```ts
+import { assert, layer } from "@effect/vitest";
+import { customer, database, run, visit } from "@nmnmcc/wsctl/plugin/testing";
+import { Effect } from "effect";
+
+import plugin from "../src/index.ts";
+
+layer(database(new URL("../drizzle", import.meta.url)))("The points", (it) => {
+  it.effect("are given to somebody in the list, and are forgotten again if they are few", () =>
+    Effect.gen(function* () {
+      const kim = yield* customer("Kim Lee");
+      const page = yield* visit(plugin, "ranking");
+      yield* page.does("give", { points: 3 }, kim);
+      assert.deepStrictEqual(
+        (yield* visit(plugin, "own", { customer: kim }).pipe(Effect.flatMap(({ shown }) => shown)))?.parts,
+        [
+          {
+            _tag: "Facts",
+            name: "sum",
+            title: null,
+            facts: [{ label: { en: "Points" }, value: { _tag: "Count", value: 3 } }],
+          },
+        ],
+      );
+      assert.deepStrictEqual(yield* run(plugin, "tidy", { below: 10 }), ["Accounts that had less than 10 points: 1"]);
+    }),
+  );
+});
+```
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does. `hear` tells a plugin of an activity as wsctl does,
 and `heard` makes the entry with which a connector is told. Both take the customer whom it concerns: a plugin that keeps a row for

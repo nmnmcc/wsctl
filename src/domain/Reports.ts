@@ -18,7 +18,7 @@ import { PursuitStep } from "./Pursuit.ts";
 import * as Rate from "./Rate.ts";
 import { Span, SpanFilter, type SpanName } from "./Spans.ts";
 import { Suspension } from "./Suspension.ts";
-import { CountryCode, HostName } from "./Text.ts";
+import { CountryCode, HostName, LinkAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
   CustomerStatus,
@@ -64,8 +64,8 @@ export type Origin = typeof Origin.Type;
 export const Term = Schema.Union([Cycle, Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))]);
 export type Term = typeof Term.Type;
 
-/** One value of a table, by what it is, which decides how it is written. */
-export const Cell = Schema.TaggedUnion({
+/** What a value of a table can be, which decides how it is written. */
+export const cells = {
   Count: { value: Schema.Int },
   Decimal: { value: Schema.Finite },
   Money: { value: Money },
@@ -81,6 +81,10 @@ export const Cell = Schema.TaggedUnion({
   Record: {
     value: Schema.Struct({ name: Schema.Union([Schema.String, TranslatedLine]), about: Schema.NullOr(Related) }),
   },
+  /** When something was, to the minute. */
+  Moment: { value: Schema.DateTimeUtc },
+  /** A page of wsctl or an address of the web, by what it is called. */
+  Link: { value: Schema.Struct({ name: Schema.Union([Schema.String, TranslatedLine]), address: LinkAddress }) },
   Domain: { value: HostName },
   Country: { value: CountryCode },
   Network: { value: Network },
@@ -117,8 +121,13 @@ export const Cell = Schema.TaggedUnion({
   CreditReason: { value: CreditReason },
   /** Nothing is known, or there is no such thing. */
   Nothing: {},
-});
+};
+/** One value of a table, by what it is. */
+export const Cell = Schema.TaggedUnion(cells);
 export type Cell = typeof Cell.Type;
+/** Whether such values stand below each other by their digits. */
+export const isNumeric = (kind: Cell["_tag"]): boolean =>
+  Array.contains<Cell["_tag"]>(["Count", "Decimal", "Money", "Rate"], kind);
 /** What a column holds. */
 export const CellKind = Schema.Literals(
   Array.filter(Struct.keys(Cell.cases), (kind): kind is Exclude<Cell["_tag"], "Nothing"> => kind !== "Nothing"),

@@ -14,6 +14,7 @@ import { NamedModules, Words } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { WordsInUse } from "./OwnWords.ts";
+import { PluginPage } from "./PluginPages.ts";
 import { PluginReport } from "./PluginReports.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { PagesState, SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
@@ -139,6 +140,8 @@ export const SiteView = Schema.Struct({
   captchaNotice: Schema.NullOr(Words),
   /** The reports that plugins bring, as far as whoever looks may see them. Customers hear of none. */
   reports: Schema.Array(PluginReport),
+  /** The pages and sections that plugins bring, as far as whoever looks may see them. */
+  pluginPages: Schema.Array(PluginPage),
   /** What accounts receive of their documents unless they choose, and what they can choose. */
   einvoices: Schema.Struct({
     usual: Format,

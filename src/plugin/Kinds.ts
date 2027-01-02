@@ -4,14 +4,20 @@
  *
  * @since 0.1.0
  */
-import { Effect, type Schema, type Stream } from "effect";
+import { Effect, type Redacted, type Schema, type Stream } from "effect";
 import type { Aead, Cipher, Digest, KeyWrap, Mac, SecureRandom, Signature } from "effect/crypto";
 import type { RateLimiter } from "effect/persistence";
 
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Refused } from "#domain/Errors";
+import type { AdminId, CustomerId, UserId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { SettingsSchema } from "#domain/Modules";
+import type { Permission } from "#domain/Permission";
+import type { HolderKind, PageArea } from "#domain/PluginPages";
 import type { CellKind } from "#domain/Reports";
 import type { SpanName } from "#domain/Spans";
+import type { ContactPermission } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { RegistryFieldWords } from "#localization/catalogs/en/registryFields";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -23,7 +29,7 @@ import type { Authority, Nature as AuthorityNature } from "#server/modules/Autho
 import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
 import type { CaptchaService, Nature as CaptchaNature } from "#server/modules/Captcha";
 import type { CertificateSupplier } from "#server/modules/CertificateSupplier";
-import type { Connector } from "#server/modules/Connector";
+import type { Connector, Lent } from "#server/modules/Connector";
 import type { Decider, Nature as DeciderNature } from "#server/modules/Decider";
 import { settingsIn } from "#server/modules/Discretion";
 import type { RateSource } from "#server/modules/ExchangeRates";
@@ -45,6 +51,8 @@ import type { Nature as ThemeNature } from "#server/modules/Theme";
 import type { Wires } from "#server/modules/Wires";
 
 import type { Listens } from "./Activity.ts";
+import type { Declined } from "./Deed.ts";
+import type { Part } from "./Part.ts";
 
 /**
  * What a module may use when it is opened: the clients of HTTP, mailboxes of
@@ -334,6 +342,99 @@ export interface ReportKind {
 }
 
 /**
+ * What a page of a plugin is told of whoever looks at it, and a deed of whoever does it.
+ *
+ * @since 0.1.0
+ */
+export interface Viewed {
+  /** An administrator, who can also be in the account of a customer, or a person in that. */
+  readonly who: { readonly _tag: "Admin"; readonly id: AdminId } | { readonly _tag: "User"; readonly id: UserId };
+  /** In which somebody reads, for what is said in one language only. */
+  readonly language: Language;
+  readonly today: CalendarDate;
+  /** The name of the time zone in which they read, such as `Europe/Berlin`. */
+  readonly timeZone: string;
+  /** The account that it is about, if it is about one. */
+  readonly customerId: CustomerId | null;
+  /** The record on whose page a section is. */
+  readonly id: string | null;
+}
+
+/**
+ * What a deed can answer with.
+ *
+ * @since 0.1.0
+ */
+export type DeedAnswer = "link" | "secret";
+
+/**
+ * Something that can be done on a page of a plugin.
+ *
+ * @since 0.1.0
+ */
+export interface DeedKind<Needs, Told = Viewed, R = Services | Lent> {
+  readonly needs: Needs;
+  /** The table whose rows it is for. Null if it is for the whole page. */
+  readonly of: string | null;
+  readonly asks: Settings;
+  readonly isGrave: boolean;
+  readonly answers: DeedAnswer | null;
+  readonly does: (
+    viewed: Told,
+    row: string | null,
+    filled: Schema.Json,
+  ) => Effect.Effect<
+    { readonly secret: Redacted.Redacted | null; readonly link: string | null },
+    ModuleError | Declined | Refused | Failure,
+    R
+  >;
+}
+
+/** What a page and a section have alike. */
+interface Sheet<Needs> {
+  readonly needs: Needs;
+  /** The connector of the plugin through which it speaks to another system. It is there only while that is in use. */
+  readonly by: ConnectorKind | null;
+  readonly parts: Readonly<Record<string, Part>>;
+  readonly deeds: Readonly<Record<string, DeedKind<Needs>>>;
+  readonly read: (
+    viewed: Viewed,
+  ) => Effect.Effect<Readonly<Record<string, unknown>> | null, ModuleError | Failure, Services | Lent>;
+}
+
+/**
+ * A page of its own, for staff or for customers.
+ *
+ * @since 0.1.0
+ */
+export type PageKind =
+  | (Sheet<Permission> & { readonly side: "staff" })
+  | (Sheet<ContactPermission> & { readonly side: "customer"; readonly area: PageArea });
+
+/**
+ * A section at the end of the page of a record, for staff or for customers.
+ *
+ * @since 0.1.0
+ */
+export type SectionKind = { readonly on: HolderKind } & (
+  | (Sheet<Permission> & { readonly side: "staff" })
+  | (Sheet<ContactPermission> & { readonly side: "customer" })
+);
+
+/**
+ * A command of the program.
+ *
+ * @since 0.1.0
+ */
+export interface CommandKind {
+  readonly asks: Settings;
+  readonly by: ConnectorKind | null;
+  readonly does: (
+    filled: Schema.Json,
+  ) => Effect.Effect<ReadonlyArray<string>, ModuleError | Refused | Failure, Services | Lent>;
+}
+
+/**
  * Everything that a plugin brings, by kind and by the names of its modules.
  *
  * @since 0.1.0
@@ -362,6 +463,9 @@ export interface Provides {
   readonly exporters?: Readonly<Record<string, ExporterKind>>;
   readonly certificateSuppliers?: Readonly<Record<string, CertificateSupplierKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
+  readonly pages?: Readonly<Record<string, PageKind>>;
+  readonly sections?: Readonly<Record<string, SectionKind>>;
+  readonly commands?: Readonly<Record<string, CommandKind>>;
 }
 
 /**
@@ -371,6 +475,6 @@ export interface Provides {
  * @since 0.1.0
  */
 export const opening =
-  <S extends Settings, Opened, R>(settings: S, open: (settings: S["Type"]) => Effect.Effect<Opened, ModuleError, R>) =>
-  (stored: Schema.Json): Effect.Effect<Opened, ModuleError, R> =>
+  <S extends Settings, Opened, E, R>(settings: S, open: (settings: S["Type"]) => Effect.Effect<Opened, E, R>) =>
+  (stored: Schema.Json): Effect.Effect<Opened, ModuleError | E, R> =>
     Effect.flatMap(settingsIn(settings, stored), open);

@@ -2,18 +2,19 @@
  * How far somebody gets in an account. An owner lets some in to one website only. That is what the account has under a
  * domain: the domain, the services that are known by it with their add-ons, and the tickets and projects about those.
  */
-import { and, eq, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, isNull, ne, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Context, Effect, Option, Predicate, Schema } from "effect";
 
 import type { Rights } from "#domain/ContactRights";
 import type { ContactId, CustomerId } from "#domain/Ids";
+import type { Holder } from "#domain/PluginPages";
 import { HostName } from "#domain/Text";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 
-const { domains, projects, services, ticketAliases, tickets } = tables;
+const { domains, invoices, projects, services, ticketAliases, tickets } = tables;
 
 interface Limit {
   readonly website: HostName;
@@ -114,6 +115,26 @@ export const holds = Effect.fnUntraced(function* (
       .where(and(eq(tickets.customerId, customerId), isNumbered(number), (yield* ofTickets)(tickets))),
   };
   return Array.isReadonlyArrayNonEmpty(yield* found[kind].pipe(Effect.orDie));
+});
+
+/**
+ * Whether the page of a record is there for whoever acts in an account. Nobody who gets to one website only sees the
+ * account itself or an invoice.
+ */
+export const reaches = Effect.fnUntraced(function* (customerId: CustomerId, { _tag, id }: Holder) {
+  if (_tag === "Service") return yield* holds(customerId, "service", { id });
+  if (_tag === "Domain") return yield* holds(customerId, "domain", { id });
+  const { read } = yield* Database;
+  const one = { found: sql`true` };
+  if (_tag === "Ticket") {
+    const isSeen = and(eq(tickets.customerId, customerId), eq(tickets.id, id), (yield* ofTickets)(tickets));
+    return Array.isReadonlyArrayNonEmpty(yield* read.select(one).from(tickets).where(isSeen).pipe(Effect.orDie));
+  }
+  if (Predicate.isNotNull(yield* OnlyWebsite)) return false;
+  if (_tag === "Customer") return id === customerId;
+  // A draft is nothing that they know of.
+  const isTheirs = and(eq(invoices.customerId, customerId), eq(invoices.id, id), ne(invoices.status, "draft"));
+  return Array.isReadonlyArrayNonEmpty(yield* read.select(one).from(invoices).where(isTheirs).pipe(Effect.orDie));
 });
 
 /** Whether a service or a domain with this ID belongs to it, or whoever acts gets to all of the account. */

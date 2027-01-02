@@ -232,6 +232,7 @@ export const hooks: StaffTexts["hooks"] = {
     ServicePasswordShown: "サービスのパスワードの表示",
     ConsoleOpened: "マシンのコンソールの利用",
     DeedDone: "サービスに対するプラグインの操作の実行",
+    PluginDeedDone: "プラグインのページでの操作の実行",
     ServiceFieldPasswordShown: "サービスのカスタム項目のパスワードの表示",
     CancellationRequested: "解約の申請",
     CancellationDismissed: "解約申請の取下げ",
