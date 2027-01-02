@@ -1,14 +1,22 @@
 /** What people, programs and the log are told while something is away that wsctl cannot do without. */
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Layer, Option, Schedule, Schema, Scope, Stream, String } from "effect";
+import { Array, Effect, Exit, Layer, Option, Schedule, Schema, Scope, String } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
 
 import { catalogs } from "#localization/Catalogs";
 
 import * as TestDatabase from "../support/database.ts";
-import { type Environment, freePort, installed, installedBy, isServing, start } from "../support/program.ts";
+import {
+  type Environment,
+  eventually,
+  freePort,
+  installed,
+  installedBy,
+  isServing,
+  serving,
+} from "../support/program.ts";
 import { leading } from "../support/valve.ts";
 
 const settled = Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici, TestDatabase.copying);
@@ -31,22 +39,6 @@ const through = Effect.fnUntraced(function* (made: Environment) {
   };
 });
 
-/** Serves, and answers the lines of the log, to which others are added as they are written. */
-const logged = Effect.fnUntraced(function* (env: Environment) {
-  const running = yield* start(["serve"], env);
-  const log = Array.empty<string>();
-  yield* Effect.forkScoped(
-    Stream.runForEach(running.stdout.pipe(Stream.decodeText, Stream.splitLines), (line) =>
-      Effect.sync(() => log.push(line)),
-    ),
-  );
-  yield* served(env);
-  return { running, log };
-});
-
-const served = (env: Environment) =>
-  Effect.retry(isServing(env), { schedule: Schedule.spaced("100 millis"), times: 300 });
-
 layer(settled, { timeout: "2 minutes", excludeTestServices: true })("While its database is away", (it) => {
   it.effect(
     "wsctl says so to everyone who asks, and in the log once, and goes on by itself",
@@ -55,7 +47,7 @@ layer(settled, { timeout: "2 minutes", excludeTestServices: true })("While its d
         const { env, place, port } = yield* through(yield* installedBy("."));
         const way = yield* Scope.make();
         yield* Scope.provide(leading(port, place), way);
-        const { log } = yield* logged(env);
+        const { log } = yield* serving(env, ".");
 
         const asked = (path: string, language = "de") =>
           HttpClient.get(`http://127.0.0.1:${env.WSCTL_PORT}${path}`, { headers: { "accept-language": language } });
@@ -99,7 +91,7 @@ layer(settled, { timeout: "2 minutes", excludeTestServices: true })("While its d
         );
 
         yield* leading(port, place);
-        yield* served(env);
+        yield* eventually(isServing(env));
         yield* isUsed;
         const back = yield* Effect.sync(() => Array.filter(log, String.includes("The database is back"))).pipe(
           Effect.repeat({ until: Array.isArrayNonEmpty, schedule: Schedule.spaced("1 second"), times: 60 }),
@@ -123,9 +115,9 @@ layer(settled, { timeout: "2 minutes", excludeTestServices: true })("While its d
           // So the daily work is ordered as soon as wsctl serves, at whatever hour, and waits there for the invoices.
           yield* sql`insert into settings (key, value) values ('settings', '{"dailyHour": 0}')`;
           yield* Effect.forkScoped(sql.withTransaction(Effect.andThen(sql`lock table invoices`, Effect.never)));
-          const serving = yield* logged(env);
+          const server = yield* serving(env, ".");
           yield* TestDatabase.blocked;
-          return serving;
+          return server;
         }).pipe(Effect.provideContext(context));
 
         yield* Scope.close(way, Exit.void);
@@ -144,7 +136,10 @@ layer(settled, { timeout: "2 minutes", excludeTestServices: true })("While it be
         const { env, place, port } = yield* through(yield* installed);
         // Whoever connects just before the pages are loaded hears the answer only after that, and gives up by then.
         yield* leading(port, place, "500 millis");
-        const { log } = yield* logged({ ...env, WSCTL_DATABASE_URL: `${env.WSCTL_DATABASE_URL}?connect_timeout=2` });
+        const { log } = yield* serving(
+          { ...env, WSCTL_DATABASE_URL: `${env.WSCTL_DATABASE_URL}?connect_timeout=2` },
+          ".",
+        );
         yield* Effect.sleep("1 second");
         assert.deepStrictEqual(Array.filter(log, String.includes("level=ERROR")), []);
       }),

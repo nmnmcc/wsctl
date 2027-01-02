@@ -175,7 +175,7 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         // The version before does not work with tables that it does not know, neither now nor from the start.
         const newer =
           /^The tables are those of a newer version, which applied 29990101000000_nicknames\. Start that one, or [^\n]+\n$/;
-        const over = yield* Fiber.join(server);
+        const over = yield* Fiber.join(server.end);
         assert.strictEqual(
           over.err,
           "The tables were made ready for another version of wsctl or of a plugin. Start that one.\n",
@@ -309,7 +309,7 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         });
         assert.strictEqual((yield* run(["migrate"], env, here)).code, 0);
         assert.sameMembers(yield* columns, ["name", "greeting"]);
-        assert.strictEqual((yield* Fiber.join(server)).code, 78);
+        assert.strictEqual((yield* Fiber.join(server.end)).code, 78);
         const [, , last] = yield* versionsOf(env);
         assert.deepStrictEqual(
           yield* meddle(

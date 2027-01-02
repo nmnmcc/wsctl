@@ -94,23 +94,23 @@ layer(services, {
       assert.isFalse(yield* asked(() => box("Minimum length of passwords").isChecked()));
       yield* asked(() => box("Suspend unpaid services").click());
       yield* asked(() => page.getByLabel("Note").fill("Longer passwords"));
-      const { promise: isTaken, resolve: come } = Promise.withResolvers<void>();
-      const version = `**/api/staff/settings/versions/${before + 1}`;
-      yield* asked(() => page.route(version, (route) => isTaken.then(() => route.continue()), { times: 1 }));
+      const { promise: isFetched, resolve: fetch } = Promise.withResolvers<void>();
+      const script = "**/assets/SettingsVersions-*.js";
+      yield* asked(() => page.route(script, (route) => isFetched.then(() => route.continue()), { times: 1 }));
       yield* press("Publish 2 changes");
       yield* seen(`Version ${before + 1} published`);
-      yield* asked(() => page.getByRole("link", { name: `Version\u00A0${before + 1}` }).waitFor());
-      yield* seen("Longer passwords");
       const published = yield* now;
       assert.deepStrictEqual(
         [published.panelPasswordLength, published.suspendAfter, published.terminateAfter],
         [24, 3, 60],
       );
 
-      // The press counts although what the version changed has not arrived on the page.
+      // The press counts although the page of the version is still on its way.
       yield* press("Undo");
+      fetch();
+      yield* asked(() => page.getByRole("link", { name: `Version\u00A0${before + 1}` }).waitFor());
+      yield* seen("Longer passwords");
       yield* seen(`Version ${before + 2} published`);
-      come();
       const restored = yield* now;
       assert.deepStrictEqual([restored.panelPasswordLength, restored.terminateAfter], [20, null]);
 

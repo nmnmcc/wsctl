@@ -3,9 +3,11 @@ import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
 import { assert } from "@effect/vitest";
 import {
   Array,
+  Cause,
   Config,
   Context,
   Effect,
+  Fiber,
   FileSystem,
   Layer,
   Path,
@@ -193,12 +195,65 @@ export const isServing = (env: Environment) =>
     Effect.asVoid,
   );
 
+/** Listens to a server, which would stop at some time if nobody read what it says. */
+export const attended = Effect.fnUntraced(function* (running: Running) {
+  const log = Array.empty<string>();
+  const complaints = Array.empty<string>();
+  const end = yield* Effect.forkScoped(
+    Effect.all(
+      [
+        running.exitCode,
+        running.stdout.pipe(
+          Stream.decodeText,
+          Stream.splitLines,
+          Stream.runForEach((line) => Effect.sync(() => log.push(line))),
+        ),
+        running.stderr.pipe(
+          Stream.decodeText,
+          Stream.runForEach((text) => Effect.sync(() => complaints.push(text))),
+        ),
+      ],
+      { concurrency: 3 },
+    ).pipe(Effect.map(([code]) => ({ code: Number(code), err: Array.join(complaints, "") }))),
+  );
+  return {
+    running,
+    /** The lines of its log until now. */
+    log,
+    /** How it ends, and what it says to whoever has started it. */
+    end,
+    /** All that it has said until now. */
+    said: Effect.sync(() => Array.join([...log, ...complaints], "\n")),
+  };
+});
+
+/**
+ * Waits for something that a server does. How long that takes is up to the machine, so only the test that waits has a
+ * limit. But a server that has ended does nothing any more. Then, and when the test has no time left, one reads what the
+ * server has said.
+ */
+export const awaited = <A, E, R>(
+  { end, said }: Effect.Success<ReturnType<typeof attended>>,
+  done: Effect.Effect<A, E, R>,
+) =>
+  Effect.raceFirst(
+    done,
+    Effect.flatMap(Effect.all([Fiber.join(end), said]), ([{ code }, text]) =>
+      Effect.die(new Cause.IllegalArgumentError(`The server ended with ${code}, and has said:\n${text}`)),
+    ),
+  ).pipe(
+    Effect.onInterrupt(() => Effect.flatMap(said, (text) => Effect.logError("The server has said until now", text))),
+  );
+
+/** Tries again until it succeeds. */
+export const eventually = <A, E, R>(attempt: Effect.Effect<A, E, R>) =>
+  Effect.retry(attempt, Schedule.spaced("100 millis"));
+
 /** Serves with a version, and comes back as soon as it answers. */
 export const serving = Effect.fnUntraced(function* (env: Environment, directory: string) {
-  const running = yield* start(["serve"], env, directory);
-  const end = yield* Effect.forkScoped(ended(running));
-  yield* Effect.retry(isServing(env), { schedule: Schedule.spaced("100 millis"), times: 300 });
-  return end;
+  const server = yield* Effect.flatMap(start(["serve"], env, directory), attended);
+  yield* awaited(server, eventually(isServing(env)));
+  return server;
 });
 
 /** The one thing that there is. */
