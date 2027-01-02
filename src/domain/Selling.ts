@@ -200,8 +200,10 @@ export const Assortment = Schema.Struct({
 });
 export type Assortment = typeof Assortment.Type;
 
-/** What can be chosen with a product in one of its cycles. */
+/** What a product costs in one of its cycles, and what can be chosen with it. */
 export const Choosable = Schema.Struct({
+  /** What it costs by itself, before the discount of a group. Nothing if it has no price for that cycle. */
+  price: Schema.NullOr(Money),
   options: Schema.Array(ServiceOption),
   addons: Schema.Array(
     Schema.Struct({

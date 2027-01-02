@@ -70,7 +70,7 @@ layer(Layer.provideMerge(SftpServer.layer, services), { timeout: "2 minutes", ex
         yield* open;
         yield* press("Use another key");
         yield* withAge;
-        yield* fill("Public key", other.recipient);
+        yield* fill("Public key for encryption", other.recipient);
         yield* answer(other);
         yield* open;
         yield* asked(() => inFront.getByText(String.takeLeft(16)(other.recipient)).waitFor());

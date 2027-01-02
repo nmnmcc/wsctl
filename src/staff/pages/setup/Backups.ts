@@ -153,7 +153,7 @@ const ServerKey = Html.component({
       const { publicKey } = h.props;
       return h.section.class("stack").children(
         h.div.class("row-apart").children(
-          h.h3(own.publicKey),
+          h.h3(own.serverKey),
           KeyButton(h, {
             props: {
               subject: null,
@@ -164,7 +164,7 @@ const ServerKey = Html.component({
           }),
         ),
         h.p.class("faint small").children(publicKey === null ? own.noKey : own.keyHint),
-        publicKey !== null && Copyable(h, { props: { text: publicKey, about: own.publicKey } }),
+        publicKey !== null && Copyable(h, { props: { text: publicKey, about: own.serverKey } }),
       );
     },
   })

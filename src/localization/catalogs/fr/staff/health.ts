@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -125,12 +126,12 @@ export const health: StaffTexts["health"] = {
     HookFailing: (name: string, moment: string) => `Notification « ${name} » non remise depuis le ${moment}`,
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) =>
-        `Clé d’API « ${name} » de ${owner} : expiration le ${moment}`,
-      over: (name: string, owner: string, moment: string) => `Clé d’API « ${name} » de ${owner} expirée le ${moment}`,
+        `Clé d’API « ${name} » ${de(owner)} : expiration le ${moment}`,
+      over: (name: string, owner: string, moment: string) => `Clé d’API « ${name} » ${de(owner)} expirée le ${moment}`,
     },
     SecretEnding: {
-      soon: (name: string, day: string) => `Identifiants de ${name} : expiration le ${day}`,
-      over: (name: string, day: string) => `Identifiants de ${name} expirés le ${day}`,
+      soon: (name: string, day: string) => `Identifiants ${de(name)} : expiration le ${day}`,
+      over: (name: string, day: string) => `Identifiants ${de(name)} expirés le ${day}`,
     },
     TestMode: (name: string) => `${name} en mode test`,
     BackupLate: {
@@ -156,10 +157,11 @@ export const health: StaffTexts["health"] = {
       `Seulement ${free} libres sur ${size} sur le disque des fichiers de wsctl`,
     BackupDirectoryClosed: (detail: string) => `Rien ne peut être écrit dans le répertoire des sauvegardes (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Pas d’accès au serveur de messagerie ${server} (${detail})`,
-    SenderUnproven: (domain: string, records: string) => `Aucun enregistrement ${records} dans le DNS de ${domain}`,
-    SenderDoubted: (domain: string, proofs: string) => `Échec de ${proofs} pour le dernier e-mail de test de ${domain}`,
+    SenderUnproven: (domain: string, records: string) => `Aucun enregistrement ${records} dans le DNS ${de(domain)}`,
+    SenderDoubted: (domain: string, proofs: string) =>
+      `Échec de ${proofs} pour le dernier e-mail de test ${de(domain)}`,
     TrialLost: (domain: string, recipient: string, sent: string) =>
-      `E-mail de test de ${domain} absent de la boîte de réception de ${recipient}, envoyé le ${sent}`,
+      `E-mail de test ${de(domain)} absent de la boîte de réception ${de(recipient)}, envoyé le ${sent}`,
     FundsShort: (registrar: string) =>
       `Solde chez ${registrar} insuffisant pour les renouvellements des 30 prochains jours`,
     ProxyUnknown: "Serveur web devant wsctl absent de WSCTL_TRUSTED_PROXIES ; tous les visiteurs ont la même adresse",

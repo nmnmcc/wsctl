@@ -1,4 +1,5 @@
 import type { CustomerTexts } from "../../en/customer/index.ts";
+import { de } from "../elision.ts";
 
 export const account: CustomerTexts["account"] = {
   profile: {
@@ -29,7 +30,7 @@ export const account: CustomerTexts["account"] = {
   },
   letterhead: {
     title: "Adresse de facturation",
-    isElsewhere: (name: string) => `Factures au nom de ${name}`,
+    isElsewhere: (name: string) => `Factures au nom ${de(name)}`,
   },
   taxes: {
     title: "Taxes",
@@ -52,7 +53,7 @@ export const account: CustomerTexts["account"] = {
     title: "Applications",
     allowed: "Autorisation",
     withdraw: "Retirer",
-    question: (name: string) => `Retirer l’accès de ${name}`,
+    question: (name: string) => `Retirer l’accès ${de(name)}`,
     consequence: "La prochaine connexion redemandera l’accord",
   },
   consent: {
@@ -85,7 +86,7 @@ export const account: CustomerTexts["account"] = {
     title: "Liens de connexion",
     isAllowed: "Autorisés",
     isForbidden: "Non autorisés",
-    intro: (company: string) => `Depuis d’autres sites de ${company}, sans mot de passe`,
+    intro: (company: string) => `Depuis d’autres sites ${de(company)}, sans mot de passe`,
   },
   owner: {
     group: "Compte",
@@ -94,7 +95,7 @@ export const account: CustomerTexts["account"] = {
     offered: (name: string, day: string) => `Proposé à ${name} jusqu’au ${day}`,
     nobody: "Aucun autre membre",
     next: "Nouveau titulaire",
-    role: (name: string) => `Rôle de ${name}`,
+    role: (name: string) => `Rôle ${de(name)}`,
     until: "Accepter jusqu’au",
     twoStep: (isOn: boolean) => (isOn ? "Connexion en deux étapes activée" : "Connexion en deux étapes désactivée"),
     mails: "E-mails",

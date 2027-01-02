@@ -94,7 +94,7 @@ export const texts = Plugin.texts({
   ),
   fr: words(
     {
-      about: "Compte de revendeur, clé API",
+      about: "Compte de revendeur, clé d’API",
       settings: {
         resellerId: { label: "Numéro de revendeur" },
         customerId: {
@@ -105,7 +105,7 @@ export const texts = Plugin.texts({
           label: "Environnement de test",
         },
         apiKey: {
-          label: "Clé API",
+          label: "Clé d’API",
         },
       },
     },

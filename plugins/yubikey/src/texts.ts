@@ -25,6 +25,6 @@ export const texts = Plugin.texts({
   "zh-Hant": words({ about: "輕觸即可輸入驗證碼", clientId: "用戶端 ID", secret: "私密金鑰" }),
   ja: words({ about: "タッチするだけでコードを入力", clientId: "クライアント ID", secret: "シークレットキー" }),
   de: words({ about: "Eine Berührung tippt einen Code", clientId: "Client-ID", secret: "Geheimer Schlüssel" }),
-  fr: words({ about: "Un contact saisit un code", clientId: "ID client", secret: "Clé secrète" }),
+  fr: words({ about: "Un contact saisit un code", clientId: "Identifiant client", secret: "Clé secrète" }),
   "pt-BR": words({ about: "Um toque digita um código", clientId: "ID do cliente", secret: "Chave secreta" }),
 });

@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -314,7 +315,7 @@ export const reports: StaffTexts["reports"] = {
     unreached: "Sans accès à tout le contenu",
     heldBack:
       "Rien ne part à l’extérieur tant qu’une personne ayant accès à tout le contenu n’a pas enregistré l’envoi",
-    question: (what: string) => `Supprimer l’envoi régulier de ${what}`,
+    question: (what: string) => `Supprimer l’envoi régulier ${de(what)}`,
     consequence: "Plus rien n’est envoyé",
   },
   present: (value: string) => `Au ${value}`,

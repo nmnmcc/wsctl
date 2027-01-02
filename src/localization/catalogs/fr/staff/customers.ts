@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -347,7 +348,7 @@ export const customers: StaffTexts["customers"] = {
     stuck: (name: string, email: string) => `Fusionné avec ${name} (${email}), n’est plus séparable`,
     shared: "Commun aux deux comptes",
     submit: "Séparer les comptes",
-    question: (name: string) => `Séparer de nouveau le compte de ${name}`,
+    question: (name: string) => `Séparer de nouveau le compte ${de(name)}`,
     consequence:
       "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné ; les moyens de paiement ajoutés depuis vont dans le compte de la personne qui les a ajoutés, ou sont supprimés si elle n’est pas connue",
     done: "Comptes séparés",
@@ -391,7 +392,7 @@ export const customers: StaffTexts["customers"] = {
     papers: "Notes, fichiers, commandes",
     log: "Journal d’activité",
     copies: "Copies dans les sauvegardes",
-    signIns: (people: string) => `Effacer aussi l’accès de ${people}`,
+    signIns: (people: string) => `Effacer aussi l’accès ${de(people)}`,
     name: "Nom du compte",
     final: "Action définitive",
     submit: "Effacer",
@@ -433,7 +434,7 @@ export const customers: StaffTexts["customers"] = {
     empty: "Aucun moyen de paiement",
     entry: "Saisie",
     byLink: "Envoyer un lien",
-    here: (provider: string) => `Ouvrir ici le formulaire de ${provider}`,
+    here: (provider: string) => `Ouvrir ici le formulaire ${de(provider)}`,
     kind: "Type",
     kinds: { card: "Carte", sepa: "Prélèvement SEPA", ach: "Compte bancaire américain (ACH)" },
     lasting: "Validité",

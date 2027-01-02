@@ -6,7 +6,7 @@ import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import { Cycle, isRecurring } from "#domain/Cycle";
-import type { Currency } from "#domain/Money";
+import type { Currency, Money } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import type { AccountChoices, ServiceEdit, ServicePlaces } from "#domain/Services";
 import type { StaffVisit } from "#domain/Site";
@@ -26,7 +26,7 @@ type Written = Omit<typeof ServiceEdit.Encoded, "payMethodId" | "status">;
 
 /** How it is billed: how often, and unless that is once, how much from which day on. */
 const BillingFields = <M, Whole extends object>(
-  { messages: { common, vocabulary } }: Wording,
+  { format, messages: { common, vocabulary } }: Wording,
   { sales }: StaffTexts,
   fields: Fields.Fields<M, Whole>,
   cell: Form.Cell<Written["billing"], Whole>,
@@ -62,9 +62,15 @@ const BillingFields = <M, Whole extends object>(
       label: own.cycle,
       options: Array.map(Cycle.literals, (each) => ({ value: each, label: vocabulary.cycle[each] })),
     }),
+    /** With what the store asks for it, as far as somebody knows that. */
     price:
-      recurring !== null &&
-      fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price, hint: sales.agreedHint }),
+      recurring === null
+        ? null
+        : (listed: Money | null) =>
+            fields.amount(Form.at(recurring, "amount"), currency, {
+              label: sales.price,
+              hint: listed === null ? sales.agreedHint : sales.agreedFor(format.money(listed)),
+            }),
     guaranteedUntil:
       recurring !== null &&
       fields.optionalDay(Form.at(recurring, "guaranteedUntil"), { label: common.priceGuaranteedUntil }),

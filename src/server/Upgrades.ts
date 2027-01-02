@@ -575,13 +575,18 @@ export const optionsIn = (
   );
 };
 
-/** What can be chosen for a product in one of its cycles, with what each costs a buyer. */
+/** What a product costs in one of its cycles, and what can be chosen for it then, with what each costs a buyer. */
 export const choosableIn = (
   product: Pricing.Product,
   cycle: Cycle.Cycle,
   buyer: Pricing.Buyer,
   currency: Currency,
 ): Choosable => ({
+  price: pipe(
+    Pricing.offerIn(product, cycle),
+    Option.map(({ fees }) => ({ amount: fees.price, currency })),
+    Option.getOrNull,
+  ),
   options: optionsIn(product, cycle, buyer, currency),
   addons: Array.map(product.addons, (addon) => ({
     ...Struct.pick(addon, ["id", "name", "quantities"]),

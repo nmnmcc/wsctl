@@ -24,6 +24,7 @@ export const sales: StaffTexts["sales"] = {
   first: "Primeiro pagamento",
   nextDue: "Próximo vencimento",
   agreedHint: "Antes do desconto do grupo",
+  agreedFor: (price) => `Preço na loja: ${price}, antes do desconto do grupo`,
   orderedOn: "Data do pedido",
   endedOn: "Encerrado em",
   keptUntil: "Dados excluídos em",

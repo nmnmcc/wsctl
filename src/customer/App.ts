@@ -34,7 +34,7 @@ import { catalog, Words } from "#components/Words";
 import { actorIn, mayAccess } from "#domain/Access";
 import { accountName } from "#domain/Accounts";
 import type { FramePart } from "#domain/Front";
-import { directionOf } from "#domain/Language";
+import { directionOf, endonymOf } from "#domain/Language";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
 import { Confirm } from "#entrance/Confirm";
@@ -211,6 +211,11 @@ const Frame = Html.component({
         ),
       // Staff who act for a customer are not that person.
       person !== null && errand === null && hasLanguages && OwnLanguage(h, { props: { person } }),
+      session !== null &&
+        errand === null &&
+        session.language !== words.language &&
+        mayAccess(session, "profile") &&
+        h.a.attr("href", CustomerRoute.Account.href()).children(frame.mailsIn(endonymOf(session.language))),
       session === null &&
         person === null &&
         Currencies(h, words, texts.store, visit, CustomerRoute.print(route), (value) =>

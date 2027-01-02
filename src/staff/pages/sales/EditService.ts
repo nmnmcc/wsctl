@@ -239,7 +239,7 @@ export const EditService = Html.component({
                         .class("columns columns-s")
                         .children(
                           shared.cycle,
-                          shared.price,
+                          shared.price?.(null),
                           shared.guaranteedUntil,
                           shared.quantity,
                           shared.nextDue,

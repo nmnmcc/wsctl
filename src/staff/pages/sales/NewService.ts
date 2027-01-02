@@ -1,5 +1,5 @@
 /** A service that a customer has already, as staff enter it: one of the products, or anything else. */
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -141,6 +141,24 @@ export const NewService = Html.component({
                 label: vocabulary.serviceStatus[each],
               })),
             });
+            const { price: priced } = shared;
+            const price =
+              priced !== null &&
+              Option.match(product, {
+                onNone: () => priced(null),
+                onSome: ({ id: productId }) =>
+                  ChosenProduct(h, {
+                    props: { id, productId, cycle: billing.cycle },
+                    view: ({ choosable }) =>
+                      priced(
+                        pipe(
+                          AsyncResult.value(choosable),
+                          Option.flatMap((known) => Option.fromNullishOr(known.price)),
+                          Option.getOrNull,
+                        ),
+                      ),
+                  }),
+              });
             const options = Option.match(product, {
               onNone: () => null,
               onSome: ({ id: productId }) =>
@@ -165,7 +183,7 @@ export const NewService = Html.component({
                 where: shared.isPlaced ? [shared.server, shared.username, shared.password, shared.ip] : [],
                 money: [
                   shared.cycle,
-                  shared.price,
+                  price,
                   shared.guaranteedUntil,
                   shared.first,
                   WayField(fields, words, fields.cell("gateway")),

@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -184,7 +185,7 @@ export const billing: StaffTexts["billing"] = {
   suppliers: {
     search: "Numéro, fournisseur ou numéro fiscal",
     empty: "Aucun fournisseur n’a encore envoyé de facture électronique",
-    looked: (name: string) => `Dernière relève de ${name}`,
+    looked: (name: string) => `Dernière relève ${de(name)}`,
     supplier: "Fournisseur",
     source: "Reçue par",
     forward: "Transférer",

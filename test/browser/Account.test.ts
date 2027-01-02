@@ -192,6 +192,9 @@ layer(services, {
       yield* asked(() => foot.getByRole("button", { name: "Français" }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Factures" }).waitFor());
       assert.strictEqual(new URL(page.url()).pathname, at("/invoices"));
+      // The mails of the account stay in its own, which the foot says from then on.
+      const ofMails = page.locator("footer").getByRole("link", { name: /^E-mails et documents\s: English$/u });
+      assert.strictEqual(yield* asked(() => ofMails.getAttribute("href")), at("/account"));
 
       const elsewhere = yield* enters();
       yield* asked(() => elsewhere.goto(at("/account"), { waitUntil: "networkidle" }));

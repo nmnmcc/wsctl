@@ -98,6 +98,7 @@ export const shared: SharedMessages = closely({
     off: "關",
     owner: "擁有者",
     inArea: (area, permissions) => `${area}：${permissions}`,
+    noAccess: "無權限",
   },
   rule,
   statement,

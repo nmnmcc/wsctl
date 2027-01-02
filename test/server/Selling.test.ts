@@ -144,6 +144,18 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
     }),
   );
 
+  test.effect(
+    "says what it costs in a cycle before the discount of a group, for whoever writes down another price",
+    () =>
+      Effect.gen(function* () {
+        const { id } = yield* World.addCustomer();
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const { price } = yield* reading(id, Selling.choosable(plan, "monthly"));
+        assert.deepStrictEqual(price?.amount, 1000);
+        assert.isNull((yield* reading(id, Selling.choosable(plan, "annually"))).price);
+      }),
+  );
+
   test.effect("can have add-ons that the store does not show while a product is ordered", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

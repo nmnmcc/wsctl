@@ -108,7 +108,7 @@ export const report: Messages["report"] = {
       title: "Primeira resposta por dia da semana",
       about: "Tempo mediano até a primeira resposta, pelo dia em que o chamado foi aberto",
     },
-    domains: { title: "Domínios a expirar", about: "Domínios que expiram em 60 dias" },
+    domains: { title: "Domínios a vencer", about: "Domínios que expiram em 60 dias" },
     domain_notices: {
       title: "Avisos de expiração",
       about:

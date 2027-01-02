@@ -6,6 +6,9 @@ import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("pt-BR");
 
+const times = (count: Count): string =>
+  plural(count, { one: `${count.text} vez`, many: `${count.text} de vezes`, other: `${count.text} vezes` });
+
 /** What ends when a plugin is switched off, by what it brings. */
 const ended = {
   gateway: "Sem novos pagamentos por ele",
@@ -506,7 +509,8 @@ export const setup: StaffTexts["setup"] = {
     cycle: "Período",
     shortest: "O mais curto",
     currency: "Moeda",
-    usualCurrency: "Moeda padrão",
+    homeCurrency: (code) => `Moeda local (${code})`,
+    usualCurrency: (code) => `Moeda padrão (${code})`,
     tag: "Código",
     script: "Script",
     products: "Preços dos produtos",
@@ -711,8 +715,8 @@ export const setup: StaffTexts["setup"] = {
     monthlyCost: "Custo por mês",
     enter: "Entrar no painel",
     filling: "Ordem de preenchimento",
-    fillings: { emptiest: "O mais vazio primeiro", inTurn: "Um após o outro" },
-    fillAs: { emptiest: "Preencher o mais vazio primeiro", inTurn: "Preencher um após o outro" },
+    fillings: { emptiest: "O mais vazio primeiro", inTurn: "Em rodízio" },
+    fillAs: { emptiest: "Preencher o mais vazio primeiro", inTurn: "Distribuir em rodízio" },
     filled: "Salvo",
     hostname: "Nome do host",
     port: "Porta",
@@ -932,7 +936,7 @@ export const setup: StaffTexts["setup"] = {
     notifications: "Notificações",
     address: (name: string) => `Endereço para ${name}:`,
     events: "Eventos:",
-    arranged: (name: string) => `Configuradas automaticamente em ${name} se o campo abaixo ficar vazio`,
+    arranged: (name: string) => `${name}: configuradas automaticamente se o campo abaixo ficar vazio`,
     byHand: "Configurar manualmente",
   },
   ways: {
@@ -1042,7 +1046,8 @@ export const setup: StaffTexts["setup"] = {
     directoryHint: "Absoluta com /, senão a partir da pasta pessoal",
     hostKey: "Impressão digital do servidor",
     hostKeyHint: "Começa com SHA256:",
-    publicKey: "Chave pública",
+    serverKey: "Chave pública SSH para o servidor",
+    publicKey: "Chave pública de criptografia",
     noKey: "Nenhuma chave",
     keyHint: "Linha para ~/.ssh/authorized_keys:",
     makeKey: "Criar chave",
@@ -1281,8 +1286,8 @@ export const setup: StaffTexts["setup"] = {
     owner: "Pertence a",
     ofTickets: (department) => `Chamados: ${department}`,
     test: "Valor de teste",
-    fixed: (values) => `Definitivo, preenchido ${values} vezes`,
-    values: (kind, values) => `${kind}, preenchido ${values} vezes`,
+    fixed: (values) => `Definitivo, preenchido ${times(values)}`,
+    values: (kind, values) => `${kind}, preenchido ${times(values)}`,
     filled: "Preenchido",
     enabled: "Em uso",
     off: "Fora de uso",

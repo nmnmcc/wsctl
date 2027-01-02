@@ -1,5 +1,6 @@
 import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -164,7 +165,7 @@ export const support: StaffTexts["support"] = {
     removeTag: (tag: string): string => `Retirer l’étiquette ${tag}`,
     describe: "Modifier l’objet",
     about: "Détails",
-    ofMessage: (name: string, number: string): string => `Message ${number} de ${name}`,
+    ofMessage: (name: string, number: string): string => `Message ${number} ${de(name)}`,
     give: {
       question: "Transférer la demande",
       consequence: "La demande ne sera plus accessible ; le texte non envoyé sera perdu",
@@ -285,7 +286,7 @@ export const support: StaffTexts["support"] = {
     reply: (at: string): string => `Réponse, depuis ${at}`,
     note: (at: string): string => `Note, depuis ${at}`,
     takeOver: "Reprendre",
-    takeOverFrom: (name: string): string => `Reprendre le brouillon de ${name}`,
+    takeOverFrom: (name: string): string => `Reprendre le brouillon ${de(name)}`,
   },
   handover: {
     mail: "Notification par e-mail",

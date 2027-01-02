@@ -1,4 +1,5 @@
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 export const frame: StaffTexts["frame"] = {
   consequences: {
@@ -7,7 +8,7 @@ export const frame: StaffTexts["frame"] = {
     copies: "Copies d’e-mails",
     files: "Pièces jointes",
     mails: "E-mails",
-    suspension: (service: string) => `Suspension de ${service}`,
+    suspension: (service: string) => `Suspension ${de(service)}`,
     never: "Pas de suspension",
     pursuit: "Rappels et prélèvements",
     pursuedFrom: (day: string) => `à partir du ${day}`,

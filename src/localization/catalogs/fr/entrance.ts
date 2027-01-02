@@ -1,4 +1,5 @@
 import type { Entrance } from "../en/entrance.ts";
+import { de } from "./elision.ts";
 
 export const entrance: Entrance = {
   signIn: {
@@ -160,7 +161,7 @@ export const entrance: Entrance = {
       none: "Aucune autre deuxième étape",
       service: "Service",
       add: (service) => `Ajouter ${service}`,
-      code: (service) => `Code de ${service}`,
+      code: (service) => `Code ${de(service)}`,
       added: "Deuxième étape ajoutée",
       question: (name) => `Supprimer la deuxième étape ${name}`,
       consequence: "Cette étape ne permettra plus de se connecter",

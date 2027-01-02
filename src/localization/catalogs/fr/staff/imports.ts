@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -390,7 +391,7 @@ export const imports: StaffTexts["imports"] = {
     Present: () => "Règle de taxation pour le même cas déjà dans wsctl, qui reste inchangée",
     Unbilled: ({ since }) => `Payé jusqu’au ${format.day(since)}, puis facturé par le travail quotidien`,
     Met: () => "Même nom déjà présent dans wsctl, qui reste inchangé",
-    NoPackage: ({ panel }) => `Installation par l’équipe jusqu’au choix d’un forfait de ${panel}`,
+    NoPackage: ({ panel }) => `Installation par l’équipe jusqu’au choix d’un forfait ${de(panel)}`,
     Unpriced: () => "Sans prix, donc impossible à commander",
     Hidden: () => "Masquée jusqu’à ce que l’équipe l’affiche, car le produit était déjà dans wsctl",
   }),

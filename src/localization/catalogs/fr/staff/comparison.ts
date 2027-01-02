@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -65,7 +66,7 @@ export const comparison: StaffTexts["comparison"] = {
     plan: (plan: string, name: string) => `Formule « ${plan} », ${name}`,
     suspend: (name: string) => `Suspendre ${name}`,
     resume: (name: string) => `Rétablir ${name}`,
-    end: (service: string) => `Fin de ${service}`,
+    end: (service: string) => `Fin ${de(service)}`,
     monthly: (amount: string) => `${amount} / mois`,
   },
   take: {

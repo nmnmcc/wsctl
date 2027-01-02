@@ -1,10 +1,11 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
 export const store: CustomerTexts["store"] = {
-  about: (company: string) => `Produits et prix de ${company}`,
+  about: (company: string) => `Produits et prix ${de(company)}`,
   nothing: "Aucun produit",
   soldOut: "Épuisé",
   wait: {
@@ -72,11 +73,11 @@ export const store: CustomerTexts["store"] = {
   linkedNoMore: (parts: string): string => `Choix du lien qui ne sont plus disponibles : ${parts}`,
   addHosting: "Ajouter un hébergement",
   taxed: (taxes: string): string => `Dont ${taxes}`,
-  untaxed: (taxes: string): string => `Plus ${taxes}`,
+  untaxed: (taxes: string): string => `Taxes en sus : ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
   byProduct: (taxes: string): string => `${taxes}, selon le produit`,
   byAddress: (taxes: string): string => `${taxes}, selon l’adresse exacte`,
-  taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
+  taxIn: (tax: string, country: string): string => `${tax} (${country})`,
   noTaxes: "Aucune taxe",
   listed: { label: "Prix", with_taxes: "Taxes comprises", without_taxes: "Hors taxes" },
   stages: { configure: "Configuration", checkout: "Commande", done: "Suivi" },
@@ -157,7 +158,21 @@ export const store: CustomerTexts["store"] = {
     addOne: (name) => `Ajouter ${name}`,
     added: "Ajouté",
     take: "Choisir",
+    takeOne: (name) => `Choisir ${name}`,
     chosen: "Choisi",
+    chosenOne: (name) => `Choisi : ${name}`,
+    found: (all, free) => {
+      const available = plural(free, {
+        one: `${free.text} disponible`,
+        many: `${free.text} disponibles`,
+        other: `${free.text} disponibles`,
+      });
+      return plural(all, {
+        one: `${all.text} domaine, ${available}`,
+        many: `${all.text} de domaines, ${available}`,
+        other: `${all.text} domaines, ${available}`,
+      });
+    },
     premiumTerm: (price, renewal) => `${price} la première année, puis ${renewal} par an`,
     similar: "Noms proches",
     code: "Code",
@@ -234,7 +249,7 @@ export const store: CustomerTexts["store"] = {
     },
     noLanguage: "Non indiquée",
     years: "Durée",
-    yearsOf: (name: string): string => `Durée de ${name}`,
+    yearsOf: (name: string): string => `Durée ${de(name)}`,
     nameservers: "Serveurs de noms",
     nameserversHint: "Un par ligne, deux au moins ; vide pour ceux par défaut",
     category: "Catégorie",

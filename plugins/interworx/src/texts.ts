@@ -94,7 +94,7 @@ export const texts = Plugin.texts({
     about: "Comptes d’hébergement web",
     access: {
       user: {
-        name: { label: "Adresse e-mail", hint: "Vide : clé API" },
+        name: { label: "Adresse e-mail", hint: "Vide : clé d’API" },
         secret: { label: "Mot de passe" },
       },
       key: {

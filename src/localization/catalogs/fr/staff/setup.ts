@@ -3,6 +3,7 @@ import { Array } from "effect";
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { titles } from "../customer/titles.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -514,7 +515,8 @@ export const setup: StaffTexts["setup"] = {
     cycle: "Période",
     shortest: "La plus courte",
     currency: "Devise",
-    usualCurrency: "Devise par défaut",
+    homeCurrency: (code) => `Devise locale (${code})`,
+    usualCurrency: (code) => `Devise par défaut (${code})`,
     tag: "Code",
     script: "Script",
     products: "Prix des produits",
@@ -720,8 +722,8 @@ export const setup: StaffTexts["setup"] = {
     monthlyCost: "Coût par mois",
     enter: "Se connecter au panneau",
     filling: "Ordre de remplissage",
-    fillings: { emptiest: "Le plus vide d’abord", inTurn: "L’un après l’autre" },
-    fillAs: { emptiest: "Remplir le plus vide d’abord", inTurn: "Remplir l’un après l’autre" },
+    fillings: { emptiest: "Le plus vide d’abord", inTurn: "À tour de rôle" },
+    fillAs: { emptiest: "Remplir le plus vide d’abord", inTurn: "Répartir à tour de rôle" },
     filled: "Enregistré",
     hostname: "Nom d’hôte",
     port: "Port",
@@ -745,7 +747,7 @@ export const setup: StaffTexts["setup"] = {
       works: "Connecté",
       silent: (hostname: string) => `${hostname} ne répond pas`,
       refused: "Accès refusé par le panneau",
-      untrusted: (hostname: string) => `Certificat de ${hostname} non approuvé`,
+      untrusted: (hostname: string) => `Certificat ${de(hostname)} non approuvé`,
       compare: "Empreinte SHA-256 ; doit correspondre au certificat du serveur",
       trust: "Approuver le certificat",
       trusted: "Empreinte SHA-256 approuvée :",
@@ -1051,7 +1053,8 @@ export const setup: StaffTexts["setup"] = {
     directoryHint: "Absolu avec /, sinon depuis le dossier personnel",
     hostKey: "Empreinte du serveur",
     hostKeyHint: "Commence par SHA256:",
-    publicKey: "Clé publique",
+    serverKey: "Clé publique SSH pour le serveur",
+    publicKey: "Clé publique de chiffrement",
     noKey: "Aucune clé",
     keyHint: "Ligne pour ~/.ssh/authorized_keys :",
     makeKey: "Créer une clé",
@@ -1253,7 +1256,7 @@ export const setup: StaffTexts["setup"] = {
       Array.join([...Array.map(brought, (one) => ended[one]), "paramètres et données conservés"], " ; "),
     remains: "Données d’extensions retirées",
     forget: "Supprimer",
-    forgetQuestion: (name: string) => `Supprimer les données de ${name}`,
+    forgetQuestion: (name: string) => `Supprimer les données ${de(name)}`,
     forgetConsequence: "Paramètres et données supprimés ; les paiements restent dans la comptabilité",
   },
   registration: {
@@ -1296,8 +1299,8 @@ export const setup: StaffTexts["setup"] = {
     owner: "Concerne",
     ofTickets: (department) => `Demandes : ${department}`,
     test: "Valeur d’essai",
-    fixed: (values) => `Définitif, rempli ${values} fois`,
-    values: (kind, values) => `${kind}, rempli ${values} fois`,
+    fixed: (values) => `Définitif, rempli ${values.text} fois`,
+    values: (kind, values) => `${kind}, rempli ${values.text} fois`,
     filled: "Rempli",
     enabled: "Utilisé",
     off: "Inutilisé",
@@ -1407,7 +1410,7 @@ export const setup: StaffTexts["setup"] = {
     issuer: "Émetteur (issuer)",
     issuerHint: "Sans /.well-known/openid-configuration",
     directoryHint: "Vide : tout compte Microsoft ; sinon https://login.microsoftonline.com/<ID>/v2.0",
-    clientId: "ID client",
+    clientId: "Identifiant client",
     secret: "Secret client",
     returnUrl: "Adresse de retour",
     people: "Personnes",
@@ -1765,7 +1768,7 @@ export const setup: StaffTexts["setup"] = {
     assigned: "Travail attribué",
     leave: {
       action: "Bloquer le compte",
-      title: (name) => `Bloquer le compte de ${name}`,
+      title: (name) => `Bloquer le compte ${de(name)}`,
       at: "Date et heure",
       atHint: "Vide : immédiatement",
       handOver: "Transmission",

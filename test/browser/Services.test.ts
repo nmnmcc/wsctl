@@ -268,6 +268,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const looksRight = looksRightOn(page, problems);
       yield* go(page, "/sites/toechter.example");
       yield* asked(() => main.getByRole("row", { name: /^Hosting/u }).waitFor());
+      // Nothing has been counted yet, and the panel tells all the same how much is there.
+      yield* asked(() =>
+        main
+          .locator(".meter")
+          .filter({ hasText: /^Files/u })
+          .waitFor(),
+      );
       yield* looksRight;
 
       yield* follow(page, "Usage");

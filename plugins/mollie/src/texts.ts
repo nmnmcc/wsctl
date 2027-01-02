@@ -83,7 +83,7 @@ export const texts = Plugin.texts({
         label: "Enregistrer les moyens de paiement pour les renouvellements",
       },
       apiKey: {
-        label: "Clé API",
+        label: "Clé d’API",
       },
     },
   }),

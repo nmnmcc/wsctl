@@ -350,7 +350,7 @@ export const DomainRecords = Html.component({
                 .class("row")
                 .children(
                   fields.submit(own.records.publish(format.count(changes.length))),
-                  form.changes(Button(h, { label: common.undo, look: "side" }), form.former),
+                  form.back(Button(h, { label: common.undo, look: "side" })),
                 ),
           ),
           h.div.class("parts").children(Receiving(), Passing()),

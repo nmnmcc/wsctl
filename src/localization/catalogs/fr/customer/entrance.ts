@@ -1,5 +1,6 @@
 import { pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -95,7 +96,7 @@ export const entrance: CustomerTexts["entrance"] = {
     declined: "Refusé ; aucun e-mail n’est redirigé",
   },
   parting: {
-    asks: (name, host) => `À la demande de ${name} (${host})`,
+    asks: (name, host) => `À la demande ${de(name)} (${host})`,
     going: "Déconnexion en cours…",
     stay: "Garder la session ouverte",
   },

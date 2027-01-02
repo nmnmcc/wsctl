@@ -9,6 +9,7 @@ export const frame: CustomerTexts["frame"] = {
     account: "Cuenta",
   },
   terms: "Condiciones del servicio",
+  mailsIn: (language) => `Correos y documentos: ${language}`,
   switchAccount: "Cambiar de cuenta",
   privacy: "Política de privacidad",
   accept: <A>(terms: A, privacy: A | null): ReadonlyArray<A | string> =>

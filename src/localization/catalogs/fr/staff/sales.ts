@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -24,6 +25,7 @@ export const sales: StaffTexts["sales"] = {
   first: "Premier paiement",
   nextDue: "Prochaine échéance",
   agreedHint: "Avant remise du groupe",
+  agreedFor: (price) => `Prix dans la boutique : ${price}, avant remise du groupe`,
   orderedOn: "Date de commande",
   endedOn: "Date de fin",
   keptUntil: "Données supprimées le",
@@ -33,7 +35,7 @@ export const sales: StaffTexts["sales"] = {
   /** Records of services and domains that have ended. */
   record: {
     remove: "Supprimer la fiche",
-    question: (name: string) => `Supprimer la fiche de ${name}`,
+    question: (name: string) => `Supprimer la fiche ${de(name)}`,
     consequence: "Options supplémentaires comprises ; le journal reste ; action définitive",
   },
   notes: "Notes internes",
@@ -591,7 +593,7 @@ export const sales: StaffTexts["sales"] = {
     staff: "Équipe",
     monthly: "Revenu mensuel",
     becomes: (from, to) => `${from} → ${to}`,
-    ends: (product) => `Résiliation de ${product}`,
+    ends: (product) => `Résiliation ${de(product)}`,
     end: "Fin",
     asked: "Demandée",
     reason: (cause) => `Motif : ${cause}`,
@@ -639,7 +641,7 @@ export const sales: StaffTexts["sales"] = {
   },
   priceChange: {
     timing: "Entrée en vigueur",
-    ofProduct: (product: string) => `Modifier le prix de ${product}`,
+    ofProduct: (product: string) => `Modifier le prix ${de(product)}`,
     /** The billing cycle and the currency of a price in the store. */
     paid: (cycle: string, currency: string) => `${cycle}, ${currency}`,
     of: "S’applique à",
@@ -872,7 +874,7 @@ export const sales: StaffTexts["sales"] = {
     renew: "Renouveler",
     workQuestion: {
       register: (name: string) => `Enregistrer ${name}`,
-      transfer: (name: string) => `Lancer le transfert de ${name}`,
+      transfer: (name: string) => `Lancer le transfert ${de(name)}`,
       renew: (name: string) => `Renouveler ${name}`,
     },
     charged: "Facturé par le bureau d’enregistrement ; action définitive",

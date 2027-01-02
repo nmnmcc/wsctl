@@ -49,11 +49,11 @@ export const texts = Plugin.texts({
     },
   }),
   fr: words({
-    about: "Clé API, adresse IP autorisée",
+    about: "Clé d’API, adresse IP autorisée",
     settings: {
       username: { label: "Nom d’utilisateur du revendeur" },
       sandbox: { label: "Environnement de test" },
-      apiKey: { label: "Clé API" },
+      apiKey: { label: "Clé d’API" },
     },
   }),
   "pt-BR": words({

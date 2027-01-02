@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -224,7 +225,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "Numéro ou objet",
     ask: "Demander un devis",
     askAgain: "Demander à nouveau",
-    asked: (company) => `En attente de ${company}`,
+    asked: (company) => `En attente ${de(company)}`,
     sentOn: "Envoyé",
     version: "Version",
     about: "Description",

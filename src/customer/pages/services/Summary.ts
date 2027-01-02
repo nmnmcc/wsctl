@@ -53,6 +53,7 @@ import { ReverseForm } from "./ReverseForm.ts";
 import { partsOf, rightsOf, websiteAt } from "./Rights.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
+import { SpaceInShort } from "./Space.ts";
 import { Meters } from "./Used.ts";
 
 const icons = { start: "play", shutdown: "suspend", reboot: "renew" } as const;
@@ -394,7 +395,11 @@ export const Summary = Html.component({
               )
             : isCounted &&
                 Loaded(h, words, h.queries.usage, ({ last }) =>
-                  last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
+                  last !== null
+                    ? Meters(h, words, texts, last)
+                    : rights.space
+                      ? SpaceInShort(h, { props: { service } })
+                      : h.p.class("faint").children(usageTexts.unknown),
                 ),
           service.isMetered &&
             Loaded(h, words, h.queries.metering, ({ cost, limit }) =>

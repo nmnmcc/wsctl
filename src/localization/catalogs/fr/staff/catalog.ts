@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -636,7 +637,7 @@ export const catalog: StaffTexts["catalog"] = {
     margin: "Marge",
     marginShare: "Marge en %",
     taxes: "Taxes comprises dans les prix",
-    readFrom: (name: string) => `Lecture de ${name}`,
+    readFrom: (name: string) => `Lecture ${de(name)}`,
     period: "Pour",
     currency: "Devise",
     price: "Prix",
@@ -679,7 +680,7 @@ export const catalog: StaffTexts["catalog"] = {
       endingHint: "95 : 12,10 devient 12,95 ; vide : sans arrondi",
       years: "Durée maximale en années",
       withRedemption: "Inclure les frais de rédemption",
-      again: (name: string) => `Lire les coûts de ${name}`,
+      again: (name: string) => `Lire les coûts ${de(name)}`,
       done: "Coûts lus",
       before: "Ancien coût",
       after: "Nouveau coût",

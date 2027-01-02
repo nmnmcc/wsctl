@@ -166,7 +166,7 @@ const WithAge = Html.component({
     const command = `age --decrypt --identity ${keyFile} << END\n${challenge.sealed}END`;
     return h.div.class("stack").children(
       h.p.class("faint small").children(own.runCommand),
-      h.pre.class("card").attr("tabindex", "0").children(command),
+      h.pre.class("card").attr("translate", "no").children(command),
       Copyable(h, { props: { text: command, label: words.messages.common.copy } }),
       AnswerForm(h, {
         props: { initial: { answer: "" }, subject: challenge.recipient, success: own.confirmed },

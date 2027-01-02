@@ -19,6 +19,7 @@ export const sales = {
   first: "First payment",
   nextDue: "Next due date",
   agreedHint: "Before group discount",
+  agreedFor: (price: string) => `Store price ${price}, before group discount`,
   orderedOn: "Ordered on",
   endedOn: "Ended on",
   /** Of a website that has ended, whose account is still kept. */

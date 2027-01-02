@@ -157,7 +157,15 @@ export const store = {
     addOne: (name: string): string => `Add ${name}`,
     added: "Added",
     take: "Select",
+    takeOne: (name: string): string => `Select ${name}`,
     chosen: "Selected",
+    chosenOne: (name: string): string => `Selected: ${name}`,
+    /** Says that an answer is there, for whoever does not see the list. */
+    found: (all: Count, free: Count): string =>
+      plural(all, {
+        one: `${all.text} domain, ${free.text} available`,
+        other: `${all.text} domains, ${free.text} available`,
+      }),
     premiumTerm: (price: string, renewal: string): string => `${price} for the first year, then ${renewal} per year`,
     /** Names that come near to the wanted one. */
     similar: "Similar",

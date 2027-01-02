@@ -151,7 +151,14 @@ export const store: CustomerTexts["store"] = {
     addOne: (name) => `${name} hinzufügen`,
     added: "Hinzugefügt",
     take: "Wählen",
+    takeOne: (name) => `${name} wählen`,
     chosen: "Gewählt",
+    chosenOne: (name) => `Gewählt: ${name}`,
+    found: (all, free) =>
+      plural(all, {
+        one: `${all.text} Domain, ${free.text} verfügbar`,
+        other: `${all.text} Domains, ${free.text} verfügbar`,
+      }),
     premiumTerm: (price, renewal) => `${price} im ersten Jahr, danach ${renewal} pro Jahr`,
     similar: "Ähnlich",
     code: "Code",

@@ -63,9 +63,9 @@ export const texts = Plugin.texts({
     administration: "帳套編號",
     category: "收入類別",
     usual: "留空則使用預設類別",
-    untaxed: "免稅銷售的加值稅稅率",
-    reverseCharge: "歐盟反向課徵的加值稅稅率",
-    outside: "歐盟以外銷售的加值稅稅率",
+    untaxed: "免稅銷售的增值稅稅率",
+    reverseCharge: "歐盟反向課徵的增值稅稅率",
+    outside: "歐盟以外銷售的增值稅稅率",
     payments: "記入付款",
   }),
   ja: words({

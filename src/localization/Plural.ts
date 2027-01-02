@@ -54,11 +54,17 @@ export type Forms<L extends OwnLanguage> = FormsOf<Category<L>>;
  */
 export const pluralOf = <L extends OwnLanguage>(language: L) => pluralsOf<Category<L>>(language);
 
+/** Which form goes with a number. Brazil writes "0 arquivos", where CLDR has the zero of Portuguese as one thing. */
+export const formWith = (language: string) => {
+  const rules = new Intl.PluralRules(language);
+  return (value: number): Intl.LDMLPluralRule => (value === 0 && language === "pt-BR" ? "other" : rules.select(value));
+};
+
 /** The same for a language that wsctl itself does not have, whose forms are named along with it. */
 export const pluralsOf = <C extends Intl.LDMLPluralRule>(language: string) => {
-  const rules = new Intl.PluralRules(language);
+  const formOf = formWith(language);
   return (count: Count, forms: FormsOf<C>): string => {
     const byCategory: Partial<Record<Intl.LDMLPluralRule, string>> = forms;
-    return byCategory[rules.select(count.value)] ?? forms.other;
+    return byCategory[formOf(count.value)] ?? forms.other;
   };
 };

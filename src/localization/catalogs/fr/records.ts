@@ -13,6 +13,7 @@ import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
+import { de } from "./elision.ts";
 import { vocabulary } from "./vocabulary.ts";
 
 const plural = pluralOf("fr");
@@ -43,16 +44,16 @@ export const invoice: Messages["invoice"] = {
   promotion: (code, name) => `Promotion ${code} – ${name}`,
   bundle: (bundle, name) => `${bundle} – ${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
-  registration: (domain, n) => `Enregistrement de ${domain} pour ${years(n)}`,
-  transfer: (domain, n) => `Transfert de ${domain}, prolongé de ${years(n)}`,
-  renewal: (domain, n) => `Renouvellement de ${domain} pour ${years(n)}`,
+  registration: (domain, n) => `Enregistrement ${de(domain)} pour ${years(n)}`,
+  transfer: (domain, n) => `Transfert ${de(domain)}, prolongé de ${years(n)}`,
+  renewal: (domain, n) => `Renouvellement ${de(domain)} pour ${years(n)}`,
   includedWith: (name) => `Inclus dans ${name}`,
   forYears: {
     register: (n) => `Enregistrement, ${years(n)}`,
     transfer: (n) => `Transfert, prolongé de ${years(n)}`,
   },
-  change: (from, to) => `Passage de ${from} à ${to}`,
-  changedOptions: (name) => `Changement des options de ${name}`,
+  change: (from, to) => `Passage ${de(from)} à ${to}`,
+  changedOptions: (name) => `Changement des options ${de(name)}`,
   priceThen: (price) => `Prix ensuite : ${price}`,
   serviceGoesOn: (name) => `Renouvellement : ${name}`,
   domainGoesOn: "Renouvellement",
@@ -68,8 +69,8 @@ export const invoice: Messages["invoice"] = {
   rest: (share, what) => `Solde (${share}) : ${what}`,
   lateFee: "Frais de retard de paiement",
   late: {
-    grace: (domain) => `Frais pour le renouvellement tardif de ${domain}`,
-    redemption: (domain) => `Frais pour la récupération de ${domain}`,
+    grace: (domain) => `Frais pour le renouvellement tardif ${de(domain)}`,
+    redemption: (domain) => `Frais pour la récupération ${de(domain)}`,
   },
   funds: "Crédit du compte",
   refunded: "Paiement remboursé",
@@ -300,9 +301,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TransactionEdited: ({ reference }) => `Transaction ${reference} modifiée`,
   BankStatementRead: ({ account, count }) =>
     plural(format.count(count), {
-      one: `Relevé bancaire de ${account} importé : ${format.number(count)} nouvel encaissement`,
-      many: `Relevé bancaire de ${account} importé : ${format.number(count)} de nouveaux encaissements`,
-      other: `Relevé bancaire de ${account} importé : ${format.number(count)} nouveaux encaissements`,
+      one: `Relevé bancaire ${de(account)} importé : ${format.number(count)} nouvel encaissement`,
+      many: `Relevé bancaire ${de(account)} importé : ${format.number(count)} de nouveaux encaissements`,
+      other: `Relevé bancaire ${de(account)} importé : ${format.number(count)} nouveaux encaissements`,
     }),
   BankEntriesIgnored: ({ count }) =>
     plural(format.count(count), {
@@ -373,12 +374,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Paiement ${reference} de la facture ${number} enregistré dans ${program} : ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
-      ? `Facture ${number} auprès de ${system} : ${vocabulary.clearanceState[state]}`
-      : `${vocabulary.documentKind[correction.kind]} ${correction.number} sur la facture ${number} auprès de ${system} : ${vocabulary.clearanceState[state]}`,
+      ? `Facture ${number} auprès ${de(system)} : ${vocabulary.clearanceState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} sur la facture ${number} auprès ${de(system)} : ${vocabulary.clearanceState[state]}`,
   SupplierInvoiceReceived: ({ kind, number, source, supplier, total }) =>
-    `Reçu de ${supplier} par ${source} : ${vocabulary.documentKind[kind]} ${number}, ${format.money(total)}`,
+    `Reçu ${de(supplier)} par ${source} : ${vocabulary.documentKind[kind]} ${number}, ${format.money(total)}`,
   SupplierInvoiceForwarded: ({ kind, number, supplier, to }) =>
-    `Transféré à ${to} : ${vocabulary.documentKind[kind]} ${number} de ${supplier}`,
+    `Transféré à ${to} : ${vocabulary.documentKind[kind]} ${number} ${de(supplier)}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     plural(format.count(count), {
       one: `${format.number(count)} document émis depuis le ${format.day(since)} transmis à ${program}`,
@@ -421,7 +422,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServiceEdited: ({ changes, service }) =>
     different(inWords, `Modification du service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
-  ConsoleOpened: ({ service }) => `Ouverture de la console de ${service}`,
+  ConsoleOpened: ({ service }) => `Ouverture de la console ${de(service)}`,
   DeedDone: ({ deed, service }) => `${inWords(deed)} : ${service}`,
   PluginDeedDone: ({ deed, page }) => `Action « ${inWords(deed)} » exécutée sous « ${inWords(page)} »`,
   ServiceFieldPasswordShown: ({ field, service }) =>
@@ -452,7 +453,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SshKeyAdded: ({ fingerprint, name, service }) => `Ajout de la clé SSH ${name} (${fingerprint}) au service ${service}`,
   SshKeyRemoved: ({ fingerprint, name, service }) =>
     `Suppression de la clé SSH ${name} (${fingerprint}) du service ${service}`,
-  SiteBackupDownloaded: ({ file, service }) => `Téléchargement de ${file} du service ${service}`,
+  SiteBackupDownloaded: ({ file, service }) => `Téléchargement ${de(file)} du service ${service}`,
   SiteBackupRemoved: ({ madeAt, service }) =>
     `Suppression de la sauvegarde du ${format.moment(madeAt)} du service ${service}`,
   SiteRestored: ({ madeAt, service }) =>
@@ -460,10 +461,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Échec de la restauration du service ${service} à partir de la sauvegarde du ${format.moment(madeAt)}`,
   RelocationOrdered: ({ from, service, startsAt, to }) =>
-    `Déplacement du service ${service} de ${from} vers ${to} prévu le ${format.instant(startsAt)}`,
-  ServiceRelocated: ({ from, service, to }) => `Service ${service} déplacé de ${from} vers ${to}`,
-  RelocationFailed: ({ from, service, to }) => `Service ${service} non déplacé de ${from} vers ${to}`,
-  RelocationCancelled: ({ from, service, to }) => `Déplacement du service ${service} de ${from} vers ${to} annulé`,
+    `Déplacement du service ${service} ${de(from)} vers ${to} prévu le ${format.instant(startsAt)}`,
+  ServiceRelocated: ({ from, service, to }) => `Service ${service} déplacé ${de(from)} vers ${to}`,
+  RelocationFailed: ({ from, service, to }) => `Service ${service} non déplacé ${de(from)} vers ${to}`,
+  RelocationCancelled: ({ from, service, to }) => `Déplacement du service ${service} ${de(from)} vers ${to} annulé`,
   FormerAccountDeleted: ({ server, service }) => `Ancien compte du service ${service} supprimé sur ${server}`,
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
@@ -492,14 +493,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       reinstall: `Réinstallation de la machine du service ${service}`,
     })[action],
   ForwardConsentAsked: ({ to }) => `Demande d’accord à ${to} pour une redirection d’e-mails`,
-  ForwardConsentGiven: ({ by }) => `Accord de ${by} pour une redirection d’e-mails`,
-  ForwardConsentDeclined: ({ by }) => `Refus de ${by} pour une redirection d’e-mails`,
+  ForwardConsentGiven: ({ by }) => `Accord ${de(by)} pour une redirection d’e-mails`,
+  ForwardConsentDeclined: ({ by }) => `Refus ${de(by)} pour une redirection d’e-mails`,
   LicenseReleased: ({ service }) => `Licence du service ${service} libérée de son emplacement`,
   LicenseKeyReplaced: ({ service }) => `Clé de licence du service ${service} remplacée`,
   PassGiven: ({ service, to, until }) =>
-    `Envoi à ${to} d’un lien vers le panneau de contrôle de ${service}, valable jusqu’au ${format.moment(until)}`,
-  PassWithdrawn: ({ service, to }) => `Fin de l’accès de ${to} au panneau de contrôle de ${service}`,
-  PassUsed: ({ by, service }) => `Connexion au panneau de contrôle de ${service} avec le lien destiné à ${by}`,
+    `Envoi à ${to} d’un lien vers le panneau de contrôle ${de(service)}, valable jusqu’au ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Fin de l’accès ${de(to)} au panneau de contrôle ${de(service)}`,
+  PassUsed: ({ by, service }) => `Connexion au panneau de contrôle ${de(service)} avec le lien destiné à ${by}`,
   CancellationRequested: ({ endsOn, service }) => `Fin du service ${service} fixée au ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Annulation de la résiliation du service ${service}`,
   UsageLimitSet: ({ limit, service }) =>
@@ -519,7 +520,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnenteredShown: ({ names }) => `${format.list(names)} affiché à nouveau parmi ce qui reste à saisir`,
   ServiceCorrected: ({ service }) => `Alignement du service ${service} sur son serveur`,
   ServiceEntered: ({ service }) => `Service ${service} saisi à la main`,
-  ServiceHandedOver: ({ service, from, to }) => `Service ${service} transféré de ${from} à ${to}`,
+  ServiceHandedOver: ({ service, from, to }) => `Service ${service} transféré ${de(from)} à ${to}`,
   PricesChanged: ({ of, count, day }) =>
     of === "Services"
       ? plural(format.count(count), {
@@ -551,9 +552,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ({ field }) => vocabulary.domainField[field],
       changes,
     ),
-  TransferPrepared: ({ domain }) => `Code de transfert de ${format.host(domain)} ajouté`,
+  TransferPrepared: ({ domain }) => `Code de transfert ${de(format.host(domain))} ajouté`,
   DomainEntered: ({ domain }) => `Domaine ${format.host(domain)} saisi à la main`,
-  DomainHandedOver: ({ domain, from, to }) => `Domaine ${format.host(domain)} transféré de ${from} à ${to}`,
+  DomainHandedOver: ({ domain, from, to }) => `Domaine ${format.host(domain)} transféré ${de(from)} à ${to}`,
   DomainRenewedByOther: ({ domain, until }) =>
     `Domaine ${format.host(domain)} renouvelé jusqu’au ${format.day(until)}, payé par quelqu’un d’autre`,
   DomainOffered: ({ domain, to, until }) =>
@@ -601,7 +602,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
       sign: `Activation de DNSSEC pour ${format.host(domain)}`,
       unsign: `Désactivation de DNSSEC pour ${format.host(domain)}`,
-      recall: `Arrêt du transfert de ${format.host(domain)}`,
+      recall: `Arrêt du transfert ${de(format.host(domain))}`,
       release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
       removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],
@@ -659,8 +660,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Modification de la dépense « ${expense} » chez ${supplier} : ${format.money(amount)}`,
   ExpenseDeleted: ({ amount, expense, supplier }) =>
     `Suppression de la dépense « ${expense} » chez ${supplier} : ${format.money(amount)}`,
-  ExpenseFileAdded: ({ expense, file }) => `Ajout de ${file} à la dépense « ${expense} »`,
-  ExpenseFileRemoved: ({ expense, file }) => `Suppression de ${file} de la dépense « ${expense} »`,
+  ExpenseFileAdded: ({ expense, file }) => `Ajout ${de(file)} à la dépense « ${expense} »`,
+  ExpenseFileRemoved: ({ expense, file }) => `Suppression ${de(file)} de la dépense « ${expense} »`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null
@@ -697,8 +698,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TimeRemoved: ({ project }) => `Suppression du temps passé dans le projet « ${project} »`,
   TimeBilled: ({ amount, minutes, project }) =>
     `Facturation de ${format.minutes(minutes)} de travail du projet « ${project} » pour ${format.money(amount)}`,
-  ProjectFileAdded: ({ file, project }) => `Ajout de ${file} au projet « ${project} »`,
-  ProjectFileRemoved: ({ file, project }) => `Suppression de ${file} du projet « ${project} »`,
+  ProjectFileAdded: ({ file, project }) => `Ajout ${de(file)} au projet « ${project} »`,
+  ProjectFileRemoved: ({ file, project }) => `Suppression ${de(file)} du projet « ${project} »`,
   ProjectNoted: ({ project }) => `Message à l’équipe dans le projet « ${project} »`,
   ProjectMessaged: ({ project }) => `Message au client dans le projet « ${project} »`,
   ProjectAnswered: ({ project }) => `Message dans le projet « ${project} »`,
@@ -719,8 +720,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketOpened: ({ ticket }) => `Ouverture de la demande ${ticket}`,
   TicketReplied: ({ ticket }) => `Réponse à la demande ${ticket}`,
   TicketNoted: ({ ticket }) => `Ajout d’une note interne à la demande ${ticket}`,
-  TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} accepté dans la demande ${ticket}`,
-  TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} refusé dans la demande ${ticket}`,
+  TicketMailAdmitted: ({ sender, ticket }) => `E-mail ${de(sender)} accepté dans la demande ${ticket}`,
+  TicketMailDismissed: ({ sender, ticket }) => `E-mail ${de(sender)} refusé dans la demande ${ticket}`,
   TicketEdited: ({ ticket, changes }) =>
     different(inWords, `Modification de la demande ${ticket}`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
@@ -729,7 +730,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Consultation du mot de passe sous « ${field} » dans la demande ${ticket}`,
   TicketDeleted: ({ ticket }) => `Suppression de la demande ${ticket}`,
   TicketsMerged: ({ ticket, merged }) => `Fusion de ${format.list(merged)} avec la demande ${ticket}`,
-  TicketsSeparated: ({ ticket, other }) => `Séparation de la demande ${ticket} et de ${other}`,
+  TicketsSeparated: ({ ticket, other }) => `Séparation de la demande ${ticket} et ${de(other)}`,
   TicketSplit: ({ ticket, into }) => `Déplacement de messages de la demande ${ticket} vers la nouvelle demande ${into}`,
   TicketRedacted: ({ ticket }) => `Caviardage de texte dans la demande ${ticket}`,
   TicketMessageDeleted: ({ ticket }) => `Suppression d’un message de la demande ${ticket}`,
@@ -767,7 +768,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     day === null ? "Date d’effacement du client retirée" : `Effacement du client prévu le ${format.day(day)}`,
   CustomerErased: () => "Effacement du client ; comptabilité conservée",
   CustomersMerged: ({ from }) => `Fusion du compte ${from} dans celui-ci`,
-  CustomersSplit: ({ from }) => `Compte de nouveau séparé de ${from}`,
+  CustomersSplit: ({ from }) => `Compte de nouveau séparé ${de(from)}`,
   DuplicateIgnored: () => "Signalé comme client distinct d’un autre compte",
   DuplicateRestored: () => "De nouveau signalé comme doublon possible d’un autre compte",
   AccountMarked: ({ status }) =>
@@ -783,7 +784,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Droits accordés à ${name} : ${allowed(format, permissions)}`
       : `Droits accordés à ${name} jusqu’au ${format.instant(until)} : ${allowed(format, permissions)}`,
   PermissionsDeclined: ({ name }) => `Droits refusés à ${name}`,
-  PermissionsEnded: ({ name }) => `Droits temporaires de ${name} retirés`,
+  PermissionsEnded: ({ name }) => `Droits temporaires ${de(name)} retirés`,
   AccountOffered: ({ name, until }) => `Compte proposé à ${name} jusqu’au ${format.day(until)}`,
   OfferWithdrawn: ({ name }) => `Retrait de la proposition du compte à ${name}`,
   OfferDeclined: ({ name }) => `Reprise du compte refusée : ${name}`,
@@ -801,7 +802,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     group === null ? "Client retiré de son groupe" : `Client placé dans le groupe « ${group} »`,
   FieldPasswordShown: ({ field }) => `Consultation du mot de passe sous « ${field} »`,
   PayerChanged: ({ payer }) =>
-    payer === null ? "Factures de nouveau au nom du client" : `Factures au nom de ${payer}`,
+    payer === null ? "Factures de nouveau au nom du client" : `Factures au nom ${de(payer)}`,
   MailsChosen: () => "Modification des e-mails à recevoir",
   CreditUseChosen: ({ isAutomatic }) =>
     isAutomatic
@@ -850,17 +851,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SignInFailed: ({ device: from, guessed }) =>
     `Échec de la connexion : ${device(from)} (${vocabulary.guessed[guessed]})`,
   SessionsEnded: ({ name, sessions }) =>
-    `Déconnexion de ${name} à ${plural(format.count(sessions), { one: `${format.number(sessions)} endroit`, many: `${format.number(sessions)} d’endroits`, other: `${format.number(sessions)} endroits` })}`,
+    `Déconnexion ${de(name)} à ${plural(format.count(sessions), { one: `${format.number(sessions)} endroit`, many: `${format.number(sessions)} d’endroits`, other: `${format.number(sessions)} endroits` })}`,
   EntryLinkMade: ({ name }) => `Création d’un lien de connexion pour ${name}`,
   PhonePinMade: () => "Création d’un code téléphonique",
   IdentityConnected: ({ name }) => `Association d’un compte ${name}`,
   IdentityDisconnected: ({ name }) => `Dissociation du compte ${name}`,
   ApplicationAllowed: ({ name }) => `Autorisation de l’application ${name}`,
-  ApplicationWithdrawn: ({ name }) => `Retrait de l’autorisation de ${name}`,
-  ApplicationSecretRenewed: ({ name }) => `Renouvellement du secret de ${name}`,
+  ApplicationWithdrawn: ({ name }) => `Retrait de l’autorisation ${de(name)}`,
+  ApplicationSecretRenewed: ({ name }) => `Renouvellement du secret ${de(name)}`,
   ApiKeyReplaced: ({ name, until }) =>
     `Remplacement de la clé d’API ${name} ; l’ancienne reste valable jusqu’au ${format.day(until)}`,
-  SecretReplaced: ({ name, secret }) => `Remplacement de « ${secret} » de ${name}`,
+  SecretReplaced: ({ name, secret }) => `Remplacement de « ${secret} » ${de(name)}`,
   SigningKeyReplaced: () => "Remplacement de la clé de signature pour les applications",
   CalendarShared: () => "Création de l’adresse iCal du calendrier",
   CalendarUnshared: () => "Révocation de l’adresse iCal du calendrier",
@@ -904,7 +905,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       return from === null ? `Tâche « ${todo} » laissée à toute l’équipe` : `Tâche « ${todo} » retirée à ${from.name}`;
     return from === null
       ? `Tâche « ${todo} » confiée à ${to.name}`
-      : `Tâche « ${todo} » transférée de ${from.name} à ${to.name}`;
+      : `Tâche « ${todo} » transférée ${de(from.name)} à ${to.name}`;
   },
   TodoDone: ({ todo }) => `Tâche « ${todo} » marquée comme terminée`,
   TodoReopened: ({ todo }) => `Tâche « ${todo} » marquée comme non terminée`,
@@ -912,7 +913,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     if (to === null) return `Étape « ${step} » rendue au responsable de la tâche « ${todo} »`;
     return from === null
       ? `Étape « ${step} » de la tâche « ${todo} » confiée à ${to.name}`
-      : `Étape « ${step} » de la tâche « ${todo} » transférée de ${from.name} à ${to.name}`;
+      : `Étape « ${step} » de la tâche « ${todo} » transférée ${de(from.name)} à ${to.name}`;
   },
   TodoStepDone: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme terminée`,
   TodoStepReopened: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme non terminée`,
@@ -959,7 +960,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Création de ${plural(format.count(count), { one: `${format.number(count)} code promotionnel`, many: `${format.number(count)} de codes promotionnels`, other: `${format.number(count)} codes promotionnels` })} au préfixe ${prefix}`,
-  ProductTried: ({ name, server }) => `Test de la mise en service de ${name} sur ${server}`,
+  ProductTried: ({ name, server }) => `Test de la mise en service ${de(name)} sur ${server}`,
   CostsChanged: ({ registrar, extensions }) =>
     `Nouveaux coûts chez ${registrar} pour ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, many: `${format.number(extensions)} d’extensions`, other: `${format.number(extensions)} extensions` })}`,
   PricesAdopted: ({ extensions }) =>
@@ -983,7 +984,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       return from === null ? `Travail laissé à toute l’équipe : ${work}` : `Travail retiré à ${from.name} : ${work}`;
     return from === null
       ? `Travail confié à ${to.name} : ${work}`
-      : `Travail transféré de ${from.name} à ${to.name} : ${work}`;
+      : `Travail transféré ${de(from.name)} à ${to.name} : ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null
@@ -1055,14 +1056,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BackupMade: ({ name, size }) => `Création de la sauvegarde ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Téléchargement de la sauvegarde ${name}`,
   ImportDone: ({ added, source }) =>
-    `${plural(format.count(added), { one: `${format.number(added)} enregistrement repris`, many: `${format.number(added)} d’enregistrements repris`, other: `${format.number(added)} enregistrements repris` })} de ${source}`,
+    `${plural(format.count(added), { one: `${format.number(added)} enregistrement repris`, many: `${format.number(added)} d’enregistrements repris`, other: `${format.number(added)} enregistrements repris` })} ${de(source)}`,
   WorkResumed: ({ madeAt }) => `Travail repris après la restauration de la sauvegarde du ${format.instant(madeAt)}`,
   EventReported: ({ address, name, text }) =>
     `${name}${text === "" ? "" : ` : ${text}`}${address === null ? "" : ` (${address})`}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Extensions de wsctl ${to} mises à jour ; sauvegarde préalable : ${backup}`
-      : `wsctl mis à jour de ${from} vers ${to} ; sauvegarde préalable : ${backup}`,
+      : `wsctl mis à jour ${de(from)} vers ${to} ; sauvegarde préalable : ${backup}`,
   NoteAdded: ({ sticky }) => (sticky ? "Ajout d’une note épinglée" : "Ajout d’une note"),
   NoteEdited: ({ sticky }) => (sticky ? "Modification d’une note épinglée" : "Modification d’une note"),
   NoteRemoved: () => "Suppression d’une note",

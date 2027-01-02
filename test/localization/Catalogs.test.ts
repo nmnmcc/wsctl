@@ -41,7 +41,7 @@ import { catalogs } from "#localization/Catalogs";
 import { common as french } from "#localization/catalogs/fr/common";
 import * as Format from "#localization/Format";
 import type { Messages } from "#localization/Messages";
-import { categories } from "#localization/Plural";
+import { categories, pluralOf } from "#localization/Plural";
 import * as Words from "#localization/Words";
 import * as StaffTexts from "#staff/Texts";
 
@@ -407,6 +407,34 @@ describe("Catalogs", () => {
     assert.deepStrictEqual(
       Array.map([0, 1, 2], (value) => progress({ value, text: `${value}` }, three)),
       ["0 tâche terminée sur 3", "1 tâche terminée sur 3", "2 tâches terminées sur 3"],
+    );
+  });
+
+  it("say in Brazilian Portuguese that there are none as they do of several", () => {
+    const files = pluralOf("pt-BR");
+    assert.deepStrictEqual(
+      Array.map([0, 1, 2], (value) =>
+        files(
+          { value, text: `${value}` },
+          { one: `${value} arquivo`, many: `${value} de arquivos`, other: `${value} arquivos` },
+        ),
+      ),
+      ["0 arquivos", "1 arquivo", "2 arquivos"],
+    );
+  });
+
+  it("shorten in French what stands before a name with a vowel", () => {
+    const { change } = catalogs.fr.invoice;
+    assert.deepStrictEqual(
+      Array.map(["Ada", "Émile", "Yves", "Yann", "Lena", "1&1"], (name) => change(name, "B")),
+      [
+        "Passage d’Ada à B",
+        "Passage d’Émile à B",
+        "Passage d’Yves à B",
+        "Passage de Yann à B",
+        "Passage de Lena à B",
+        "Passage de 1&1 à B",
+      ],
     );
   });
 

@@ -9,6 +9,8 @@ export const frame = {
     account: "Account",
   },
   terms: "Terms of service",
+  /** Of the account, whose language is another one than that of the pages. */
+  mailsIn: (language: string) => `Emails and documents: ${language}`,
   switchAccount: "Switch account",
   privacy: "Privacy policy",
   /** What somebody accepts, with the names of both as links where they lead to them. */

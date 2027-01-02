@@ -75,11 +75,11 @@ export const store: CustomerTexts["store"] = {
   linkedNoMore: (parts: string): string => `Ya no se ofrece como en el enlace: ${parts}`,
   addHosting: "Añadir alojamiento web",
   taxed: (taxes: string): string => `Incluye ${taxes}`,
-  untaxed: (taxes: string): string => `Más ${taxes}`,
+  untaxed: (taxes: string): string => `Impuestos aparte: ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
   byProduct: (taxes: string): string => `${taxes}, según el producto`,
   byAddress: (taxes: string): string => `${taxes}, según la dirección exacta`,
-  taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
+  taxIn: (tax: string, country: string): string => `${tax} (${country})`,
   noTaxes: "Sin impuestos",
   listed: { label: "Precios", with_taxes: "Con impuestos", without_taxes: "Sin impuestos" },
   stages: { configure: "Configuración", checkout: "Datos y pago", done: "Pedido" },
@@ -159,7 +159,21 @@ export const store: CustomerTexts["store"] = {
     addOne: (name) => `Añadir ${name}`,
     added: "Añadido",
     take: "Elegir",
+    takeOne: (name) => `Elegir ${name}`,
     chosen: "Elegido",
+    chosenOne: (name) => `Elegido: ${name}`,
+    found: (all, free) => {
+      const available = plural(free, {
+        one: `${free.text} disponible`,
+        many: `${free.text} disponibles`,
+        other: `${free.text} disponibles`,
+      });
+      return plural(all, {
+        one: `${all.text} dominio, ${available}`,
+        many: `${all.text} de dominios, ${available}`,
+        other: `${all.text} dominios, ${available}`,
+      });
+    },
     premiumTerm: (price, renewal) => `${price} el primer año, después ${renewal} al año`,
     similar: "Similares",
     code: "Código",

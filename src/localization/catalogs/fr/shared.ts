@@ -97,6 +97,7 @@ export const shared: SharedMessages = {
     off: "Non",
     owner: "Titulaire",
     inArea: (area, permissions) => `${area} : ${permissions}`,
+    noAccess: "aucun accès",
   },
   rule,
   statement,

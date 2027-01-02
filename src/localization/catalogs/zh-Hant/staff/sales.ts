@@ -19,6 +19,7 @@ export const sales: StaffTexts["sales"] = {
   first: "首期費用",
   nextDue: "下次付款期限",
   agreedHint: "客戶群組折扣前",
+  agreedFor: (price) => `商店價格 ${price}，客戶群組折扣前`,
   orderedOn: "下單日期",
   endedOn: "終止日期",
   keptUntil: "資料刪除日期",

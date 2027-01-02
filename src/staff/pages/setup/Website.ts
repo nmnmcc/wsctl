@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { ListPlaces } from "#components/Address";
 import { SelectField } from "#components/Control";
 import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
@@ -20,6 +21,7 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { Recurring } from "#domain/Cycle";
+import type { PlaceList } from "#domain/Places";
 import { addressIn } from "#domain/Site";
 import { CurrencyCode, Slug } from "#domain/Text";
 import { resolve } from "#domain/Translated";
@@ -65,6 +67,7 @@ export const Website = Html.component({
   queries: {
     products: { query: ListProducts, args: () => ({}) },
     websites: { query: ListWebsites, args: () => ({}) },
+    places: { query: ListPlaces, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
   },
 })
@@ -104,7 +107,7 @@ export const Website = Html.component({
                 props: { text, label: words.messages.common.copy, look: "side", about: title },
               }),
             ),
-            h.pre.attrs({ tabindex: "0", translate: "no" }).children(text),
+            h.pre.attr("translate", "no").children(text),
           );
 
       const labels: Readonly<Record<WidgetKind, string>> = {
@@ -118,15 +121,23 @@ export const Website = Html.component({
         name: setup.name,
         description: own.description,
       };
-      const money = SelectField<typeof Message.Type, CurrencyCode | "usual">(h, words, {
-        id: h.id("currency"),
-        name: "currency",
-        label: own.currency,
-        isRequired: true,
-        value: currency ?? "usual",
-        options: [{ value: "usual", label: own.usualCurrency }, ...currencies(words, site.currencies)],
-        onPick: (picked) => choose({ currency: picked === "usual" ? null : picked }),
-      });
+      /** What visitors see who have chosen none: the currency of the company's country, if it is on offer. */
+      const usual = (ofCountries: (typeof PlaceList.Type)["currencies"]) => {
+        const home = ofCountries[site.companyCountry ?? ""];
+        return home !== undefined && Array.some(site.currencies, (offered) => offered.code === home)
+          ? own.homeCurrency(home)
+          : own.usualCurrency(site.currencies[0]?.code ?? "");
+      };
+      const money = (ofCountries: (typeof PlaceList.Type)["currencies"]) =>
+        SelectField<typeof Message.Type, CurrencyCode | "usual">(h, words, {
+          id: h.id("currency"),
+          name: "currency",
+          label: own.currency,
+          isRequired: true,
+          value: currency ?? "usual",
+          options: [{ value: "usual", label: usual(ofCountries) }, ...currencies(words, site.currencies)],
+          onPick: (picked) => choose({ currency: picked === "usual" ? null : picked }),
+        });
 
       return Page(h, {
         props: { title: titles.Website },
@@ -177,90 +188,97 @@ export const Website = Html.component({
                   }),
                 ),
               ),
-              Loaded(h, words, sold, (products) => {
-                // Add-ons have no page in the store, and so nothing to show elsewhere.
-                const offered = Array.flatMap(products, ({ name, place, status }) =>
-                  !isSold(status) || place === null ? [] : [{ value: place.slug, label: resolve(name, [words.house]) }],
-                );
-                const product = model.product ?? offered[0]?.value;
-                const widget: Widget =
-                  kind === "product"
-                    ? {
-                        widget: kind,
-                        part,
-                        ...(product === undefined ? {} : { product }),
-                        ...(part === "price" && cycle !== null ? { cycle } : {}),
-                        ...(part === "price" && currency !== null ? { currency } : {}),
-                      }
-                    : { widget: kind, ...(kind === "extensions" && currency !== null ? { currency } : {}) };
-                const written = codeOf(widget, own, places);
-                return h.div.class("beside preview-beside").children(
-                  h.section.class("card stack").children(
-                    h.h2(own.widgets),
-                    Lines(
-                      h,
-                      own.widgets,
-                      Array.map(WidgetKind.literals, (each) => ({
-                        key: each,
-                        name: labels[each],
-                        href: StaffRoute.Website.href({ search: { widget: each } }),
-                        isCurrent: each === kind,
-                      })),
-                    ),
-                    kind === "product" &&
-                      h.div.class("stack").children(
-                        product !== undefined &&
-                          SelectField(h, words, {
-                            id: h.id("product"),
-                            name: "product",
-                            label: own.product,
-                            isRequired: true,
-                            value: product,
-                            options: offered,
-                            onPick: (picked) => choose({ product: picked }),
-                          }),
-                        SelectField(h, words, {
-                          id: h.id("part"),
-                          name: "part",
-                          label: own.part,
-                          isRequired: true,
-                          value: part,
-                          options: Array.map(ProductPart.literals, (value) => ({ value, label: parts[value] })),
-                          onPick: (picked) => choose({ part: picked }),
-                        }),
-                        part === "price" &&
-                          SelectField<typeof Message.Type, Recurring | "shortest">(h, words, {
-                            id: h.id("cycle"),
-                            name: "cycle",
-                            label: own.cycle,
-                            isRequired: true,
-                            value: cycle ?? "shortest",
-                            options: [
-                              { value: "shortest", label: own.shortest },
-                              ...Array.map(Recurring.literals, (value) => ({ value, label: cycles[value] })),
-                            ],
-                            onPick: (picked) => choose({ cycle: picked === "shortest" ? null : picked }),
-                          }),
-                        part === "price" && money,
-                      ),
-                    kind === "extensions" && money,
-                  ),
-                  h.div.class("stack stack-l").children(
+              Loaded(
+                h,
+                words,
+                AsyncResult.all({ places: h.queries.places, products: sold }),
+                ({ places: { currencies: ofCountries }, products }) => {
+                  // Add-ons have no page in the store, and so nothing to show elsewhere.
+                  const offered = Array.flatMap(products, ({ name, place, status }) =>
+                    !isSold(status) || place === null
+                      ? []
+                      : [{ value: place.slug, label: resolve(name, [words.house]) }],
+                  );
+                  const product = model.product ?? offered[0]?.value;
+                  const widget: Widget =
+                    kind === "product"
+                      ? {
+                          widget: kind,
+                          part,
+                          ...(product === undefined ? {} : { product }),
+                          ...(part === "price" && cycle !== null ? { cycle } : {}),
+                          ...(part === "price" && currency !== null ? { currency } : {}),
+                        }
+                      : { widget: kind, ...(kind === "extensions" && currency !== null ? { currency } : {}) };
+                  const written = codeOf(widget, own, places);
+                  return h.div.class("beside preview-beside").children(
                     h.section.class("card stack").children(
-                      h.h2(setup.preview.title),
-                      h.iframe
-                        .key(widgetPreviewOf({ ...widget, language: words.house }))
-                        .class("widget")
-                        .attrs({
-                          src: addressIn(site, widgetPreviewOf({ ...widget, language: words.house })),
-                          title: `${setup.preview.title} · ${labels[kind]}`,
-                        }),
+                      h.h2(own.widgets),
+                      Lines(
+                        h,
+                        own.widgets,
+                        Array.map(WidgetKind.literals, (each) => ({
+                          key: each,
+                          name: labels[each],
+                          href: StaffRoute.Website.href({ search: { widget: each } }),
+                          isCurrent: each === kind,
+                        })),
+                      ),
+                      kind === "product" &&
+                        h.div.class("stack").children(
+                          product !== undefined &&
+                            SelectField(h, words, {
+                              id: h.id("product"),
+                              name: "product",
+                              label: own.product,
+                              isRequired: true,
+                              value: product,
+                              options: offered,
+                              onPick: (picked) => choose({ product: picked }),
+                            }),
+                          SelectField(h, words, {
+                            id: h.id("part"),
+                            name: "part",
+                            label: own.part,
+                            isRequired: true,
+                            value: part,
+                            options: Array.map(ProductPart.literals, (value) => ({ value, label: parts[value] })),
+                            onPick: (picked) => choose({ part: picked }),
+                          }),
+                          part === "price" &&
+                            SelectField<typeof Message.Type, Recurring | "shortest">(h, words, {
+                              id: h.id("cycle"),
+                              name: "cycle",
+                              label: own.cycle,
+                              isRequired: true,
+                              value: cycle ?? "shortest",
+                              options: [
+                                { value: "shortest", label: own.shortest },
+                                ...Array.map(Recurring.literals, (value) => ({ value, label: cycles[value] })),
+                              ],
+                              onPick: (picked) => choose({ cycle: picked === "shortest" ? null : picked }),
+                            }),
+                          part === "price" && money(ofCountries),
+                        ),
+                      kind === "extensions" && money(ofCountries),
                     ),
-                    needsScript(widget) && code(own.script, scriptOf(places)),
-                    written !== null && code(own.tag, written),
-                  ),
-                );
-              }),
+                    h.div.class("stack stack-l").children(
+                      h.section.class("card stack").children(
+                        h.h2(setup.preview.title),
+                        h.iframe
+                          .key(widgetPreviewOf({ ...widget, language: words.house }))
+                          .class("widget")
+                          .attrs({
+                            src: addressIn(site, widgetPreviewOf({ ...widget, language: words.house })),
+                            title: `${setup.preview.title} · ${labels[kind]}`,
+                          }),
+                      ),
+                      needsScript(widget) && code(own.script, scriptOf(places)),
+                      written !== null && code(own.tag, written),
+                    ),
+                  );
+                },
+              ),
             ),
             Front(h, {
               props: { title: search.edit === "websites" ? own.websites : null, name: "edit" },

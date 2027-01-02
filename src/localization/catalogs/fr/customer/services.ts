@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -106,7 +107,7 @@ export const services: CustomerTexts["services"] = {
   },
   setup: {
     step: "Mise en service",
-    create: (product: string) => `Mise en service de ${product}`,
+    create: (product: string) => `Mise en service ${de(product)}`,
   },
   panel: {
     awaited: "L’accès au panneau de contrôle n’est pas encore prêt",
@@ -213,7 +214,7 @@ export const services: CustomerTexts["services"] = {
     connected: "Connecté",
     refused: "Connexion refusée",
     ended: "Connexion terminée",
-    screen: (name: string) => `Écran de ${name}`,
+    screen: (name: string) => `Écran ${de(name)}`,
   },
   /** The programs of a website and what they need, as its panel keeps them. */
   tools: {
@@ -225,7 +226,7 @@ export const services: CustomerTexts["services"] = {
       outdated: (has, newest) => `${has}, ${newest} disponible`,
       enter: "Se connecter",
       update: "Mettre à jour",
-      updating: (address) => `Mise à jour de ${address}`,
+      updating: (address) => `Mise à jour ${de(address)}`,
       mayBreak: "Les thèmes et les extensions restent tels quels et peuvent nécessiter une mise à jour",
       updated: "WordPress mis à jour",
       create: "Nouveau WordPress",
@@ -245,7 +246,7 @@ export const services: CustomerTexts["services"] = {
       create: "Nouvelle base de données",
       name: "Nom",
       done: "Base de données créée",
-      removal: (name) => `Suppression de ${name}`,
+      removal: (name) => `Suppression ${de(name)}`,
       lost: "Toutes les données qu’elle contient sont supprimées",
       removed: "Base de données supprimée",
       passwordChanged: "Mot de passe modifié",
@@ -259,7 +260,7 @@ export const services: CustomerTexts["services"] = {
       full: (name) => `Nom complet : ${name}`,
       create: "Nouveau compte FTP",
       done: "Compte FTP créé",
-      removal: (name) => `Suppression de ${name}`,
+      removal: (name) => `Suppression ${de(name)}`,
       filesStay: "Les fichiers sont conservés",
       removed: "Compte FTP supprimé",
       passwordChanged: "Mot de passe modifié",
@@ -408,7 +409,7 @@ export const services: CustomerTexts["services"] = {
     username: "Nom d’utilisateur",
     ownAddress: "Adresse de la boîte e-mail",
     phone: "Sur un téléphone",
-    code: (address: string) => `Paramètres de ${address} sous forme de code QR`,
+    code: (address: string) => `Paramètres ${de(address)} sous forme de code QR`,
     profile: "Télécharger le profil",
     profileHint: "Configure Mail sur iPhone, iPad et Mac",
     unmatched: {

@@ -1,5 +1,6 @@
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+import { de } from "../elision.ts";
 
 const plural = pluralOf("fr");
 
@@ -58,8 +59,8 @@ export const domains: CustomerTexts["domains"] = {
     lock: "Verrou de transfert",
     locked: (domain) => `${domain} est verrouillé`,
     unlocked: (domain) => `${domain} est déverrouillé`,
-    isProtected: (domain) => `Titulaire de ${domain} masqué`,
-    isOpen: (domain) => `Titulaire de ${domain} public`,
+    isProtected: (domain) => `Titulaire ${de(domain)} masqué`,
+    isOpen: (domain) => `Titulaire ${de(domain)} public`,
     email: "E-mail du titulaire",
     confirmed: "confirmé",
     unconfirmed: "non confirmé",
@@ -88,8 +89,8 @@ export const domains: CustomerTexts["domains"] = {
   incoming: {
     asked: "Commandé",
     task: {
-      register: (domain) => `Enregistrement de ${domain}`,
-      transfer: (domain) => `Transfert de ${domain}`,
+      register: (domain) => `Enregistrement ${de(domain)}`,
+      transfer: (domain) => `Transfert ${de(domain)}`,
     },
     begin: "Lancer le transfert",
     failed: "Transfert non abouti",
@@ -159,7 +160,7 @@ export const domains: CustomerTexts["domains"] = {
     address: "Adresse",
     targets: "Cibles",
     targetsHint: "Une par ligne",
-    removal: (address) => `Supprimer la redirection de ${address}`,
+    removal: (address) => `Supprimer la redirection ${de(address)}`,
     lost: "Les e-mails à cette adresse ne sont plus transmis",
     trial: "Tester une adresse",
     rule: "Règle",

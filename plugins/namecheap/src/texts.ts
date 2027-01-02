@@ -89,7 +89,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "Namecheap",
-    about: "Clé API, adresse IP autorisée",
+    about: "Clé d’API, adresse IP autorisée",
     settings: {
       apiUser: { label: "Utilisateur de l’API" },
       account: {
@@ -103,7 +103,7 @@ export const texts = Plugin.texts({
       sandbox: {
         label: "Environnement de test",
       },
-      apiKey: { label: "Clé API" },
+      apiKey: { label: "Clé d’API" },
     },
   }),
   "pt-BR": words({

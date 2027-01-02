@@ -30,8 +30,8 @@ export const content: StaffTexts["content"] = {
     places: "链接位置",
     place: { menu: "菜单", footer: "页脚" },
     blocks: "内容",
-    addBlock: "添加部分",
-    block: "部分",
+    addBlock: "添加板块",
+    block: "板块",
     kinds: {
       Text: "文本",
       Products: "价格表",

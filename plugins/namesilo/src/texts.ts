@@ -63,13 +63,13 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     label: "NameSilo",
-    about: "Clé API",
+    about: "Clé d’API",
     settings: {
       sandbox: {
         label: "Environnement de test",
       },
       apiKey: {
-        label: "Clé API",
+        label: "Clé d’API",
       },
     },
   }),

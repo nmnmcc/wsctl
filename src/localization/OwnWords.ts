@@ -12,7 +12,7 @@ import { putTogether } from "#domain/Dense";
 import type { Language } from "#domain/Language";
 import type { WordsInUse } from "#domain/OwnWords";
 
-import { categoriesOf, type Count } from "./Plural.ts";
+import { categoriesOf, type Count, formWith } from "./Plural.ts";
 
 const other = "other";
 
@@ -31,10 +31,10 @@ const stand = (index: number, value: number) => {
 const formsOf = (language: Language, text: unknown): Readonly<Record<string, string>> => {
   if (Predicate.isString(text)) return { [other]: text };
   if (!Predicate.isFunction(text)) return {};
-  const rules = new Intl.PluralRules(language);
+  const formOf = formWith(language);
   const forms = Array.flatMap(categoriesOf(language), (form) => {
     const value = Option.getOrElse(
-      Array.findFirst(numbers, (number) => rules.select(number) === form),
+      Array.findFirst(numbers, (number) => formOf(number) === form),
       () => 0,
     );
     const said: unknown = Reflect.apply(
@@ -77,11 +77,11 @@ const saidAs = (language: Language, own: WordsInUse, path: string, text: unknown
   const usual = formsOf(language, text);
   if (Record.isEmptyReadonlyRecord(usual)) return text;
   if (!Predicate.isFunction(text)) return own[path] ?? text;
-  const rules = new Intl.PluralRules(language);
+  const formOf = formWith(language);
   return (...told: ReadonlyArray<unknown>): unknown => {
     const form = Option.match(Array.findFirst(told, isCount), {
       onNone: () => other,
-      onSome: ({ value }) => rules.select(value),
+      onSome: ({ value }) => formOf(value),
     });
     const words = own[keyOf(path, Record.has(usual, form) ? form : other)];
     return words === undefined ? Reflect.apply(text, undefined, [...told]) : filled(words, told);
