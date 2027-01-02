@@ -24,7 +24,7 @@ import { MachineConsole } from "./MachineConsole.ts";
 import { Mailboxes } from "./Mailboxes.ts";
 import { Panel } from "./Panel.ts";
 import { Plan } from "./Plan.ts";
-import { GetService, GetSite } from "./Queries.ts";
+import { GetService, GetSite, KeepSite } from "./Queries.ts";
 import { lackedFor, partsOf, rightsOf } from "./Rights.ts";
 import { Setup } from "./Setup.ts";
 import { Summary } from "./Summary.ts";
@@ -95,7 +95,11 @@ const Asked = Html.component({
   },
 });
 
-const Message = UiSchema.TaggedEnum({ Found: { service: OwnServiceView } });
+const Message = UiSchema.TaggedEnum({
+  Found: { service: OwnServiceView },
+  /** The page at the address of its domain has it from the beginning. */
+  Kept: { service: OwnServiceView },
+});
 
 export const Service = Html.component({
   name: "Service",
@@ -119,7 +123,9 @@ export const Service = Html.component({
   .make({
     init: () => null,
     update: {
-      Found: ($, { service }) => {
+      Found: ($, { service }) =>
+        $.run(KeepSite.make({ service }).pipe(Command.map((kept) => Message.Kept({ service: kept })))),
+      Kept: ($, { service }) => {
         const address = movedTo($.props.route, service);
         return address === null ? $.model : $.run(address.pipe(Command.asNoop));
       },
@@ -142,4 +148,4 @@ export const Service = Html.component({
       return LoadedPage(h, h.reads.words, found, (service) => Asked(h, { props: { route, service } }));
     },
   })
-  .pipe(Component.provide([GetService.layer, GetSite.layer]));
+  .pipe(Component.provide([GetService.layer, GetSite.layer, KeepSite.layer]));

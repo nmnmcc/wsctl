@@ -1,8 +1,10 @@
 /** What the pages about a service ask for. */
+import { Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Query, UiHttpApi } from "effect/ui";
+import { Command, Query, UiHttpApi } from "effect/ui";
 
 import { known } from "#components/Everything";
+import { OwnServiceView } from "#domain/Services";
 import { isOver } from "#domain/SiteCertificates";
 
 import { outside, queries } from "../../Client.ts";
@@ -23,6 +25,17 @@ export class GetSite extends UiHttpApi.QueryService<GetSite>()("customer/GetSite
   group: "services",
   endpoint: "site",
 }) {}
+/**
+ * Puts a website that was found by its ID where the page at the address of its domain looks for it. Otherwise whoever has
+ * it before them would wait for it once more there.
+ */
+export class KeepSite extends Command.Service<KeepSite>()("KeepSite", {
+  args: { service: OwnServiceView },
+  success: OwnServiceView,
+  writes: (service) => (service.site === null ? [] : [GetSite.set({ params: { domain: service.site } }, service)]),
+}) {
+  static readonly layer = this.toLayer(({ service }) => Effect.succeed(service));
+}
 export class GetUsage extends UiHttpApi.QueryService<GetUsage>()("customer/GetUsage", {
   ...queries,
   group: "services",
