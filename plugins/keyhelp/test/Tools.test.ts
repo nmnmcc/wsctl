@@ -202,7 +202,7 @@ layer(database())("What a website at KeyHelp is made of", (it) => {
       assert.deepStrictEqual(yield* schedule.all(account), [
         { id: "4", schedule: "10 */6 * * *", command: "php cron.php" },
       ]);
-      yield* schedule.add(account, { schedule: "0 3 * * 1", command: "php weekly.php" });
+      yield* schedule.add(account, { schedule: "0 3 * * 1", command: Redacted.make("php weekly.php") });
       yield* schedule.remove(account, "4");
       assert.deepStrictEqual(yield* changes, [
         [

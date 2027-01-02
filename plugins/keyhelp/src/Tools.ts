@@ -143,7 +143,7 @@ export const toolsOf = ({ add, change, clientOf, held, read, remove, withRoom }:
         yield* add("/scheduled-tasks", {
           id_user: id,
           type: "exec",
-          command,
+          command: Redacted.value(command),
           notify: "never",
           schedule: { minute, hour, day_of_month, month, day_of_week },
         });

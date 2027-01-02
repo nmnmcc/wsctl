@@ -1,5 +1,5 @@
 /** What customers do with the programs of their websites and what these need, without going to the panel that keeps it. */
-import { Array, Effect, Struct } from "effect";
+import { Array, Effect, Redacted, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
@@ -257,8 +257,9 @@ export const addTask = Effect.fn("SiteTools.addTask")((subject: Subject, wanted:
     subject,
     "schedule",
     Effect.fnUntraced(function* ({ held, keeping, service, tool }) {
-      // Commands can have passwords in them, so no log has one.
-      yield* tool.add(held, wanted).pipe(keeping("addTask", wanted.schedule));
+      // Commands can have passwords in them, so no log has one, and no panel repeats one that it does not like.
+      const { command, schedule } = wanted;
+      yield* tool.add(held, { schedule, command: Redacted.make(command) }).pipe(keeping("addTask", schedule));
       return yield* note(subject, service, { _tag: "SiteThingMade", tool: "schedule", name: wanted.schedule });
     }),
   ),

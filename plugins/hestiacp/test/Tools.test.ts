@@ -20,8 +20,14 @@ const commandOf = ({ body }: Received): ReadonlyArray<string> => {
 };
 
 /** The tools of a HestiaCP that lists what is given for each command, and the commands that change something. */
-const open = Effect.fnUntraced(function* (lists: Readonly<Record<string, string>>) {
-  const { driver, received } = yield* play(hestiacp, (request) => answer(lists[commandOf(request)[0] ?? ""]));
+const open = Effect.fnUntraced(function* (
+  lists: Readonly<Record<string, string>>,
+  refusals: Readonly<Record<string, string>> = {},
+) {
+  const { driver, received } = yield* play(hestiacp, (request) => {
+    const [command = ""] = commandOf(request);
+    return command in refusals ? answer(refusals[command], 2) : answer(lists[command]);
+  });
   const { tools } = yield* driver.open(server, { package: "default", ip: "" });
   assert(tools?.databases !== undefined && tools.ftp !== undefined);
   assert(tools.php !== undefined && tools.schedule !== undefined);
@@ -136,10 +142,18 @@ layer(database())("What a website is made of at HestiaCP", (it) => {
       assert.deepStrictEqual(yield* schedule.all(account), [
         { id: "3", schedule: "*/5 * * * 1", command: 'php "a b.php"' },
       ]);
-      yield* schedule.add(account, { schedule: "0 3 * * *", command: "php cron.php" });
+      yield* schedule.add(account, { schedule: "0 3 * * *", command: Redacted.make("php cron.php") });
       yield* schedule.remove(account, "3");
-      const unreadable = schedule.add(account, { schedule: "0 3 * * *", command: "printf a\\n" });
+      const unreadable = schedule.add(account, { schedule: "0 3 * * *", command: Redacted.make("printf a\\n") });
       assert.strictEqual((yield* failureOf(unreadable)).reason, "Refused");
+      // A command can have a password in it, and HestiaCP repeats one that it does not like.
+      const command = "curl -u jo:a-long-secret-phrase https://example.com/run";
+      const strict = yield* open({}, { "v-add-cron-job": `Error: invalid cron_command format :: ${command}` });
+      const secret = { schedule: "0 3 * * *", command: Redacted.make(command) };
+      assert.deepStrictEqual(yield* failureOf(strict.schedule.add(account, secret)), {
+        reason: "Refused",
+        detail: "Error: invalid cron_command format :: •••••••• (code 2)",
+      });
       assert.deepStrictEqual(yield* changes, [
         ["v-add-cron-job", "joshop", "0", "3", "*", "*", "*", "php cron.php"],
         ["v-delete-cron-job", "joshop", "3"],
