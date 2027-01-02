@@ -74,7 +74,12 @@ export interface Owner {
   readonly name: string;
   readonly company: string;
   readonly email: Email;
-  /** Whether the address is known to be theirs. If not, whoever has it at the panel may be somebody else. */
+  /** Whether they have shown that they read what is sent to the address. */
+  readonly isConfirmed: boolean;
+  /**
+   * Whether the address can be nobody else's: it is confirmed, or whoever comes first into the account has to confirm it,
+   * as somebody whom staff have added. If not, whoever has it at the panel may be somebody else.
+   */
   readonly isProven: boolean;
   readonly language: Language;
   readonly country: CountryCode | null;
@@ -354,7 +359,11 @@ export interface PanelTools {
   };
   readonly schedule?: {
     readonly all: (account: Mailed) => Effect.Effect<ReadonlyArray<SiteTask>, ModuleError>;
-    readonly add: (account: Mailed, wanted: NewSiteTask) => Effect.Effect<void, ModuleError>;
+    /** The command can have a password in it. So it is a secret, which no failure repeats and no log has. */
+    readonly add: (
+      account: Mailed,
+      wanted: Pick<NewSiteTask, "schedule"> & { readonly command: Redacted.Redacted },
+    ) => Effect.Effect<void, ModuleError>;
     readonly remove: (account: Mailed, id: string) => Effect.Effect<void, ModuleError>;
   };
 }

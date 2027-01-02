@@ -1,11 +1,12 @@
 /** What the frames of both sides have in common. */
-import { Array } from "effect";
+import { Array, Layer } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { SiteView } from "#domain/Site";
 
-import { GoingOn, Renewal } from "./GoingOn.ts";
+import * as GoingOn from "./GoingOn.ts";
+import { Once, ToldOnce } from "./Once.ts";
 import { Purpose, Reached } from "./Purpose.ts";
 import * as Toasts from "./Toasts.ts";
 import { Question, Unsaved } from "./Unsaved.ts";
@@ -33,6 +34,9 @@ export const Brand = <M>(h: Html.H<M>, { companyName, logo }: SiteView, href: st
           )),
     );
 
+/** What is told around a page needs these. */
+export const framing = Layer.merge(GoingOn.layer, Once.layer);
+
 /** A page together with what is told at the edge of its window. Whoever leaves it with something unsaved is asked. */
 export const Telling = <M, R>(
   h: Html.H<M>,
@@ -44,7 +48,7 @@ export const Telling = <M, R>(
   Unsaved(h, {
     props: { isInFront: false },
     view: () =>
-      GoingOn(h, {
+      GoingOn.GoingOn(h, {
         view: () =>
           Purpose(h, {
             view: () =>
@@ -52,7 +56,14 @@ export const Telling = <M, R>(
                 h,
                 words.messages.common,
                 takingBack,
-                () => [page(), Question(h, { props: { of: "page" } }), Renewal(h, {}), Reached(h, {})] as const,
+                () =>
+                  [
+                    page(),
+                    Question(h, { props: { of: "page" } }),
+                    GoingOn.Renewal(h, {}),
+                    Reached(h, {}),
+                    ToldOnce(h, {}),
+                  ] as const,
               ),
           }),
       }),

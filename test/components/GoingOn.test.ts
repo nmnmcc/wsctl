@@ -13,8 +13,7 @@ import { changing, known } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Leave } from "#components/Leave";
 import * as More from "#components/More";
 import { Panes } from "#components/Panes";
@@ -151,7 +150,7 @@ const Site = Component.provide(
     view: (h, { route }) =>
       Telling(h, h.reads.words, null, () => h.main(route._tag === "CannedReplies" ? Thing(h, {}) : h.p("Liste"))),
   }),
-  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, Around, framing],
 );
 
 class ListQueue extends Query.Service<ListQueue>()("test/ListQueue", { ...common, success: Schema.Array(RecordId) }) {}
@@ -225,7 +224,7 @@ const Desk = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, Around, framing],
 );
 
 const services = Layer.mergeAll(

@@ -6,6 +6,7 @@ import { CurrentCustomer, CurrentStaff, CurrentVisitor } from "#domain/api/Acces
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 import { isRelinked, type OwnServiceView, type ServiceEdit } from "#domain/Services";
 
 import * as Comparison from "../Comparison.ts";
@@ -249,11 +250,17 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       ),
     answer: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.answer(params.id, payload))),
     showAnswer: ({ params: { id, key } }) => operation(Services.withOwnerOf(id)(Services.answeredPassword(id, key))),
-    license: ({ params: { id } }) => readOwner(id, Licenses.staffView(id)),
+    license: ({ params: { id } }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) =>
+        readOwner(id, Licenses.staffView(id, { seesKey: grants(session.permissions, "services.passwords") })),
+      ),
     releaseLicense: ({ params: { id } }) =>
       operation(Services.withOwnerOf(id)(Services.releaseLicense(id, { isOwn: false }))),
     replaceLicenseKey: ({ params: { id }, payload }) =>
-      operation(Services.withOwnerOf(id)(Services.replaceLicenseKey(id, payload))),
+      Effect.andThen(
+        payload.key === null ? Effect.void : permitted("services.passwords"),
+        operation(Services.withOwnerOf(id)(Services.replaceLicenseKey(id, payload))),
+      ),
     remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),
 

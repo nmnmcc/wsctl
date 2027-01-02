@@ -44,7 +44,8 @@ operation(withAccount(customerId)(Invoices.sellCredit(amount)));
 ```
 
 - `operation` opens one transaction and provides the `Office`: the settings of the operator, and the day, as they are when it
-  begins.
+  begins. The first lock of each is the same one. An [update](operating.md#updates) takes it first as well, and so waits for
+  what is under way, and for nobody who waits for the update.
 - `withAccount` locks the row of the customer and provides the `Account`. Whatever belongs to a customer is changed under
   this lock, so that changes to one account happen one after the other. A function that needs the lock says so in its type,
   and does not compile without it.

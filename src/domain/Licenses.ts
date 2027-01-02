@@ -58,7 +58,7 @@ export const placeName: (domain: string) => string = (domain) =>
 export const LicenseQuestion = Schema.Struct({
   key: Code.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
   /** The name of the website that the program is, such as `shop.example`. Blank for one that is none. */
-  domain: Schema.String.check(Schema.isMaxLength(300)),
+  domain: OptionalLine.check(Schema.isMaxLength(300)),
   /** The folder in which it is. It can be left blank. */
   directory: OptionalLine,
   /** Its own version, which staff see. It can be left blank. */
@@ -79,6 +79,12 @@ export const LicenseAnswer = Schema.Struct({
   nonce: Schema.String,
   /** The key that was asked about. */
   key: Schema.String,
+  /**
+   * The website and the folder that were asked about, as the program has said them. It compares both with where it is, as an
+   * answer about another place says nothing of this one, whoever has kept it or passed it on.
+   */
+  domain: Schema.String,
+  directory: Schema.String,
   /**
    * Whether the program may run. With `active` it may. Otherwise the service is suspended or has ended, the license belongs
    * to another place, or there is no such key.
@@ -107,7 +113,10 @@ export type SignedAnswer = typeof SignedAnswer.Type;
 export const LicensePlace = Schema.Struct({ domain: Schema.String, address: Schema.String, directory: Schema.String });
 export type LicensePlace = typeof LicensePlace.Type;
 
-/** A license as its customer sees it. */
+/**
+ * A license as its customer sees it. Whoever has the key has the license, as a program shows nothing else: so it is for
+ * those who get into the service, like its password.
+ */
 export const License = Schema.Struct({
   key: LicenseKey,
   /** By what its place is known. Without any, it may run anywhere. */
@@ -136,6 +145,8 @@ export type LicenseUse = typeof LicenseUse.Type;
 /** A license as staff see it. */
 export const StaffLicense = Schema.Struct({
   ...License.fields,
+  /** Nothing for whoever may not see passwords (`services.passwords`). */
+  key: Schema.NullOr(LicenseKey),
   /** The latest uses, the last one first. */
   uses: Schema.Array(LicenseUse),
 });

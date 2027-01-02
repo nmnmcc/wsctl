@@ -11,8 +11,7 @@ import { stepping } from "#components/Behind";
 import { IconButton, LinkButton, LinkIconButton } from "#components/Button";
 import { CaptchaNotice } from "#components/CaptchaNotice";
 import { CustomerEntrance } from "#components/Entrance";
-import { Brand, Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { Brand, framing, Telling } from "#components/Frame";
 import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
@@ -500,7 +499,7 @@ export const App = Component.provide(Frame, [
   Unsent.layer,
   Address.layer,
   TellPaid.layer,
-  Undo.layer.pipe(Layer.provideMerge(GoingOn.layer)),
+  Undo.layer.pipe(Layer.provideMerge(framing)),
   Choose.layer,
   stepping,
 ]);

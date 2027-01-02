@@ -45,7 +45,7 @@ import { inEachLanguage } from "#localization/Catalogs";
 import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
-import { asked, audit, first, known, officeWording } from "./Operation.ts";
+import { asked, audit, first, known, officeWording, requireKnown } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
 const { customers, departments, fieldValues, fields, productGroups, products, services, tickets } = tables;
@@ -399,13 +399,11 @@ export const answering = Effect.fn("CustomFields.answering")(function* (
   fieldsAsked: ReadonlyArray<readonly [AskedField, Kept | undefined]>,
   answers: Answers,
 ) {
-  const unknown = Array.findFirst(
-    Record.keys(answers),
-    (key) => !Array.some(fieldsAsked, ([field]) => field.key === key),
+  yield* requireKnown(
+    answers,
+    Array.map(fieldsAsked, ([field]) => field.key),
+    "answers",
   );
-  if (Option.isSome(unknown)) {
-    return yield* new Refused({ rule: "field_unknown", detail: unknown.value, part: `answers.${unknown.value}` });
-  }
   const questions = yield* Effect.forEach(fieldsAsked, ([field, kept]) => {
     const question = questionOf(field, kept);
     const given = answers[field.key];

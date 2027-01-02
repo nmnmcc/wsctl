@@ -203,6 +203,12 @@ export const isProven = ({ identities, lastLoginAt, passkeys, passwordHash, veri
 export const isReached = (email: Email | null, owner: (Proof & { readonly email: Email }) | null): boolean =>
   Predicate.isNotNull(owner) && owner.email === email && isProven(owner);
 
+/** Whether the owner of an account has shown that they read what is sent to its address. */
+export const isConfirmed = (
+  email: Email | null,
+  owner: { readonly email: Email; readonly verifiedAt: DateTime.Utc | null } | null,
+): boolean => Predicate.isNotNull(owner) && owner.email === email && Predicate.isNotNull(owner.verifiedAt);
+
 type Key<Id> = { readonly email: Email } | { readonly id: Id };
 
 export const adminBy = Effect.fnUntraced(function* (where: Key<AdminId>) {

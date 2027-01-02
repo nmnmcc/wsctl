@@ -55,9 +55,9 @@ const userNamed = (id: number, login: string, of: number) =>
   done(`<filter-id>${of}</filter-id><id>${id}</id><login>${login}</login><db-id>${of}</db-id>`);
 
 /** A way to run PHP. */
-const handler = (id: string, shown: string, status: string) =>
+const handler = (id: string, shown: string, status: string, type = "fpm") =>
   done(
-    `<id>${id}</id><display-name>${shown}</display-name><version>8.3</version><type>fpm</type><handler-status>${status}</handler-status>`,
+    `<id>${id}</id><display-name>${shown}</display-name><version>8.3</version><type>${type}</type><handler-status>${status}</handler-status>`,
   );
 
 layer(database())("What a website is made of at Plesk", (it) => {
@@ -144,7 +144,9 @@ layer(database())("What a website is made of at Plesk", (it) => {
         "php-handler get":
           handler("plesk-php74-fpm", "7.4.33", "disabled") +
           handler("plesk-php83-fpm", "8.3.10", "enabled") +
-          handler("plesk-php83-cgi", "8.3.10", "enabled"),
+          handler("plesk-php83-cgi", "8.3.10", "enabled", "cgi") +
+          // Inside the web server PHP runs as the user of all websites, so no customer gets a website there.
+          handler("module", "8.3.6", "enabled", "module"),
       });
       assert.deepStrictEqual(yield* php.read(account), {
         current: "plesk-php83-fpm",

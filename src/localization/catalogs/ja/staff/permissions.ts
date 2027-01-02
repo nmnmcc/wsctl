@@ -46,7 +46,7 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes.answer": "異議申し立てへの回答",
     "billing.disputes.close": "異議申し立ての受け入れ",
     "billing.balances": "決済サービスの残高",
-    "services.passwords": "パスワードと移管コード",
+    "services.passwords": "パスワード、移管コード、ライセンスキー",
     "services.commands": "パネルとレジストラの操作",
     "projects.all": "すべてのプロジェクト",
     "projects.create": "プロジェクトの作成",

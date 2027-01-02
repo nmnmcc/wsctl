@@ -506,7 +506,7 @@ before they order. The `driver` does the rest:
 | `console`                       | gives an address that begins with `wss://` and a password, with which a browser gets to the screen and the keyboard of a machine once, if the provider itself has such a thing. The host has to be among `consoleHosts`, as the pages connect to no other, unless the panel has `relay`                                                                                                                        |
 | `relay`                         | connects to the address that `console` gave, where a server lets in only whoever shows the secret that wsctl has for it. The browser then connects to wsctl, which passes on what comes from both sides. `Http.Sockets` opens such a connection                                                                                                                                                                |
 | `redirects`                     | has addresses of the website of an account lead on to others, if the panel can. It lists those that can be told by a path, an address and a status alone, and leaves out all others                                                                                                                                                                                                                            |
-| `tools`                         | has what a website is made of: `wordpress`, `databases`, `ftp`, `php` and `schedule`, each of them only if the panel can. What is changed was listed for the same account before, so it need not ask again whose it is                                                                                                                                                                                         |
+| `tools`                         | has what a website is made of: `wordpress`, `databases`, `ftp`, `php` and `schedule`, each of them only if the panel can. What is changed was listed for the same account before, so it need not ask again whose it is. The command of a task comes as a secret, as it can have a password in it: no failure repeats it                                                                                        |
 | `zone`                          | puts records of the domain name system beside the domain of an account, if the panel can. `takes` says which ones it keeps just as they are. wsctl hands out those that are missing there before a domain is led to it                                                                                                                                                                                         |
 | `certificates`                  | has the website of the domain of an account show a certificate that was bought in place of the one that it has, if the panel can, leaves none of those that were bought before it, and keeps the panel from putting one of its own there. `release` has the panel see to that again, if it does not do so by itself                                                                                            |
 | `paidUntil`                     | hears until when the account is paid for, for a licence or anything else that you buy elsewhere for as long: once the account is made, with each payment for its next term, and when that is moved or taken back. The day can be earlier than the last one, and is `null` for what is not paid for by the term                                                                                                 |
@@ -517,6 +517,9 @@ already is no failure. Creating needs the most care: an account of the same name
 `create` returns what the panel calls the account, and wsctl keeps it and gives it back with every later call. If the account has
 an address of its own and the panel knows it by then, `create` returns that as well, so that the customer reads it in the first mail. `Panel.once`,
 `Panel.limitsOf` and `Panel.personFor` do what most panels need for that.
+
+An address that the panel gives for a person to follow, such as the one of `login` or of a WordPress, is read with `Http.Link`. It
+takes only an address on the web: what a WordPress says of itself is what somebody wrote into its database.
 
 ## A registrar
 
@@ -1174,7 +1177,8 @@ its `open` gave, and the page is there only while the connector is in use. Witho
   among its words is what comes of it: whoever presses the button reads that first.
 - **`isGrave`** is for what cannot be taken back. wsctl asks first, and has whoever does it show that it is them.
 - **`answers`** is `"secret"` for something that is shown once, such as a code, and `"link"` for a page to go to: one of wsctl, as `/services`, or one on
-  the web with `https://`. Nothing else is taken for a link. A secret is given as `Redacted`, shown to nobody who has not shown just now that it is them, and kept in no log.
+  the web with `https://`. Nothing else is taken for a link, and wsctl goes there at once. A secret is given as `Redacted`, and is called what `answer` among the words
+  of the deed says. wsctl shows it to nobody who has not shown just now that it is them, until they close it, whatever has become of the page meanwhile, and keeps it in no log.
 - **`Deed.decline`** does not do it, and says why to whoever wanted it. What fails with `Failure.refused` or `Failure.unreachable` is for the staff: customers
   read only that it did not work.
 

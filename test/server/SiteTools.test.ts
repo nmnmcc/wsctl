@@ -120,6 +120,25 @@ layer(World.layer, { buildPerTest: true })("What a website is made of", (test) =
     }),
   );
 
+  test.effect("is changed by one at a time, as each change looks first at what is there", () =>
+    Effect.gen(function* () {
+      const { as, subject } = yield* setting;
+      // A panel counts for nobody who comes with the rights of the operator, so two who count at once both find room.
+      const answers = yield* Effect.forEach(
+        ["shop", "blog"],
+        (name) =>
+          Effect.match(as(SiteTools.addDatabase(subject, { name, password })), {
+            onSuccess: () => "done",
+            onFailure: (refusal) => ("rule" in refusal ? refusal.rule : refusal._tag),
+          }),
+        { concurrency: "unbounded" },
+      );
+      assert.sameMembers(answers, ["done", "action_in_progress"]);
+      assert.lengthOf((yield* as(SiteTools.databases(subject))).databases, 1);
+      yield* as(SiteTools.addDatabase(subject, { name: "later", password }));
+    }),
+  );
+
   test.effect("is not touched while the service is suspended", () =>
     Effect.gen(function* () {
       const { as, subject } = yield* setting;

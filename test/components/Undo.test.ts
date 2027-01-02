@@ -7,8 +7,7 @@ import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { ToasterRelay, ToastProvider } from "effect/ui/kit";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
 import { Undo, undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
@@ -84,7 +83,7 @@ const Page = Component.provide(
         h.props.isOfLast === true ? Last(h, {}) : Deeds(h, {}),
       ),
   }),
-  [{ provider: Words, props: () => reader }, Rights, Undo.layer.pipe(Layer.provideMerge(GoingOn.layer))],
+  [{ provider: Words, props: () => reader }, Rights, Undo.layer.pipe(Layer.provideMerge(framing))],
 );
 
 const returned = Locator.tag("output");

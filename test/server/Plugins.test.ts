@@ -158,6 +158,16 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), {
       }),
     );
 
+    test.effect("are refused under a name that the plugin does not know, which then says which ones it knows", () =>
+      Effect.gen(function* () {
+        const wrong = { rule: "field_unknown", detail: "adress", part: "settings.adress", known: ["address", "key"] };
+        const given = { name: "own-bank", enabled: false, settings: { adress: "https://bank.example/" } } as const;
+        World.isWith(yield* Effect.flip(Payments.saveGateway(given)), wrong);
+        const trial = Connections.attempt("gateway", given.name, given.settings);
+        World.isWith(yield* Effect.flip(trial), wrong);
+      }),
+    );
+
     test.effect("lend a stored secret to a test only for the place that it was entered for", () =>
       Effect.gen(function* () {
         yield* saveBank("https://bank.example/", "first-key");

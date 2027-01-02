@@ -10,8 +10,7 @@ import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { ToasterRelay } from "effect/ui/kit";
 import { Locator, TestHost } from "effect/ui/testing";
 
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { storage } from "#components/Storage";
 import { Undo } from "#components/Undo";
 import { Words } from "#components/Words";
@@ -89,7 +88,7 @@ const Page = Component.provide(
     { provider: Sheets.Sheets, props: () => ({ owner }) },
     Answering.Answering,
     Sheets.layer,
-    Answering.layer.pipe(Layer.provideMerge(Undo.layer), Layer.provideMerge(GoingOn.layer)),
+    Answering.layer.pipe(Layer.provideMerge(Undo.layer), Layer.provideMerge(framing)),
   ],
 );
 

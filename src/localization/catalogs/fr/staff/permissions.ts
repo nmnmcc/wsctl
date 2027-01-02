@@ -46,7 +46,7 @@ export const permissions: StaffTexts["permissions"] = {
     "billing.disputes.answer": "Répondre aux litiges",
     "billing.disputes.close": "Abandonner des litiges",
     "billing.balances": "Soldes chez les prestataires",
-    "services.passwords": "Mots de passe et codes de transfert",
+    "services.passwords": "Mots de passe, codes de transfert et clés de licence",
     "services.commands": "Actions des panneaux et bureaux d’enregistrement",
     "projects.all": "Tous les projets",
     "projects.create": "Créer des projets",

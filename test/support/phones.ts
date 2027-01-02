@@ -235,7 +235,6 @@ export const words = {
         code: { label: "Show code", answer: "Code of the box" },
         box: {
           label: "Open box",
-          answer: "Box",
           settings: {
             which: { label: "Box", choices: { here: "Here", there: "Elsewhere", nowhere: "Nowhere" } },
           },

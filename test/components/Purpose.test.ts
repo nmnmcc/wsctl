@@ -13,9 +13,8 @@ import * as Action from "#components/Action";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
+import { framing, Telling } from "#components/Frame";
 import { Front } from "#components/Front";
-import * as GoingOn from "#components/GoingOn";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Around } from "#components/Place";
@@ -109,7 +108,7 @@ const Everything = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, Around, Undo.layer.pipe(Layer.provideMerge(GoingOn.layer))],
+  [{ provider: Words, props: () => reader }, Rights, Around, Undo.layer.pipe(Layer.provideMerge(framing))],
 );
 
 const services = Layer.mergeAll(

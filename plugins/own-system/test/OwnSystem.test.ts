@@ -107,7 +107,7 @@ layer(database())("An account at a system of one's own", (it) => {
       const { password, ...rest } = made;
       assert.deepStrictEqual(rest, { username: "u-1009", ip: "203.0.113.9", data: { licence: "L-17" } });
       assert.strictEqual(Option.getOrUndefined(Option.map(Option.fromUndefinedOr(password), Redacted.value)), "ch0sen");
-      const { company, country, email, isProven, language, name } = account.owner;
+      const { company, country, email, isConfirmed, language, name } = account.owner;
       assert.deepStrictEqual(yield* calls, [
         {
           action: "create",
@@ -117,7 +117,7 @@ layer(database())("An account at a system of one's own", (it) => {
           options: { seats: "5" },
           fields: { pin: "1234" },
           sshKey: null,
-          customer: { name, company, email, isEmailConfirmed: isProven, language, country },
+          customer: { name, company, email, isEmailConfirmed: isConfirmed, language, country },
           password: "s3cret&=x",
         },
       ]);

@@ -174,7 +174,8 @@ export const answer = Effect.fn("LicenseAnswers.answer")(function* (question: Li
     iss: (yield* licenseChecksPage).origin,
     iat: Math.floor(now.epochMilliseconds / 1000),
     exp: Math.floor(until.epochMilliseconds / 1000),
-    ...Struct.pick(question, ["nonce", "key"]),
+    // All of the question that decides the answer, so that nobody gives the program the answer to another one.
+    ...Struct.pick(question, ["nonce", "key", "domain", "directory"]),
     ...found,
   };
   const token = yield* Effect.orDie(Jwt.sign(LicenseAnswer, answered, signing));

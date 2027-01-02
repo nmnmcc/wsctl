@@ -10,8 +10,7 @@ import { Locator, TestHost } from "effect/ui/testing";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
 import { untilItEnds, UntilClosed } from "#components/Storage";
 import * as Unsent from "#components/Unsent";
@@ -68,7 +67,7 @@ const Page = Component.provide(
   [
     { provider: Words, props: () => reader },
     Rights,
-    GoingOn.layer,
+    framing,
     { provider: Unsent.Unsent, props: ({ owner }) => ({ owner }) },
     Unsent.layer,
   ],
@@ -134,7 +133,7 @@ const Buyer = Component.provide(
   [
     { provider: Words, props: () => reader },
     Rights,
-    GoingOn.layer,
+    framing,
     { provider: Unsent.Unsent, props: () => ({ owner: null }) },
     Unsent.layer,
   ],
