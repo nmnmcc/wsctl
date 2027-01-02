@@ -127,10 +127,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         assert.deepStrictEqual([...running.unseen, ...consumers.unseen], []);
         // The walks of their own have been to these. Whether another one comes by as well depends on which service it meets first.
         const isLeft = (tag: string) => !isOfService(tag) && !isOfWithdrawal(tag);
-        // Only a registrar has name servers of one's own, and none is connected here.
+        // Only a registrar has name servers of one's own, and none is connected here. The sample has no plugin that brings a
+        // page, and `PluginPages.test.ts` has one.
         assert.deepStrictEqual(Array.filter(Array.intersection(strangers.unseen, customers.unseen), isLeft), [
           "Enter",
           "DomainHosts",
+          "PluginPage",
           "NotFound",
         ]);
       }),
