@@ -96,9 +96,13 @@
     margin-inline-start: auto;
   }
   /* What has no words has no line to stand on, and a box to tick stands on its own and not on that of its words. */
-  &:has(> :is(.icon-button, .entry-changes, .check-bare)),
+  &:has(> :is(.icon-button, .entry-changes, .check-bare, .marks)),
   &:has(> .field > .check) {
     align-items: center;
+  }
+  /* The distance to what it names is that of the row. */
+  & > .field-label {
+    margin-block-end: 0;
   }
 }
 .columns {

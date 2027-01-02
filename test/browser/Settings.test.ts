@@ -546,7 +546,8 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/plugins"), { waitUntil: "networkidle" }));
       // The names of the columns are there as long as it is not folded into one thing below the other.
-      yield* asked(() => page.getByRole("columnheader", { name: "Version", exact: true }).first().waitFor());
+      const version = page.getByRole("columnheader", { name: "Version", exact: true }).first();
+      assert.isTrue(yield* asked(() => version.isVisible()));
       const all = yield* asked(() => rows.count());
       const kind = page.locator("main").getByRole("combobox", { name: "Type" });
       yield* asked(() => kind.selectOption({ label: "Registrar" }));

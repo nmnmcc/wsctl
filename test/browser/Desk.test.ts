@@ -224,7 +224,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/ip-ranges?edit=new"), { waitUntil: "networkidle" }));
       const form = page.getByRole("dialog", { name: "New IP range" });
       yield* asked(() => form.getByLabel("Name").fill("Rack 9"));
-      yield* asked(() => form.getByLabel("Network").fill("198.51.100.0/24"));
+      yield* asked(() => form.getByLabel("Network").fill("203.0.113.0/24"));
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => question.getByText("Name and Network", { exact: true }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
@@ -234,12 +234,12 @@ layer(services, {
       yield* asked(() => question.waitFor({ state: "detached" }));
       const gateway = form.getByLabel("Gateway");
       yield* asked(() => form.locator("[aria-invalid=true]").first().waitFor());
-      yield* asked(() => gateway.fill("198.51.100.1"));
+      yield* asked(() => gateway.fill("203.0.113.1"));
       yield* asked(() => page.keyboard.press("Escape"));
-      yield* asked(() => question.getByText("Name, Network, and Gateway", { exact: true }).waitFor());
+      yield* asked(() => question.getByText("Name, Network and Gateway", { exact: true }).waitFor());
       yield* asked(() => question.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => form.waitFor({ state: "detached" }));
-      yield* asked(() => page.getByRole("link", { name: "Rack 9" }).waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Rack 9" }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

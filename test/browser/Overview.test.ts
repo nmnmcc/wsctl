@@ -1055,7 +1055,7 @@ layer(services, {
       yield* asked(() => page.getByLabel("Tax manually added lines").uncheck());
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       // It holds once it is published, and the others that wait in the sample do not matter here.
-      yield* asked(() => page.getByRole("link", { name: /^Publish \d+ changes$/ }).click());
+      yield* asked(() => page.getByRole("link", { name: "Draft", exact: true }).click());
       yield* asked(() => page.getByRole("button", { name: /^Publish \d+ changes$/ }).click());
       yield* asked(() => page.getByText(/^Version \d+ published$/).waitFor());
       yield* asked(() => page.goto(at("/admin/quotes/new")));

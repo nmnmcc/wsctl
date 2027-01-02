@@ -303,7 +303,7 @@ export const Plugins = Html.component({
                           )
                           .children(nameOf(plugin)),
                     },
-                    { name: own.type, isShort: true, cell: typeOf },
+                    { name: own.type, cell: typeOf },
                     { name: own.from, isShort: true, cell: ({ source }) => own.source[source] },
                     {
                       name: own.version,

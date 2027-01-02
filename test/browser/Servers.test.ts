@@ -51,7 +51,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A server",
       yield* asked(() => field(/^Username/u).fill("root"));
       yield* asked(() => main.getByLabel("API token", { exact: true }).fill("token"));
       yield* press(page, "Test connection");
-      yield* seen(page, "Self-signed");
+      yield* seen(page, /^127\.0\.0\.1 shows a self-signed certificate/u);
       assert.include(yield* asked(() => row("Sign-in").innerText()), "Not run");
       yield* looksRight;
 
