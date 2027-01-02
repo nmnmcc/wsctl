@@ -11,13 +11,11 @@ import { Array, Effect, FileSystem, Layer, Option, Path, Schema, Stdio, String, 
 import { fileAt, name, site } from "./Project.ts";
 import { typesIn } from "./Types.ts";
 
-/** What another program can call. The rest is pages, words, the demo, this site, and what begins a process. */
+/** What another program can call. The rest is pages, words, the demo, this site, the commands, and what begins a process. */
 const sources = [
   "src/**/*.ts",
   "!src/main.ts",
-  // To write down its type, that of the whole server would have to be found out, which takes minutes.
-  "!src/cli/Serving.ts",
-  "!src/{demo,website,components,customer,staff,entrance}/**",
+  "!src/{cli,demo,website,components,customer,staff,entrance}/**",
   "!src/localization/catalogs/**",
   "!src/server/database/schema/**",
   "!src/server/documents/worker.ts",
