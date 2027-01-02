@@ -143,6 +143,9 @@ A page with the purpose **Terms of service** is what whoever orders, accepts a q
 purpose **Privacy policy** is linked beside it. There is one of each at most, everyone can read them, and each takes the place
 of the address in **Settings → Pages and menus**.
 
+If a page that only customers could read gets one of these purposes, it is a draft until you publish it, as from then on
+everyone reads it. What a page said before it got its purpose stays hidden.
+
 Every version of them stays and has its own address, such as `/pages/terms-of-service?version=2`, and at the end of the page
 stand all of them with their days. wsctl keeps with each order, each quote and each new account **which version** the customer
 has agreed to, when, and in which language. It stands on the page of the order, for you and for them, on the page of the
