@@ -99,14 +99,6 @@ export class Backend extends Context.Service<
 /** The status of `Refused`. */
 const refused = 409;
 
-/**
- * Whether a page is a picture of what a customer sees who does not exist. What only customers can ask is answered with
- * examples then, and all else as it is.
- */
-export const IsPicture = Context.Reference<boolean>("wsctl/server/http/Backend/IsPicture", {
-  defaultValue: () => false,
-});
-
 /** Who looks at a page, and what came of what the page asked for them. */
 class Visitor extends Context.Service<
   Visitor,
@@ -180,7 +172,7 @@ export const client = Effect.gen(function* () {
           }),
         ),
       });
-      const response = yield* ((yield* IsPicture) ? example : answer).pipe(
+      const response = yield* ((yield* Exemplary.Billed) === null ? answer : example).pipe(
         Effect.provideService(HttpServerRequest.HttpServerRequest, asked),
         Effect.provideService(Scope.Scope, visitor.scope),
         Effect.provideService(Logger.CurrentLoggers, visitor.loggers),

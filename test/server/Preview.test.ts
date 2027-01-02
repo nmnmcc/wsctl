@@ -207,6 +207,25 @@ layer(services, { buildPerTest: true })("A preview", (test) => {
     }),
   );
 
+  test.effect("has an invoice that could be one of the operator: in their currency, and with their own tax", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* World.addTax(null, 19_000);
+      const root = yield* addAdmin("Root");
+      yield* draft(root, { companyName: "Aoi Hosting" });
+      const open = yield* browser;
+      const invoice = yield* open(asked({ page: "invoice" }), root);
+      assert.include(invoice.text, "US$20.00");
+      assert.include(invoice.text, "19%");
+      assert.include(invoice.text, "US$23.80");
+      // The example in the reference has one of everything, which never comes together.
+      assert.notInclude(invoice.text, "€");
+      assert.notInclude(invoice.text, "Scheduled");
+      const mail = yield* open(asked({ page: "mail" }), root);
+      assert.match(mail.text, /Account holder<[^]*?>Aoi Hosting</u);
+    }),
+  );
+
   test.effect("has the first product in a cart that can be had and costs something", () =>
     Effect.gen(function* () {
       yield* World.addProduct({ prices: { monthly: 0 }, values: { name: { en: "Trial" }, position: 0 } });
