@@ -14,6 +14,7 @@ import {
   Context,
   Data,
   DateTime,
+  Deferred,
   Effect,
   Equal,
   MutableRef,
@@ -270,6 +271,30 @@ export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
       ).pipe(Effect.tap(ended));
     }),
   );
+
+/** Ends the transaction, so that nothing of it stays. */
+class Undone extends Data.TaggedError("Undone") {}
+
+/**
+ * Does something as an operation does and then takes all of it back, so that what would come of it is known and nobody has to
+ * write down a second time what follows from what. What the rules forbid is refused here too. Nobody hears of it.
+ */
+export const rehearsal = Effect.fn("rehearsal")(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
+  const seen = yield* Deferred.make<A>();
+  const { hold } = yield* Database;
+  yield* operation(
+    Effect.gen(function* () {
+      const result = yield* effect;
+      yield* hold;
+      yield* Deferred.succeed(seen, result);
+      return yield* new Undone();
+    }),
+  ).pipe(
+    Effect.provideService(Herald, unheard),
+    Effect.catchTag("Undone", () => Effect.void),
+  );
+  return yield* Deferred.await(seen);
+});
 
 /**
  * Runs an effect that only reads, with the rules of the operator as they are now. What a service has said of taxes is in no

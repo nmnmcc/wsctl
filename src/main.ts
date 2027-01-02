@@ -358,11 +358,19 @@ const reseal = Command.make("reseal", { json }, (asked) =>
   ),
 );
 
-const receive = Command.make("receive", {}, () =>
-  later(
-    () => import("#cli/Receiving"),
-    (file) => file.receive,
-  ),
+const receive = Command.make(
+  "receive",
+  {
+    isRehearsed: Flag.Boolean("dry-run").pipe(
+      Flag.withDescription("Say which ticket the message would be in, or why in none, and take nothing in"),
+      Flag.withDefault(false),
+    ),
+  },
+  (asked) =>
+    later(
+      () => import("#cli/Receiving"),
+      (file) => file.receive(asked),
+    ),
 ).pipe(Command.withDescription("Take in a message for the support departments, as mail servers hand one over"));
 
 const kind = (name: string, description: string) =>

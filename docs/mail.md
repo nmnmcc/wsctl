@@ -775,6 +775,22 @@ comes back, and wsctl ignores it. The staff are told at their own addresses in a
 The exit code tells the mail server what became of the message. The command says nothing of what is broken, as the mail server sends on
 to the sender what it says. Look with [`doctor`](installation.md#check-it), or add `--log-level debug` for as long as you need it.
 
+To see what would become of a message, hand it over with `--dry-run`. Nothing is taken in, no mail goes out, and the log does not have it:
+
+```console
+$ wsctl receive --dry-run < message.eml
+Reply. Nothing was taken in.
+
+Ticket    TK2NJGA4
+Customer  Ada Lovelace
+From      ada@example.com
+To        support@example.com
+Subject   Re: My website is slow [#TK2NJGA4]
+```
+
+If nobody would get to read it, the reason stands there, with the [filter](#what-became-of-a-mail) that has kept it out. The command ends
+with the same code as in earnest. Only that the files of the message can be stored is not tried. Save a message that gave you trouble in your mail program to try it.
+
 | Code | Meaning                                                                                                                  |
 | ---- | ------------------------------------------------------------------------------------------------------------------------ |
 | 0    | It is in a ticket, or was [ignored](#what-became-of-a-mail)                                                              |

@@ -46,7 +46,7 @@ import { type IgnoredMail, RefusedMail } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { accepted, languageFor } from "#localization/Negotiation";
 
-import { Actor, inPerson } from "./Actor.ts";
+import { Actor, inPerson, system } from "./Actor.ts";
 import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import * as Colleagues from "./Colleagues.ts";
 import * as Contacts from "./Contacts.ts";
@@ -61,7 +61,7 @@ import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import * as Returns from "./mail/Returns.ts";
 import * as MailDomains from "./MailDomains.ts";
-import { Account, audited, Office, office, operation, withAccount } from "./Operation.ts";
+import { Account, audited, Office, office, operation, rehearsal, withAccount } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
 import { findingsIn } from "./SenderFindings.ts";
 import * as Support from "./Support.ts";
@@ -637,8 +637,18 @@ const nothing = {
   leftOut: [],
 };
 
-/** Reads a message and files it, unless it is of no use. The log has it in any case. */
-const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: boolean, origin: Origin | null) {
+/** A message that came in, or as much of it as is read of one that is too large. */
+interface Taken {
+  readonly bytes: Uint8Array;
+  readonly isWhole: boolean;
+  readonly origin: Origin | null;
+}
+
+/**
+ * Reads a message and files it, unless it is of no use. The log has it in any case. Its files are kept as it is told, as they
+ * do not lie in the database, where all of it could be taken back.
+ */
+const take = Effect.fn("Inbound.take")(function* ({ bytes, isWhole, origin }: Taken, keepsFiles = true) {
   const { settings } = yield* office;
   const { read } = yield* Database;
   const departments = yield* read.query.departments.findMany({
@@ -661,9 +671,9 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     ),
   };
   const record = (arrival: Incoming.Arrival, verdict: Incoming.Verdict) =>
-    Effect.andThen(
-      Incoming.record(arrival, verdict, origin?.accountId ?? null),
-      Predicate.isNull(origin) ? Effect.void : origin.alongside,
+    Incoming.record(arrival, verdict, origin?.accountId ?? null).pipe(
+      Effect.tap(Predicate.isNull(origin) ? Effect.void : origin.alongside),
+      Effect.map((id) => ({ ...verdict, id })),
     );
   /** Enters a message in the log that has no other place. */
   const enter = (arrival: Incoming.Arrival, { verdict }: Unfiled, isTrusted: boolean) =>
@@ -672,8 +682,7 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
         if (Predicate.isNotNull(origin) && isTrusted && verdict.outcome === "refused") {
           yield* giveBack(arrival, verdict.reason);
         }
-        yield* record(arrival, verdict);
-        return verdict;
+        return yield* record(arrival, verdict);
       }),
     );
 
@@ -693,8 +702,7 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
   /** Notes that a mail came back. One that nobody here has sent is ignored as whatever else a program writes. */
   const noteReturned = Effect.fnUntraced(function* (returned: Returns.Returned) {
     const { verdict } = (yield* Returns.note(returned)) ? ignore("returned") : ignore("automatic");
-    yield* record(arrival, verdict);
-    return verdict;
+    return yield* record(arrival, verdict);
   });
   const filing = Effect.gen(function* () {
     if (yield* operation(MailDomains.arrived((name) => headersOf(mail, name)))) return yield* ignore("own");
@@ -704,38 +712,52 @@ const take = Effect.fn("Inbound.take")(function* (bytes: Uint8Array, isWhole: bo
     if (!isWhole) return yield* refuse("too_large");
     const { leftOut, uploads } = sorted(filesIn(mail), settings);
     const letter = yield* letterOf(mail, arrival, uploads, own);
-    return yield* withFiles(
-      uploads,
-      (files) =>
-        Effect.tap(file(arrival, letter, department, own, files), (verdict) =>
-          record({ ...arrival, leftOut }, verdict),
-        ),
-      "attachments",
-      "messages",
-    );
+    const filed = (files: ReadonlyArray<StoredFile>) =>
+      Effect.flatMap(file(arrival, letter, department, own, files), (verdict) =>
+        record({ ...arrival, leftOut }, verdict),
+      );
+    return yield* keepsFiles ? withFiles(uploads, filed, "attachments", "messages") : operation(filed([]));
   });
   return yield* Effect.catchTag(filing, "Unfiled", (unfiled) => enter(arrival, unfiled, !isDoubtful(mail)));
+});
+
+/** Reads a message that a program hands over. */
+const handedOver = Effect.fnUntraced(function* <E, R>(content: Stream.Stream<Uint8Array, E, R>) {
+  const isCut = yield* Ref.make(false);
+  const bytes = yield* Stream.mkUint8Array(
+    Stream.limitBytes(content, largestMessage, () => Stream.fromEffectDrain(Ref.set(isCut, true))),
+  );
+  const isWhole = !(yield* Ref.get(isCut));
+  return { bytes: isWhole ? bytes : bytes.subarray(0, beginning), isWhole, origin: null } satisfies Taken;
 });
 
 /** Takes in a message of RFC 5322 for the departments. */
 export const receive = Effect.fn("Inbound.receive")(
   <E, R>(content: Stream.Stream<Uint8Array, E, R>) =>
     Effect.gen(function* () {
-      const isCut = yield* Ref.make(false);
-      const bytes = yield* Stream.mkUint8Array(
-        Stream.limitBytes(content, largestMessage, () => Stream.fromEffectDrain(Ref.set(isCut, true))),
-      );
-      const verdict = yield* (yield* Ref.get(isCut))
-        ? take(bytes.subarray(0, beginning), false, null)
-        : take(bytes, true, null);
+      const verdict = yield* take(yield* handedOver(content));
       return verdict.outcome === "refused" ? yield* new Undeliverable({ reason: verdict.reason }) : undefined;
     }),
   Effect.provideService(Actor, { _tag: "Mail" }),
 );
 
+/**
+ * Says what would become of a message of RFC 5322, as the log would have it, and takes nothing in. The number of a ticket
+ * that it would open is made up again when it really comes.
+ */
+export const rehearse = Effect.fn("Inbound.rehearse")(function* <E, R>(content: Stream.Stream<Uint8Array, E, R>) {
+  const message = yield* handedOver(content);
+  const { entry } = yield* rehearsal(
+    Effect.flatMap(Effect.provideService(take(message, false), Actor, { _tag: "Mail" }), ({ id }) =>
+      Effect.provideService(Incoming.view(id), Actor, system),
+    ),
+  );
+  return entry;
+});
+
 /** Takes in a message that was in a mailbox, or the beginning of one that is too large. */
 export const takeFrom = Effect.fn("Inbound.takeFrom")(
-  (origin: Origin, bytes: Uint8Array, isWhole: boolean) => take(bytes, isWhole, origin),
+  (origin: Origin, bytes: Uint8Array, isWhole: boolean) => take({ bytes, isWhole, origin }),
   Effect.provideService(Actor, { _tag: "Mail" }),
 );
 

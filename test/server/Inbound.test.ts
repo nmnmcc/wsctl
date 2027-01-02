@@ -334,6 +334,42 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
     }),
   );
 
+  test.effect("is rehearsed as it would be in earnest, and leaves nothing behind", () =>
+    Effect.gen(function* () {
+      const department = yield* addDepartment("Desk", { email: desk });
+      yield* addDepartment("Sales", { email: Email.make("sales@host.example"), customersOnly: true });
+      const customer = yield* World.addCustomer("Ada Lovelace", { email: ada });
+      const { number } = yield* open(customer.id, department);
+      const tried = Effect.gen(function* () {
+        const { read } = yield* Database;
+        const { entries } = yield* inquiry(Incoming.list({}));
+        const waiting = yield* World.waiting;
+        const activities = yield* read.$count(tables.activities);
+        return { activities, files: yield* stored, mails: entries.length, tickets: yield* all, waiting };
+      });
+
+      for (const message of [
+        letter({}),
+        parts({ From: ada }, plain, attached("a.txt"), attached("virus.exe")),
+        letter({ From: ada, Subject: `Re: ${ticketTag(number)} No mail` }),
+        letter({ Subject: `Re: ${ticketTag(number)} No mail` }),
+        letter({ "Auto-Submitted": "auto-replied" }),
+        letter({ To: "sales@host.example" }),
+        letter({ To: "nobody@host.example" }),
+        letter({ From: "undisclosed" }),
+      ]) {
+        const before = yield* tried;
+        const { id: _, createdAt: __, ticket, ...foretold } = yield* Inbound.rehearse(Stream.succeed(message));
+        assert.deepStrictEqual(yield* tried, before);
+        yield* Effect.ignore(Inbound.receive(Stream.succeed(message)));
+        const { id: ___, createdAt: ____, ticket: real, ...truth } = yield* newest;
+        assert.deepStrictEqual(foretold, truth);
+        // What is made up anew is only the number of a new ticket.
+        if (truth.outcome !== "opened") assert.deepStrictEqual(ticket, real);
+      }
+    }),
+  );
+
   test.effect("asks the mail server to wait if the message cannot be stored", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });

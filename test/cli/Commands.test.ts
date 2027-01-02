@@ -137,6 +137,17 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("says why nobody would get to read a mail, with the code that a mail server would get", () =>
+    Effect.gen(function* () {
+      // Nothing is piped in, which is a message without a sender.
+      assert.deepStrictEqual(yield* run(["receive", "--dry-run"], yield* installed), {
+        out: "Rejected. Nothing was taken in.\n\nReason  No sender\n",
+        err: "This message has no sender.\n",
+        code: 65,
+      });
+    }),
+  );
+
   it.effect("says that nobody is named who may use the database", () =>
     Effect.gen(function* () {
       const { USER: _, ...env } = yield* installed;

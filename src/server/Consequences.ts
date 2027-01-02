@@ -1,10 +1,6 @@
-/**
- * What an operation would bring with it. It is done as in earnest and then
- * taken back, so nobody writes down a second time what follows from what, and
- * what the rules forbid is refused here too.
- */
+/** What an operation would bring with it, which a rehearsal of it shows. */
 import { inArray } from "drizzle-orm";
-import { Array, Data, Deferred, Effect, HashMap, HashSet, Number, Option, Order, Ref, Struct } from "effect";
+import { Array, Effect, HashMap, HashSet, Number, Option, Order, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Consequence, type Consequences } from "#domain/Consequences";
@@ -18,12 +14,9 @@ import { ticketFees, tickets } from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
 import { balanceOf } from "./Ledger.ts";
 import { addressesOf } from "./mail/AccountReaders.ts";
-import { Herald, lockAccounts, operation, unheard } from "./Operation.ts";
+import { lockAccounts, rehearsal } from "./Operation.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import { permitted } from "./Staff.ts";
-
-/** Ends the transaction, so that nothing of it stays. */
-class Undone extends Data.TaggedError("Undone") {}
 
 /** Nothing is said of what there is none of. */
 export const counting = (_tag: Extract<Consequence, { readonly count: number }>["_tag"], count: number): Consequences =>
@@ -165,13 +158,12 @@ export const witnessed = Effect.fn("Consequences.witnessed")(function* <A, E, R>
   customers: ReadonlyArray<CustomerId>,
   work: Effect.Effect<Witnessed<A>, E, R>,
 ) {
-  const found = yield* Deferred.make<Witnessed<A>>();
   const ordered = yield* Ref.make<ReadonlyArray<Job>>([]);
   const jobs = yield* Jobs.make({
     ...(yield* Jobs.Jobs),
     offer: (job) => Ref.update(ordered, Array.append(job)),
   });
-  yield* operation(
+  return yield* rehearsal(
     Effect.gen(function* () {
       // What a lost race has ordered is not ordered again.
       yield* Ref.set(ordered, []);
@@ -184,18 +176,11 @@ export const witnessed = Effect.fn("Consequences.witnessed")(function* <A, E, R>
       const moved = yield* suspensions(before, yield* Ahead.suspensionsOf(customers));
       const money = [...(yield* reliefs(owed)), ...bills(owed, paid, yield* owedBy(customers))];
       const withdrawn = proposed - (yield* proposedTo(customers));
-      yield* Database.use(({ hold }) => hold);
       const mails = yield* mailing(Array.filter(yield* Ref.get(ordered), (job) => job._tag === "Mail"));
       const all = [...said, ...money, ...counting("Proposals", withdrawn), ...mails, ...moved];
-      yield* Deferred.succeed(found, { seen, consequences: yield* toldTo(all) });
-      return yield* new Undone();
+      return { seen, consequences: yield* toldTo(all) };
     }),
-  ).pipe(
-    Effect.provideService(Jobs.Jobs, jobs),
-    Effect.provideService(Herald, unheard),
-    Effect.catchTag("Undone", () => Effect.void),
-  );
-  return yield* Deferred.await(found);
+  ).pipe(Effect.provideService(Jobs.Jobs, jobs));
 });
 
 /** The same of work that has nothing to show but what it says. */

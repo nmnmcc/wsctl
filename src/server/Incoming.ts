@@ -86,7 +86,7 @@ export type Verdict =
     }
   | { readonly outcome: "refused"; readonly reason: RefusedMail; readonly ticketId: TicketId | null };
 
-/** Enters a mail in the log, with the mailbox that it was read from, if no program has brought it. */
+/** Enters a mail in the log, with the mailbox that it was read from, if no program has brought it. Answers the ID of the entry. */
 export const record = Effect.fn("Incoming.record")(function* (
   arrival: Arrival,
   verdict: Verdict,
@@ -95,15 +95,23 @@ export const record = Effect.fn("Incoming.record")(function* (
   const writer = yield* Writer;
   const { now } = yield* Office;
   const filter = verdict.outcome === "ignored" ? verdict.filter : null;
-  yield* writer.insert(incomingMails).values({
-    ...arrival,
-    ...verdict,
-    filter: filter?.value ?? null,
-    filterId: filter?.id ?? null,
-    accountId,
-    createdAt: now,
-    occasion: yield* Occasion,
-  });
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(incomingMails)
+        .values({
+          ...arrival,
+          ...verdict,
+          filter: filter?.value ?? null,
+          filterId: filter?.id ?? null,
+          accountId,
+          createdAt: now,
+          occasion: yield* Occasion,
+        })
+        .returning({ id: incomingMails.id }),
+    ),
+  );
+  return id;
 });
 
 /** How many mails of one sender are read, and in which time. Nobody writes more, but a program that answers itself does. */
