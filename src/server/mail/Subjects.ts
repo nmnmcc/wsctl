@@ -869,7 +869,7 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
     );
     const server = yield* wayIn(service);
     const renewal = yield* renewalOf(service);
-    const license = (yield* Licenses.view(id))?.key ?? "";
+    const license = (yield* Licenses.keyOf(id)) ?? "";
     const facts = (wording: Wording, { getsIn }: Reader) => ({
       ...factsOf(wording),
       ...renewal(wording),

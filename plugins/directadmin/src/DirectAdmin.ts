@@ -119,11 +119,7 @@ const ResellerUsage = Schema.Struct({ quotaBytes: Allocation, bandwidthBytes: Al
 const megabytesOf = (bytes: number): number => Math.round(bytes / 1024 / 1024);
 
 /** A login URL that DirectAdmin made. */
-const LoginUrl = Schema.Struct({
-  url: Schema.URLFromString.check(
-    Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
-  ),
-});
+const LoginUrl = Schema.Struct({ url: Http.Link });
 
 /** Why the newer interface did not do something. */
 const Problem = Schema.Struct({ type: Schema.String, message: Schema.optionalKey(Schema.String) });

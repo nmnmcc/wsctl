@@ -305,7 +305,7 @@ export const toolsOf = (within: Within): Panel.PanelTools => ({
           const { client, website } = yield* placeOf(account);
           const all = yield* ask("sites_cron_get", { cron_id: { parent_domain_id: website.domain_id } }, Jobs);
           yield* requireRoom(client.limit_cron, all.length);
-          const type = yield* kindOf(command, client.limit_cron_type);
+          const type = yield* kindOf(Redacted.value(command), client.limit_cron_type);
           const [run_min, run_hour, run_mday, run_month, run_wday] = String.split(schedule, " ");
           if (gapIn(run_min) < client.limit_cron_frequency)
             return yield* Failure.refused(
@@ -322,7 +322,7 @@ export const toolsOf = (within: Within): Panel.PanelTools => ({
               run_month,
               run_wday,
               type,
-              command,
+              command: Redacted.value(command),
               log: "n",
               active: "y",
             },

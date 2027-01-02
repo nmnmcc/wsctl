@@ -24,10 +24,10 @@ const plenty: Schema.Json = {
   scheduled_tasks: free,
 };
 
-const site = (target: string, isForwarding = false): Reply =>
+const site = (target: string, isForwarding = false, owner = 5): Reply =>
   json({
     id: 11,
-    id_user: 5,
+    id_user: owner,
     domain: "example.com",
     is_subdomain: false,
     is_system_domain: false,
@@ -171,6 +171,21 @@ layer(database())("What a website at KeyHelp is made of", (it) => {
     }),
   );
 
+  it.effect("leaves a domain alone that another client has by now", () =>
+    Effect.gen(function* () {
+      // KeyHelp finds a domain by its name, whoever has it: the client may have deleted it, and another one added it.
+      const { changes, ftp, php } = yield* open({
+        "GET /domains/name/example.com": site("example.com", false, 6),
+        "GET /server": json({ components: { php: "8.2.24" }, additional_php_interpreters: [] }),
+      });
+      const refusal = { reason: "Refused", detail: "KeyHelp has this domain for another client." };
+      assert.deepStrictEqual(yield* failureOf(php.read(account)), refusal);
+      assert.deepStrictEqual(yield* failureOf(php.choose(account, "8.3")), refusal);
+      assert.deepStrictEqual(yield* failureOf(ftp.add(account, { name: "press", folder: "", password })), refusal);
+      assert.deepStrictEqual(yield* changes, []);
+    }),
+  );
+
   it.effect("has tasks, which run as the client and not as the server", () =>
     Effect.gen(function* () {
       const { changes, schedule } = yield* open({
@@ -187,7 +202,7 @@ layer(database())("What a website at KeyHelp is made of", (it) => {
       assert.deepStrictEqual(yield* schedule.all(account), [
         { id: "4", schedule: "10 */6 * * *", command: "php cron.php" },
       ]);
-      yield* schedule.add(account, { schedule: "0 3 * * 1", command: "php weekly.php" });
+      yield* schedule.add(account, { schedule: "0 3 * * 1", command: Redacted.make("php weekly.php") });
       yield* schedule.remove(account, "4");
       assert.deepStrictEqual(yield* changes, [
         [

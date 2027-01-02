@@ -354,7 +354,11 @@ export interface PanelTools {
   };
   readonly schedule?: {
     readonly all: (account: Mailed) => Effect.Effect<ReadonlyArray<SiteTask>, ModuleError>;
-    readonly add: (account: Mailed, wanted: NewSiteTask) => Effect.Effect<void, ModuleError>;
+    /** The command can have a password in it. So it is a secret, which no failure repeats and no log has. */
+    readonly add: (
+      account: Mailed,
+      wanted: Pick<NewSiteTask, "schedule"> & { readonly command: Redacted.Redacted },
+    ) => Effect.Effect<void, ModuleError>;
     readonly remove: (account: Mailed, id: string) => Effect.Effect<void, ModuleError>;
   };
 }

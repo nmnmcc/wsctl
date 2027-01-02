@@ -22,10 +22,14 @@ const found = (results: ReadonlyArray<Xml.Element>) =>
 
 const handlerProperty = "php_handler_id";
 
-/** The ways to run PHP that are switched on. One version can have several of them, so each has its own name. */
+/**
+ * The ways to run PHP that are switched on. One version can have several of them, so each has its own name. The one inside
+ * the web server is none of them: there PHP runs as the user of all websites, and wsctl asks as the administrator, whom
+ * Plesk does not hold to what the plan of a subscription may choose.
+ */
 const versionsIn = (results: ReadonlyArray<Xml.Element>) =>
-  Array.flatMap(found(results), ({ "display-name": shown = "", "handler-status": status = "", id = "" }) =>
-    status === "enabled" ? [{ id, name: `PHP ${shown} (${id})` }] : [],
+  Array.flatMap(found(results), ({ "display-name": shown = "", "handler-status": status = "", id = "", type = "" }) =>
+    status === "enabled" && type !== "module" ? [{ id, name: `PHP ${shown} (${id})` }] : [],
   );
 
 export const toolsOf = (

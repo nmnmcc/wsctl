@@ -570,7 +570,7 @@ Some things are for the customer alone, and staff cannot do them there even if t
 - see or change how somebody signs in, or read the mails about that,
 - whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code, or changing the records
   of a domain or where money goes,
-- go to the panel of a service, which on their own pages needs **Passwords and transfer codes**,
+- go to the panel of a service, which on their own pages needs **Passwords, transfer codes and license keys**,
 - add a way to pay that only its holder can give, such as a bank account into which they sign in.
 
 A charge of a kept way to pay that staff start there is told to the provider as one that the customer did not start.
@@ -887,7 +887,7 @@ changed the role, and when:
   **Export people**, which is to take those who sign in away as a file.
 - For billing: **Refunds**, **View disputes**, **Respond to disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
-- For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to
+- For services and domains: **Passwords, transfer codes and license keys**, to see and set them and to get into panels, which is also needed to hand one to
   another customer or to have it stand for another account at a panel, and **Panel and registrar actions**, which is also
   needed to end one at once. The activity log keeps who has looked at a password.
 - For settings: **Server panels**, to get into them as the user that wsctl has there.
