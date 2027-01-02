@@ -138,9 +138,13 @@ const slug = (text: string): string =>
     String.replaceAll(/\s/g, "-"),
   );
 
+/** The headings of a document, without those inside of something else. */
+export const headingsIn = (blocks: Markdown.Document["blocks"]) =>
+  Array.filter(blocks, (block) => block._tag === "Heading");
+
 /** The headings of a document in their order. The second one of a name is told from the first by a number. */
 export const chaptersOf = ({ blocks }: Markdown.Document): ReadonlyMap<Markdown.Heading, Chapter> => {
-  const headings = Array.filter(blocks, (block) => block._tag === "Heading");
+  const headings = headingsIn(blocks);
   return new Map(
     Array.map(headings, (heading, index) => {
       const text = textOf(heading.content);

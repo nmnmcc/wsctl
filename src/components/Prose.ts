@@ -34,7 +34,7 @@ type Part<M, R> = View.Children<M, R>[number];
 interface Look<M, R> {
   readonly isOwn: boolean;
   readonly islands: Markdown.Islands<M, R>;
-  /** The headings that links lead to. The highest of them come right below the title of the page. */
+  /** The headings that links lead to. */
   readonly chapters?: ReturnType<typeof Text.chaptersOf>;
   /** The box of an item, for whoever can tick it here, and what else can be done with the item, which stands behind it. */
   readonly box?: (h: Html.H<M>, box: Text.Box, place: number) => readonly [Part<M, R>, Part<M, R>];
@@ -56,7 +56,8 @@ const drawn = <M, R = never>(
 ) => {
   const boxed = Text.boxedIn(document.blocks);
   const cells = new Map(Array.map(Text.cellsIn(document.blocks), (placed) => [placed.cell, placed]));
-  const highest = Math.min(levels.length, ...Array.map(Array.fromIterable(chapters.values()), ({ level }) => level));
+  // Whoever writes `##` at first wants no heading to be missing above it.
+  const highest = Math.min(levels.length, ...Array.map(Text.headingsIn(document.blocks), ({ level }) => level));
   const linked = (url: string, content: Markdown.InlineContent<M, R>) =>
     isOwn && isWhole(url)
       ? h.a.attr("href", url).children(...content)
@@ -78,12 +79,11 @@ const drawn = <M, R = never>(
             onNone: () => linked(url, [alt === "" ? url : alt]),
             onSome: (id) => Picture(h, id, alt),
           }),
-        // The page has its own title.
+        // The page has its own title, and the highest headings come right below it.
         Heading: (_, heading, content) => {
           const chapter = chapters.get(heading);
-          return chapter === undefined
-            ? h[levels[heading.level - 1] ?? "h6"].children(...content)
-            : h[levels[heading.level - highest] ?? "h6"].id(anchorOf(chapter)).children(...content);
+          const level = h[levels[Math.max(0, heading.level - highest)] ?? "h6"];
+          return (chapter === undefined ? level : level.id(anchorOf(chapter))).children(...content);
         },
         Paragraph: (_, _paragraph, content) => h.p.class("written").children(...content),
         // As in our own lists, the first cell names its row, and in a narrow window each stands beside the name of its column.

@@ -29,6 +29,13 @@ describe("Prose", () => {
     }),
   );
 
+  it.effect("puts the highest heading right below the title of the page, whichever mark it has", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* drawn("## Mail\n\n### IMAP\n\n## Web"), "<h2>Mail</h2><h3>IMAP</h3><h2>Web</h2>");
+      assert.strictEqual(yield* drawn("# Mail\n\n> ## IMAP"), "<h2>Mail</h2><blockquote><h3>IMAP</h3></blockquote>");
+    }),
+  );
+
   it.effect("draws a table and boxes as every page does", () =>
     Effect.gen(function* () {
       const table = yield* drawn("| Who | When |\n| --- | --: |\n| **Ada** | 9 |");
