@@ -60,8 +60,8 @@ describe("Where wsctl goes", () => {
       const [one, other] = ["address_not_encrypted", "address_out_of_reach"] as const;
       assert.deepStrictEqual(
         yield* Effect.forEach(addresses, sayingOf()),
-        // The first four are encrypted.
-        [null, null, other, other, one, one, one, one, one, one],
+        // The first four are encrypted. That would not help those in a network that nobody has opened.
+        [null, null, other, other, one, one, other, other, other, one],
       );
       assert.deepStrictEqual(yield* Effect.forEach(addresses, sayingOf("10.0.0.0/24")), [
         null,

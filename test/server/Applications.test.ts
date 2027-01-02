@@ -25,6 +25,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 import { Jwks, Jwt } from "effect/jose";
+import { IpNetwork } from "effect/net";
 import { TestClock } from "effect/testing";
 
 import { customerCookie } from "#domain/api/Access";
@@ -47,6 +48,7 @@ import { Http } from "#server/modules/Http";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Secrets from "#server/Secrets";
+import { Reach } from "#server/security/Reach";
 import * as Sessions from "#server/Sessions";
 import * as SigningKeys from "#server/SigningKeys";
 import { Tallies } from "#server/Tallies";
@@ -977,6 +979,14 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.lengthOf(yield* inquiry(Applications.allowed(person.id)), 1);
         const inside = { ...terms, noticeAddress: new URL("https://10.0.0.8/logout") };
         World.isWith(yield* Effect.flip(operation(Applications.edit(clientId, inside))), { _tag: "Refused" });
+
+        // Without encryption it is told only where whoever runs wsctl has opened the network.
+        const open = { ...terms, noticeAddress: new URL("http://10.0.0.8/logout") };
+        const opened = Reach.within([IpNetwork.fromStringUnsafe("10.0.0.0/24")]);
+        yield* Effect.provideService(operation(Applications.edit(clientId, open)), Reach, opened);
+        const outside = { ...terms, noticeAddress: new URL("http://forum.example/logout") };
+        const refused = yield* Effect.flip(operation(Applications.edit(clientId, outside)));
+        World.isWith(refused, { _tag: "Refused", rule: "address_not_encrypted" });
       }),
     );
 

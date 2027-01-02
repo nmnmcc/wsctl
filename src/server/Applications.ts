@@ -216,12 +216,12 @@ export const signIns = Effect.fn("Applications.signIns")(function* (id: Applicat
 export const check = Effect.fn("Applications.check")(function* (id: ApplicationId) {
   const { noticeAddress, returnAddresses } = yield* asked(applicationOf(id));
   const { ask } = yield* Links;
-  const addresses = Array.map(
-    [...returnAddresses, ...Array.fromNullishOr(noticeAddress)],
-    (address) => new URL(address),
-  );
-  // Without encryption it is on the computer of the browser, where only that can go.
-  const away = Array.filter(addresses, ({ protocol }) => protocol === "https:");
+  // To where people return without encryption is on the computer of their browser, where only that can go.
+  const returning = Array.map(returnAddresses, (address) => new URL(address));
+  const away = [
+    ...Array.filter(returning, ({ protocol }) => protocol === "https:"),
+    ...Array.map(Array.fromNullishOr(noticeAddress), (address) => new URL(address)),
+  ];
   yield* Effect.forEach(away, ask, { discard: true });
   return Array.isReadonlyArrayNonEmpty(away);
 });

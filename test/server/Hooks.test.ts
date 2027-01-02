@@ -321,8 +321,11 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
 
   test.effect("need an encrypted way unless whoever runs wsctl opened the own network", () =>
     Effect.gen(function* () {
+      const open = addHook({}, { _tag: "Program", url: "http://crm.example/" });
+      assert.strictEqual(yield* Desk.answerOf(open), "address_not_encrypted");
+      // Encryption would not help there, so nobody is sent to set it up first.
       const inside = addHook({}, { _tag: "Program", url: "http://10.0.0.1/" });
-      assert.strictEqual(yield* Desk.answerOf(inside), "address_not_encrypted");
+      assert.strictEqual(yield* Desk.answerOf(inside), "address_out_of_reach");
       const hosts = ["127.0.0.1", "10.0.0.5", "localhost:9999", "[::1]", "169.254.169.254"];
       yield* Effect.forEach(hosts, (host) =>
         Effect.gen(function* () {
@@ -355,7 +358,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       World.isWith(error, { _tag: "ModuleError" });
 
       const inside = Courier.tryOut({ destination: { _tag: "Program", url: "http://10.0.0.1/" }, language: "en" });
-      World.isWith(yield* Effect.flip(inside), { _tag: "Refused", rule: "address_not_encrypted" });
+      World.isWith(yield* Effect.flip(inside), { _tag: "Refused", rule: "address_out_of_reach" });
     }),
   );
 

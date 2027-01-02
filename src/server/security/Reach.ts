@@ -123,11 +123,12 @@ export class Reach extends Context.Service<
       admits,
       hindranceOf: Effect.fnUntraced(function* ({ hostname, protocol }: URL) {
         const isEncrypted = protocol === "https:";
-        if (!isEncrypted && Array.isReadonlyArrayEmpty(networks)) return "address_not_encrypted";
         const isName = !isAddress(addressIn(hostname));
         if (!isName || isEncrypted) return hindranceOfHost(admits, hostname, isEncrypted);
         const found = Array.map(yield* lookUp(hostname), (address) => hindranceAt(admits, address, isEncrypted));
-        return Array.contains(found, null) ? null : (found[0] ?? null);
+        // Whatever a name stands for that nobody knows yet, it is on the internet or in a network that was opened.
+        const unknown = Array.isReadonlyArrayEmpty(networks) ? "address_not_encrypted" : null;
+        return Array.contains(found, null) ? null : (found[0] ?? unknown);
       }),
     });
   };
