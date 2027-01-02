@@ -7,6 +7,7 @@ export const health: StaffTexts["health"] = {
   health: {
     well: "Alles in Ordnung",
     fine: "In Ordnung",
+    problems: (count) => plural(count, { one: `${count.text} Problem`, other: `${count.text} Probleme` }),
     check: {
       WorkPaused: "Arbeit im Hintergrund",
       RestoreFailed: "Tests der Wiederherstellung (Datenbank und Dateien)",
@@ -218,6 +219,7 @@ export const health: StaffTexts["health"] = {
     openStore: "Shop öffnen",
     opened: "Shop geöffnet",
     importing: "Serverkonten importieren",
+    moving: "Umzug von einem anderen System",
     version: "Version",
     company: {
       details: "Angaben",

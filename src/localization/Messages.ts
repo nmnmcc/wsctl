@@ -714,6 +714,8 @@ interface FeedWords {
 /** The words of reports, which only staff read. */
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
+  /** The title of a column of times. A file says in which zone they are, as nobody sees where it was made. */
+  readonly inZone: (column: string, zone: string) => string;
   /** The titles of the columns of reports and exports. */
   readonly column: Names<
     | ColumnName

@@ -43,6 +43,9 @@ export const imports: StaffTexts["imports"] = {
   sums: "Totais",
   equal: "Iguais",
   unequal: "Diferentes",
+  system: "Outro sistema",
+  csv: "Arquivos CSV",
+  output: "Saída",
   files: "Arquivos",
   enclosures: "Anexos e downloads",
   enclosed: (files) =>
@@ -311,6 +314,7 @@ export const imports: StaffTexts["imports"] = {
     unreadable: "Arquivos ilegíveis",
     nothing: "Nada de novo",
   },
+  changed: "Alterado depois do teste",
   run: "Trazer",
   runRest: "Trazer o restante",
   done: "Registros trazidos",

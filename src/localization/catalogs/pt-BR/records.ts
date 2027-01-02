@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { TicketChange } from "#domain/Activity";
+import type { KeyReplaced, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
@@ -139,6 +139,7 @@ export const records: Messages["records"] = {
   affiliate: "conta de afiliado",
   announcement: "aviso",
   apiKey: "chave de API",
+  accountKey: "chave de API da conta",
   article: "artigo",
   block: "regra de bloqueio",
   trustedNetwork: "rede permitida",
@@ -242,6 +243,10 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
+
+/** The same for the key of an administrator and that of an account. */
+const keyReplaced = ({ day }: Format, what: string, { name, until }: KeyReplaced): string =>
+  `${what} ${name} substituída; a anterior vale até ${day(until)}`;
 
 export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `Rascunho de fatura de ${format.money(total)} criado`,
@@ -831,7 +836,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `Aplicativo ${name} permitido`,
   ApplicationWithdrawn: ({ name }) => `Permissão de ${name} revogada`,
   ApplicationSecretRenewed: ({ name }) => `Segredo de ${name} renovado`,
-  ApiKeyReplaced: ({ name, until }) => `Chave de API ${name} substituída; a anterior vale até ${format.day(until)}`,
+  ApiKeyReplaced: (replaced) => keyReplaced(format, "Chave de API", replaced),
+  AccountKeyReplaced: (replaced) => keyReplaced(format, "Chave de API da conta", replaced),
   SecretReplaced: ({ name, secret }) => `“${secret}” de ${name} substituído`,
   SigningKeyReplaced: () => "Chave de assinatura para aplicativos substituída",
   CalendarShared: () => "Endereço iCal do calendário criado",
@@ -894,6 +900,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Tarefa “${todo}” excluída`,
   RecordSaved: ({ record, name }) => `Registro salvo: ${records[record]} “${name}”`,
   IssueTold: ({ name, status }) => `Incidente de rede “${name}”: ${vocabulary.issueStatus[status]}`,
+  PageAdded: ({ name }) => `Página “${name}” criada`,
+  PagePublished: ({ name, number }) => `Versão ${number} da página “${name}” publicada`,
+  PageWithdrawn: ({ name }) => `Página “${name}” retirada`,
   VersionReleased: ({ name, number }) =>
     number === null ? `Nova versão de “${name}”` : `Versão ${number} de “${name}” publicada`,
   VersionWithdrawn: ({ name, number }) =>

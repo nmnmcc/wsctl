@@ -1,17 +1,14 @@
 import { Array } from "effect";
 
-import type { ModuleKind } from "#domain/Modules";
+import type { BroughtKind } from "#domain/Plugins";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
 import { titles } from "../customer/titles.ts";
 
 const plural = pluralOf("en");
 
-/** What a plugin can bring. */
-type Brought = ModuleKind | "listener" | "report";
-
 /** What ends when a plugin is switched off, by what it brings. */
-const ended: Record<Brought, string> = {
+const ended: Record<BroughtKind, string> = {
   gateway: "No new payments through it",
   authority: "No more checks of VAT numbers",
   panel: "No new servers for its panels; existing accounts continue",
@@ -51,7 +48,29 @@ export const setup = {
     now: {
       mail: (read: string, sending: string) => `Receiving ${read}, sending ${sending}`,
       parts: (count: Count) => plural(count, { one: `${count.text} part`, other: `${count.text} parts` }),
-      entries: (count: Count) => plural(count, { one: `${count.text} entry`, other: `${count.text} entries` }),
+      none: "None",
+      /** How many there are of what a place has. */
+      counts: {
+        connections: (count: Count) =>
+          plural(count, { one: `${count.text} connection`, other: `${count.text} connections` }),
+        targets: (count: Count) =>
+          plural(count, { one: `${count.text} destination`, other: `${count.text} destinations` }),
+        fields: (count: Count) => plural(count, { one: `${count.text} field`, other: `${count.text} fields` }),
+        admins: (count: Count) =>
+          plural(count, { one: `${count.text} administrator`, other: `${count.text} administrators` }),
+        roles: (count: Count) => plural(count, { one: `${count.text} role`, other: `${count.text} roles` }),
+        keys: (count: Count) => plural(count, { one: `${count.text} key`, other: `${count.text} keys` }),
+        texts: (count: Count) =>
+          plural(count, { one: `${count.text} custom text`, other: `${count.text} custom texts` }),
+        websites: (count: Count) => plural(count, { one: `${count.text} website`, other: `${count.text} websites` }),
+        rules: (count: Count) => plural(count, { one: `${count.text} rule`, other: `${count.text} rules` }),
+        lists: (count: Count) => plural(count, { one: `${count.text} list`, other: `${count.text} lists` }),
+        departments: (count: Count) =>
+          plural(count, { one: `${count.text} department`, other: `${count.text} departments` }),
+        statuses: (count: Count) => plural(count, { one: `${count.text} status`, other: `${count.text} statuses` }),
+        files: (count: Count) => plural(count, { one: `${count.text} file`, other: `${count.text} files` }),
+        imports: (count: Count) => plural(count, { one: `${count.text} import`, other: `${count.text} imports` }),
+      },
       /** How many mails have words of the operator. */
       changed: (count: Count) => plural(count, { one: `${count.text} changed`, other: `${count.text} changed` }),
       custom: (count: Count) => plural(count, { one: `${count.text} custom`, other: `${count.text} custom` }),
@@ -378,6 +397,8 @@ export const setup = {
   look: {
     choose: "Choose file",
     replace: "Replace",
+    /** What stands where a logo has no file of its own. */
+    otherwise: { logo: "Same as the logo", name: "Company name" },
     palette: {
       close: "Close to the colour",
       calm: "Calm",
@@ -764,15 +785,6 @@ export const setup = {
       good: "OK",
       bad: "Failed",
       skipped: "Not run",
-      faults: {
-        unknown: "No address found",
-        refused: "Connection refused",
-        silent: "No response",
-        selfSigned: "Self-signed",
-        expired: "Expired",
-        otherName: "For another host name",
-        otherIssuer: "Unknown issuer",
-      },
       works: (took: string) => `Connected, ${took}`,
       reached: (port: string, took: string) => `${port}, ${took}`,
       issuer: "Issuer",
@@ -910,6 +922,7 @@ export const setup = {
   },
   /** The ways in which customers can pay. */
   ways: {
+    add: "New payment method",
     connection: "Connection",
     currency: "Currency",
     name: "Name for customers",
@@ -1063,6 +1076,8 @@ export const setup = {
     tested: "Restore test",
     restored: "Content complete",
     lost: (files: Count) => plural(files, { one: `${files.text} file missing`, other: `${files.text} files missing` }),
+    /** One that lies nowhere else, for whoever presses the button. */
+    takeBackup: "Download backup",
     makeBackup: "Back up now",
     ordered: "Backup started",
     holds: "WSCTL_SECRET_KEY not included; without it, stored secrets stay unreadable",
@@ -1186,6 +1201,10 @@ export const setup = {
     /** With how often it has failed in the last 30 days. */
     failing: (count: Count) => plural(count, { one: `On, ${count.text} failure`, other: `On, ${count.text} failures` }),
     off: "Off",
+    /** It is on, and nothing of it has been set up, or what has been is off. */
+    unused: "Not in use",
+    /** Leads to the guide, as it is done where wsctl runs. */
+    install: "Install plugin",
     kind: {
       plugin: "Plugin",
       gateway: "Payment provider",
@@ -1214,7 +1233,7 @@ export const setup = {
       listener: "Reaction to events",
     },
     offQuestion: (name: string) => `Turn off ${name}`,
-    offConsequence: (brought: ReadonlyArray<Brought>): string =>
+    offConsequence: (brought: ReadonlyArray<BroughtKind>): string =>
       Array.join([...Array.map(brought, (one) => ended[one]), "settings and records stay"], "; "),
     remains: "Data of removed plugins",
     forget: "Delete",

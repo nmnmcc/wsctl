@@ -194,6 +194,7 @@ export const report: Messages["report"] = {
       about: "Pagado por el tiempo trabajado en proyectos, menos las facturas rectificativas",
     },
   },
+  inZone: (column, zone) => `${column} (${zone})`,
   column: {
     daysLate: "Días de retraso",
     notices: "Avisos de facturas vencidas",

@@ -146,6 +146,7 @@ export const report: Messages["report"] = {
       about: "プロジェクトの作業時間への支払額（返還請求書の分を差引後）",
     },
   },
+  inZone: (column, zone) => `${column}（${zone}）`,
   column: {
     daysLate: "延滞日数",
     notices: "督促回数",

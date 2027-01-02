@@ -17,7 +17,12 @@ export const search: StaffTexts["search"] = {
   tooShort: "Pelo menos três letras",
   nothing: "Nenhum resultado",
   all: "Mostrar todos os resultados",
-  allOf: (count) => `Mostrar os ${count} resultados`,
+  allOf: (count) =>
+    plural(count, {
+      one: `Mostrar ${count.text} resultado`,
+      many: `Mostrar os ${count.text} de resultados`,
+      other: `Mostrar os ${count.text} resultados`,
+    }),
   nouns: { contact: "Contato", payment: "Pagamento", card: "Cartão salvo", mistake: "Erro do wsctl" },
   changed: "Última atividade",
   atLeast: (count) => `${count}+`,

@@ -58,8 +58,73 @@ export const setup: StaffTexts["setup"] = {
           many: `${count.text} de parties`,
           other: `${count.text} parties`,
         }),
-      entries: (count: Count) =>
-        plural(count, { one: `${count.text} entrée`, many: `${count.text} d’entrées`, other: `${count.text} entrées` }),
+      none: "Aucun",
+      counts: {
+        connections: (count: Count) =>
+          plural(count, {
+            one: `${count.text} connexion`,
+            many: `${count.text} de connexions`,
+            other: `${count.text} connexions`,
+          }),
+        targets: (count: Count) =>
+          plural(count, {
+            one: `${count.text} destination`,
+            many: `${count.text} de destinations`,
+            other: `${count.text} destinations`,
+          }),
+        fields: (count: Count) =>
+          plural(count, { one: `${count.text} champ`, many: `${count.text} de champs`, other: `${count.text} champs` }),
+        admins: (count: Count) =>
+          plural(count, {
+            one: `${count.text} personne`,
+            many: `${count.text} de personnes`,
+            other: `${count.text} personnes`,
+          }),
+        roles: (count: Count) =>
+          plural(count, { one: `${count.text} rôle`, many: `${count.text} de rôles`, other: `${count.text} rôles` }),
+        keys: (count: Count) =>
+          plural(count, { one: `${count.text} clé`, many: `${count.text} de clés`, other: `${count.text} clés` }),
+        texts: (count: Count) =>
+          plural(count, {
+            one: `${count.text} texte personnalisé`,
+            many: `${count.text} de textes personnalisés`,
+            other: `${count.text} textes personnalisés`,
+          }),
+        websites: (count: Count) =>
+          plural(count, {
+            one: `${count.text} site web`,
+            many: `${count.text} de sites web`,
+            other: `${count.text} sites web`,
+          }),
+        rules: (count: Count) =>
+          plural(count, { one: `${count.text} règle`, many: `${count.text} de règles`, other: `${count.text} règles` }),
+        lists: (count: Count) =>
+          plural(count, { one: `${count.text} liste`, many: `${count.text} de listes`, other: `${count.text} listes` }),
+        departments: (count: Count) =>
+          plural(count, {
+            one: `${count.text} département`,
+            many: `${count.text} de départements`,
+            other: `${count.text} départements`,
+          }),
+        statuses: (count: Count) =>
+          plural(count, {
+            one: `${count.text} statut`,
+            many: `${count.text} de statuts`,
+            other: `${count.text} statuts`,
+          }),
+        files: (count: Count) =>
+          plural(count, {
+            one: `${count.text} fichier`,
+            many: `${count.text} de fichiers`,
+            other: `${count.text} fichiers`,
+          }),
+        imports: (count: Count) =>
+          plural(count, {
+            one: `${count.text} reprise`,
+            many: `${count.text} de reprises`,
+            other: `${count.text} reprises`,
+          }),
+      },
       changed: (count: Count) =>
         plural(count, {
           one: `${count.text} modifié`,
@@ -403,6 +468,7 @@ export const setup: StaffTexts["setup"] = {
   look: {
     choose: "Choisir un fichier",
     replace: "Remplacer",
+    otherwise: { logo: "Comme le logo", name: "Nom de l’entreprise" },
     palette: {
       close: "Proches de la couleur",
       calm: "Calmes",
@@ -801,15 +867,6 @@ export const setup: StaffTexts["setup"] = {
       good: "Correct",
       bad: "Échec",
       skipped: "Non exécuté",
-      faults: {
-        unknown: "Aucune adresse trouvée",
-        refused: "Refusée",
-        silent: "Aucune réponse",
-        selfSigned: "Auto-signé",
-        expired: "Expiré",
-        otherName: "Pour un autre nom d’hôte",
-        otherIssuer: "Émetteur inconnu",
-      },
       works: (took: string) => `Connecté, ${took}`,
       reached: (port: string, took: string) => `${port}, ${took}`,
       issuer: "Émetteur",
@@ -945,6 +1002,7 @@ export const setup: StaffTexts["setup"] = {
     byHand: "Configurer à la main",
   },
   ways: {
+    add: "Nouveau moyen de paiement",
     connection: "Connexion",
     currency: "Devise",
     name: "Nom pour les clients",
@@ -1103,6 +1161,7 @@ export const setup: StaffTexts["setup"] = {
         many: `${files.text} de fichiers manquants`,
         other: `${files.text} fichiers manquants`,
       }),
+    takeBackup: "Télécharger une sauvegarde",
     makeBackup: "Sauvegarder maintenant",
     ordered: "Sauvegarde lancée",
     holds: "WSCTL_SECRET_KEY non incluse ; sans elle, les secrets enregistrés restent illisibles",
@@ -1221,6 +1280,8 @@ export const setup: StaffTexts["setup"] = {
         other: `Activée, ${count.text} échecs`,
       }),
     off: "Désactivée",
+    unused: "Inutilisée",
+    install: "Installer une extension",
     kind: {
       plugin: "Extension",
       gateway: "Prestataire de paiement",

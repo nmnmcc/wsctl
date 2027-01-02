@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { TicketChange } from "#domain/Activity";
+import type { KeyReplaced, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
@@ -130,6 +130,7 @@ export const records: Messages["records"] = {
   affiliate: "推广账户",
   announcement: "公告",
   apiKey: "API 密钥",
+  accountKey: "账户 API 密钥",
   article: "文章",
   block: "屏蔽规则",
   trustedNetwork: "允许的网络",
@@ -231,6 +232,10 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
+
+/** The same for the key of an administrator and that of an account. */
+const keyReplaced = ({ day }: Format, what: string, { name, until }: KeyReplaced): string =>
+  `更换 ${what} ${name}，旧密钥有效期至 ${day(until)}`;
 
 export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
@@ -719,7 +724,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `授权应用 ${name}`,
   ApplicationWithdrawn: ({ name }) => `撤销对 ${name} 的授权`,
   ApplicationSecretRenewed: ({ name }) => `重新生成 ${name} 的密钥`,
-  ApiKeyReplaced: ({ name, until }) => `更换 API 密钥 ${name}，旧密钥有效期至 ${format.day(until)}`,
+  ApiKeyReplaced: (replaced) => keyReplaced(format, "API 密钥", replaced),
+  AccountKeyReplaced: (replaced) => keyReplaced(format, "账户 API 密钥", replaced),
   SecretReplaced: ({ name, secret }) => `更换 ${name} 的“${secret}”`,
   SigningKeyReplaced: () => "更换应用签名密钥",
   CalendarShared: () => "创建日历的 iCal 地址",
@@ -774,6 +780,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `网络事件“${name}”：${vocabulary.issueStatus[status]}`,
+  PageAdded: ({ name }) => `新建页面“${name}”`,
+  PagePublished: ({ name, number }) => `页面“${name}”版本 ${number} 已发布`,
+  PageWithdrawn: ({ name }) => `页面“${name}”已下架`,
   VersionReleased: ({ name, number }) => (number === null ? `“${name}”有新版本` : `“${name}”版本 ${number} 已发布`),
   VersionWithdrawn: ({ name, number }) =>
     number === null ? `“${name}”的一个版本已下架` : `“${name}”版本 ${number} 已下架`,

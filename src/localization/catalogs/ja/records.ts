@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { TicketChange } from "#domain/Activity";
+import type { KeyReplaced, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
@@ -131,6 +131,7 @@ export const records: Messages["records"] = {
   affiliate: "アフィリエイト",
   announcement: "お知らせ",
   apiKey: "API キー",
+  accountKey: "アカウントの API キー",
   article: "記事",
   block: "ブロックルール",
   trustedNetwork: "許可したネットワーク",
@@ -232,6 +233,10 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
+
+/** The same for the key of an administrator and that of an account. */
+const keyReplaced = ({ day }: Format, what: string, { name, until }: KeyReplaced): string =>
+  `${what} ${name} を交換、これまでのキーは ${day(until)} まで有効`;
 
 export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
@@ -745,7 +750,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可`,
   ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消し`,
   ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行`,
-  ApiKeyReplaced: ({ name, until }) => `API キー ${name} を交換、これまでのキーは ${format.day(until)} まで有効`,
+  ApiKeyReplaced: (replaced) => keyReplaced(format, "API キー", replaced),
+  AccountKeyReplaced: (replaced) => keyReplaced(format, "アカウントの API キー", replaced),
   SecretReplaced: ({ name, secret }) => `${name} の「${secret}」を変更`,
   SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
   CalendarShared: () => "カレンダーの iCal アドレスを作成",
@@ -802,6 +808,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   IssueTold: ({ name, status }) => `ネットワーク障害情報「${name}」：${vocabulary.issueStatus[status]}`,
+  PageAdded: ({ name }) => `ページ「${name}」を追加`,
+  PagePublished: ({ name, number }) => `ページ「${name}」のバージョン ${number} を公開`,
+  PageWithdrawn: ({ name }) => `ページ「${name}」の公開を終了`,
   VersionReleased: ({ name, number }) =>
     number === null ? `「${name}」の新しいバージョンを公開` : `「${name}」のバージョン ${number} を公開`,
   VersionWithdrawn: ({ name, number }) =>

@@ -52,6 +52,7 @@ export const catalog: StaffTexts["catalog"] = {
     price: "Preis",
     setupFee: "Einrichtung",
     factor: "Faktor",
+    factorOf: (cycle) => `Faktor (× ${cycle})`,
     fill: "Fehlende Preise nach Wechselkurs ergänzen",
     source: "Herkunft",
     byHand: "Von Hand",
@@ -135,7 +136,6 @@ export const catalog: StaffTexts["catalog"] = {
     none: "Noch nicht getestet",
   },
   products: {
-    add: "Neues Produkt",
     tabs: {
       Product: "Übersicht",
       ProductContent: "Inhalt",

@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { TicketChange } from "#domain/Activity";
+import type { KeyReplaced, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
@@ -136,6 +136,10 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
+
+/** The same for the key of an administrator and that of an account. */
+const keyReplaced = ({ day }: Format, what: string, { name, until }: KeyReplaced): string =>
+  `Replaced ${what} ${name}; the previous one works until ${day(until)}`;
 
 export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `Drafted an invoice of ${format.money(total)}`,
@@ -710,7 +714,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `Allowed the application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Revoked the access of ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renewed the secret of ${name}`,
-  ApiKeyReplaced: ({ name, until }) => `Replaced API key ${name}; the previous one works until ${format.day(until)}`,
+  ApiKeyReplaced: (replaced) => keyReplaced(format, "API key", replaced),
+  AccountKeyReplaced: (replaced) => keyReplaced(format, "account API key", replaced),
   SecretReplaced: ({ name, secret }) => `Replaced “${secret}” of ${name}`,
   SigningKeyReplaced: () => "Replaced the signing key for applications",
   CalendarShared: () => "Created an iCal address for the calendar",
@@ -767,6 +772,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Deleted the to-do “${todo}”`,
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `Network issue “${name}”: ${vocabulary.issueStatus[status]}`,
+  PageAdded: ({ name }) => `Added page “${name}”`,
+  PagePublished: ({ name, number }) => `Version ${number} of page “${name}” published`,
+  PageWithdrawn: ({ name }) => `Page “${name}” withdrawn`,
   VersionReleased: ({ name, number }) =>
     number === null ? `New version of “${name}”` : `Version ${number} of “${name}” published`,
   VersionWithdrawn: ({ name, number }) =>
@@ -952,6 +960,7 @@ export const records: Messages["records"] = {
   affiliate: "affiliate",
   announcement: "announcement",
   apiKey: "API key",
+  accountKey: "account API key",
   article: "article",
   block: "blocking rule",
   trustedNetwork: "network on the allow list",
