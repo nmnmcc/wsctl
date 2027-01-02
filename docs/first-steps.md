@@ -267,11 +267,11 @@ API](api.md):
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, unless you switch that
    off until you are ready for them. They see the pages in the language in which they choose it, and mails and documents of the account stay in
    the one that you have entered.
-2. Choose **Add service** on the page of the customer: the product, its options, its server and, once that is
+2. Choose **New → Add existing service** on the page of the customer: the product, its options, its server and, once that is
    chosen, username and password as they are there, the price that was agreed, and the first day that is not paid for
    in **Next due date**. What is none of your products gets a name of its own. Add-ons follow from the page of the
-   service with **New add-on**.
-3. Choose **Add domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
+   service with **Add existing add-on**.
+3. Choose **New → Add existing domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
    due date.
 
 There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.

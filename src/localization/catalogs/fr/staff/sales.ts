@@ -101,6 +101,7 @@ export const sales: StaffTexts["sales"] = {
     wholeOrder: "Toute la commande",
   },
   enter: {
+    consequence: "Uniquement saisi et facturé ; rien n’est installé ni enregistré ailleurs",
     groups: {
       what: "Général",
       where: "Serveur",
@@ -241,6 +242,7 @@ export const sales: StaffTexts["sales"] = {
     item: "Élément",
     tax: "Taxe",
     renewal: "Renouvellement",
+    now: (plan) => `actuellement ${plan}`,
     renewalForOther: "Renouvellement pour quelqu’un d’autre",
     until: (day: string) => `jusqu’au ${day}`,
     promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code} (${taken})`,

@@ -24,6 +24,7 @@ import * as Services from "./Services.ts";
 import { self } from "./Staff.ts";
 import * as TicketSight from "./TicketSight.ts";
 import * as Traits from "./Traits.ts";
+import * as Upgrades from "./Upgrades.ts";
 import * as Usage from "./Usage.ts";
 
 type Step = ServiceStep;
@@ -128,7 +129,8 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   const { permissions } = yield* self;
-  const { orderId, registeredOn, status } = yield* Services.serviceOf(id);
+  const service = yield* Services.serviceOf(id);
+  const { orderId, registeredOn, status } = service;
   const { cost, next } = yield* Outlook.costOf(id);
   const { isCharged, paidUntil, steps, suspendAfter, unpaid, way } = yield* Ahead.ofService(id, next);
   const { late, suspensions, terminations } = yield* Ahead.stopsOf([customer.id]);
@@ -196,6 +198,7 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
       : null,
     password: { changedAt: (yield* lastDone(id, "password"))?.createdAt ?? null, length: settings.panelPasswordLength },
     included: yield* includedIn(id),
+    takesAddons: yield* Upgrades.takesAddons(service),
     quote: orderId === null ? null : yield* Orders.quoteOf(orderId),
     holds: yield* Usage.heldBy(id),
     invoices: invoices.length,

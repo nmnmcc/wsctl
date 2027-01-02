@@ -1239,6 +1239,8 @@ export const domains = snakeCase.table(
     years: integer().notNull(),
     /** For how many years it was ordered. Later it can be renewed for more or less at a time. */
     orderedYears: integer(),
+    /** What was agreed then for each renewal. */
+    orderedAmount: bigint({ mode: "number" }).$type<Agreed>(),
     firstAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** What a promotion took off that. */
     firstDiscount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
@@ -1314,7 +1316,7 @@ export const domains = snakeCase.table(
       .where(sql`${t.status} in ('active', 'grace')`),
     check("domains_name_lower", sql`${t.name} = lower(${t.name})`),
     check("domains_years", sql`${t.years} between 1 and 10`),
-    check("domains_ordered", sql`${t.orderId} is null or ${t.orderedYears} is not null`),
+    check("domains_ordered", sql`${t.orderId} is null or num_nonnulls(${t.orderedYears}, ${t.orderedAmount}) = 2`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
     check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
     check("domains_registrant_change", sql`${t.registrantChange} is null or ${t.registrar} is not null`),

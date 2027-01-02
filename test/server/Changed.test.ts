@@ -12,6 +12,7 @@ import * as Accounts from "#server/Accounts";
 import { Database } from "#server/database/Database";
 import * as Domains from "#server/Domains";
 import { inquiry } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
@@ -89,6 +90,13 @@ layer(World.layer, { buildPerTest: true })("The log of a change", (test) => {
       World.isWith(yield* lastOf(customer.id), {
         _tag: "DomainEdited",
         changes: [{ field: "price", from: cost(1200), to: cost(1500) }],
+      });
+      const { orderId } = yield* World.domainNow(domain.id);
+      assert(orderId !== null);
+      const [inOrder] = (yield* inquiry(Orders.staffView(orderId))).domains;
+      World.isWith(inOrder ?? {}, {
+        recurring: World.dollars(1200),
+        now: { years: values.years, recurring: World.dollars(1500) },
       });
     }),
   );

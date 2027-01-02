@@ -162,6 +162,7 @@ export const NewDomain = Html.component({
                     .class("stack")
                     .children(
                       page.title(h.h1),
+                      h.p.class("faint").children(sales.enter.consequence),
                       Facts(h, [[titles.Customer, CustomerLink(h, words, visit, customer)]]),
                       entering(assortment),
                     ),

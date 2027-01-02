@@ -104,6 +104,28 @@ layer(World.layer, { buildPerTest: true })("Changes of a service with add-ons", 
     }),
   );
 
+  test.effect("leave the order that it came with as it was, which says beside it what it is now", () =>
+    Effect.gen(function* () {
+      const { big, id, service } = yield* scene;
+      const { orderId } = yield* World.serviceNow(service.id);
+      assert(orderId !== null);
+      const ordered = Effect.map(inquiry(Orders.staffView(orderId)), ({ services }) => services[0]);
+      const before = yield* ordered;
+      assert(before !== undefined);
+      World.isWith(before, { cycle: "monthly", recurring: World.dollars(1000), now: null });
+
+      const invoice = yield* decide(id, service.id, { productId: big, cycle: "annually" });
+      assert(invoice !== undefined);
+      yield* World.pay(invoice, "a year");
+      const after = yield* ordered;
+      assert(after !== undefined);
+      World.isWith(after, { ...Struct.pick(before, ["cycle", "options", "product", "quantity", "recurring"]) });
+      assert(after.now !== null);
+      World.isWith(after.now, { cycle: "annually", quantity: 1, recurring: World.dollars(40_000) });
+      assert.notDeepEqual(after.now.product, before.product);
+    }),
+  );
+
   test.effect("have the add-ons follow the term that the service gets", () =>
     Effect.gen(function* () {
       const { big, id, service } = yield* scene;

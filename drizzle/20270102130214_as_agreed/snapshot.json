@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0826afac-cab5-4ddf-908c-f72c09f622dd",
+  "prevIds": [
+    "a11a4f8b-8c7f-4ad9-a459-bb12b416e2e7",
+    "9c62b18b-3632-4d5e-970f-ae6e57228f98"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "ordered_amount"
+      ],
+      "writes": [
+        "s|col|public.domains.ordered_amount",
+        "n|col|public.domains.ordered_amount",
+        "e|col|public.domains.ordered_amount"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|ck|public.domains.domains_ordered"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.order_id",
+        "n|col|public.domains.ordered_years",
+        "n|col|public.domains.ordered_amount",
+        "e|col|public.domains.order_id",
+        "e|col|public.domains.ordered_years"
+      ],
+      "sqlHash": "c79c775c01f015d5"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "ordered_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"domains\",\"domains_ordered\"]",
+      "set": {
+        "value": "\"order_id\" is null or num_nonnulls(\"ordered_years\", \"ordered_amount\") = 2"
+      }
+    }
+  ]
+}

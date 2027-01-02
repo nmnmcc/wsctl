@@ -13,6 +13,7 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
 import * as Provisioning from "#server/Provisioning";
+import * as ServiceChanges from "#server/ServiceChanges";
 import * as ServiceCourse from "#server/ServiceCourse";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
@@ -64,6 +65,27 @@ layer(Post.layer, { buildPerTest: true })("The course of a service", (test) => {
       const { read } = yield* Database;
       const { id } = yield* known(read.query.services.findFirst({ where: { customerId } }));
       World.isWith(yield* courseOf(id), { paidUntil: null, invoices: 1 });
+    }),
+  );
+
+  test.effect("says whether an add-on can be sold for it", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.running(customerId, productId);
+      World.isWith(yield* courseOf(id), { takesAddons: false });
+      const addonId = yield* World.addAddon(productId, 300, 0);
+      World.isWith(yield* courseOf(id), { takesAddons: true });
+      // One that it can have once is not offered again.
+      const change = {
+        productId,
+        cycle: "monthly",
+        quantity: 1,
+        choices: [],
+        addons: [{ productId: addonId, quantity: 1 }],
+      } as const;
+      yield* World.onAccount(customerId, ServiceChanges.decide(id, { ...change, starts: "now" }));
+      World.isWith(yield* courseOf(id), { takesAddons: false });
     }),
   );
 

@@ -97,6 +97,7 @@ export const sales = {
     wholeOrder: "Whole order",
   },
   enter: {
+    consequence: "Only recorded and billed; nothing is set up or registered",
     groups: {
       what: "General",
       where: "Server",
@@ -232,6 +233,8 @@ export const sales = {
     item: "Item",
     tax: "Tax",
     renewal: "Renewal",
+    /** What something in an order is today and costs, if it was changed since. */
+    now: (plan: string) => `now ${plan}`,
     renewalForOther: "Renewal for somebody else",
     until: (day: string) => `until ${day}`,
     /** A code, with what it takes off. */

@@ -96,6 +96,7 @@ export const sales: StaffTexts["sales"] = {
     wholeOrder: "整个订单",
   },
   enter: {
+    consequence: "仅登记和计费，不开通、不注册",
     groups: {
       what: "基本信息",
       where: "服务器",
@@ -223,6 +224,7 @@ export const sales: StaffTexts["sales"] = {
     item: "项目",
     tax: "税",
     renewal: "续费",
+    now: (plan) => `现为${plan}`,
     renewalForOther: "代他人续费",
     until: (day: string) => `至 ${day}`,
     promotion: ({ code, taken }: { readonly code: string; readonly taken: string }) => `${code}（${taken}）`,

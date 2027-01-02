@@ -564,15 +564,19 @@ layer(services, {
       const customer = page.locator("main").getByText("Lena Schmidt").first();
       // Whoever is on no page of a customer is asked for whom it is.
       yield* asked(() => making.getByRole("button", { name: "New" }).click());
-      yield* asked(() => making.getByRole("link", { name: "Add service" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Add existing service" }).click());
       yield* asked(() => inFront.getByRole("combobox", { name: "Customer" }).waitFor());
       yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
       yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
+      // What is new among the products of somebody is sold to them.
+      const products = page.getByRole("link", { name: "New: Products" });
+      assert.match((yield* asked(() => products.getAttribute("href"))) ?? "", /\/admin\/orders\/new\?customer=/u);
       yield* asked(() => making.getByRole("button", { name: "New" }).click());
-      yield* asked(() => making.getByRole("link", { name: "Add service" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Add existing service" }).click());
       yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+\/new-service$/u));
       yield* asked(() => customer.waitFor());
+      yield* asked(() => page.getByText("Only recorded and billed; nothing is set up or registered").waitFor());
 
       // The keys know the page that is open when they are pressed, and not the one on which they were first heard.
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));

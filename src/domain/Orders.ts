@@ -6,9 +6,10 @@ import { orAllBut } from "./AllBut.ts";
 import { OrderAssessment } from "./Assessments.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
+import { Choices } from "./Choice.ts";
 import { OrderWithdrawalView } from "./ContractWithdrawals.ts";
 import { Cycle, Period } from "./Cycle.ts";
-import { Discount } from "./Discount.ts";
+import { Agreed, Discount } from "./Discount.ts";
 import { OpenDispute } from "./Disputes.ts";
 import { AwaitedRetry, FailureEntry } from "./Failures.ts";
 import { Doer } from "./History.ts";
@@ -242,6 +243,10 @@ const order = {
 export const OrderedAs = Schema.Struct({
   ...Named.fields,
   cycle: Cycle,
+  /** What was chosen for the options of its product. */
+  choices: Choices,
+  /** What was agreed for each further period. */
+  recurringAmount: Agreed,
   /** For how long its customer can withdraw from the contract about it. */
   withdrawable: Withdrawable,
 });
@@ -502,7 +507,7 @@ export type OrderChecks = typeof OrderChecks.Type;
 
 const ServerInOrder = Schema.Struct({ id: ServerId, name: Schema.String });
 
-/** What each further period costs its customer. Nothing, if there is none. */
+/** What each further period costs its customer as it was ordered. Nothing, if none was. */
 const renewing = { recurring: Schema.NullOr(Money) };
 
 /** An order as staff see it. */
@@ -541,6 +546,8 @@ export const StaffOrderView = Schema.Struct({
       /** What was chosen for the options of its product. */
       options: Schema.Array(ChosenOption),
       ...renewing,
+      /** What it is now and costs from now on, if it runs and something of that was changed since. */
+      now: Schema.NullOr(Schema.Struct({ ...PlanInOrder.fields, ...renewing })),
     }),
   ),
   domains: Schema.Array(
@@ -550,6 +557,8 @@ export const StaffOrderView = Schema.Struct({
       /** Whether its transfer is under way, and the registrar can stop it. */
       isStoppable: Schema.Boolean,
       ...renewing,
+      /** For how long it is renewed from now on, and what that costs, if something of that was changed since. */
+      now: Schema.NullOr(Schema.Struct({ years: Schema.Int, ...renewing })),
     }),
   ),
   /** The code that was used, with what it takes off. */

@@ -1,5 +1,6 @@
 /** What a service consists of and what each part costs: the product with what was chosen for it, and its add-ons. */
 import { Array } from "effect";
+import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
@@ -7,19 +8,19 @@ import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ServiceCourse } from "#domain/ServiceCourse";
 import type { ChosenOption, ServiceEntry, StaffServiceView } from "#domain/Services";
-import { isOpenService } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
-import { type Reader, ServiceLink } from "../../Links.ts";
+import { ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SetupBadge } from "../../States.ts";
+import type { Visit } from "../../Visit.ts";
 import { optionsText } from "./Differences.ts";
 
 interface Reads {
   readonly words: Wording;
   readonly texts: StaffTexts;
-  readonly visit: Reader;
+  readonly visit: Component.Shared.Value<typeof Visit>;
 }
 
 type Row = Pick<ServiceEntry, "cycle" | "id" | "product" | "quantity" | "recurring" | "status"> & {
@@ -29,8 +30,8 @@ type Row = Pick<ServiceEntry, "cycle" | "id" | "product" | "quantity" | "recurri
 export const ServiceContents = <M>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
-  { addons, customer, cycle, failedSetup, id, options, parent, product, quantity, recurring, status }: StaffServiceView,
-  { cost, included }: Pick<ServiceCourse, "cost" | "included">,
+  { addons, cycle, failedSetup, id, options, product, quantity, recurring, status }: StaffServiceView,
+  { cost, included, takesAddons }: Pick<ServiceCourse, "cost" | "included" | "takesAddons">,
 ) => {
   const { sales, titles } = texts;
   const own = sales.service;
@@ -60,12 +61,9 @@ export const ServiceContents = <M>(
     {
       title: own.contents,
       more:
-        parent === null &&
-        isOpenService(status) &&
-        visit.sees("NewService") &&
-        h.a
-          .attr("href", StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }))
-          .children(titles.NewAddon),
+        takesAddons &&
+        visit.may("services.change") &&
+        h.a.attr("href", StaffRoute.ServiceChange.href({ params: { id } })).children(titles.NewAddon),
     },
     Table(h, words, {
       rows,

@@ -1,6 +1,20 @@
 /** From a cart to services, domains and the invoice that pays for them. */
 import { and, eq, exists, inArray, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Redacted, Ref, Result, String, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Equal,
+  HashMap,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Redacted,
+  Ref,
+  Result,
+  String,
+  Struct,
+} from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -57,6 +71,7 @@ import {
   type DomainStatus,
   type InvoiceStatus,
   isOpenDomain,
+  isOpenService,
   type OrderStatus,
   type OwnOrderStatus,
   type ServiceStatus,
@@ -110,6 +125,7 @@ import {
 import {
   invoiceMention,
   invoiceName,
+  itemName,
   itemTaxable,
   ofCustomer,
   ofInvoice,
@@ -224,6 +240,7 @@ const addService = Effect.fnUntraced(function* (
           ...record,
           ordered: {
             ...namedNow({ custom: null, domain, product, quantity }),
+            ...Struct.pick(priced, ["choices", "recurringAmount"]),
             cycle,
             withdrawable: product.withdrawable,
           },
@@ -319,6 +336,7 @@ const addDomain = Effect.fnUntraced(function* (
           kind: item.kind,
           years: item.years,
           orderedYears: item.years,
+          orderedAmount: recurringAmount,
           firstAmount,
           firstDiscount,
           recurringAmount,
@@ -1116,6 +1134,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             status: true,
             ordered: true,
             cycle: true,
+            quantity: true,
             username: true,
             choices: true,
             setup: true,
@@ -1152,6 +1171,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
             kind: true,
             years: true,
             orderedYears: true,
+            orderedAmount: true,
             status: true,
             registrar: true,
             orderedFrom: true,
@@ -1175,8 +1195,8 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
     ...order,
     // The database sees to it that whatever came with an order has what was ordered.
     services: Array.flatMap(services, ({ ordered, ...service }) => (ordered === null ? [] : [{ ...service, ordered }])),
-    domains: Array.flatMap(domains, ({ orderedYears, ...domain }) =>
-      orderedYears === null ? [] : [{ ...domain, orderedYears }],
+    domains: Array.flatMap(domains, ({ orderedAmount, orderedYears, ...domain }) =>
+      orderedAmount === null || orderedYears === null ? [] : [{ ...domain, orderedAmount, orderedYears }],
     ),
   };
 });
@@ -1410,23 +1430,62 @@ export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: 
   return yield* auditAccount({ _tag: "OrderNoted", ...reference(order) });
 });
 
-/** What the things in an order cost from now on, where they are, and what was chosen with them. */
+/** What of a service tells that it is not any more what was ordered. */
+const changeable = ({
+  choices,
+  cycle,
+  productId,
+  quantity,
+  recurringAmount,
+}: Pick<
+  Details["services"][number]["ordered"],
+  "choices" | "cycle" | "productId" | "quantity" | "recurringAmount"
+>) => [choices, cycle, productId, quantity, recurringAmount];
+
+/** What was agreed for the things in an order, where they are, and what has become of them where that is something else. */
 const goingOn = Effect.fnUntraced(function* ({ customer, domains, services }: Details) {
   const taxedAs = yield* Taxes.ofDomains;
-  const chosen = yield* Services.chosenAmong(Array.map(services, Struct.get("choices")));
+  const chosen = yield* Services.chosenAmong(Array.map(services, ({ ordered }) => ordered.choices));
   const { due } = payerFrom(customer, yield* Taxes.now);
   const stoppable = Array.map(yield* Effect.filter(domains, Domains.isStoppable), Struct.get("id"));
   return {
-    keptFor: (service: Details["services"][number]) => ({
-      server: service.server ?? service.parent?.server ?? null,
-      options: chosen(service.choices),
-      recurring: renewalOf(service) === null ? null : due(service.recurringAmount, itemTaxable(service)),
-    }),
-    heldFor: ({ id, name, recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
+    keptFor: (service: Details["services"][number]) => {
+      const { cycle, ordered, quantity, recurringAmount, status } = service;
+      const costs = (agreed: Discount.Agreed) => due(agreed, itemTaxable(service));
+      return {
+        server: service.server ?? service.parent?.server ?? null,
+        options: chosen(ordered.choices),
+        recurring: isRecurring(ordered.cycle) ? costs(ordered.recurringAmount) : null,
+        now:
+          !isOpenService(status) || Equal.equals(changeable(service), changeable(ordered))
+            ? null
+            : {
+                product: itemName(service),
+                quantity,
+                cycle,
+                recurring: renewalOf(service) === null ? null : costs(recurringAmount),
+              },
+      };
+    },
+    heldFor: ({
+      id,
+      name,
+      orderedAmount,
+      orderedYears,
+      recurringAmount,
       registrar,
-      isStoppable: Array.contains(stoppable, id),
-      recurring: isOpenDomain(now) ? due(recurringAmount, taxedAs(name)) : null,
-    }),
+      status,
+      years,
+    }: Details["domains"][number]) => {
+      const costs = (agreed: Discount.Agreed) => due(agreed, taxedAs(name));
+      const isSame = orderedAmount === recurringAmount && orderedYears === years;
+      return {
+        registrar,
+        isStoppable: Array.contains(stoppable, id),
+        recurring: costs(orderedAmount),
+        now: !isOpenDomain(status) || isSame ? null : { years, recurring: costs(recurringAmount) },
+      };
+    },
   };
 });
 

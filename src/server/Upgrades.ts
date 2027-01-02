@@ -747,6 +747,16 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
   } satisfies StaffPlans;
 });
 
+/** Whether staff can sell an add-on for a service as it is now. What cannot be changed gets none either. */
+export const takesAddons = Effect.fn("Upgrades.takesAddons")(
+  function* (service: Services.Service) {
+    if (Predicate.isNotNull(service.parentId) || Predicate.isNull(service.productId)) return false;
+    const situation = yield* situationOf(service, "staff");
+    return Array.isReadonlyArrayNonEmpty(yield* addonsWith(situation, situation.product, service.cycle));
+  },
+  Effect.catchIf(isRefused, () => Effect.succeed(false)),
+);
+
 /**
  * Withdraws the changes of a service that wait for payment. One that was made stays, and is owed for. Why that is so is on the
  * credit note: somebody wanted it, or nobody has paid in the time for which the change had its price.

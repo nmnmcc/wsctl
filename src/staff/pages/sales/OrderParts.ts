@@ -93,6 +93,9 @@ const itemsOf = (
         own.leading[leading],
       ]),
     );
+  /** What something has become, in one line. */
+  const nowIs = (recurring: Money | null, ...parts: ReadonlyArray<string>) =>
+    own.now(Array.join([...parts, ...(recurring === null ? [] : [format.money(recurring)])], " · "));
   const comingOf = (id: string): Coming | null =>
     pipe(
       Array.findFirst(order.waiting.services, (service) => service.id === id),
@@ -137,6 +140,15 @@ const itemsOf = (
             ? []
             : [format.host(service.domain), ...saidOf(service.domain)]),
         ...(Array.isReadonlyArrayNonEmpty(service.options) ? [optionsText(words, service)] : []),
+        ...(service.now === null
+          ? []
+          : [
+              nowIs(
+                service.now.recurring,
+                counted(words, words.translate(service.now.product), service.now.quantity),
+                vocabulary.cycle[service.now.cycle],
+              ),
+            ]),
       ],
       state: { of: "service" as const, status: service.status },
       billed: service.billed,
@@ -150,7 +162,11 @@ const itemsOf = (
       coming: comingOf(domain.id),
       place: domain.registrar === null ? null : { name: moduleName(domain.registrar, words.naming), href: null },
       recurring: domain.recurring,
-      about: [vocabulary.domainKind[domain.kind], ...saidOf(domain.name)],
+      about: [
+        vocabulary.domainKind[domain.kind],
+        ...saidOf(domain.name),
+        ...(domain.now === null ? [] : [nowIs(domain.now.recurring, own.years(format.count(domain.now.years)))]),
+      ],
       state: { of: "domain" as const, status: domain.status },
       billed: domain.billed,
     })),

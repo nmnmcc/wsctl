@@ -179,7 +179,7 @@ export const entriesOf = (
       mayChange &&
         isOpenService(status) &&
         parent === null && {
-          label: titles.NewAddon,
+          label: titles.EnterAddon,
           icon: "add",
           group: terms,
           href: StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),

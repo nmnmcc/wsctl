@@ -303,7 +303,7 @@ export const Customer = Html.component({
           title: titles.CustomerProducts,
           isKept: true,
           all: StaffRoute.CustomerProducts.href({ params }),
-          making: ["NewService", StaffRoute.NewService.href({ params })],
+          making: ["NewOrder", StaffRoute.NewOrder.href({ search: { customer: params.id } })],
         },
         (rows) =>
           Table(h, words, {

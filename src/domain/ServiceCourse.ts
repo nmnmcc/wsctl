@@ -67,6 +67,8 @@ export const ServiceCourse = Schema.Struct({
       traits: Schema.Array(Schema.Struct({ name: TranslatedLine, value: MaybeLine })),
     }),
   ),
+  /** Whether an add-on of its product can be sold for it as it is now. */
+  takesAddons: Schema.Boolean,
   /** The quote of which its order came, if the reader may see that. */
   quote: Schema.NullOr(QuoteName),
   /** What its panel has of it. */
