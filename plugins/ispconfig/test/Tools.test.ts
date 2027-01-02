@@ -177,7 +177,8 @@ layer(database())("The tools of ISPConfig", (it) => {
         { id: "91", schedule: "0 3 * * *", command: "https://example.com/cron.php" },
       ]);
       const command = "https://example.com/cron.php";
-      yield* schedule.add(account, { schedule: "*/15 * * * *", command });
+      const address = Redacted.make(command);
+      yield* schedule.add(account, { schedule: "*/15 * * * *", command: address });
       yield* schedule.remove(account, "91");
       const [made, removed] = yield* changes;
       assert.strictEqual(made?.[0], "sites_cron_add");
@@ -189,12 +190,13 @@ layer(database())("The tools of ISPConfig", (it) => {
 
       // Each of these has two times that are less than five minutes apart, the last one from one hour to the next.
       for (const often of ["* * * * *", "*/2 * * * *", "0,3 * * * *", "10-12 * * * *", "1,58 * * * *"]) {
-        assert.deepStrictEqual(yield* failureOf(schedule.add(account, { schedule: often, command })), {
+        assert.deepStrictEqual(yield* failureOf(schedule.add(account, { schedule: often, command: address })), {
           reason: "Refused",
           detail: "The client template lets a task run every 5 minutes at most.",
         });
       }
-      assert.deepStrictEqual(yield* failureOf(schedule.add(account, { schedule: "0 3 * * *", command: "php x.php" })), {
+      const script = Redacted.make("php x.php");
+      assert.deepStrictEqual(yield* failureOf(schedule.add(account, { schedule: "0 3 * * *", command: script })), {
         reason: "Refused",
         detail: "The client template allows only tasks that open an address.",
       });
@@ -202,8 +204,8 @@ layer(database())("The tools of ISPConfig", (it) => {
         sites_cron_get: told([]),
         client_get: told(clientOf({ limit_cron_type: "chrooted" })),
       });
-      yield* free.schedule.add(account, { schedule: "0-999999999 3 * * *", command }).pipe(Effect.flip);
-      yield* free.schedule.add(account, { schedule: "0 3 * * *", command: "php x.php" });
+      yield* free.schedule.add(account, { schedule: "0-999999999 3 * * *", command: address }).pipe(Effect.flip);
+      yield* free.schedule.add(account, { schedule: "0 3 * * *", command: script });
       const [jailed] = yield* free.changes;
       assert.containsSubset(jailed?.[1], { params: { type: "chrooted", command: "php x.php" } });
     }),

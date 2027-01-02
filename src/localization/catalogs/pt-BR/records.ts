@@ -1019,6 +1019,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Backups para ${where} sem criptografia, guardados por ${kept}`;
   },
   BackupsStopped: () => "Backups desativados",
+  BackupsSealed: ({ recipient }) => `Backups criptografados para a chave pública ${recipient}`,
+  BackupSealProven: ({ recipient }) => `Chave privada de ${recipient} confirmada`,
+  BackupsUnsealed: () => "Criptografia dos backups desativada",
   BackupKeyMade: () => "Nova chave criada para o servidor de backup",
   BackupMade: ({ name, size }) => `Backup ${name} feito (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Backup ${name} baixado`,

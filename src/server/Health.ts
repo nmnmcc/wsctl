@@ -329,7 +329,7 @@ export const state = Effect.gen(function* () {
       fileBytes,
       jobs,
       dailyWork: daily.endedAt,
-      backups: backups?.isPlanned === true ? { madeAt: backups.madeAt } : null,
+      backups: backups?.isPlanned === true ? Struct.pick(backups, ["madeAt", "keyProvenAt"]) : null,
       lastUpdate: yield* lastUpdate,
     },
   } satisfies Health;

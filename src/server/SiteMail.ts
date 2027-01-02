@@ -28,7 +28,7 @@ import { requireProvenActor } from "./Logins.ts";
 import * as MailProfile from "./MailProfile.ts";
 import { logged } from "./Modules.ts";
 import { asked, auditAccount, inquiry, ofAccount, operation, withAccount } from "./Operation.ts";
-import { about, atPanel, type Errand, heldOf, type Subject } from "./Provisioning.ts";
+import { about, atPanel, type Errand, heldOf, singly, type Subject } from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
 
@@ -47,6 +47,9 @@ const mailOf = Effect.fnUntraced(function* (subject: Subject, errand: Errand) {
     service,
   };
 });
+
+/** Whoever changes the mail of a service is the only one at its panel then. */
+const changing = <A, E, R>(effect: Effect.Effect<A, E, R>, subject: Subject) => singly(subject)(effect);
 
 /** Writes into the log of the account what became of the mail of a service. */
 const note = (
@@ -134,7 +137,7 @@ export const addMailbox = Effect.fn("SiteMail.addMailbox")(function* (subject: S
   yield* operation(
     send({ _tag: "Addresses", customerId, to: [tells] }, { _tag: "MailboxSettings", serviceId, address }),
   );
-});
+}, changing);
 
 /** The mail of a service, if this is one of its mailboxes. */
 const withMailbox = Effect.fnUntraced(function* (subject: Subject, address: string, errand: Errand) {
@@ -153,14 +156,14 @@ export const editMailbox = Effect.fn("SiteMail.editMailbox")(function* (
   const { held, keeping, mail, service } = yield* withMailbox(subject, address, "change");
   yield* mail.editMailbox(held, address, edit).pipe(keeping("mailbox", address));
   yield* note(subject, service, (reference) => ({ _tag: "MailboxChanged", ...reference, address }));
-});
+}, changing);
 
 /** Deletes a mailbox with all that is in it. */
 export const removeMailbox = Effect.fn("SiteMail.removeMailbox")(function* (subject: Subject, address: string) {
   const { held, keeping, mail, service } = yield* withMailbox(subject, address, "change");
   yield* mail.removeMailbox(held, address).pipe(keeping("removeMailbox", address));
   yield* note(subject, service, (reference) => ({ _tag: "MailboxRemoved", ...reference, address }));
-});
+}, changing);
 
 /**
  * Puts forwards in the place of others. Whoever reads outside the account is asked first, if somebody has to be.
@@ -181,7 +184,7 @@ const writeForwards = Effect.fnUntraced(function* (
   yield* mail.changeForwards(held, parted.ready).pipe(keeping("changeForwards", held.username));
   yield* operation(withAccount(customerId)(ForwardConsents.record(place, parted)));
   return yield* note(subject, service, (reference) => ({ _tag: "SiteForwardsChanged", ...reference }));
-});
+}, changing);
 
 /** Changes forwards. One that waits for its reader is taken back like any other. */
 export const changeForwards = Effect.fn("SiteMail.changeForwards")(function* (
@@ -212,7 +215,7 @@ export const setUnmatched = Effect.fn("SiteMail.setUnmatched")(function* (subjec
   if (!Array.contains(mail.fates, unmatched._tag)) return yield* refuse("module_unavailable");
   yield* mail.setUnmatched(held, unmatched).pipe(keeping("unmatched", held.username));
   return yield* note(subject, service, (reference) => ({ _tag: "UnmatchedMailChanged", ...reference }));
-});
+}, changing);
 
 /** A file from which the mail program of a telephone or a computer sets itself up for a mailbox. */
 export const profile = Effect.fn("SiteMail.profile")(function* (subject: Subject, address: string) {

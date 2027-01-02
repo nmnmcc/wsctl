@@ -150,7 +150,13 @@ export const Vitals = Schema.Struct({
   /** When the daily work ended the last time. */
   dailyWork: Schema.NullOr(Schema.DateTimeUtc),
   /** When wsctl made its last backup, or nothing as long as it makes none because they have nowhere to go. */
-  backups: Schema.NullOr(Schema.Struct({ madeAt: Schema.NullOr(Schema.DateTimeUtc) })),
+  backups: Schema.NullOr(
+    Schema.Struct({
+      madeAt: Schema.NullOr(Schema.DateTimeUtc),
+      /** When somebody last showed that they have the private key for sealed backups, if they are sealed. No test of wsctl does. */
+      keyProvenAt: Schema.NullOr(Schema.DateTimeUtc),
+    }),
+  ),
   lastUpdate: Schema.NullOr(Update),
 });
 
