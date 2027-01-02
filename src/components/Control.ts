@@ -85,7 +85,8 @@ export const Legend = <M, C extends View.Children<M>>(h: Html.H<M>, look: string
 
 /**
  * Several controls under one name, which programs that read a page out say before each of them. If something is wrong with
- * all of them together, such as that none was chosen, the focus goes to the first.
+ * all of them together, such as that none was chosen, the focus goes to the first. That stands where they begin, as there can
+ * be a whole page of them.
  */
 export const FieldSet = <M, C extends View.Children<M>>(
   h: Html.H<M>,
@@ -103,8 +104,9 @@ export const FieldSet = <M, C extends View.Children<M>>(
         ...nameOf(h, words, about),
         ends !== undefined && h.span.class("field-ends").children(ends),
       ),
+      about.problem !== undefined && Note(h, about),
       ...children,
-      Note(h, about),
+      about.problem === undefined && Note(h, about),
     );
 
 interface Typed<M> extends About {

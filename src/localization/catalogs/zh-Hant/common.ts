@@ -472,6 +472,7 @@ export const common: Common = {
     unreachable: "無法連線至伺服器",
     broken: "伺服器錯誤",
   },
+  chooseSome: "至少選擇一項",
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "必填",
     TooShort: ({ least }) => `至少 ${format.number(least)} 個字元`,

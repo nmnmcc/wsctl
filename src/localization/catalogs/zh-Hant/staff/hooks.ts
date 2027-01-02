@@ -78,6 +78,7 @@ export const hooks: StaffTexts["hooks"] = {
   content: "事件（JSON）",
   off: "已停用",
   chosen: "已選",
+  noneChosen: "未選擇事件",
   count: (count) => plural(count, { other: `${count.text} 種事件` }),
   preview: "預覽",
   never: (count) => plural(count, { other: `${count.text} 天內沒有發生` }),

@@ -547,6 +547,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.expect(days).toHaveAttribute("aria-invalid", false);
       yield* play.click(save);
       yield* play.expect(days).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(days).toHaveText(/Mindestens eine Auswahl nötig/u);
       yield* play.click(monday);
       yield* play.expect(days).toHaveAttribute("aria-invalid", false);
     }),

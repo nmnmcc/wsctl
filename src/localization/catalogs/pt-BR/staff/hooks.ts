@@ -88,6 +88,7 @@ export const hooks: StaffTexts["hooks"] = {
   content: "Evento em JSON",
   off: "Desativado",
   chosen: "Selecionados",
+  noneChosen: "Nenhum evento selecionado",
   count: (count) =>
     plural(count, { one: `${count.text} evento`, many: `${count.text} de eventos`, other: `${count.text} eventos` }),
   preview: "Prévia",

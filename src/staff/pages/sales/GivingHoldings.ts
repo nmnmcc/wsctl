@@ -193,8 +193,8 @@ export const GivingHoldings = Html.component({
                 giver: { id: customer.id, currency },
               }),
               isCustomer(customerId) && visit.sees("Customer") && Taker(h, { props: { customerId } }),
-              fields.group(
-                chosen.path,
+              fields.composed(
+                chosen,
                 { label: own.what },
                 Array.isReadonlyArrayNonEmpty(rows) &&
                   form.control(h, chosen.path, (within, tell) =>

@@ -1078,6 +1078,12 @@ layer(services, {
       const template = page.getByLabel("Template");
       const box = (name: string) => page.getByRole("checkbox", { name, exact: true });
       assert.isFalse(yield* asked(() => box("Billing: View").isChecked()));
+      // A key that may do nothing is none. That stands where the choice begins, and not below all there is to choose.
+      yield* asked(() => page.getByRole("button", { name: "Create key" }).click());
+      const nothing = page.getByRole("group", { name: "Permissions" }).getByText("At least one required");
+      const heightOf = (place: typeof nothing) =>
+        asked(() => place.evaluate((element) => element.getBoundingClientRect().top));
+      assert.isBelow(yield* heightOf(nothing), yield* heightOf(template));
       yield* asked(() => box("Refunds").check());
       // Whoever pays something back has to see it.
       assert.isTrue(yield* asked(() => box("Billing: View").isChecked()));

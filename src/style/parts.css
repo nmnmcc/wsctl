@@ -383,6 +383,15 @@
   gap: var(--gap-s);
   justify-items: start;
 }
+/* Among other buttons, what went wrong stands below all of them, so that none of them moves. */
+:is(.row, .head-actions, .actions) > .action:has(> .notice) {
+  display: contents;
+
+  & > .notice {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
 
 /* What one wants to know first about a thing. */
 .figures {

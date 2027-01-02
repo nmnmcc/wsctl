@@ -296,7 +296,12 @@ export const of = <M, Whole extends object>(
   };
 
   /** Something that has a look of its own, with what it is called above it and whether it can be left out. */
-  const grouped = <C extends View.Children<M>>(path: string, options: Labelled, isNeeded: boolean, ...children: C) =>
+  const grouped = <C extends View.Children<M>>(
+    path: string,
+    { unfit = said, ...options }: Labelled & { readonly unfit?: typeof said },
+    isNeeded: boolean,
+    ...children: C
+  ) =>
     FieldSet(
       h,
       words,
@@ -304,9 +309,22 @@ export const of = <M, Whole extends object>(
         id: form.id(path),
         label: options.label,
         hint: options.hint,
-        problem: saidBy(path) ?? said(form.ownProblem(path)),
+        problem: saidBy(path) ?? unfit(form.ownProblem(path)),
         isRequired: isNeeded,
       },
+      ...children,
+    );
+
+  /** Any number of choices, which say so where one has to be made. */
+  const picking = <A, C extends View.Children<M>>(
+    cell: Form.Cell<ReadonlyArray<A>, Whole>,
+    options: Labelled,
+    ...children: C
+  ) =>
+    grouped(
+      cell.path,
+      { ...options, unfit: (problem) => (problem?._tag === "Missing" ? common.chooseSome : said(problem)) },
+      form.isRequired(cell, []),
       ...children,
     );
 
@@ -1336,11 +1354,7 @@ export const of = <M, Whole extends object>(
     placing,
     group,
     /** Controls that a page draws itself, all of which change one and the same list. */
-    composed: <A, C extends View.Children<M>>(
-      cell: Form.Cell<ReadonlyArray<A>, Whole>,
-      options: Labelled,
-      ...children: C
-    ) => grouped(cell.path, options, form.isRequired(cell, []), ...children),
+    composed: picking,
     text,
     domain,
     optionalText,
@@ -1463,13 +1477,7 @@ export const of = <M, Whole extends object>(
     checks: <A extends string>(
       cell: Form.Cell<ReadonlyArray<A>, Whole>,
       options: Labelled & { readonly options: ReadonlyArray<Told<A>> },
-    ) =>
-      grouped(
-        cell.path,
-        options,
-        form.isRequired(cell, []),
-        ...Array.map(options.options, ({ value, ...line }) => member(cell, value, line)),
-      ),
+    ) => picking(cell, options, ...Array.map(options.options, ({ value, ...line }) => member(cell, value, line))),
   };
 };
 

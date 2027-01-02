@@ -488,6 +488,7 @@ export const common: SharedMessages["common"] = {
     unreachable: "Sin conexión con el servidor",
     broken: "Error del servidor",
   },
+  chooseSome: "Al menos una opción es necesaria",
   problem: (format: Format) => ({
     Missing: () => "Obligatorio",
     TooShort: ({ least }) =>

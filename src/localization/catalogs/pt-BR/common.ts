@@ -491,6 +491,7 @@ export const common: Common = {
     unreachable: "Sem conexão com o servidor",
     broken: "Erro no servidor",
   },
+  chooseSome: "Pelo menos uma opção é necessária",
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Obrigatório",
     TooShort: ({ least }) =>

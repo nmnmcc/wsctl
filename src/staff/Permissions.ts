@@ -294,8 +294,8 @@ export const permissionFields = <M, Whole extends object>(
     })),
   ];
   const chosen = Array.findFirstIndex(ready, (one) => areSame(cell.value, one.grants));
-  return fields.group(
-    cell.path,
+  return fields.composed(
+    cell,
     { label },
     fields.select<string>(
       {

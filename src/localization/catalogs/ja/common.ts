@@ -474,6 +474,7 @@ export const common: Common = {
     unreachable: "サーバーに接続できません",
     broken: "サーバーエラー",
   },
+  chooseSome: "1 つ以上の選択が必要",
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "必須",
     TooShort: ({ least }) => `${format.number(least)} 文字以上`,

@@ -3546,7 +3546,9 @@ layer(services, {
       const all = form.getByRole("table").getByRole("checkbox").first();
       yield* asked(() => all.uncheck());
       yield* asked(() => form.getByRole("button", { name: "Move", exact: true }).click());
-      yield* asked(() => form.getByRole("group", { name: "Items to move" }).getByText("Required").waitFor());
+      yield* asked(() =>
+        form.getByRole("group", { name: "Items to move" }).getByText("At least one required").waitFor(),
+      );
       yield* asked(() => all.check());
       yield* asked(() => who.fill("nora"));
       yield* move("Nora Blau");

@@ -532,6 +532,8 @@ export const common = {
     unreachable: "No connection to the server",
     broken: "Server error",
   },
+  /** Where any number of things can be chosen, and one has to be. */
+  chooseSome: "At least one required",
   problem: (format: Format): Cases<Problem> => ({
     Missing: () => "Required",
     TooShort: ({ least }) =>

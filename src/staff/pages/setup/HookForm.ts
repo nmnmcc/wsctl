@@ -341,7 +341,9 @@ export const HookInputs = <M, Whole extends object>(
           .key("chosen")
           .class("row-apart")
           .children(
-            h.span(own.chosen, " · ", format.number(events.value.length)),
+            Array.isReadonlyArrayEmpty(events.value)
+              ? Status(h, "warn", own.noneChosen)
+              : h.span(own.chosen, " · ", format.number(events.value.length)),
             h.span(own.lately(format.number(countedDays)), " · ", format.number(often(events.value))),
           ),
       ),
@@ -397,10 +399,9 @@ export const DeliveryBadge = <M>(
 export const HookState = <M>(
   h: Html.H<M>,
   { hooks: own }: StaffTexts,
-  { enabled, failingSince }: Pick<HookView, "enabled" | "failingSince">,
-) =>
-  enabled
-    ? failingSince === null
-      ? Status(h, "good", own.enabled)
-      : Status(h, "bad", own.notArriving)
-    : Status(h, "quiet", own.off);
+  { enabled, events, failingSince }: Pick<HookView, "enabled" | "events" | "failingSince">,
+) => {
+  if (!enabled) return Status(h, "quiet", own.off);
+  if (failingSince !== null) return Status(h, "bad", own.notArriving);
+  return Array.isReadonlyArrayEmpty(events) ? Status(h, "warn", own.noneChosen) : Status(h, "good", own.enabled);
+};

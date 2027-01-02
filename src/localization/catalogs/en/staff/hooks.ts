@@ -80,6 +80,8 @@ export const hooks = {
   off: "Off",
   /** Before how many events are chosen. */
   chosen: "Selected",
+  /** Whether it is on or not, it tells nothing then. */
+  noneChosen: "No event selected",
   count: (count: Count) => plural(count, { one: `${count.text} event`, other: `${count.text} events` }),
   /** What people read when it happens. */
   preview: "Preview",
