@@ -938,7 +938,8 @@ each time is in the log of the account, and it is given 20 times in an hour at m
 - At **Hetzner Cloud**, the browser connects to `console.hetzner.cloud` itself, and wsctl sees nothing of what is typed or shown.
 - At **Proxmox VE**, only whoever has the token gets to the screen of a guest, and no browser may have that. The browser connects to
   wsctl, which passes on what comes from both sides, and neither looks at it nor keeps it. Your customers need no way to
-  the server. Such a connection ends within a minute after the customer has signed out or the service is theirs no more, and after
+  the server. The address at wsctl lets one browser in, once, so each connection is one of those 20 in an hour, and whoever reads
+  the address later gets nowhere with it. Such a connection ends within a minute after the customer has signed out or the service is theirs no more, and after
   four hours in any case. The [web server in front of wsctl](installation.md#put-a-web-server-in-front) has to let WebSocket through.
   The console was never tried with a real server of Proxmox VE.
 - At **OpenStack**, it goes through wsctl in the same way, as a cloud lets in no page but its own. wsctl connects to the host that the
