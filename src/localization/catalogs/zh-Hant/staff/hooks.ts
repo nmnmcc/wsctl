@@ -540,6 +540,7 @@ export const hooks: StaffTexts["hooks"] = {
     FileHeld: "病毒掃描已封鎖檔案",
     FileReleased: "已放行被封鎖的檔案",
     BackupsPlanned: "已設定備份",
+    BackupsStopped: "備份已關閉",
     BackupKeyMade: "已產生備份金鑰",
     BackupMade: "已完成備份",
     BackupTaken: "已下載備份",

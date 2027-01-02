@@ -302,7 +302,11 @@ export const save = Effect.fn("Backups.save")(function* ({
         savedAt: now,
       };
       yield* writer.insert(backupPlan).values(values).onConflictDoUpdate({ target: backupPlan.id, set: values });
-      yield* audit({ _tag: "BackupsPlanned", where, keepDays, isSealed: sealedFor !== null });
+      yield* audit(
+        where === null
+          ? { _tag: "BackupsStopped" }
+          : { _tag: "BackupsPlanned", where, keepDays, isSealed: sealedFor !== null },
+      );
     }),
   );
   return undefined;

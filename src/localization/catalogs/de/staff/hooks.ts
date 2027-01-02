@@ -545,6 +545,7 @@ export const hooks: StaffTexts["hooks"] = {
     FileHeld: "Datei durch die Virenprüfung gesperrt",
     FileReleased: "Gesperrte Datei freigegeben",
     BackupsPlanned: "Sicherungen eingerichtet",
+    BackupsStopped: "Sicherungen ausgeschaltet",
     BackupKeyMade: "Schlüssel für Sicherungen erzeugt",
     BackupMade: "Sicherung erstellt",
     BackupTaken: "Sicherung heruntergeladen",

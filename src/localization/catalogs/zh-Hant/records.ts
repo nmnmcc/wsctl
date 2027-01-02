@@ -863,11 +863,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : `病毒掃描封鎖檔案 ${name}：${scan.what}`,
   FileReleased: ({ name }) => `放行被封鎖的檔案 ${name}`,
   BackupsPlanned: ({ isSealed, keepDays, where }) =>
-    where === null
-      ? "關閉備份"
-      : isSealed
-        ? `加密備份保存到 ${where}，保留 ${format.number(keepDays)} 天`
-        : `備份未加密保存到 ${where}，保留 ${format.number(keepDays)} 天`,
+    isSealed
+      ? `加密備份保存到 ${where}，保留 ${format.number(keepDays)} 天`
+      : `備份未加密保存到 ${where}，保留 ${format.number(keepDays)} 天`,
+  BackupsStopped: () => "關閉備份",
   BackupKeyMade: () => "建立備份伺服器的新金鑰",
   BackupMade: ({ name, size }) => `建立備份 ${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下載備份 ${name}`,

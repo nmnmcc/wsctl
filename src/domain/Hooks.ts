@@ -528,6 +528,7 @@ export const needsOfEvent = {
   FileHeld: "settings",
   FileReleased: "settings",
   BackupsPlanned: "settings",
+  BackupsStopped: "settings",
   BackupKeyMade: "settings",
   BackupMade: "settings",
   BackupTaken: "settings",

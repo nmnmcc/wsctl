@@ -17,4 +17,5 @@ ALTER TABLE "backup_plan" ADD CONSTRAINT "backup_plan_every" CHECK (24 % "every"
 ALTER TABLE "backup_plan" ADD CONSTRAINT "backup_plan_hours" CHECK (("hour" IS NULL) = ("every" IS NULL));--> statement-breakpoint
 CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "restorations" FOR EACH STATEMENT EXECUTE FUNCTION note_change();
 --> statement-breakpoint
-UPDATE "activities" SET "activity" = "activity" || '{"isSealed": false}' WHERE "activity" ->> '_tag' = 'BackupsPlanned';
+UPDATE "activities" SET "activity" = CASE WHEN "activity" ->> 'where' IS NULL THEN '{"_tag": "BackupsStopped"}' ELSE "activity" || '{"isSealed": false}' END
+WHERE "activity" ->> '_tag' = 'BackupsPlanned';

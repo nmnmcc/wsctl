@@ -1042,12 +1042,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       many: `${format.number(keepDays)} de jours`,
       other: `${format.number(keepDays)} jours`,
     });
-    return where === null
-      ? "Sauvegardes désactivées"
-      : isSealed
-        ? `Sauvegardes chiffrées vers ${where}, conservées ${kept}`
-        : `Sauvegardes vers ${where} sans chiffrement, conservées ${kept}`;
+    return isSealed
+      ? `Sauvegardes chiffrées vers ${where}, conservées ${kept}`
+      : `Sauvegardes vers ${where} sans chiffrement, conservées ${kept}`;
   },
+  BackupsStopped: () => "Sauvegardes désactivées",
   BackupKeyMade: () => "Création d’une nouvelle clé pour le serveur de sauvegarde",
   BackupMade: ({ name, size }) => `Création de la sauvegarde ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Téléchargement de la sauvegarde ${name}`,

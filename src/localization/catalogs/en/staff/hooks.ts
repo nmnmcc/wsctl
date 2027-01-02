@@ -547,6 +547,7 @@ export const hooks = {
     FileHeld: "File blocked by the virus check",
     FileReleased: "Blocked file released",
     BackupsPlanned: "Backups set up",
+    BackupsStopped: "Backups turned off",
     BackupKeyMade: "Key for backups created",
     BackupMade: "Backup created",
     BackupTaken: "Backup downloaded",

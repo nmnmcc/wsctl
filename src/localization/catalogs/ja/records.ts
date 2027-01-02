@@ -897,11 +897,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : `ウイルス検査でファイル ${name} をブロック：${scan.what}`,
   FileReleased: ({ name }) => `ブロックされたファイル ${name} を許可`,
   BackupsPlanned: ({ isSealed, keepDays, where }) =>
-    where === null
-      ? "バックアップを無効化"
-      : isSealed
-        ? `暗号化バックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`
-        : `バックアップの保存先：${where}（暗号化なし、保管期間 ${format.number(keepDays)} 日）`,
+    isSealed
+      ? `暗号化バックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`
+      : `バックアップの保存先：${where}（暗号化なし、保管期間 ${format.number(keepDays)} 日）`,
+  BackupsStopped: () => "バックアップを無効化",
   BackupKeyMade: () => "バックアップサーバー用の新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップ ${name} を作成（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップ ${name} をダウンロード`,

@@ -540,6 +540,7 @@ export const hooks: StaffTexts["hooks"] = {
     FileHeld: "ウイルス検査によるファイルのブロック",
     FileReleased: "ブロックされたファイルの許可",
     BackupsPlanned: "バックアップの設定",
+    BackupsStopped: "バックアップを無効化",
     BackupKeyMade: "バックアップ用の鍵の作成",
     BackupMade: "バックアップの作成",
     BackupTaken: "バックアップのダウンロード",

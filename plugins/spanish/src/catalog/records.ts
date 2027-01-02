@@ -1035,12 +1035,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       many: `${format.number(keepDays)} de días`,
       other: `${format.number(keepDays)} días`,
     });
-    return where === null
-      ? "Copias de seguridad desactivadas"
-      : isSealed
-        ? `Copias de seguridad cifradas en ${where}, conservadas durante ${kept}`
-        : `Copias de seguridad en ${where} sin cifrar, conservadas durante ${kept}`;
+    return isSealed
+      ? `Copias de seguridad cifradas en ${where}, conservadas durante ${kept}`
+      : `Copias de seguridad en ${where} sin cifrar, conservadas durante ${kept}`;
   },
+  BackupsStopped: () => "Copias de seguridad desactivadas",
   BackupKeyMade: () => "Nueva clave para el servidor de copias de seguridad creada",
   BackupMade: ({ name, size }) => `Copia de seguridad ${name} creada (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Copia de seguridad ${name} descargada`,

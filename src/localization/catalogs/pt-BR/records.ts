@@ -1016,12 +1016,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       many: `${format.number(keepDays)} de dias`,
       other: `${format.number(keepDays)} dias`,
     });
-    return where === null
-      ? "Backups desativados"
-      : isSealed
-        ? `Backups criptografados para ${where}, guardados por ${kept}`
-        : `Backups para ${where} sem criptografia, guardados por ${kept}`;
+    return isSealed
+      ? `Backups criptografados para ${where}, guardados por ${kept}`
+      : `Backups para ${where} sem criptografia, guardados por ${kept}`;
   },
+  BackupsStopped: () => "Backups desativados",
   BackupKeyMade: () => "Nova chave criada para o servidor de backup",
   BackupMade: ({ name, size }) => `Backup ${name} feito (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Backup ${name} baixado`,

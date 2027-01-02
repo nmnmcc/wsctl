@@ -550,6 +550,9 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
         // The daily work begins at 3 o'clock.
         nextAt: DateTime.makeUnsafe("2025-01-15T03:00:00Z"),
       });
+
+      yield* Backups.save(usual);
+      assert.include(yield* tags, "BackupsStopped");
     }),
   );
 

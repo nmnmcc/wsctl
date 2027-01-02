@@ -883,12 +883,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       one: `${format.number(keepDays)} day`,
       other: `${format.number(keepDays)} days`,
     });
-    return where === null
-      ? "Turned off backups"
-      : isSealed
-        ? `Encrypted backups to ${where}, kept for ${kept}`
-        : `Backups to ${where} without encryption, kept for ${kept}`;
+    return isSealed
+      ? `Encrypted backups to ${where}, kept for ${kept}`
+      : `Backups to ${where} without encryption, kept for ${kept}`;
   },
+  BackupsStopped: () => "Turned off backups",
   BackupKeyMade: () => "Created a new key for the backup server",
   BackupMade: ({ name, size }) => `Created the backup ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded the backup ${name}`,

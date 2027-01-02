@@ -1022,7 +1022,9 @@ export const Activity = Schema.TaggedUnion({
   /** Staff have let a file through that the scanner had kept from everyone. */
   FileReleased: { name: Schema.String },
   /** Copies go somewhere else from then on, or nowhere, and stay there for so many days. */
-  BackupsPlanned: { where: Schema.NullOr(Text), keepDays: Schema.Int, isSealed: Schema.Boolean },
+  BackupsPlanned: { where: Text, keepDays: Schema.Int, isSealed: Schema.Boolean },
+  /** wsctl makes none any more, as they go nowhere or are made in another way. */
+  BackupsStopped: {},
   /** wsctl signs in to SFTP servers with a new key from then on. */
   BackupKeyMade: {},
   BackupMade: { name: Text, size: Schema.Int },

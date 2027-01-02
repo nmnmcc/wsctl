@@ -1013,12 +1013,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       one: `${format.number(keepDays)} Tag`,
       other: `${format.number(keepDays)} Tage`,
     });
-    return where === null
-      ? "Sicherungen ausgeschaltet"
-      : isSealed
-        ? `Verschlüsselte Sicherungen nach ${where}, aufbewahrt für ${kept}`
-        : `Sicherungen nach ${where} ohne Verschlüsselung, aufbewahrt für ${kept}`;
+    return isSealed
+      ? `Verschlüsselte Sicherungen nach ${where}, aufbewahrt für ${kept}`
+      : `Sicherungen nach ${where} ohne Verschlüsselung, aufbewahrt für ${kept}`;
   },
+  BackupsStopped: () => "Sicherungen ausgeschaltet",
   BackupKeyMade: () => "Neuen Schlüssel für den Sicherungsserver erstellt",
   BackupMade: ({ name, size }) => `Sicherung ${name} erstellt (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sicherung ${name} heruntergeladen`,

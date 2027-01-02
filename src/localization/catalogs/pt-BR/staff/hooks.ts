@@ -556,6 +556,7 @@ export const hooks: StaffTexts["hooks"] = {
     FileHeld: "Arquivo bloqueado pela verificação de vírus",
     FileReleased: "Arquivo bloqueado liberado",
     BackupsPlanned: "Backups configurados",
+    BackupsStopped: "Backups desativados",
     BackupKeyMade: "Chave dos backups gerada",
     BackupMade: "Backup feito",
     BackupTaken: "Backup baixado",
