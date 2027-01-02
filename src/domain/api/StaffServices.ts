@@ -105,18 +105,24 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
     })
       .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
-    /** The key of a service that is software, where its program runs, and what programs have asked with it. */
+    /**
+     * The license of a service that is software: where its program runs, and what programs have asked with its key. The key
+     * itself is there for whoever has `services.passwords`, as a program shows nothing else to run.
+     */
     HttpApiEndpoint.get("license", "/services/:id/license", { params, success: Schema.NullOr(StaffLicense), error }),
     /** Frees the license from the place where its program runs, whatever its customer could still do by themselves. */
     HttpApiEndpoint.post("releaseLicense", "/services/:id/license/releases", { params, error }).annotate(
       NeedsOfStaff,
       "services.change",
     ),
-    /** Puts another key in the place of this one. A program that asks with the former one hears that there is no such key. */
+    /**
+     * Puts another key in the place of this one. A program that asks with the former one hears that there is no such key.
+     * To say which key it is needs `services.passwords` too, as whoever does knows it.
+     */
     HttpApiEndpoint.put("replaceLicenseKey", "/services/:id/license/key", {
       params,
       payload: NewLicenseKey,
-      error,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "services.change"),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("remove", "/services/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),

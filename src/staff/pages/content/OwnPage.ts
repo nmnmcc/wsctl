@@ -225,13 +225,15 @@ export const OwnPage = Html.component({
                     columns: [
                       {
                         name: texts.content.downloads.version,
-                        cell: ({ number }) =>
-                          h.a
-                            .attrs({
-                              href: CustomerRoute.OwnPage.href({ params: { slug }, search: { version: number } }),
-                              rel: "external",
-                            })
-                            .children(words.format.count(number).text),
+                        cell: ({ isOpen, number }) =>
+                          isOpen
+                            ? h.a
+                                .attrs({
+                                  href: CustomerRoute.OwnPage.href({ params: { slug }, search: { version: number } }),
+                                  rel: "external",
+                                })
+                                .children(words.format.count(number).text)
+                            : words.format.count(number).text,
                       },
                       { name: own.publishedAt, cell: ({ publishedAt }) => Moment(h, words, publishedAt) },
                       { name: articles.writer, cell: ({ author }) => author?.name },

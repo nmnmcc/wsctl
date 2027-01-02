@@ -43,7 +43,7 @@ import {
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { closeness, comingTo, matching, searchable } from "./database/Search.ts";
+import { being, closeness, comingTo, matching, searchable } from "./database/Search.ts";
 import { hasFailed } from "./Failures.ts";
 import { amountsOf } from "./InvoiceList.ts";
 import { asked, Office } from "./Operation.ts";
@@ -104,8 +104,11 @@ interface Place<H extends Hit, E, R> {
   readonly holder?: PgColumn;
   /** Whether they are people, whom somebody looks for by any of their names. */
   readonly arePeople?: true;
-  /** What else they are found by, less directly, and which of them it is about. */
-  readonly also?: { readonly from: AnyPgTable; readonly id: PgColumn; readonly text: SQL };
+  /**
+   * What else they are found by, less directly, and which of them it is about. A secret is found by all of it: its parts
+   * would tell it piece by piece to whoever may not read it.
+   */
+  readonly also?: { readonly from: AnyPgTable; readonly id: PgColumn; readonly text: SQL; readonly isSecret?: true };
   /** What they come to, in the currency of the customer. */
   readonly sum?: { readonly amounts: ReadonlyArray<SQLWrapper>; readonly payer: PgColumn };
   /** Which of them someone sees who may see the kind. Without it, that is all of them. */
@@ -152,7 +155,7 @@ export const places = {
   Service: place({
     table: services,
     text: searchable.service(services),
-    also: { from: licenses, id: licenses.serviceId, text: searchable.license(licenses) },
+    also: { from: licenses, id: licenses.serviceId, text: searchable.license(licenses), isSecret: true },
     holder: services.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
@@ -525,7 +528,8 @@ const candidates = Effect.fnUntraced(function* (search: string, kinds: ReadonlyA
           : [
               sql`(select ${kind}::text, ${table.id}, ${by(also.text)}::text from ${table}
                 ${also.from === table ? sql`` : sql`join ${also.from} on ${also.id} = ${table.id}`}
-                where ${and(matching(search, also.text), isSeen)} limit ${mostOfKind})`,
+                where ${and(also.isSecret ? being(search, also.text) : matching(search, also.text), isSeen)}
+                limit ${mostOfKind})`,
             ]),
         ...(costs === undefined ? [] : [from(costs, sql`0`)]),
         ...(!knowsCustomers || holder === undefined

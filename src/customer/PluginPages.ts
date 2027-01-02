@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import {
   askedFor,
   Brought,
-  DoPluginDeed,
+  doneBy,
   type NamedRecord,
   Placed,
   ReadPluginPage,
@@ -36,7 +36,7 @@ const asking = ReadPluginPage.toLayer(
   ),
 );
 
-const doing = DoPluginDeed.toLayer(
+const doing = doneBy(
   Effect.map(
     CustomerClient,
     ({ ownPluginPages }) =>

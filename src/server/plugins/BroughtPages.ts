@@ -282,7 +282,7 @@ const deedsOf = <Needs>(
         : [`${name} is for the rows of ${globalThis.String(of)}, which is no table.`]),
       ...wrongSettings(asks, name),
       ...(own === undefined ? [`The English words of ${name} are missing.`] : missing),
-      ...(own !== undefined && answers !== null && own.answer === undefined
+      ...(own !== undefined && answers === "secret" && own.answer === undefined
         ? [`The English word for the answer of ${name} is missing.`]
         : []),
     ];
@@ -299,7 +299,12 @@ const deedsOf = <Needs>(
           hint: own?.hint === undefined ? null : say(own.hint, "hint"),
           isGrave,
           fields,
-          answers: answers === null ? null : { with: answers, label: say(own?.answer ?? name, "answer") },
+          answers:
+            answers === null
+              ? null
+              : answers === "link"
+                ? { _tag: "Link" as const }
+                : { _tag: "Secret" as const, label: say(own?.answer ?? name, "answer") },
         },
       },
     };

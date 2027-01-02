@@ -48,6 +48,19 @@ const newestFirst = { number: "desc" } as const;
 
 const stateOf = ({ isShown }: Pick<typeof ownPages.$inferSelect, "isShown">) => (isShown ? "published" : "draft");
 
+/** What a page is for that everyone reads in each of its versions. */
+const keepsVersions = ({ _tag }: PageUse): boolean => _tag !== "Ordinary";
+
+/**
+ * Whether readers of a page can open one of its versions. What it said before it became the terms of service or the page
+ * about privacy was written for others, so that is not among them.
+ */
+const isOpen = (
+  { isShown, use }: Pick<typeof ownPages.$inferSelect, "isShown" | "use">,
+  { isKept }: Pick<typeof pageVersions.$inferSelect, "isKept">,
+  { isAccepted, isNewest }: { readonly isAccepted: boolean; readonly isNewest: boolean },
+): boolean => isAccepted || (isShown && (isNewest || (isKept && keepsVersions(use))));
+
 /** Whether the draft says something else than what was published last. */
 const differs = (draft: PageTexts, newest: PageTexts | undefined): boolean =>
   newest === undefined || !Equal.equals(textsOf(draft), textsOf(newest));
@@ -89,9 +102,10 @@ export const view = Effect.fn("OwnPages.view")(function* (id: OwnPageId) {
     state: stateOf(page),
     draft: textsOf(page),
     isChanged: differs(page, versions[0]),
-    versions: Array.map(versions, ({ admin, ...version }) => ({
+    versions: Array.map(versions, ({ admin, ...version }, index) => ({
       ...Struct.pick(version, ["number", "publishedAt", "acceptances"]),
       author: admin,
+      isOpen: isOpen(page, version, { isAccepted: version.acceptances > 0, isNewest: index === 0 }),
     })),
   } satisfies OwnPageRecord;
 });
@@ -132,9 +146,52 @@ const change = Effect.fnUntraced(function* (id: OwnPageId, values: Partial<typeo
   yield* log("RecordSaved", title);
 });
 
-/** Changes where a page is and for whom, which holds at once. */
-export const place = (id: OwnPageId, { slug, use }: PagePlacement) =>
-  change(id, { slug, use }).pipe(Effect.withSpan("OwnPages.place"));
+/** A page that nobody else changes meanwhile, with what was published of it last. */
+const locked = Effect.fnUntraced(function* (id: OwnPageId) {
+  const writer = yield* Writer;
+  const page = yield* asked(first(writer.select().from(ownPages).where(eq(ownPages.id, id)).for("update")));
+  const newest = yield* writer.query.pageVersions.findFirst({ where: { pageId: id }, orderBy: newestFirst });
+  return { page, newest };
+});
+
+/** Adds a version to a page, unless the last one says the same and can be read for as long as what it is for asks. */
+const release = Effect.fnUntraced(function* (
+  { id, use }: Pick<typeof ownPages.$inferSelect, "id" | "use">,
+  texts: PageTexts,
+  newest: typeof pageVersions.$inferSelect | undefined,
+) {
+  const isKept = keepsVersions(use);
+  if (!differs(texts, newest) && (newest?.isKept === true || !isKept)) return;
+  const writer = yield* Writer;
+  const { now: publishedAt } = yield* Office;
+  yield* writer.insert(pageVersions).values({
+    ...textsOf(texts),
+    pageId: id,
+    number: (newest?.number ?? 0) + 1,
+    publishedAt,
+    adminId: yield* actingAdmin,
+    isKept,
+  });
+});
+
+/** For whom a page is. What somebody has to accept or may want to know before, everyone can read. */
+const readersOf = PageUse.match({
+  Ordinary: ({ readers }) => readers,
+  Terms: () => "everyone" as const,
+  Privacy: () => "everyone" as const,
+});
+
+/**
+ * Changes where a page is and for whom, which holds at once. What a page is for does not say that everyone reads it from
+ * now on, so whatever was written for customers alone waits for somebody to publish it as the terms or about privacy.
+ */
+export const place = Effect.fn("OwnPages.place")(function* (id: OwnPageId, { slug, use }: PagePlacement) {
+  const { newest, page } = yield* locked(id);
+  const isShown = page.isShown && !(keepsVersions(use) && readersOf(page.use) !== "everyone");
+  yield* change(id, { slug, use, isShown });
+  // What everyone reads already is from now on what it has become, and is kept as that.
+  if (isShown && newest !== undefined) yield* release({ id, use }, newest, newest);
+});
 
 /** Keeps what is written of a page. Readers see it once it is published. */
 export const write = Effect.fn("OwnPages.write")(function* (id: OwnPageId, texts: PageTexts) {
@@ -144,19 +201,8 @@ export const write = Effect.fn("OwnPages.write")(function* (id: OwnPageId, texts
 
 /** Has readers see what is written of a page, as a version of its own if it is something else than the last one. */
 export const publish = Effect.fn("OwnPages.publish")(function* (id: OwnPageId) {
-  const writer = yield* Writer;
-  const { now: publishedAt } = yield* Office;
-  const page = yield* asked(first(writer.select().from(ownPages).where(eq(ownPages.id, id)).for("update")));
-  const newest = yield* writer.query.pageVersions.findFirst({ where: { pageId: id }, orderBy: newestFirst });
-  if (differs(page, newest)) {
-    yield* writer.insert(pageVersions).values({
-      ...textsOf(page),
-      pageId: id,
-      number: (newest?.number ?? 0) + 1,
-      publishedAt,
-      adminId: yield* actingAdmin,
-    });
-  }
+  const { newest, page } = yield* locked(id);
+  yield* release(page, page, newest);
   yield* change(id, { isShown: true });
 });
 
@@ -170,13 +216,6 @@ export const remove = Effect.fn("OwnPages.remove")(function* (id: OwnPageId) {
     first(writer.delete(ownPages).where(eq(ownPages.id, id)).returning({ title: ownPages.title })),
   );
   yield* log("RecordDeleted", title);
-});
-
-/** For whom a page is. What somebody has to accept or may want to know before, everyone can read. */
-const readersOf = PageUse.match({
-  Ordinary: ({ readers }) => readers,
-  Terms: () => "everyone" as const,
-  Privacy: () => "everyone" as const,
 });
 
 /** The parts of a page for a reader. One whose products are gone is not there. */
@@ -229,7 +268,9 @@ export const shown = Effect.fn("OwnPages.shown")(function* (slug: Slug, reader: 
   const page = yield* asked(
     read.query.ownPages.findFirst({
       where: { slug },
-      with: { versions: { columns: { id: true, number: true, publishedAt: true }, orderBy: newestFirst } },
+      with: {
+        versions: { columns: { id: true, number: true, publishedAt: true, isKept: true }, orderBy: newestFirst },
+      },
     }),
   );
   const [newest] = page.versions;
@@ -249,13 +290,13 @@ export const shown = Effect.fn("OwnPages.shown")(function* (slug: Slug, reader: 
         : Option.getOrUndefined(Array.findFirst(page.versions, ({ number }) => number === wanted)),
     ),
   );
-  const keepsAll = page.use._tag !== "Ordinary";
   const accepted =
     wanted === undefined
       ? undefined
       : yield* read.query.acceptances.findFirst({ columns: { id: true }, where: { pageVersionId: version.id } });
   if (accepted === undefined) {
-    if (!page.isShown || !(keepsAll || version.id === newest?.id)) return yield* new NotFound();
+    if (!isOpen(page, version, { isAccepted: false, isNewest: version.id === newest?.id }))
+      return yield* new NotFound();
     yield* Effect.fromResult(admission(readersOf(page.use), reader));
   }
   const texts = yield* asked(read.query.pageVersions.findFirst({ columns: textColumns, where: { id: version.id } }));
@@ -264,7 +305,13 @@ export const shown = Effect.fn("OwnPages.shown")(function* (slug: Slug, reader: 
     slug,
     version: version.number,
     publishedAt: version.publishedAt,
-    versions: keepsAll && page.isShown ? Array.map(page.versions, Struct.pick(["number", "publishedAt"])) : [],
+    versions:
+      keepsVersions(page.use) && page.isShown
+        ? Array.map(
+            Array.filter(page.versions, ({ isKept }) => isKept),
+            Struct.pick(["number", "publishedAt"]),
+          )
+        : [],
   } satisfies OwnPageView;
 });
 

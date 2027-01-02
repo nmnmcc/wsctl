@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "21b17fd1-4986-4aac-8ae8-fe26d964d5ec",
+  "prevIds": [
+    "6d598068-5b79-4839-a298-c80f59dcd722"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "page_versions",
+        "is_kept"
+      ],
+      "writes": [
+        "s|col|public.page_versions.is_kept",
+        "n|col|public.page_versions.is_kept",
+        "e|col|public.page_versions.is_kept"
+      ],
+      "reads": [
+        "n|tbl|public.page_versions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "page_versions",
+        "name": "is_kept",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

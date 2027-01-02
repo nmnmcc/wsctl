@@ -53,7 +53,10 @@ export const PageTexts = Schema.Struct({
 });
 export type PageTexts = typeof PageTexts.Type;
 
-/** Where a page is, and for whom. It holds as soon as it is saved. */
+/**
+ * Where a page is, and for whom. It holds as soon as it is saved. Only what so far customers alone could read does not
+ * become the terms of service or the page about privacy by that: everyone reads those, so it is a draft until it is published.
+ */
 export const PagePlacement = Schema.Struct({
   /** The end of its address, such as `about` in `/pages/about`. */
   slug: Slug,
@@ -85,6 +88,11 @@ export const PageVersion = Schema.Struct({
   author: Schema.NullOr(Schema.Struct({ id: AdminId, name: Schema.String })),
   /** How often somebody has accepted it as the terms of service. */
   acceptances: Schema.Int,
+  /**
+   * Whether readers of the page can open it by its number: the newest one, what was published as the terms of service or as
+   * the page about privacy while the page is for that, and whatever somebody has accepted.
+   */
+  isOpen: Schema.Boolean,
 });
 export type PageVersion = typeof PageVersion.Type;
 
@@ -133,7 +141,10 @@ export const OwnPageView = Schema.Struct({
   /** Which version it is. */
   version: Schema.Int,
   publishedAt: Schema.DateTimeUtc,
-  /** Every version of the terms of service or of the page about privacy, the newest first. Other pages do not tell them. */
+  /**
+   * Every version that was published as the terms of service or as the page about privacy, the newest first. Other pages do
+   * not tell theirs, nor what they said before they were that.
+   */
   versions: Schema.Array(Schema.Struct({ number: Schema.Int, publishedAt: Schema.DateTimeUtc })),
 });
 export type OwnPageView = typeof OwnPageView.Type;

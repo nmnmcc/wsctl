@@ -106,14 +106,14 @@ export const PluginDeed = Schema.Struct({
   isGrave: Schema.Boolean,
   /** What is filled in for it. */
   fields: Schema.Array(Field),
-  /** What it answers with, and what that is called: something secret that is shown once, or a link. */
-  answers: Schema.NullOr(Schema.Struct({ with: Schema.Literals(["secret", "link"]), label: Words })),
+  /** What it answers with: something secret, which is shown once and called like this, or a page to go to. */
+  answers: Schema.NullOr(Schema.TaggedUnion({ Secret: { label: Words }, Link: {} })),
 });
 export type PluginDeed = typeof PluginDeed.Type;
 
 /** Whether somebody has to show that it is them before it is done. */
 export const isGuarded = ({ answers, isGrave }: Pick<PluginDeed, "answers" | "isGrave">): boolean =>
-  isGrave || answers?.with === "secret";
+  isGrave || answers?._tag === "Secret";
 
 /** What such a page says at the moment. */
 export const PluginContent = Schema.Struct({
@@ -137,7 +137,7 @@ export const PluginDeedOrder = Schema.Struct({
 });
 export type PluginDeedOrder = typeof PluginDeedOrder.Type;
 
-/** What came of it. A secret is told once, and not kept. */
+/** What came of it. A secret is told once, and not kept. A link is the page to go to. */
 export const PluginDeedDone = Schema.Struct({
   secret: Schema.NullOr(Schema.Redacted(Schema.String)),
   link: Schema.NullOr(LinkAddress),

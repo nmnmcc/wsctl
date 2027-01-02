@@ -254,13 +254,7 @@ const partsOf = (address: string) => ({
 /** How far the clock of a server may be behind, in milliseconds. */
 const behind = 120_000;
 
-const Session = Schema.Struct({
-  data: Schema.Struct({
-    url: Schema.URLFromString.check(
-      Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
-    ),
-  }),
-});
+const Session = Schema.Struct({ data: Schema.Struct({ url: Http.Link }) });
 
 /** The days of which there are backups on the server, by account. WHM writes some of them with a time, which is none. */
 const Sets = Schema.Struct({

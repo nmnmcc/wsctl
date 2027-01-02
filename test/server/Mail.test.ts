@@ -23,6 +23,7 @@ import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as Filing from "#server/Filing";
 import * as JobStore from "#server/JobStore";
+import * as Licenses from "#server/Licenses";
 import * as Logs from "#server/Logs";
 import { itemsOf } from "#server/mail/Facts";
 import * as MailAccounts from "#server/MailAccounts";
@@ -1176,6 +1177,29 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(letter.text, "Password: ••••••••");
       assert.notInclude(letter.text, password);
     }),
+  );
+
+  test.effect(
+    "about a new service have its license key only for those contacts who get into it, and no log has it",
+    () =>
+      Effect.gen(function* () {
+        const { id } = yield* World.addCustomer();
+        const license = { prefix: "SHOP", binds: [], moves: null, trustedDays: 1 } as const;
+        const software = { kind: "other", module: null, moduleSettings: {}, needsNothing: true, license } as const;
+        const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: software });
+        const { id: serviceId } = yield* World.running(id, productId);
+        const key = (yield* inquiry(Licenses.view(serviceId)))?.key ?? "";
+        assert.match(key, /^SHOP-/);
+        const [books, desk] = [email("books@example.com"), email("desk@example.com")];
+        yield* Desk.addContact(id, { email: books, copies: ["product"], rights: World.rightsTo("services") });
+        yield* Desk.addContact(id, { email: desk, copies: ["product"], rights: World.rightsTo("services.access") });
+        yield* Post.clear;
+        yield* Post.deliver(toCustomer(id), { _tag: "ServiceWelcome", serviceId });
+        assert.include((yield* Post.letterTo(desk)).text, key);
+        // Whoever has the key has the license, as a program shows nothing else.
+        assert.notInclude((yield* Post.letterTo(books)).text, key);
+        assert.isEmpty(Array.filter(yield* entries, ({ body }) => String.includes(key)(body)));
+      }),
   );
 
   test.effect("about a changed service say what it is now, and what it costs its customer", () =>

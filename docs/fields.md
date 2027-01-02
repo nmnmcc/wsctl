@@ -55,7 +55,7 @@ Once there is a pattern, **Test value** takes an example and says whether it fit
 A password is sealed as [every secret](security.md#secrets), and nobody sees it by accident: the pages only show that one is
 there, and it is in no mail, no notification, no list and no file of personal data. Staff see it when they ask for it, and the
 activity log keeps that they did. For that they need the permission **Sign-in and contacts** with a customer,
-**Passwords and transfer codes** with a service, and **Change** of **Support** with a ticket.
+**Passwords, transfer codes and license keys** with a service, and **Change** of **Support** with a ticket.
 
 The passwords of a ticket are deleted 30 days after it was closed, as nobody needs them any more by then. Whoever opens it again
 later fills them in anew.

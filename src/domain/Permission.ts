@@ -37,7 +37,10 @@ export const OwnPermission = Schema.Literals([
   "billing.balances",
   "services",
   "services.change",
-  /** To see and set the passwords of services and the transfer codes of domains, and to get into panels without any. */
+  /**
+   * To see and set the passwords of services, the transfer codes of domains and the keys of licenses, and to get into
+   * panels without any.
+   */
   "services.passwords",
   /** To have a panel or a registrar do something. */
   "services.commands",

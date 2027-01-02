@@ -104,18 +104,18 @@ layer(Layer.provide(services, brought), {
       yield* asked(() => section.getByText("sip:").waitFor());
       yield* looks(page, problems);
 
-      yield* asked(() => section.getByRole("link", { name: "Show code" }).click());
-      yield* press(page, "Show code");
-      yield* asked(() => page.getByRole("dialog").getByText("the code of the box").waitFor());
+      const showing = section.getByRole("button", { name: "Show code" });
+      const told = page.getByRole("dialog").getByText("the code of the box");
+      yield* asked(() => showing.click());
+      yield* asked(() => told.waitFor());
       yield* looks(page, problems);
-      // It was told once.
-      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
-      yield* thereAre(page.getByText("the code of the box"), 0);
-      yield* go(page, String.slice(at("").length)(new URL(page.url()).pathname));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => told.waitFor({ state: "detached" }));
+      assert.isTrue(yield* asked(() => showing.evaluate((button) => button === document.activeElement)));
 
+      // A link is no answer to read, but where to go on.
       yield* asked(() => section.getByRole("link", { name: "Open box" }).click());
       yield* press(page, "Open box");
-      yield* asked(() => page.getByRole("dialog").getByRole("link", { name: "/services" }).click());
       yield* asked(() => page.waitForURL(`**${at("/services")}`));
 
       yield* go(page, "/plugin-pages/our-phones:recent");

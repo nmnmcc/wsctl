@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, pipe, Predicate, Record, Struct } from "effect";
 
-import type { ServiceAction } from "#domain/Activity";
+import { doneAs, type ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { InvoiceId, ServiceId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
@@ -81,8 +81,7 @@ const lastDone = Effect.fnUntraced(function* (id: ServiceId, action: ServiceActi
   return yield* read.query.activities.findFirst({
     where: {
       customerId: customer.id,
-      RAW: ({ activity, names }) =>
-        sql`${naming(names, [id])} and ${activity} ->> '_tag' = 'ServiceActed' and ${activity} ->> 'action' = ${action}`,
+      RAW: ({ activity, names }) => sql`${naming(names, [id])} and ${activity} ->> '_tag' = ${doneAs[action]}`,
     },
     columns: { actor: true, createdAt: true },
     with: whoActed,

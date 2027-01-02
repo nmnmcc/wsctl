@@ -153,9 +153,7 @@ const Made = Schema.Struct({ id: Schema.String });
 const Numbered = Schema.Struct({ id: Schema.Int });
 
 /** Where the owner is signed in once. */
-const Link = Schema.URLFromString.check(
-  Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
-);
+const { Link } = Http;
 
 /** The statuses that the API describes, in its words. */
 const meanings: Readonly<Record<number, string>> = {

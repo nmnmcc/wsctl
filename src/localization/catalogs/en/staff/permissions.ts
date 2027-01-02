@@ -48,7 +48,7 @@ export const permissions = {
     "billing.disputes.answer": "Respond to disputes",
     "billing.disputes.close": "Give up disputes",
     "billing.balances": "Provider balances",
-    "services.passwords": "Passwords and transfer codes",
+    "services.passwords": "Passwords, transfer codes and license keys",
     "services.commands": "Panel and registrar actions",
     "projects.all": "All projects",
     "projects.create": "Create projects",

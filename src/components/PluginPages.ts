@@ -2,7 +2,7 @@
  * What plugins bring to the pages: some of their own, and sections on the pages of records. They say what there is and
  * what can be done with it, and it is drawn here of the parts that all pages are made of.
  */
-import { Array, Option, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Query, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -26,21 +26,21 @@ import { pageAt, type SiteView } from "#domain/Site";
 import { pageCellText } from "#localization/Cells";
 
 import * as Action from "./Action.ts";
-import { Copyable } from "./Copyable.ts";
 import { changing, known } from "./Everything.ts";
 import { Failure } from "./Failure.ts";
 import * as Fields from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { Close, Front } from "./Front.ts";
+import { Leave } from "./Leave.ts";
 import { isNowhere, Loaded } from "./Loaded.ts";
 import { Missing } from "./Missing.ts";
 import { brought, ModuleFields } from "./ModuleFields.ts";
+import { Called, Once, telling } from "./Once.ts";
 import { Opening } from "./Opening.ts";
 import { Page } from "./Page.ts";
 import { Head, Part } from "./Record.ts";
 import { Rights } from "./Rights.ts";
 import { Empty, Facts, Notice } from "./Show.ts";
-import { Finish } from "./Submission.ts";
 import { type Column, Table } from "./Table.ts";
 import { type Wording, Words } from "./Words.ts";
 
@@ -57,25 +57,28 @@ export class ReadPluginPage extends Query.Service<ReadPluginPage>()("ReadPluginP
   server: false,
 }) {}
 
-const Subject = Schema.Struct({ ...Asked, deed: ModuleName, row: PluginDeedOrder.fields.row });
+const Target = Schema.Struct({ ...Asked, deed: ModuleName, row: PluginDeedOrder.fields.row });
+const Order = Schema.Struct({ ...Target.fields, settings: ModuleSettings });
+const Subject = Schema.Struct({ ...Target.fields, called: Called });
 
 export class DoPluginDeed extends Command.Service<DoPluginDeed>()("DoPluginDeed", {
   ...changing,
-  args: { ...Subject.fields, settings: ModuleSettings },
+  args: { ...Order.fields, called: Called },
   success: PluginDeedDone,
   error: Failure,
 }) {}
 
-const DeedButton = Action.make("PluginDeed", Subject, {
-  command: DoPluginDeed,
-  args: (subject) => ({ ...subject, settings: {} }),
-});
-
-const Sheet = Form.about("PluginDeedSheet", Subject, {
-  input: Schema.Struct(Struct.pick(PluginDeedOrder.fields, ["settings"])),
-  command: DoPluginDeed,
-  args: ({ settings }, subject) => ({ ...subject, settings }),
-});
+/** How a side has it done. What comes of it is told whatever has become of the page by then. */
+export const doneBy = <R>(
+  side: Effect.Effect<(order: typeof Order.Type) => Effect.Effect<PluginDeedDone, Failure>, never, R>,
+) =>
+  DoPluginDeed.toLayer(
+    Effect.gen(function* () {
+      const once = yield* Once;
+      const ask = yield* side;
+      return ({ called, ...order }) => telling(once, called)(ask(order));
+    }),
+  );
 
 /** A record as a plugin names it. */
 export type NamedRecord = Related & { readonly name: string };
@@ -86,46 +89,86 @@ export const inFront = "plugin";
 /** Where the installation is, which can be below a path of its host. A plugin names a page of it without that. */
 const Here = Schema.Struct({ url: Schema.String });
 
-const Done = Schema.toType(PluginDeedDone);
-const Message = UiSchema.TaggedEnum({ Sent: { done: Done } });
+const Message = UiSchema.TaggedEnum({ Done: { done: Schema.toType(PluginDeedDone) } });
 
-/** What is filled in for something, and what the plugin answers once. */
+const Button = Action.make("PluginDeed", Subject, {
+  command: DoPluginDeed,
+  args: (subject) => ({ ...subject, settings: {} }),
+});
+
+/** What is done at once, as nothing is filled in for it. */
+const DeedButton = Html.component({
+  name: "PluginDeedButton",
+  props: Schema.Struct({
+    subject: Subject,
+    deed: PluginDeed,
+    site: Here,
+    /** What the row is called that it is about. Null if it is about the whole. */
+    object: Schema.NullOr(Schema.String),
+  }),
+  model: Schema.Null,
+  message: Message,
+  reads: { words: Words },
+}).make({
+  init: () => null,
+  update: {
+    Done: ($, { done: { link } }) =>
+      link === null ? null : $.run(Leave.make({ to: pageAt($.props.site, link) }).pipe(Command.asNoop)),
+  },
+  view: (h) => {
+    const { translate } = h.reads.words;
+    const { deed, object, subject } = h.props;
+    const { hint, isGrave } = deed;
+    const label = translate(deed.label);
+    return Button(h, {
+      props: {
+        subject,
+        label,
+        look: object === null ? "side" : "text",
+        ...(object === null ? {} : { object }),
+        ...(isGrave || hint !== null
+          ? {
+              doubt: {
+                question: label,
+                isHarmless: !isGrave,
+                ...(hint === null ? {} : { consequence: translate(hint) }),
+              },
+            }
+          : {}),
+      },
+      onEmit: { Done: ({ result }) => Message.Done({ done: result }) },
+    });
+  },
+});
+
+const Sheet = Form.about("PluginDeedSheet", Subject, {
+  input: Schema.Struct(Struct.pick(PluginDeedOrder.fields, ["settings"])),
+  command: DoPluginDeed,
+  args: ({ settings }, subject) => ({ ...subject, settings }),
+});
+
+/** What is filled in for something. */
 const DeedForm = Html.component({
   name: "PluginDeedForm",
   props: Schema.Struct({ subject: Subject, deed: PluginDeed, back: Schema.String, site: Here }),
-  /** It is gone once the form is closed. */
-  model: Schema.Struct({ done: Schema.NullOr(Done) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words },
 })
   .make({
-    init: () => ({ done: null }),
+    init: () => null,
     update: {
-      Sent: ($, { done }) =>
-        done.secret === null && done.link === null
-          ? $.run(Close.make({ name: inFront }).pipe(Command.asNoop))
-          : { done },
+      Done: ($, { done: { link } }) =>
+        $.run(
+          Command.asNoop(
+            link === null ? Close.make({ name: inFront }) : Leave.make({ to: pageAt($.props.site, link) }),
+          ),
+        ),
     },
-    view: (h, { done }) => {
+    view: (h) => {
       const { words } = h.reads;
-      const { back, deed, site, subject } = h.props;
+      const { back, deed, subject } = h.props;
       const label = words.translate(deed.label);
-      if (done !== null) {
-        const called = deed.answers === null ? label : words.translate(deed.answers.label);
-        return h.div
-          .class("stack")
-          .children(
-            Facts(h, [
-              [
-                called,
-                done.secret === null
-                  ? done.link !== null && h.a.attr("href", pageAt(site, done.link)).children(done.link)
-                  : Copyable(h, { key: "secret", props: { text: Redacted.value(done.secret), about: called } }),
-              ],
-            ]),
-            Finish(h, words, back, null),
-          );
-      }
       const inputs = brought(words, deed.fields);
       return Sheet(h, {
         props: {
@@ -133,7 +176,7 @@ const DeedForm = Html.component({
           initial: { settings: blankSettings(inputs) },
           success: words.messages.common.carriedOut(label),
         },
-        onEmit: { Sent: ({ result }) => Message.Sent({ done: result }) },
+        onEmit: { Sent: ({ result }) => Message.Done({ done: result }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           return fields.form(
@@ -147,8 +190,8 @@ const DeedForm = Html.component({
   })
   .pipe(Component.provide(Close.layer));
 
-/** Whether something is filled in or answered, for which there is a form in front of the page. */
-const hasForm = ({ answers, fields }: PluginDeed): boolean => answers !== null || Array.isReadonlyArrayNonEmpty(fields);
+/** Whether something is filled in, for which there is a form in front of the page. */
+const hasForm = ({ fields }: PluginDeed): boolean => Array.isReadonlyArrayNonEmpty(fields);
 
 type Row = Extract<PluginPart, { readonly _tag: "Table" }>["rows"][number];
 
@@ -203,33 +246,38 @@ const draw = <M>(
     return href === null ? text : h.a.attr("href", href).children(text);
   };
 
-  const subjectOf = (deed: PluginDeed, row: string | null) => ({ page: page.name, about, deed: deed.name, row });
+  const subjectOf = ({ answers, label, name }: PluginDeed, row: string | null) => ({
+    page: page.name,
+    about,
+    deed: name,
+    row,
+    called: {
+      title: translate(label),
+      label: translate(answers?._tag === "Secret" ? answers.label : label),
+      form: inFront,
+    },
+  });
   const keyOf = (deed: PluginDeed, row: string | null) => `${page.name}/${deed.name}/${row ?? ""}`;
   /** What can be done with a row, or with the whole. */
   const controls = (names: ReadonlyArray<ModuleName>, row: { readonly id: string; readonly name: string } | null) =>
     Array.map(
       Array.filter(deeds, ({ name }) => Array.contains(names, name)),
       (deed) => {
-        const label = translate(deed.label);
         const key = keyOf(deed, row?.id ?? null);
-        const look = row === null ? "side" : "text";
-        const consequence = deed.hint === null ? {} : { consequence: translate(deed.hint) };
+        const object = row?.name ?? null;
         return hasForm(deed)
           ? Opening(h, {
               key,
-              props: { label, look, href: withFront(at, key), ...(row === null ? {} : { about: row.name }) },
+              props: {
+                label: translate(deed.label),
+                look: object === null ? "side" : "text",
+                href: withFront(at, key),
+                ...(object === null ? {} : { about: object }),
+              },
             })
           : DeedButton(h, {
               key,
-              props: {
-                subject: subjectOf(deed, row?.id ?? null),
-                label,
-                look,
-                ...(row === null ? {} : { object: row.name }),
-                ...(deed.isGrave || deed.hint !== null
-                  ? { doubt: { question: label, ...consequence, isHarmless: !deed.isGrave } }
-                  : {}),
-              },
+              props: { subject: subjectOf(deed, row?.id ?? null), deed, site: { url: site.url }, object },
             });
       },
     );

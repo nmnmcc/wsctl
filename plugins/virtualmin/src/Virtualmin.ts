@@ -38,9 +38,7 @@ const Listing = Schema.Struct({
 type Values = (typeof Listing.Type)["data"][number]["values"];
 
 /** Where `create-login-link` signs in. */
-const Link = Schema.URLFromString.check(
-  Schema.makeFilter(({ protocol }) => protocol === "https:" || protocol === "http:", { expected: "a web address" }),
-);
+const { Link } = Http;
 
 const valueOf = (values: Values, name: string): string | undefined =>
   Option.getOrUndefined(Option.flatMap(Record.get(values, name), Array.head));

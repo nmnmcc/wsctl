@@ -12,6 +12,7 @@ import { Payment, ProductChange, type ProductDraft, ProductPart, type ProductVie
 import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { productDrafts } from "./database/schema/index.ts";
+import { planInUse } from "./Modules.ts";
 import { asked, Office } from "./Operation.ts";
 
 // What a product says to its panel is kept in the open, as no plugin may ask for a secret there.
@@ -144,8 +145,13 @@ export const view = Effect.fn("ProductDrafts.view")(function* (id: ProductId) {
     with: { admin: { columns: { name: true } } },
     orderBy: { changedAt: "desc", part: "asc" },
   });
+  const parts = yield* Effect.orDie(decode(Record.fromEntries(Array.map(rows, ({ part, value }) => [part, value]))));
+  const { delivery } = parts;
   return {
-    parts: yield* Effect.orDie(decode(Record.fromEntries(Array.map(rows, ({ part, value }) => [part, value])))),
+    parts:
+      delivery?._tag === "Account"
+        ? { ...parts, delivery: { ...delivery, plan: yield* planInUse(delivery.plan) } }
+        : parts,
     changes: Array.map(rows, ({ admin, changedAt, part, publishAt }) => ({
       part,
       changedAt,

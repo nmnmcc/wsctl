@@ -6,6 +6,7 @@
 import { Array, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
+import { entering } from "./database/Database.ts";
 import { announcement } from "./database/TableChanges.ts";
 import { Vault } from "./security/Vault.ts";
 
@@ -29,6 +30,7 @@ export const take = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const { names } = yield* Vault;
   yield* Effect.gen(function* () {
+    yield* entering;
     const changed = yield* sql`
       insert into settings (key, value) values (${setting}, jsonb_build_object('name', ${names[0]}::text))
       on conflict (key) do update set value = excluded.value where settings.value <> excluded.value

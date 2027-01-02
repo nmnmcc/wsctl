@@ -27,7 +27,7 @@ import {
   Struct,
 } from "effect";
 
-import { HandAction, type ServiceAction } from "#domain/Activity";
+import { doneAs, HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, InvoiceId, IpAssignmentId, ServerId, ServiceId } from "#domain/Ids";
 import { LoggedValue } from "#domain/Logged";
@@ -87,7 +87,7 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isReached, proof } from "./Logins.ts";
+import { isConfirmed, isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { type Concern, logged, panelInUse } from "./Modules.ts";
 import { untrusted } from "./modules/Http.ts";
@@ -264,13 +264,14 @@ export const settingsOf = Effect.fnUntraced(function* (service: Services.Service
 export const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
+  const owner = (yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } })) ?? null;
   return {
     ...heldOf(service),
     owner: {
       ...Struct.pick(customer, ["name", "company", "email"]),
       language: service.language ?? customer.language,
-      isProven: isReached(customer.email, owner ?? null),
+      isConfirmed: isConfirmed(customer.email, owner),
+      isProven: isReached(customer.email, owner),
       country: customer.address?.country ?? null,
     },
     password: Option.getOrElse(yield* Services.keptPassword(service), () => Redacted.make("")),
@@ -421,7 +422,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
           if (errand.byHand !== undefined && isHandAction(errand.action)) {
             yield* HandWork.ask(errand.byHand, errand.action);
           }
-          yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: name });
+          yield* auditAccount({ _tag: doneAs[name], ...(yield* Services.reference(service)) });
         }),
       ),
     );
@@ -442,9 +443,15 @@ const marked = Effect.fnUntraced(function* ({ customerId, id }: Subject) {
   yield* operation(Services.withOwnerOf(id)(Services.update(id, { awaitsMark: false })));
 });
 
+/**
+ * Lets one at a time do something at the panel of a service. Whoever looks first at what is there, to count it or to put it
+ * back, would else do so beside another one, and a panel counts for nobody who comes with the rights of the operator.
+ */
+export const singly = ({ id }: Pick<Subject, "id">) => exclusively(`service:${id}`);
+
 /** Has the panel mark the account of a service that was taken over. */
 export const markAccount = (subject: Subject) =>
-  marked(subject).pipe(exclusively(`service:${subject.id}`), Effect.withSpan("Provisioning.markAccount"));
+  marked(subject).pipe(singly(subject), Effect.withSpan("Provisioning.markAccount"));
 
 /** Does something to a service while nothing else is done to the account that it is about. */
 const perform = <A, E1, R1, E2, R2>(subject: Subject, action: Action<A, E1, R1, E2, R2>) =>
@@ -461,8 +468,8 @@ const perform = <A, E1, R1, E2, R2>(subject: Subject, action: Action<A, E1, R1, 
     // The panel does nothing to an account without its mark.
     const marking = awaitsMark ? marked({ customerId, id }) : Effect.void;
     const acting = Effect.andThen(marking, carryOut(subject, action));
-    return yield* holder === undefined ? acting : exclusively(`service:${holder.id}`)(acting);
-  }).pipe(exclusively(`service:${subject.id}`), Effect.withSpan(`Provisioning.${action.name}`));
+    return yield* holder === undefined ? acting : singly(holder)(acting);
+  }).pipe(singly(subject), Effect.withSpan(`Provisioning.${action.name}`));
 
 /**
  * A name for an account: what can be recognized of the domain, and a few
@@ -757,12 +764,12 @@ export const createdByHand = Effect.fn("Provisioning.createdByHand")(
           yield* allowFor("create")(service);
           yield* Services.revise(service, yield* byHand(service, input));
           yield* begins(yield* Services.serviceFrom(id), Option.getOrUndefined(found), input.isMailed);
-          yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: "create" });
+          yield* auditAccount({ _tag: doneAs.create, ...(yield* Services.reference(service)) });
         }),
       ),
     );
   },
-  (effect, { id }) => exclusively(`service:${id}`)(effect),
+  (effect, subject) => singly(subject)(effect),
 );
 
 /**
@@ -1524,7 +1531,7 @@ export const doDeed = Effect.fn("Provisioning.doDeed")(
     );
     return { secret: secret ?? null } satisfies DeedDone;
   },
-  (effect, { id }) => exclusively(`service:${id}`)(effect),
+  (effect, subject) => singly(subject)(effect),
 );
 
 /** A link that signs someone in to the panel of a service. Whoever asks for it notes for whom. */
@@ -1545,9 +1552,7 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   const { service, url } = yield* admit(subject, to);
   yield* operation(
     withAccount(subject.customerId)(
-      Effect.flatMap(Services.reference(service), (reference) =>
-        auditAccount({ _tag: "ServiceActed", ...reference, action: "login" }),
-      ),
+      Effect.flatMap(Services.reference(service), (reference) => auditAccount({ _tag: doneAs.login, ...reference })),
     ),
   );
   return url;
@@ -1592,7 +1597,7 @@ export const letThrough = Effect.fn("Provisioning.letThrough")(
     );
   },
   // Two at once would each put back what the other one switched, and one while the machine is made anew would be lost.
-  (effect, { id }) => exclusively(`service:${id}`)(effect),
+  (effect, subject) => singly(subject)(effect),
 );
 
 /** What a service uses at this moment, for somebody who looks at it. A suspended one takes up its space too. */

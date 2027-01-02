@@ -36,7 +36,7 @@ layer(World.layer, { buildPerTest: true })("A virtual machine", (test) => {
       yield* Provisioning.act(subject, "reinstall");
       assert.deepStrictEqual(Array.takeRight(yield* calls, 2), ["reboot example.com", "reinstall example.com"]);
       const last = yield* lastActivity;
-      assert.deepInclude(last?.activity, { _tag: "ServiceActed", action: "reinstall" });
+      assert.strictEqual(last?.activity._tag, "MachineReinstalled");
       assert.strictEqual(last?.actor, "system");
     }),
   );
@@ -56,7 +56,7 @@ layer(World.layer, { buildPerTest: true })("A virtual machine", (test) => {
       yield* World.asCustomer(customerId)(Provisioning.act(subject, "reboot"));
       const last = yield* lastActivity;
       assert.strictEqual(last?.actor, "customer");
-      assert.deepInclude(last?.activity, { _tag: "ServiceActed", action: "reboot" });
+      assert.strictEqual(last?.activity._tag, "MachineRestarted");
       const reinstalling = yield* Effect.flip(World.asCustomer(customerId)(Provisioning.act(subject, "reinstall")));
       assert.deepStrictEqual(reinstalling, new Refused({ rule: "action_not_offered" }));
     }),
@@ -201,7 +201,7 @@ layer(World.layer, { buildPerTest: true })("The password of a machine", (test) =
       assert.deepStrictEqual(Array.takeRight(yield* calls, 1), ["new password example.com"]);
       const last = yield* lastActivity;
       assert.strictEqual(last?.actor, "customer");
-      assert.deepInclude(last?.activity, { _tag: "ServiceActed", action: "password" });
+      assert.strictEqual(last?.activity._tag, "ServicePasswordChanged");
       const shown = yield* operation(Services.withOwnerOf(subject.id)(Services.password(subject.id)));
       assert.strictEqual(Redacted.value(shown), World.chosenElsewhere);
       const refused = yield* Effect.flip(Provisioning.setPassword(subject, World.password("Another-Password-1")));
