@@ -62,7 +62,7 @@ const Page = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer, Undo.layer],
+  [{ provider: Words, props: () => reader }, Rights, Undo.layer.pipe(Layer.provideMerge(GoingOn.layer))],
 );
 
 const light = HtmlLocator.role("switch", { name: "Licht" });

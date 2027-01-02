@@ -28,11 +28,18 @@ import { Texts } from "#staff/Texts";
 import { reader, router } from "../support/reader.ts";
 
 const ticketId = TicketId.make("0198f000-0000-7000-8000-000000000001");
+const neighbour = TicketId.make("0198f000-0000-7000-8000-000000000004");
 const owner = AdminId.make("0198f000-0000-7000-8000-000000000002");
 /** One that the server made. */
 const itsOwn = { id: DraftId.make("0198f000-0000-7000-8000-000000000003"), number: 0 };
 
-const Message = UiSchema.TaggedEnum({ Typed: { message: Schema.String }, Answered: {}, Undid: { id: Schema.String } });
+const Message = UiSchema.TaggedEnum({
+  Typed: { message: Schema.String },
+  Answered: {},
+  /** They have answered another ticket as well. */
+  AnsweredNeighbour: {},
+  Undid: { id: Schema.String },
+});
 
 /** A ticket with a field and nothing else. It says what would be lost of what is written there with which step. */
 const Page = Component.provide(
@@ -56,6 +63,8 @@ const Page = Component.provide(
           Sheets.Sheets,
           Sheets.Finished({ takesIn: Sheets.takenIn(Sheets.writtenHere($.reads.sheets, ticketId)) }),
         ).send(Answering.Answering, Answering.Sent({ ticketId, sending: $.props.sending })),
+      AnsweredNeighbour: ($) =>
+        $.send(Answering.Answering, Answering.Sent({ ticketId: neighbour, sending: $.props.sending })),
       Undid: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
     },
     view: (h) => {
@@ -67,6 +76,7 @@ const Page = Component.provide(
           ToasterRelay(h, {}),
           h.input.attr("aria-label", "Antwort").on("input", ({ value }) => Message.Typed({ message: value })),
           h.button.on("click", Message.Answered()).children("Senden"),
+          h.button.on("click", Message.AnsweredNeighbour()).children("Nebenan senden"),
           h.output(Sheets.holdingOf(sheets, Sheets.writtenHere(sheets, ticketId))),
           h.blockquote(Array.join([...found, ...returned], "\n")),
         ),
@@ -79,8 +89,7 @@ const Page = Component.provide(
     { provider: Sheets.Sheets, props: () => ({ owner }) },
     Answering.Answering,
     Sheets.layer,
-    Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
-    GoingOn.layer,
+    Answering.layer.pipe(Layer.provideMerge(Undo.layer), Layer.provideMerge(GoingOn.layer)),
   ],
 );
 
@@ -113,10 +122,11 @@ const http = Layer.effect(
       Effect.gen(function* () {
         const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
         const [, draftId] = /drafts\/(.+)$/.exec(url.pathname) ?? [];
+        const [, about = ""] = /tickets\/([^/]+)/.exec(url.pathname) ?? [];
         const asks =
           draftId === undefined ? `${request.method} ${String.replace(/.*\//, "")(url.pathname)}` : "PUT draft";
         const init = Option.getOrUndefined(yield* Effect.serviceOption(FetchHttpClient.RequestInit));
-        yield* Ref.update(told, Array.append(`${asks} ${init?.keepalive === true ? "last " : ""}${body}`));
+        yield* Ref.update(told, Array.append(`${asks} ${about} ${init?.keepalive === true ? "last " : ""}${body}`));
         if (yield* Ref.get(isDown)) return new Response(null, { status: 503 });
         if (asks === "PUT presence") return Response.json([]);
         if (asks === "PUT draft") yield* answers.await;
@@ -315,7 +325,6 @@ layer(on(KeyValueStore.layerMemory), { buildPerTest: true })("What staff write i
 
   effect("comes back if they take it back, and is not saved once more as a draft meanwhile", () =>
     Effect.gen(function* () {
-      const { told } = yield* Server;
       const play = yield* come;
       yield* play.type(field, answer.message);
       yield* play.click(button("Senden"));
@@ -324,10 +333,22 @@ layer(on(KeyValueStore.layerMemory), { buildPerTest: true })("What staff write i
       assert.isTrue(yield* isEmpty);
       yield* play.click(button(shared.common.undo));
       yield* play.expect(returned).toHaveText(answer.message);
-      assert.include(yield* Ref.get(told), "DELETE sending ");
+      assert.deepStrictEqual(yield* askedOf("DELETE sending"), [`DELETE sending ${ticketId} `]);
       // There is nothing to take back any more.
       yield* TestHost.settle;
       yield* play.expect(Locator.attr("data-ending-style")).toExist();
+    }),
+  );
+
+  effect("comes back from the ticket that was answered last, and the one before it goes out", () =>
+    Effect.gen(function* () {
+      const play = yield* come;
+      yield* play.click(button("Senden"));
+      yield* pass(2);
+      yield* play.click(button("Nebenan senden"));
+      yield* play.click(button(shared.common.undo));
+      yield* TestHost.settle;
+      assert.deepStrictEqual(yield* askedOf("DELETE sending"), [`DELETE sending ${neighbour} `]);
     }),
   );
 

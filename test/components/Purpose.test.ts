@@ -109,7 +109,7 @@ const Everything = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn.layer, Undo.layer],
+  [{ provider: Words, props: () => reader }, Rights, Around, Undo.layer.pipe(Layer.provideMerge(GoingOn.layer))],
 );
 
 const services = Layer.mergeAll(
