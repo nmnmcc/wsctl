@@ -129,6 +129,7 @@ export const billing: CustomerTexts["billing"] = {
     sentTo: (address: string) => `Envoyé à ${address}`,
     open: "Liens de paiement ouverts",
     anyone: "Toute personne ayant le lien",
+    notAwaited: "Le virement annoncé n’est plus attendu",
     withdraw: "Annuler le lien",
     withdrawQuestion: "Annuler le lien de paiement",
     withdrawConsequence: "Plus personne ne pourra payer avec ce lien",

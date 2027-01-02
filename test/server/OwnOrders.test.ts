@@ -2,7 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
+import type { CustomerId, DomainId, OrderId, ServiceId } from "#domain/Ids";
 import {
   OrderEntry,
   type OrderFilter,
@@ -16,6 +16,8 @@ import { ContactPermission } from "#domain/Vocabulary";
 import * as BankTransfers from "#server/BankTransfers";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Domains from "#server/Domains";
+import * as Exports from "#server/Exports";
 import * as History from "#server/History";
 import * as Holds from "#server/Holds";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -359,6 +361,43 @@ layer(World.layer, { buildPerTest: true })("The orders of a customer", (test) =>
 });
 
 layer(World.layer, { buildPerTest: true })("The history of what a customer has", (test) => {
+  test.effect("has the order of a domain that never came, which is not said to have been registered", () =>
+    Effect.gen(function* () {
+      const { customer, domain: registered } = yield* World.holding();
+      const { id } = customer;
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(id, {
+        products: [World.cartProduct(plan)],
+        domains: [World.cartDomain("never-here.com")],
+      });
+      const { domains, services } = yield* viewOf(id, order.id);
+      const [domain] = domains;
+      const [service] = services;
+      assert(domain !== undefined && service !== undefined);
+      const daysOf = (of: DomainId) =>
+        Effect.map(inquiry(ofAccount(id)(Domains.view(of))), Struct.pick(["orderedOn", "registeredOn"]));
+      const neverHere = { orderedOn: World.begin, registeredOn: null };
+      assert.deepStrictEqual(yield* daysOf(domain.id), neverHere);
+      yield* cancel(id, order.id);
+      assert.deepStrictEqual(yield* daysOf(domain.id), neverHere);
+      World.isWith(yield* daysOf(registered.id), { registeredOn: registered.registeredOn });
+      for (const about of [domain.id, service.id]) {
+        const { entries } = yield* inquiry(ofAccount(id)(History.of(everything(id), { about })));
+        assert.deepStrictEqual(
+          Array.map(entries, ({ activity }) => activity._tag),
+          ["OrderCancelled", "CreditNoteIssued", "InvoiceCreated", "OrderPlaced"],
+        );
+      }
+      const { rows } = yield* inquiry(
+        Exports.preview({ kind: "domains", columns: ["domain", "registeredOn"], filters: [] }),
+      );
+      assert.deepStrictEqual(
+        Array.map(rows, ([, day]) => day?._tag),
+        ["Day", "Nothing"],
+      );
+    }),
+  );
+
   test.effect("tells what happened to one thing, as far as its reader may see it", () =>
     Effect.gen(function* () {
       const { big, id, website } = yield* start;

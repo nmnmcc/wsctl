@@ -280,7 +280,7 @@ export const vocabulary: Messages["vocabulary"] = {
   standing: { billed: "Cobrado", withdrawn: "Retirado", waived: "Isento" },
   hold: {
     Payment: "Pagamento em andamento",
-    Transfer: "Aguardando transferência",
+    Transfer: "Aguardando transferência bancária",
     Promise: "Pagamento prometido",
     Postponed: "Cobrança adiada",
     Objection: "Em análise",

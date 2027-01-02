@@ -27,11 +27,12 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { OpenLinks } from "../billing/OpenLinks.ts";
+import { OtherWay } from "../billing/OtherWay.ts";
 import { OutcomeNotice, outcomeOf } from "../billing/Outcome.ts";
 import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
-import { GetTransfer, Payee, Remarks, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
+import { GetTransfer, Payee, Remarks } from "../billing/Transferring.ts";
 import { LookUpDomain } from "../store/Queries.ts";
 import { Recommendations } from "../store/Recommendations.ts";
 import { Ask } from "../support/Ask.ts";
@@ -69,9 +70,9 @@ const wayOf = ({ awaited, failures, payments, status }: OwnInvoiceView) => {
 const Message = UiSchema.TaggedEnum({
   Begun: {},
   Finished: {},
-  /** The money of a transfer is no longer waited for. */
-  Withdrawn: {},
-  /** And one can pay in another way now. */
+  /** The money of a transfer is no longer waited for, as somebody wants to pay in this way instead. */
+  ChoseOther: { way: Schema.String },
+  /** And they can now. */
   Payable: {},
   Led: {},
 });
@@ -91,8 +92,8 @@ const { Order: address } = Router.navigable(CustomerRoute);
 export const Order = Html.component({
   name: "Order",
   props: Schema.Struct({ route: CustomerRoute.subset(["Order"]) }),
-  /** Whether somebody wants to pay in another way, and is led to the ways once they are there. */
-  model: Schema.Struct({ isChoosing: Schema.Boolean }),
+  /** In which other way somebody wants to pay, and whether they are led to it once it is there. */
+  model: Schema.Struct({ chosen: Schema.NullOr(Schema.String), isLeaving: Schema.Boolean }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -122,23 +123,26 @@ export const Order = Html.component({
   },
 })
   .make({
-    init: () => ({ isChoosing: false }),
+    init: () => ({ chosen: null, isLeaving: false }),
     update: {
       Begun: ($) =>
         $.run(
           address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop),
         ).run(lead),
       Finished: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)).run(lead),
-      Withdrawn: () => ({ isChoosing: true }),
-      Payable: ($) => $.set({ isChoosing: false }).run(leadToWays),
+      ChoseOther: ($, { way }) =>
+        $.set({ chosen: way, isLeaving: true }).run(
+          address.replace({ params: $.props.route.params }).pipe(Command.asNoop),
+        ),
+      Payable: ($) => $.set({ ...$.model, isLeaving: false }).run(leadToWays),
       Led: ($) => $.model,
     },
-    subscriptions: ({ model: { isChoosing }, queries: { invoice } }) => [
-      isChoosing &&
+    subscriptions: ({ model: { isLeaving }, queries: { invoice } }) => [
+      isLeaving &&
         Option.exists(AsyncResult.value(invoice), ({ hold }) => hold === null) &&
         Subscription.make("payable", [], () => Stream.fromEffect(Effect.succeed(Message.Payable()))),
     ],
-    view: (h) => {
+    view: (h, { chosen }) => {
       const { texts, visit, words } = h.reads;
       const { format, naming } = words;
       const { document, terms, vocabulary } = words.messages;
@@ -161,7 +165,14 @@ export const Order = Html.component({
         const outcome = invoice === null ? null : outcomeOf(hasBegun ? undefined : search.payment, invoice);
         // Whoever waits for a payment shall not pay twice without meaning to.
         const isPayable = isUnpaid && invoice !== null && hold === null && canBePaid(invoice) && outcome !== "pending";
-        const isSharing = isPayable && search.edit === "share";
+        // A transfer that they wanted to make themselves is not waited for any more once somebody else pays.
+        const isShareable = invoice !== null && (isPayable || hold === "Transfer");
+        const isSharing = isShareable && search.edit === "share";
+        const others =
+          transfer === null || invoice === null || invoice.instead === null
+            ? null
+            : { subject: { id: transfer.id, gateway: transfer.way.gateway }, ways: invoice.instead };
+        const isChoosing = others !== null && search.edit === "way";
         const failure = isPayable ? Array.head(invoice.failures) : Option.none();
         const hasFailed = isPayable && (outcome === "failed" || Option.isSome(failure));
         const way = invoice === null ? null : wayOf(invoice);
@@ -213,15 +224,12 @@ export const Order = Html.component({
                 title: page.title(h.h1.ref(Title).attr("tabindex", "-1")),
                 state: state(),
                 actions: [
-                  transfer !== null &&
-                    Withdraw(h, {
-                      props: {
-                        subject: { id: transfer.id, gateway: transfer.way.gateway },
-                        label: own.otherWay,
-                      },
-                      onEmit: { Done: () => Message.Withdrawn() },
+                  others !== null &&
+                    LinkButton(h, {
+                      label: own.otherWay,
+                      href: CustomerRoute.Order.href({ params, search: { edit: "way" } }),
                     }),
-                  isPayable &&
+                  isShareable &&
                     LinkButton(h, {
                       label: billing.share.title,
                       icon: "link",
@@ -278,7 +286,13 @@ export const Order = Html.component({
                   Running(h, { props: { about: params.id } }),
                   Front(h, {
                     props: {
-                      title: isSharing ? billing.share.title : search.edit === "notes" ? own.notes : null,
+                      title: isSharing
+                        ? billing.share.title
+                        : isChoosing
+                          ? own.otherWay
+                          : search.edit === "notes"
+                            ? own.notes
+                            : null,
                       name: "edit",
                     },
                     slots: {
@@ -287,10 +301,20 @@ export const Order = Html.component({
                             props: {
                               invoices: [{ id: invoice.id, number: invoice.number ?? "" }],
                               balance: invoice.balance,
+                              isAwaited: hold === "Transfer",
                               back: CustomerRoute.Order.href({ params }),
                             },
                           })
-                        : NotesForm(h, { props: { id: params.id, notes } }),
+                        : isChoosing
+                          ? OtherWay(h, {
+                              props: {
+                                ...others,
+                                balance: invoice?.balance ?? order.total,
+                                back: CustomerRoute.Order.href({ params }),
+                              },
+                              onEmit: { Chosen: ({ way: other }) => Message.ChoseOther({ way: other }) },
+                            })
+                          : NotesForm(h, { props: { id: params.id, notes } }),
                     },
                   }),
                 ],
@@ -363,6 +387,7 @@ export const Order = Html.component({
                       about: own.title(number),
                       balance: invoice.balance,
                       ways: invoice.ways,
+                      ...(chosen === null ? {} : { chosen }),
                       charge: invoice.charge,
                       receipt: invoice.receipt,
                       back: null,
@@ -405,12 +430,5 @@ export const Order = Html.component({
     },
   })
   .pipe(
-    Component.provide([
-      WatchOrder.layer,
-      WatchInvoice.layer,
-      GetTransfer.layer,
-      WithdrawTransfer.layer,
-      GetKeys.layer,
-      LookUpDomain.layer,
-    ]),
+    Component.provide([WatchOrder.layer, WatchInvoice.layer, GetTransfer.layer, GetKeys.layer, LookUpDomain.layer]),
   );

@@ -422,6 +422,8 @@ export interface DocumentWords {
     readonly waits: string;
     /** Behind that, with the names of the new domains that somebody else can still take. */
     readonly unreserved: (names: string) => string;
+    /** Beside what they tick, and with it in the confirmation, if something has a fee for the setup. */
+    readonly setup: string;
     /** From what they withdraw, and what goes back. */
     readonly subject: string;
     readonly refund: string;

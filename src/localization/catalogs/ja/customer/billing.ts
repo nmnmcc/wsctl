@@ -126,6 +126,7 @@ export const billing: CustomerTexts["billing"] = {
     sentTo: (address: string) => `${address} に送信しました`,
     open: "有効な支払いリンク",
     anyone: "リンクを知っている人",
+    notAwaited: "予告された銀行振込の入金待ちを終了",
     withdraw: "リンクを取り消す",
     withdrawQuestion: "支払いリンクを取り消す",
     withdrawConsequence: "このリンクからの支払いはできなくなります",

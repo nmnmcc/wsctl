@@ -126,6 +126,7 @@ export const billing: CustomerTexts["billing"] = {
     sentTo: (address: string) => `已寄送至 ${address}`,
     open: "有效的付款連結",
     anyone: "任何持有連結的人",
+    notAwaited: "不再等待已告知的轉帳",
     withdraw: "撤銷連結",
     withdrawQuestion: "撤銷付款連結",
     withdrawConsequence: "此後無法再透過該連結付款",

@@ -138,6 +138,8 @@ export const billing = {
     sentTo: (address: string) => `Sent to ${address}`,
     open: "Open payment links",
     anyone: "Anyone with the link",
+    /** What becomes of a transfer that the customer has announced. */
+    notAwaited: "Announced bank transfer no longer awaited",
     withdraw: "Revoke link",
     withdrawQuestion: "Revoke payment link",
     withdrawConsequence: "Nobody can pay with it any more",

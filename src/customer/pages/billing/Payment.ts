@@ -170,6 +170,8 @@ export const Payment = Html.component({
     charge: OwnInvoiceEntry.fields.charge,
     /** Who gets the receipt, if that is known. Whoever pays with a link says so themselves. */
     receipt: Schema.optionalKey(Receivers),
+    /** What they have chosen already, among the ways. */
+    chosen: Schema.optionalKey(Schema.String),
     /** What was begun already, and goes on here. */
     begun: Schema.optionalKey(Begun),
     order,
@@ -208,9 +210,9 @@ export const Payment = Html.component({
 })
   .make({
     init: ($) => {
-      const { begins = false, begun, id, keeps = false, order: ordered, ways } = $.props;
+      const { begins = false, begun, chosen: already = null, id, keeps = false, order: ordered, ways } = $.props;
       const next = $.set({
-        way: begun?.gateway ?? null,
+        way: begun?.gateway ?? already,
         usesCredit: true,
         keeps,
         receiptTo: null,
