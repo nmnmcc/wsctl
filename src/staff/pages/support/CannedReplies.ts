@@ -35,7 +35,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { TextTabs } from "../setup/Drafts.ts";
 import { ListCannedReplies, ListPlaceholders, placeholdersIn } from "./Desk.ts";
-import { FilledText } from "./ReadyTexts.ts";
+import { FilledText, GetFacts } from "./ReadyTexts.ts";
 
 const packNew = packing(CannedReplyInput);
 const pack = packing(CannedReplyEdit);
@@ -63,11 +63,6 @@ class ListPreviewed extends UiHttpApi.QueryService<ListPreviewed>()("staff/ListP
   ...queries,
   group: "staffTickets",
   endpoint: "list",
-}) {}
-class GetFacts extends UiHttpApi.QueryService<GetFacts>()("staff/GetFacts", {
-  ...queries,
-  group: "staffTickets",
-  endpoint: "facts",
 }) {}
 
 const Written = Schema.Struct({

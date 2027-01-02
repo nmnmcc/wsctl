@@ -2,7 +2,7 @@
  * Where staff begin a conversation with a customer or with someone who has no account, or write down what somebody has said
  * on the telephone. Beside it is what one asks a caller, and what one tells them.
  */
-import { Array, Function, Option, Schema, Struct } from "effect";
+import { Array, Function, Option, pipe, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -18,17 +18,19 @@ import { Beside } from "#components/Record";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
 import { contactName } from "#domain/Accounts";
-import { questionOf } from "#domain/CustomFields";
-import { AdminId, ContactId, CustomerId, InvoiceId } from "#domain/Ids";
+import { questionOf, type Shape } from "#domain/CustomFields";
+import { AdminId, CannedReplyId, ContactId, CustomerId, InvoiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import {
   askedBy,
+  CannedFile,
   MadeTicket,
   TicketFiling,
   TicketForCustomerInput,
   TicketForGuestInput,
   TicketInput,
+  TicketToBe,
 } from "#domain/Support";
 import { Priority, StaffSource } from "#domain/Vocabulary";
 
@@ -42,10 +44,8 @@ import { GetCustomer } from "../customers/Frame.ts";
 import { ListContacts } from "../customers/People.ts";
 import { ListCustomerInvoices, ListCustomerServices } from "../customers/Records.ts";
 import {
-  cannedIn,
   colleaguesIn,
   departmentsIn,
-  ListCannedReplies,
   ListColleagues,
   ListDepartments,
   ListPlaceholders,
@@ -54,6 +54,7 @@ import {
   thoseAt,
 } from "./Desk.ts";
 import { GetInvoiceNamed, InvoicesOf } from "./InvoicesOf.ts";
+import { Chosen, Extended, factsLayers, Filling, nextChosen, Place, ReadyButton } from "./ReadyTexts.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 
 const packForCustomer = packing(TicketForCustomerInput);
@@ -85,6 +86,9 @@ const Opening = withQuestions({
   /** Whether whoever it is for gets the message. Otherwise it is a note. */
   isMailed: Schema.Boolean,
   enclosures: Enclosures,
+  /** The canned replies that were put in, and the files that go along with them. */
+  canned: Schema.Array(CannedReplyId),
+  cannedFiles: Schema.Array(CannedFile),
   to: Schema.TaggedUnion({
     Customer: { id: CustomerId, serviceId, invoiceId, contactId: Schema.NullOr(ContactId) },
     Guest: { name, email, language },
@@ -93,8 +97,12 @@ const Opening = withQuestions({
 
 const Open: Form.Sender<typeof Opening.Type, MadeTicket, OpenTicketFor | OpenTicketForGuest> = {
   success: OpenTicketFor.success,
-  make: ({ enclosures: { files }, isMailed, to, ...rest }) => {
-    const asked = { ...withAnswers(rest), internal: !isMailed };
+  make: ({ cannedFiles, enclosures: { files }, isMailed, to, ...rest }) => {
+    const asked = {
+      ...withAnswers(rest),
+      cannedFiles: Array.map(cannedFiles, Struct.get("id")),
+      internal: !isMailed,
+    };
     if (to._tag === "Customer") {
       const { _tag, id, ...about } = to;
       return OpenTicketFor.make({
@@ -119,6 +127,26 @@ const toCustomer = (id: string, invoice: string | null = null): To => ({
   contactId: null,
 });
 const toGuest = (read: Language): To => ({ _tag: "Guest", name: "", email: "", language: read });
+
+/** What is known of the ticket so far. What is not chosen yet is left out. */
+const toBe = (departmentId: string, to: To): TicketToBe =>
+  pipe(
+    { departmentId, ...(to._tag === "Customer" ? { ...Struct.omit(to, ["_tag", "id"]), customerId: to.id } : to) },
+    Record.filter((value) => value !== null && value !== ""),
+    Schema.decodeOption(TicketToBe),
+    Option.getOrElse((): TicketToBe => ({})),
+  );
+
+/** A choice and a country read otherwise in a message than the form holds them. */
+const hasWords = ({ _tag }: Pick<Shape, "_tag">): boolean => _tag !== "Choice" && _tag !== "Country";
+
+/** What the custom fields say by now, as the placeholders for them read. Of one that is empty the customer may have a value. */
+const told = (questions: (typeof Opening.Encoded)["questions"]) =>
+  Record.fromEntries(
+    Array.flatMap(questions, (one) =>
+      one._tag === "Text" && hasWords(one.shape) && one.value !== "" ? [[`fields.${one.key}`, one.value] as const] : [],
+    ),
+  );
 
 const decode = Schema.decodeOption(CustomerId);
 const named = Schema.decodeUnknownOption(InvoiceId);
@@ -164,32 +192,37 @@ const Asker = Html.component({
   }),
 });
 
-const Message = UiSchema.TaggedEnum({ Opened: { ticket: MadeTicket } });
+const Message = UiSchema.TaggedEnum({
+  Opened: { ticket: MadeTicket },
+  Chose: { choice: Schema.Struct(Struct.omit(Chosen.fields, ["number"])) },
+});
 
 const { Ticket: address } = Router.navigable(StaffRoute);
 
 export const NewTicket = Html.component({
   name: "NewTicket",
   props: Schema.Struct({ route: StaffRoute.subset(["NewTicket"]) }),
-  model: Schema.Null,
+  /** The text that was ready and that they have chosen last. */
+  model: Schema.Struct({ chosen: Schema.NullOr(Chosen) }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     departments: { query: ListDepartments, args: () => ({}) },
     colleagues: { query: ListColleagues, args: () => ({}) },
-    canned: { query: ListCannedReplies, args: () => ({}) },
     placeholders: { query: ListPlaceholders, args: () => ({}) },
   },
 })
   .make({
-    init: () => null,
-    update: { Opened: ($, { ticket: { id } }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
-    view: (h) => {
+    init: () => ({ chosen: null }),
+    update: {
+      Opened: ($, { ticket: { id } }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+      Chose: ($, { choice }) => ({ chosen: nextChosen(choice, $.model.chosen) }),
+    },
+    view: (h, { chosen }) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
       const { newTicket: own, ticket, tickets } = texts.support;
       const { customer: customerId, invoice = null, source = "staff" } = h.props.route.search;
-      const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
       const placeholders = Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const back = StaffRoute.Tickets.href();
@@ -216,6 +249,8 @@ export const NewTicket = Html.component({
                     // What was said on the telephone is known to who said it.
                     isMailed: source !== "phone",
                     enclosures: { files: [], limits: visit.site.files.messages },
+                    canned: [],
+                    cannedFiles: [],
                     to: toCustomer(customerId ?? "", invoice),
                   },
                 },
@@ -227,6 +262,7 @@ export const NewTicket = Html.component({
                   const origin = fields.cell("source");
                   const to = fields.cell("to");
                   const customer = to.value._tag === "Customer" ? { ...to, value: to.value } : null;
+                  const place = Place.cases.ToBe.make({ ticket: toBe(department.value, to.value) });
                   const guest = to.value._tag === "Guest" ? { ...to, value: to.value } : null;
                   return Asker(h, {
                     props: { chosen: customer?.value.id ?? "" },
@@ -350,26 +386,48 @@ export const NewTicket = Html.component({
                           askedBy(departments, department.value),
                         ),
                         fields.text(fields.cell("subject"), { label: tickets.subject }),
-                        fields.writing(fields.cell("message"), {
-                          label: own.message,
-                          rows: 8,
-                          isOwn: true,
-                          ready: [
-                            cannedIn(texts, canned, [words.house]),
-                            placeholdersIn(words, texts, placeholders),
-                            // What goes to nobody else is a note.
-                            ...(value.isMailed
-                              ? []
-                              : [
-                                  readersOf(
-                                    texts,
-                                    colleagues,
-                                    { assigneeId: value.assigneeId, departmentId: department.value },
-                                    visit.session,
-                                  ),
-                                ]),
-                          ],
-                          enclosures: fields.cell("enclosures"),
+                        Filling(h, {
+                          props: { place, text: value.isMailed ? value.message : "" },
+                          view: ({ facts }) =>
+                            h.div.class("stack").children(
+                              Extended(h, form, chosen),
+                              fields.writing(fields.cell("message"), {
+                                label: own.message,
+                                rows: 8,
+                                isOwn: true,
+                                isNamed: true,
+                                facts:
+                                  value.isMailed && facts !== null
+                                    ? { ...facts, ...told(value.questions), subject: value.subject }
+                                    : null,
+                                ready: [
+                                  // What goes to nobody else is a note.
+                                  value.isMailed
+                                    ? placeholdersIn(words, texts, placeholders)
+                                    : readersOf(
+                                        texts,
+                                        colleagues,
+                                        { assigneeId: value.assigneeId, departmentId: department.value },
+                                        visit.session,
+                                      ),
+                                ],
+                                enclosures: fields.cell("enclosures"),
+                                tools: ({ files, lists, preview }) =>
+                                  value.isMailed
+                                    ? [
+                                        ReadyButton(h, texts, {
+                                          place,
+                                          text: value.message,
+                                          onChosen: (choice) => Message.Chose({ choice }),
+                                        }),
+                                        files,
+                                        ...lists,
+                                        preview,
+                                      ]
+                                    : [...lists, files, preview],
+                              }),
+                              fields.keptFiles(fields.cell("cannedFiles")),
+                            ),
                         }),
                         // Who gets a mail is said before one goes out.
                         fields.checkbox(fields.cell("isMailed"), {
@@ -417,7 +475,6 @@ export const NewTicket = Html.component({
   .pipe(
     Component.provide([
       ListDepartments.layer,
-      ListCannedReplies.layer,
       ListPlaceholders.layer,
       ListCustomerServices.layer,
       ListCustomerInvoices.layer,
@@ -428,5 +485,6 @@ export const NewTicket = Html.component({
       customerQueries,
       OpenTicketFor.layer,
       OpenTicketForGuest.layer,
+      ...factsLayers,
     ]),
   );

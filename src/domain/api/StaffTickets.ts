@@ -54,6 +54,7 @@ import {
   MailFilterInput,
   MailFilterView,
   ReadyFilter,
+  ReadyFilterFor,
   ReadyTexts,
   StaffFieldsInput,
   SomeTickets,
@@ -74,6 +75,7 @@ import {
   TicketsEdit,
   TicketsHandover,
   TicketSplit,
+  TicketToBe,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
 import { DeskOfColleague, TicketDesk, TicketTakers } from "../TicketDesk.ts";
@@ -315,6 +317,21 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     }).annotate(NeedsOfStaff, "support.change"),
     /** What the placeholders stand for in a text for this ticket, if the one who asks writes it. */
     HttpApiEndpoint.get("facts", "/tickets/:id/facts", { params, success: Facts, error }),
+    /**
+     * What can be put into the first message of a ticket that is about to be opened, as `readyTexts` says it of one that
+     * is there. What is known only once the ticket is there, such as its number, still stands as its placeholder.
+     */
+    HttpApiEndpoint.get("readyTextsFor", "/ready-texts", {
+      query: ReadyFilterFor,
+      success: ReadyTexts,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
+    /** What the placeholders stand for in the first message of a ticket that is about to be opened. */
+    HttpApiEndpoint.get("factsFor", "/ticket-facts", {
+      query: TicketToBe,
+      success: Facts,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
     /**
      * Goes on with what a colleague has begun, who has no draft any more then. It is a draft of the one who asks from then
      * on, beside those that they have already.

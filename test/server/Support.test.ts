@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Inspectable, Record, Redacted, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
+import { noAction, noTelling } from "#domain/Automation";
 import type { AdminId, CustomerId, TicketId } from "#domain/Ids";
 import {
   numberAlphabet,
@@ -16,11 +17,13 @@ import {
 } from "#domain/Support";
 import { Email, HostName, Tag } from "#domain/Text";
 import { withFiles } from "#server/Attachments";
+import * as Automation from "#server/Automation";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { inquiry, known, ofAccount, operation, withAccount } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
+import * as Sendings from "#server/Sendings";
 import * as Support from "#server/Support";
 
 import {
@@ -114,6 +117,38 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         `Dear Ada \\*Lovelace\\*, ${ticket.number}: {{unknown}} \`{{name}}\`\n\n-- \nGrace, wsctl`,
         "For {{name}}",
       ]);
+    }),
+  );
+
+  test.effect("lets no person say anything with a hole in it, where there is nothing for a placeholder", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* addAdmin("Grace");
+      const departmentId = yield* addDepartment("Desk");
+      const ticket = yield* open(id, departmentId);
+      const message = "Yes, {{domain}} can have umlauts.";
+      const refusalOf = <A, E extends object, R>(saying: Effect.Effect<A, E, R>) =>
+        Effect.flip(saying).pipe(asAdmin(admin));
+      const gap = { _tag: "Refused", rule: "placeholder_empty", detail: "{{domain}}", part: "message" };
+      World.isWith(yield* refusalOf(answer(admin, ticket.id, { message })), gap);
+      // Nobody looks at it any more when it goes out later.
+      World.isWith(yield* refusalOf(operation(Sendings.add(ticket.id, { message }, []))), gap);
+      const plan = {
+        dueAt: DateTime.add(yield* DateTime.now, { hours: 2 }),
+        skipsRestDays: false,
+        conditions: { needs: "all", of: [] } as const,
+        tells: noTelling,
+        does: { ...noAction, answer: message },
+      };
+      World.isWith(yield* refusalOf(operation(Automation.plan(ticket.id, plan))), { ...gap, part: "does.answer" });
+      const about = { subject: "Names", departmentId, serviceId: null, priority: "medium" } as const;
+      const input = { ...about, message, answers: {} };
+      World.isWith(yield* refusalOf(operation(withAccount(id)(Support.openFor(input, [])))), gap);
+      assert.lengthOf((yield* inquiry(Support.staffList({})).pipe(asAdmin(admin))).entries, 1);
+
+      yield* answer(admin, ticket.id, { message, internal: true });
+      const { replies } = yield* staffView(admin, ticket.id);
+      assert.strictEqual(replies[1]?.message, message, "colleagues know what it means");
     }),
   );
 

@@ -146,6 +146,24 @@ export const textsFor = Effect.fnUntraced(function* (ticket: Ticket & { readonly
   return { ...none, ...ofCustomer, ...(yield* CustomFields.textsOf(whoseOf(ticket), "customer")) };
 });
 
+/**
+ * The same for a ticket that is about to be opened in a department. Nobody knows yet what is filled in for the fields that
+ * are asked there.
+ */
+export const textsToBe = Effect.fnUntraced(function* (
+  customerId: CustomerId | undefined,
+  departmentId: DepartmentId | undefined,
+) {
+  const ofCustomer: Readonly<Record<string, string>> =
+    customerId === undefined ? {} : yield* CustomFields.textsOf({ _tag: "Customer", customerId }, "customer");
+  const askedThere =
+    departmentId === undefined ? [] : yield* CustomFields.askedFields({ _tag: "Department", departmentId }, "customer");
+  return Record.fromIterableWith(yield* placeable, ({ key }) => [
+    key,
+    Array.some(askedThere, (field) => field.key === key) ? null : (ofCustomer[key] ?? ""),
+  ]);
+});
+
 const isOfKind = (shape: FilledField["shape"], value: FieldSetting["value"]): boolean =>
   shape._tag === "Tick" ? Predicate.isBoolean(value) : Predicate.isString(value);
 

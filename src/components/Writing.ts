@@ -4,6 +4,7 @@ import { Component, UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
 
 import { mentionedIn, strangersIn } from "#domain/Mentions";
+import { type Facts, gapsIn, partsOf } from "#domain/Placeholders";
 import { isLatestFirst, type ReplyView } from "#domain/Support";
 
 import { Button } from "./Button.ts";
@@ -244,8 +245,10 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
   {
     about,
     below = null,
+    facts,
     field,
     isAwaited,
+    isNamed = false,
     isOwn,
     lang,
     ready,
@@ -255,12 +258,16 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
     /** Whether somebody has just asked for the field, and writes in it at once. */
     readonly isAwaited: boolean;
     readonly about: About;
+    /** What the placeholders in it stand for, once that is known. */
+    readonly facts: Facts | null;
     /** Draws the field itself around its control. */
     readonly field: (control: Html.H<M>["textarea"]) => C;
     readonly isOwn: boolean;
     readonly lang: string | undefined;
     readonly ready: ReadonlyArray<Ready>;
     readonly shortcut?: string | undefined;
+    /** Whether its name stands above it although its tools stand below. */
+    readonly isNamed?: boolean;
     /** The tools of a message, which stand below it and leave its name to what is above. Without them, all is above. */
     readonly tools?: ((tools: Tools<M>) => ReadonlyArray<T | null>) | undefined;
     /** What stands between the text and its tools. */
@@ -417,7 +424,21 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
             .attr("role", "status")
             .children(Icon(h, "warning"), own.nobody(name)),
         ),
+        ...Array.map(facts === null ? [] : gapsIn(value, facts), (placeholder) =>
+          h.p
+            .key(`gap ${placeholder}`)
+            .class("with-icon small")
+            .attr("role", "status")
+            .children(Icon(h, "warning"), own.gap(placeholder)),
+        ),
       ];
+      const shown =
+        facts === null
+          ? value
+          : Array.join(
+              Array.map(partsOf(value, facts), (part) => part.text),
+              "",
+            );
       return h.div.class("field").children(
         ...(tools === undefined
           ? [
@@ -439,7 +460,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
               ...written,
             ]
           : [
-              label("unseen"),
+              label(isNamed ? "field-label" : "unseen"),
               ...written,
               below,
               h.div.class("row-apart").children(
@@ -462,7 +483,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>,
           h.section
             .class("card")
             .attrs({ "aria-label": own.preview, lang })
-            .children(isOwn ? Prose(h, value) : Unlinked(h, value)),
+            .children(isOwn ? Prose(h, shown) : Unlinked(h, shown)),
       );
     },
   });

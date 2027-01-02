@@ -489,6 +489,7 @@ export const rule: Messages["rule"] = {
   field_not_settable: "Champ de mot de passe ou champ d’un autre département",
   field_setting_department: "Champ sans département unique dans la règle",
   field_setting_kept: "Champ défini par une règle ou une action planifiée sur une valeur qui ne convient plus",
+  placeholder_empty: "Aucune valeur pour une variable",
   placeholder_unknown: "Variable inconnue, réservée à l’équipe ou contenant un mot de passe",
   fields_key_taken: "Nom déjà utilisé par un autre champ",
   fields_origin: "Question sur l’origine réservée aux champs des clients",

@@ -489,6 +489,8 @@ export const common = {
     told: (names: string): string => `Email to ${names}`,
     /** Behind an @ stands somebody who may not read what is written. */
     unseen: (name: string): string => `${name} has no access here and is not notified`,
+    /** There is nothing that could stand in the place of a word in braces. */
+    gap: (placeholder: string): string => `No value for ${placeholder}`,
     /** Behind an @ stands a name that nobody has. */
     nobody: (name: string): string => `Nobody is called “${name}”`,
     quoteFrom: "Quote a message",

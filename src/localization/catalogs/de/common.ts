@@ -444,6 +444,7 @@ export const common: Common = {
     preview: "Vorschau",
     told: (names) => `E-Mail an ${names}`,
     unseen: (name) => `${name} hat hier keinen Zugriff und wird nicht benachrichtigt`,
+    gap: (placeholder) => `Kein Wert für ${placeholder}`,
     nobody: (name) => `Niemand heißt „${name}“`,
     quoteFrom: "Nachricht zitieren",
     insert: "Einfügen",

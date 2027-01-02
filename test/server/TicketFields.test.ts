@@ -14,6 +14,7 @@ import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
 import { inquiry, known, operation } from "#server/Operation";
+import * as ReadyTexts from "#server/ReadyTexts";
 import * as Support from "#server/Support";
 import * as TicketFields from "#server/TicketFields";
 import * as TicketStatuses from "#server/TicketStatuses";
@@ -413,8 +414,7 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       );
       const opened = yield* ask(id, desk, { server_name: text("web1"), root_password: text("hunter2") });
       yield* answer(admin, opened.id, {
-        message:
-          "{{fields.server_name}} on {{ fields.plan_name }}{{fields.port}}, {{fields.root_password}} {{fields.risk}}",
+        message: "{{fields.server_name}} on {{ fields.plan_name }}, {{fields.root_password}} {{fields.risk}}",
       });
       const said = (yield* view(id, opened.number)).replies[1]?.message;
       assert.strictEqual(said, "web1 on Gold, {{fields.root_password}} {{fields.risk}}");
@@ -438,8 +438,8 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       // One that is off says nothing in a text that was kept, and is offered to none.
       const off = Struct.omit(field("plan_name", { enabled: false }), ["key"]);
       yield* operation(TicketFields.editField(plan, off)).pipe(asAdmin(admin));
-      yield* answer(admin, opened.id, { message: "Your {{fields.plan_name}}plan" });
-      assert.strictEqual((yield* view(id, opened.number)).replies[2]?.message, "Your plan");
+      const facts = yield* inquiry(ReadyTexts.factsOf(opened.id)).pipe(asAdmin(admin));
+      World.isWith(facts.fields, { server_name: "web1", plan_name: "", port: "" });
       assert.strictEqual(yield* canned("{{fields.plan_name}}"), "placeholder_unknown");
     }),
   );

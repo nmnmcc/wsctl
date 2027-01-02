@@ -6,7 +6,6 @@ import type { Html } from "effect/ui/html";
 import type { Wording } from "#components/Words";
 import { peopleIn, type Ready } from "#components/Writing";
 import type { StaffSession } from "#domain/Access";
-import type { Language } from "#domain/Language";
 import { fieldPlaceholder, Placeholder } from "#domain/Placeholders";
 import {
   CannedReplyView,
@@ -17,7 +16,6 @@ import {
   type StaffTicketView,
 } from "#domain/Support";
 import { TicketStatus } from "#domain/TicketStatus";
-import { resolve } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { statusName } from "#localization/Statuses";
 
@@ -160,19 +158,6 @@ export const statusesIn = (words: Wording, statuses: ReadonlyArray<TicketStatus>
 
 export const departmentsIn = ({ translate }: Wording, departments: Choices["departments"]) =>
   Array.map(departments, ({ id, name }) => ({ value: id, label: translate(name) }));
-
-/** The texts that staff have ready, each in the first of these languages that it has. */
-export const cannedIn = (
-  { support }: StaffTexts,
-  replies: ReadonlyArray<CannedReplyView>,
-  preferred: ReadonlyArray<Language>,
-): Ready => ({
-  title: support.ticket.canned,
-  texts: Array.map(replies, ({ category, id, message, name }) => {
-    const text = resolve(message, preferred);
-    return { id, name: category === "" ? name : `${category} · ${name}`, glimpse: text, text };
-  }),
-});
 
 /** The words that stand for something in what staff write, those of custom fields after the others. */
 export const placeholdersIn = (

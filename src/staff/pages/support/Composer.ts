@@ -47,7 +47,7 @@ import * as Sheets from "../../Sheets.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { colleaguesIn, latestOf, ListColleagues, ListStatuses, readersOf, statusesIn, thoseAt } from "./Desk.ts";
-import { chosen, ReadyTexts } from "./ReadyTexts.ts";
+import { Chosen, Extended, factsLayers, Filling, nextChosen, Place as Spot, ReadyButton } from "./ReadyTexts.ts";
 
 const pack = packing(StaffReplyInput);
 const reply = {
@@ -197,9 +197,6 @@ const earlier = ({ id, internal, message, note, number }: Earlier): Earlier => (
 });
 const byChange = Order.mapInput(DateTime.Order, ({ changedAt }: DraftView) => changedAt);
 
-/** What the message is with a text that was ready, and the number that tells one such change from the next. */
-const Extended = Schema.Struct({ ...chosen, number: Schema.Int });
-
 /** What one does with what stands there. */
 const deeds = {
   Sent: {
@@ -215,7 +212,10 @@ const deeds = {
   Began: { internal: Schema.Boolean },
   Discarded: {},
 };
-const Done = UiSchema.TaggedEnum({ ...deeds, Chose: chosen });
+const Done = UiSchema.TaggedEnum({
+  ...deeds,
+  Chose: { choice: Schema.Struct(Struct.omit(Chosen.fields, ["number"])) },
+});
 const Message = UiSchema.TaggedEnum({
   ...deeds,
   Wrote: { draft: DraftInput },
@@ -404,14 +404,13 @@ const KeeperMessage = UiSchema.TaggedEnum({
   Wrote: {},
   WasOvertaken: {},
   Arrived: { arrival: Arrival },
-  WasExtended: { extended: Extended },
 });
-const KeeperEvents = UiSchema.TaggedEnum({ Joined: { draft: DraftInput }, Extended: chosen });
+const KeeperEvents = UiSchema.TaggedEnum({ Joined: { draft: DraftInput } });
 
 /** Tells the desk what is written in the form, and the form what comes into it from elsewhere. */
 const Keeper = Html.component({
   name: "Keeper",
-  props: Schema.Struct({ draft: DraftInput, isOvertaken: Schema.Boolean, extended: Schema.NullOr(Extended) }),
+  props: Schema.Struct({ draft: DraftInput, isOvertaken: Schema.Boolean }),
   model: Schema.Null,
   message: KeeperMessage,
   events: KeeperEvents,
@@ -424,19 +423,15 @@ const Keeper = Html.component({
   },
 }).make({
   init: () => null,
-  onPropsChange: ({ draft, extended, isOvertaken }, previous) =>
-    extended !== null && extended.number !== previous.extended?.number
-      ? KeeperMessage.WasExtended({ extended })
-      : isOvertaken && !previous.isOvertaken
-        ? KeeperMessage.WasOvertaken()
-        : Equal.equals(draft, previous.draft)
-          ? undefined
-          : KeeperMessage.Wrote(),
+  onPropsChange: ({ draft, isOvertaken }, previous) =>
+    isOvertaken && !previous.isOvertaken
+      ? KeeperMessage.WasOvertaken()
+      : Equal.equals(draft, previous.draft)
+        ? undefined
+        : KeeperMessage.Wrote(),
   update: {
     Wrote: ($) => $.send(Desk, Message.Wrote({ draft: $.props.draft })),
     WasOvertaken: ($) => $.send(Desk, Message.WasOvertaken()),
-    WasExtended: ($, { extended: { cannedId, files, text } }) =>
-      $.emit(KeeperEvents.Extended({ text, cannedId, files })),
     // The text and what stands in it are told at once: what the server is told to take away is somewhere else then.
     Arrived: ($, { arrival: { added, isBelow, whole } }) => {
       const { draft: now } = $.props;
@@ -457,7 +452,8 @@ const Place = Html.ref("Place", "section");
 const Composer = Html.component({
   name: "Sheet",
   props,
-  model: Schema.Struct({ extended: Schema.NullOr(Extended) }),
+  /** The text that was ready and that they have chosen last. */
+  model: Schema.Struct({ chosen: Schema.NullOr(Chosen) }),
   message: Done,
   reads: { words: Words, texts: Texts, visit: Visit, sheets: Sheets.Sheets, desk: Desk },
   queries: {
@@ -466,22 +462,17 @@ const Composer = Html.component({
   },
 })
   .make({
-    init: () => ({ extended: null }),
+    init: () => ({ chosen: null }),
     update: ($, message) =>
       message._tag === "Chose"
-        ? {
-            extended: {
-              ...Struct.pick(message, ["text", "cannedId", "files"]),
-              number: ($.model.extended?.number ?? 0) + 1,
-            },
-          }
+        ? { chosen: nextChosen(message.choice, $.model.chosen) }
         : message._tag === "Sent"
           ? // The field was as long as its text, so without it the page is much shorter.
             $.send(Desk, message).run(
               HtmlCommand.ScrollIntoView.make({ ref: Place, options: { block: "nearest" } }).pipe(Command.asNoop),
             )
           : $.send(Desk, message),
-    view: (h, { extended }) => {
+    view: (h, { chosen }) => {
       const { begun, count, gathered, isBlank: isEmpty, isOpen, seen } = h.reads.desk;
       const { sheets, texts, visit, words } = h.reads;
       const { composer: own, ticket: about, tickets } = texts.support;
@@ -556,7 +547,6 @@ const Composer = Html.component({
             const message = fields.cell("message");
             const internal = fields.cell("internal");
             const note = fields.cell("note");
-            const canned = fields.cell("canned");
             const cannedFiles = fields.cell("cannedFiles");
             const isNote = internal.value;
             const { submission } = form;
@@ -564,16 +554,12 @@ const Composer = Html.component({
               submission._tag === "Failed" &&
               submission.failure._tag === "Refused" &&
               submission.failure.rule === "ticket_changed";
+            const place = Spot.cases.Ticket.make({ id });
             const ready = () =>
-              ReadyTexts(h, {
-                key: "ready",
-                props: {
-                  ticketId: id,
-                  text: message.value,
-                  label: own.ready,
-                  names: { replies: texts.titles.CannedReplies, articles: texts.titles.Articles },
-                },
-                onEmit: { Inserted: ({ cannedId, files, text }) => Done.Chose({ text, cannedId, files }) },
+              ReadyButton(h, texts, {
+                place,
+                text: message.value,
+                onChosen: (choice) => Done.Chose({ choice }),
               });
             const now = { message: message.value, internal: internal.value, note: note.value };
             return h.section
@@ -581,18 +567,12 @@ const Composer = Html.component({
               .class("composer", isNote && "message-note")
               .attr("aria-label", about.write)
               .children(
+                Extended(h, form, chosen),
                 form.control(h, "keeper", (within, tell) =>
                   Keeper(within, {
-                    props: { draft: now, isOvertaken, extended },
+                    props: { draft: now, isOvertaken },
                     onEmit: {
                       Joined: ({ draft: joined }) => tell({ ...form.whole.value, ...joined }),
-                      Extended: ({ cannedId, files, text }) =>
-                        tell({
-                          ...form.whole.value,
-                          message: text,
-                          canned: Array.union(canned.value, Array.fromNullishOr(cannedId)),
-                          cannedFiles: Array.union(cannedFiles.value, files),
-                        }),
                     },
                   }),
                 ),
@@ -630,40 +610,47 @@ const Composer = Html.component({
                             ]),
                       ),
                   h.div.class("composer-text").children(
-                    fields.writing(message, {
-                      label: isNote ? about.note : about.answer,
-                      hint:
-                        isNote || visit.session === null || visit.session.signature === "" ? undefined : about.signed,
-                      rows: 7,
-                      isAwaited: count > 0,
-                      shortcut: visit.hinted(ticketKeys.reply),
-                      isOwn: true,
-                      lang: isNote ? undefined : language,
-                      ready: [
-                        ...(isNote
-                          ? [
-                              readersOf(
-                                texts,
-                                colleagues,
-                                { assigneeId: ticket.assignee?.id ?? null, departmentId },
-                                visit.session,
-                                {
-                                  label: about.give.label,
-                                  href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
-                                },
-                              ),
-                            ]
-                          : []),
-                        quotesIn(
-                          words,
-                          ticket.replies,
-                          ({ author, name }) =>
-                            name ?? { staff: about.staff, customer: about.customer, guest: about.guest }[author],
-                        ),
-                      ],
-                      enclosures: fields.cell("enclosures"),
-                      tools: ({ files, lists, preview }) =>
-                        isNote ? [...lists, files, preview] : [ready(), files, ...lists, preview],
+                    Filling(h, {
+                      props: { place, text: isNote ? "" : message.value },
+                      view: ({ facts }) =>
+                        fields.writing(message, {
+                          label: isNote ? about.note : about.answer,
+                          hint:
+                            isNote || visit.session === null || visit.session.signature === ""
+                              ? undefined
+                              : about.signed,
+                          rows: 7,
+                          isAwaited: count > 0,
+                          shortcut: visit.hinted(ticketKeys.reply),
+                          isOwn: true,
+                          lang: isNote ? undefined : language,
+                          ready: [
+                            ...(isNote
+                              ? [
+                                  readersOf(
+                                    texts,
+                                    colleagues,
+                                    { assigneeId: ticket.assignee?.id ?? null, departmentId },
+                                    visit.session,
+                                    {
+                                      label: about.give.label,
+                                      href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
+                                    },
+                                  ),
+                                ]
+                              : []),
+                            quotesIn(
+                              words,
+                              ticket.replies,
+                              ({ author, name }) =>
+                                name ?? { staff: about.staff, customer: about.customer, guest: about.guest }[author],
+                            ),
+                          ],
+                          facts: isNote ? null : facts,
+                          enclosures: fields.cell("enclosures"),
+                          tools: ({ files, lists, preview }) =>
+                            isNote ? [...lists, files, preview] : [ready(), files, ...lists, preview],
+                        }),
                     }),
                     fields.keptFiles(cannedFiles),
                     String.isNonEmpty(note.value) && fields.area(note, { label: about.note, rows: 2 }),
@@ -731,7 +718,15 @@ const Composer = Html.component({
       return h.div.class("as-is").children(isOpen ? writing() : next());
     },
   })
-  .pipe(Component.provide([ListStatuses.layer, ListColleagues.layer, AddTicketNote.layer, SendAnswer.layer]));
+  .pipe(
+    Component.provide([
+      ListStatuses.layer,
+      ListColleagues.layer,
+      AddTicketNote.layer,
+      SendAnswer.layer,
+      ...factsLayers,
+    ]),
+  );
 
 /** The two of them. What was written in this window changes with every key, and only they are drawn anew for that. */
 export const Writing = Html.component({

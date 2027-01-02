@@ -213,11 +213,17 @@ export type GuestLinksInput = typeof GuestLinksInput.Type;
 /** The canned replies that were put into a message, which counts how often each is used. */
 const canned = Schema.optionalKey(Schema.Array(CannedReplyId).check(Schema.isMaxLength(20), Schema.isUnique()));
 
+/** Files of canned replies that go along, by the IDs that these have there. */
+const cannedFiles = Schema.optionalKey(
+  Schema.Array(CannedFileId).check(Schema.isMaxLength(maxAttachments), Schema.isUnique()),
+);
+
 /** A note to colleagues, which only staff see. */
 const note = Schema.optionalKey(Notes);
 
 /** What staff can say at once of a ticket that they open for somebody. */
 const byStaff = {
+  cannedFiles,
   assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
   tags: Schema.optionalKey(Tags),
   source: Schema.optionalKey(StaffSource),
@@ -284,10 +290,7 @@ export const StaffReplyInput = Schema.Struct({
   assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
   note,
   canned,
-  /** Files of canned replies that go along, by the IDs that these have there. */
-  cannedFiles: Schema.optionalKey(
-    Schema.Array(CannedFileId).check(Schema.isMaxLength(maxAttachments), Schema.isUnique()),
-  ),
+  cannedFiles,
   /** The drafts of whoever writes it that it consists of. Nothing is left in them then, unless they were changed since. */
   takesIn: Schema.optionalKey(DraftSave.fields.takesIn),
 });
@@ -1067,6 +1070,25 @@ export const ReadyFilter = Schema.Struct({
 });
 export type ReadyFilter = typeof ReadyFilter.Type;
 
+/** A ticket that staff are about to open for a customer, or for somebody without an account, as far as they have said. */
+export const TicketToBe = Schema.Struct({
+  departmentId: Schema.optionalKey(DepartmentId),
+  customerId: Schema.optionalKey(CustomerId),
+  /** The contact who asks for the customer. Without one it is the owner of the account. */
+  contactId: Schema.optionalKey(ContactId),
+  /** The service of the customer that it is about. */
+  serviceId: Schema.optionalKey(ServiceId),
+  /** The invoice of the customer that it is about. */
+  invoiceId: Schema.optionalKey(InvoiceId),
+  /** What somebody without an account is called, and the language in which they read wsctl. */
+  name: Schema.optionalKey(OptionalLine),
+  language: Schema.optionalKey(Language),
+});
+export type TicketToBe = typeof TicketToBe.Type;
+
+export const ReadyFilterFor = Schema.Struct({ ...ReadyFilter.fields, ...TicketToBe.fields });
+export type ReadyFilterFor = typeof ReadyFilterFor.Type;
+
 /** What can go into an answer in a ticket, in the language of whoever asked. */
 export const ReadyTexts = Schema.Struct({
   replies: Schema.Array(
@@ -1074,7 +1096,10 @@ export const ReadyTexts = Schema.Struct({
       ...Struct.pick(CannedReplyInput.fields, ["category", "name"]),
       id: CannedReplyId,
       language: Language,
-      /** Its text, with what the placeholders stand for in this ticket. Together the parts are what to send. */
+      /**
+       * Its text, with what the placeholders stand for in this ticket. Together the parts are what to send once nothing in
+       * them is a gap any more: an answer with a placeholder for which there is nothing is refused.
+       */
       parts: Schema.Array(FilledPart),
       /** What goes along with it. An answer names them in `cannedFiles`. */
       files: Schema.Array(CannedFile),

@@ -52,7 +52,7 @@ import type { FieldSetting, TicketAction, TicketTelling } from "#domain/Automati
 import * as CalendarDate from "#domain/CalendarDate";
 import { isOver } from "#domain/ContactRights";
 import { sendsAfter } from "#domain/Drafts";
-import { NotFound } from "#domain/Errors";
+import { NotFound, Refused } from "#domain/Errors";
 import type {
   ActivityId,
   AdminId,
@@ -74,7 +74,7 @@ import { type Message, noticeOf, type OpenMessage } from "#domain/Message";
 import { phaseOf } from "#domain/NetworkIssues";
 import { oneMore, pageOf } from "#domain/Page";
 import { grants } from "#domain/Permission";
-import { type Facts, filled } from "#domain/Placeholders";
+import { type Facts, filled, gapsIn, partsOf } from "#domain/Placeholders";
 import { countedDays, type ReplyTargets, targetOf } from "#domain/ReplyTimes";
 import { departmentsIn } from "#domain/Settings";
 import {
@@ -120,6 +120,7 @@ import {
   type TicketForCustomerInput,
   type TicketForGuestInput,
   type TicketInput,
+  type TicketToBe,
   type TicketMark,
   TicketNumber,
   type TicketsAnswer,
@@ -130,7 +131,7 @@ import {
   turnOf,
   usesDays,
 } from "#domain/Support";
-import type { Email, Tag } from "#domain/Text";
+import type { Email, HostName, Tag } from "#domain/Text";
 import * as TicketConditions from "#domain/TicketConditions";
 import type { TicketStatus, TicketStatusId } from "#domain/TicketStatus";
 import { find as findText, resolve, type Translated } from "#domain/Translated";
@@ -175,6 +176,7 @@ import {
   first,
   type KeptSettings,
   known,
+  ofAccount,
   Office,
   inquiry,
   officeWording,
@@ -234,10 +236,45 @@ export type Owner =
 /** What the log calls a ticket. */
 export const referenceOf = ({ id, number }: Pick<Ticket, "id" | "number">) => ({ ticketId: id, ticket: number });
 
-/** What the placeholders stand for in what one of the staff says in a ticket, or the operator, and how they sign it. */
-export const speaking = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | null) {
+/** What a ticket is about, by the names that placeholders have for it. What nobody knows yet is not there. */
+interface Matter extends Pick<Facts, "fields" | "name" | "subject"> {
+  readonly number: string | null;
+  readonly department: Translated | null;
+  readonly service: (Parameters<typeof itemName>[0] & { readonly domain: HostName | null }) | null;
+  readonly invoice: string | null;
+  readonly language: Language;
+}
+
+/** What the placeholders stand for in what one of the staff says of it, or the operator, and how they sign it. */
+const speakingOf = Effect.fnUntraced(function* (
+  { department, fields, invoice, language, name, number, service, subject }: Matter,
+  adminId: AdminId | null,
+) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
+  const admin = Predicate.isNull(adminId)
+    ? undefined
+    : yield* read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true, signature: true } });
+  const { format, translate } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
+  const domain = service?.domain ?? null;
+  const facts: Facts = {
+    name,
+    ticket: number,
+    subject,
+    department: department && translate(department),
+    product: Predicate.isNull(service) ? "" : translate(itemName(service)),
+    domain: Predicate.isNull(domain) ? "" : format.host(domain),
+    invoice: invoice ?? "",
+    staff: admin?.name ?? settings.companyName,
+    company: settings.companyName,
+    fields,
+  };
+  return { facts, signature: admin?.signature ?? "" };
+});
+
+/** The same in a ticket. */
+export const speaking = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | null) {
+  const { read } = yield* Database;
   const named = { columns: { name: true } } as const;
   const ticket = yield* known(
     read.query.tickets.findFirst({
@@ -252,30 +289,42 @@ export const speaking = Effect.fnUntraced(function* (id: TicketId, adminId: Admi
       },
     }),
   );
-  const { contact, customer, department, guestName, invoice, language, number, objected, service, subject } = ticket;
-  const admin = Predicate.isNull(adminId)
-    ? undefined
-    : yield* read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true, signature: true } });
-  const { format, translate } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
-  const domain = service?.domain ?? null;
-  const facts: Facts = {
-    name: contact?.name ?? contact?.email ?? customer?.name ?? guestName ?? "",
-    ticket: number,
-    subject,
-    department: translate(department.name),
-    product: Predicate.isNull(service) ? "" : translate(itemName(service)),
-    domain: Predicate.isNull(domain) ? "" : format.host(domain),
-    invoice: (invoice ?? objected[0])?.number ?? "",
-    staff: admin?.name ?? settings.companyName,
-    company: settings.companyName,
-    fields: yield* TicketFields.textsFor(ticket),
-  };
-  return { facts, signature: admin?.signature ?? "" };
+  const { contact, customer, department, guestName, invoice, objected } = ticket;
+  return yield* speakingOf(
+    {
+      ...Struct.pick(ticket, ["language", "number", "service", "subject"]),
+      name: contact?.name ?? contact?.email ?? customer?.name ?? guestName ?? "",
+      department: department.name,
+      invoice: (invoice ?? objected[0])?.number ?? null,
+      fields: yield* TicketFields.textsFor(ticket),
+    },
+    adminId,
+  );
+});
+
+const withoutGaps = (message: string, facts: Facts, part: string) =>
+  Option.match(Array.head(gapsIn(message, facts)), {
+    onNone: () => Effect.void,
+    onSome: (detail) => Effect.fail(new Refused({ rule: "placeholder_empty", detail, part })),
+  });
+
+/** Refuses what would have a hole in it, as there is nothing for one of its placeholders in the ticket. */
+export const requireFacts = Effect.fnUntraced(function* (
+  id: TicketId,
+  adminId: AdminId,
+  message: string,
+  part = "message",
+) {
+  const { facts } = yield* speaking(id, adminId);
+  yield* withoutGaps(message, facts, part);
 });
 
 /** What staff say to the side that asked: the words for the placeholders are put in, and whoever writes signs it. */
 const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | null, message: string) {
   const { facts, signature } = yield* speaking(id, adminId);
+  const { _tag: actor } = yield* Actor;
+  // What a rule or a plan says is not read by anybody before it goes out.
+  if (actor === "Admin") yield* withoutGaps(message, facts, "message");
   return filled(Array.join(Array.filter([message, signature], String.isNonEmpty), "\n\n"), facts);
 });
 
@@ -810,6 +859,79 @@ export const ownerOf = Effect.fnUntraced(function* (contactId: ContactId | null)
         }),
       );
   return { customerId: customer.id, contactId, language: contact?.language ?? customer.language } satisfies Owner;
+});
+
+/** Whom a ticket is for that staff are about to open. As long as nobody is chosen, it is somebody of whom nothing is known. */
+const readerOf = Effect.fnUntraced(function* ({
+  contactId,
+  customerId,
+  invoiceId,
+  language,
+  name = "",
+  serviceId,
+}: TicketToBe) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  if (customerId === undefined) {
+    return {
+      name: name === "" ? null : name,
+      language: language ?? settings.language,
+      service: null,
+      invoice: null,
+    };
+  }
+  return yield* ofAccount(customerId)(
+    Effect.gen(function* () {
+      const { customer } = yield* Account;
+      const contact =
+        contactId === undefined
+          ? undefined
+          : yield* asked(
+              read.query.contacts.findFirst({
+                where: { id: contactId, customerId },
+                columns: { name: true, email: true, language: true },
+              }),
+            );
+      const service =
+        serviceId === undefined
+          ? null
+          : yield* asked(read.query.services.findFirst({ where: { id: serviceId, customerId }, ...ofService }));
+      const invoice =
+        invoiceId === undefined
+          ? null
+          : yield* asked(
+              read.query.invoices.findFirst({ where: { id: invoiceId, customerId }, columns: { number: true } }),
+            );
+      return {
+        name: contact?.name ?? contact?.email ?? customer.name,
+        language: contact?.language ?? customer.language,
+        service,
+        invoice: invoice?.number ?? null,
+      };
+    }),
+  );
+});
+
+/** What the placeholders stand for in a ticket that somebody is about to open, and the language of whoever it is for. */
+export const speakingToBe = Effect.fnUntraced(function* (ticket: TicketToBe, adminId: AdminId) {
+  const { read } = yield* Database;
+  const { customerId, departmentId } = ticket;
+  const reader = yield* readerOf(ticket);
+  const department =
+    departmentId === undefined
+      ? null
+      : yield* asked(read.query.departments.findFirst({ where: { id: departmentId }, columns: { name: true } }));
+  const { facts } = yield* speakingOf(
+    {
+      ...reader,
+      number: null,
+      subject: null,
+      department: department?.name ?? null,
+      fields: yield* TicketFields.textsToBe(customerId, departmentId),
+    },
+    adminId,
+  );
+  return { facts, language: reader.language };
 });
 
 /** Opens a ticket for the customer, or for the contact who acts for them. */
@@ -1684,6 +1806,15 @@ type Saying = Omit<StaffReplyInput, "note" | "seen" | "takesIn"> & Pick<Words, "
 /** A text without what nobody sees in it. */
 const plainly = (text: string) => String.trim(String.replaceAll(/\s+/gu, " ")(text));
 
+/** What of a canned reply stands in every message that is made with it: all but what somebody has to fill in themselves. */
+const fixedIn = (text: string, facts: Facts): ReadonlyArray<string> =>
+  pipe(
+    Array.reduce(partsOf(text, facts), Array.of(""), (fixed, { kind, text: part }) =>
+      kind === "gap" ? Array.append(fixed, "") : Array.modifyLastNonEmpty(fixed, (before) => `${before}${part}`),
+    ),
+    Array.map(plainly),
+  );
+
 /**
  * Writes down which canned replies a message was made with, and in which of them somebody had to change the text before
  * it went out. One that is gone by now is not missed.
@@ -1698,7 +1829,8 @@ const countUses = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const { settings } = yield* Office;
   const { facts } = yield* speaking(id, adminId);
-  const isIn = (text: string) => String.includes(plainly(filled(text, facts)))(plainly(filled(message, facts)));
+  const said = plainly(filled(message, facts));
+  const isIn = (text: string) => Array.every(fixedIn(text, facts), (part) => String.includes(part)(said));
   // Nobody takes one away before its use is written down.
   const used = yield* writer
     .select({ cannedReplyId: cannedReplies.id, texts: cannedReplies.message })
@@ -1778,12 +1910,18 @@ export const handing = Effect.fnUntraced(function* (
 /** Opens a ticket for somebody, with what staff say of it besides. */
 const openForThem = Effect.fnUntraced(function* (
   owner: Owner,
-  { canned = [], note = "", ...question }: Question & Pick<TicketForCustomerInput, "canned" | "note">,
-  files: Files,
+  {
+    canned = [],
+    cannedFiles: cannedIds = [],
+    note = "",
+    ...question
+  }: Question & Pick<TicketForCustomerInput, "canned" | "cannedFiles" | "note">,
+  added: Files,
 ) {
   const { adminId } = yield* colleague;
   const { assigneeId = null } = question;
   if (Predicate.isNotNull(assigneeId)) yield* Colleagues.requireAble(assigneeId, "Ticket");
+  const files = yield* withCannedFiles(cannedIds, added);
   const opened = yield* begin(owner, { author: "staff", adminId }, question, files);
   const ticket = yield* known(findNamed({ id: opened.id }));
   yield* countUses(ticket, adminId, opened.replyId, { canned, message: question.message });

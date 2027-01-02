@@ -478,6 +478,7 @@ export const rule: Messages["rule"] = {
   field_not_settable: "密码字段，或其他部门的字段",
   field_setting_department: "规则设置字段，但未限定唯一部门",
   field_setting_kept: "有规则或计划操作将字段设为不再适用的值",
+  placeholder_empty: "占位符没有对应的值",
   placeholder_unknown: "占位符未知、仅限员工或为密码",
   fields_key_taken: "名称已被其他字段使用",
   fields_origin: "仅客户字段可询问来源",

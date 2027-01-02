@@ -1,6 +1,7 @@
 /**
  * What staff put into an answer without writing it: canned replies, as they read in this ticket, and links to articles of
- * the help. They see what it is before it stands in the answer.
+ * the help. They see what it is before it stands in the answer. A ticket that they are about to open is asked as one that
+ * is there.
  */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -9,6 +10,7 @@ import { Html, HtmlCommand } from "effect/ui/html";
 import { ListNavigation } from "effect/ui/kit";
 
 import { Button } from "#components/Button";
+import type * as Form from "#components/Form";
 import { Icon } from "#components/Icon";
 import { inserted } from "#components/Insertion";
 import { foreign } from "#components/Prose";
@@ -16,8 +18,9 @@ import { Words } from "#components/Words";
 import { Caret, Changed } from "#components/Writing";
 import { CannedReplyId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { FilledPart } from "#domain/Placeholders";
-import { CannedFile, type ReadyTexts as Found } from "#domain/Support";
+import { type FilledPart, isOpenText } from "#domain/Placeholders";
+import { CannedFile, type ReadyTexts as Found, TicketToBe } from "#domain/Support";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 
@@ -26,6 +29,24 @@ class FindReadyTexts extends UiHttpApi.QueryService<FindReadyTexts>()("staff/Fin
   group: "staffTickets",
   endpoint: "readyTexts",
 }) {}
+class FindReadyTextsFor extends UiHttpApi.QueryService<FindReadyTextsFor>()("staff/FindReadyTextsFor", {
+  ...queries,
+  group: "staffTickets",
+  endpoint: "readyTextsFor",
+}) {}
+export class GetFacts extends UiHttpApi.QueryService<GetFacts>()("staff/GetFacts", {
+  ...queries,
+  group: "staffTickets",
+  endpoint: "facts",
+}) {}
+class GetFactsFor extends UiHttpApi.QueryService<GetFactsFor>()("staff/GetFactsFor", {
+  ...queries,
+  group: "staffTickets",
+  endpoint: "factsFor",
+}) {}
+
+/** The ticket in which something is said, or the one that begins with it. */
+export const Place = Schema.TaggedUnion({ Ticket: { id: TicketId }, ToBe: { ticket: TicketToBe } });
 
 const Entry = Html.ref("ReadyEntry", "button");
 
@@ -43,21 +64,70 @@ interface Offer {
   readonly files: ReadonlyArray<CannedFile>;
 }
 
-/** A text as it reads in a ticket. What was put in for the placeholders stands out, also where there is nothing. */
+/** A text as it reads in a ticket. What was put in for the placeholders stands out, and so does what still has to be. */
 export const FilledText = <M>(h: Html.H<M>, parts: ReadonlyArray<FilledPart>, language: Language | undefined) =>
   h.p
     .class("ready-text")
     .attr("lang", language)
     .children(
-      ...Array.map(parts, ({ isFact, text }, index) => (isFact ? h.mark.key(`${index}`).children(text) : text)),
+      ...Array.map(parts, ({ kind, text }, index) =>
+        kind === "written"
+          ? text
+          : h.mark
+              .key(`${index}`)
+              .class(kind === "gap" && "ready-gap")
+              .children(text),
+      ),
     );
 
+/** The pages with a message that is filled in provide this. */
+export const factsLayers = [GetFacts.layer, GetFactsFor.layer] as const;
+
+/**
+ * Knows what the placeholders in a message stand for while somebody writes it. Nobody is asked for that before there is
+ * one.
+ */
+export const Filling = Html.component({
+  name: "Filling",
+  props: Schema.Struct({ place: Place, text: Schema.String }),
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: {
+    there: {
+      query: GetFacts,
+      args: ({ props: { place, text } }) =>
+        place._tag === "Ticket" && isOpenText(text) ? { params: { id: place.id } } : undefined,
+    },
+    toBe: {
+      query: GetFactsFor,
+      args: ({ props: { place, text } }) =>
+        place._tag === "ToBe" && isOpenText(text) ? { query: place.ticket } : undefined,
+      debounce: "150 millis",
+    },
+  },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  parts: ({ props: { place }, queries: { there, toBe } }) => ({
+    facts: Option.getOrNull(AsyncResult.value(place._tag === "Ticket" ? there : toBe)),
+  }),
+});
+
 /** The text with what was chosen in it, and the canned reply that it was, with its files. */
-export const chosen = {
+const chosen = {
   text: Schema.String,
   cannedId: Schema.NullOr(CannedReplyId),
   files: Schema.Array(CannedFile),
 };
+
+/** What was chosen last for a form, and the number that tells one such choice from the next. */
+export const Chosen = Schema.Struct({ ...chosen, number: Schema.Int });
+type Chosen = typeof Chosen.Type;
+
+export const nextChosen = (choice: Omit<Chosen, "number">, before: Chosen | null): Chosen => ({
+  ...Struct.pick(choice, ["text", "cannedId", "files"]),
+  number: (before?.number ?? 0) + 1,
+});
 
 const Message = UiSchema.TaggedEnum({
   Opened: {},
@@ -72,11 +142,11 @@ const Message = UiSchema.TaggedEnum({
 });
 const Events = UiSchema.TaggedEnum({ Inserted: chosen });
 
-/** A button that opens the search, within a form for a message. */
-export const ReadyTexts = Html.component({
+/** A button that opens the search. */
+const ReadyTexts = Html.component({
   name: "ReadyTexts",
   props: Schema.Struct({
-    ticketId: TicketId,
+    place: Place,
     /** What stands in the message so far. */
     text: Schema.String,
     /** What both are called together. */
@@ -95,10 +165,20 @@ export const ReadyTexts = Html.component({
   events: Events,
   reads: { words: Words, caret: { provider: Caret, optional: true } },
   queries: {
-    found: {
+    there: {
       query: FindReadyTexts,
-      args: ({ model: { isOpen, search }, props: { ticketId } }) =>
-        isOpen ? { params: { id: ticketId }, query: search === "" ? {} : { search } } : undefined,
+      args: ({ model: { isOpen, search }, props: { place } }) =>
+        isOpen && place._tag === "Ticket"
+          ? { params: { id: place.id }, query: search === "" ? {} : { search } }
+          : undefined,
+      debounce: "150 millis",
+    },
+    toBe: {
+      query: FindReadyTextsFor,
+      args: ({ model: { isOpen, search }, props: { place } }) =>
+        isOpen && place._tag === "ToBe"
+          ? { query: { ...place.ticket, ...(search === "" ? {} : { search }) } }
+          : undefined,
       debounce: "150 millis",
     },
   },
@@ -129,8 +209,8 @@ export const ReadyTexts = Html.component({
     view: (h, { isOpen, search, shown }) => {
       const { caret, words } = h.reads;
       const { common } = words.messages;
-      const { label, names, text } = h.props;
-      const { found } = h.queries;
+      const { label, names, place, text } = h.props;
+      const found = place._tag === "Ticket" ? h.queries.there : h.queries.toBe;
       const { articles, replies } = Option.getOrElse(AsyncResult.value(found), (): Found => ({
         replies: [],
         articles: [],
@@ -153,7 +233,7 @@ export const ReadyTexts = Html.component({
           category: category.text,
           nameIn: foreign(words, title),
           textIn: foreign(words, title),
-          parts: [{ text: beginning, isFact: false }],
+          parts: [{ text: beginning, kind: "written" }],
           addition: link,
           cannedId: null,
           files: [],
@@ -305,4 +385,75 @@ export const ReadyTexts = Html.component({
       );
     },
   })
-  .pipe(Component.provide([FindReadyTexts.layer]));
+  .pipe(Component.provide([FindReadyTexts.layer, FindReadyTextsFor.layer]));
+
+/** The button that opens the search for what goes into the message of a form, and tells what was chosen. */
+export const ReadyButton = <M>(
+  h: Html.H<M>,
+  { support, titles }: StaffTexts,
+  {
+    onChosen,
+    ...about
+  }: {
+    readonly place: typeof Place.Type;
+    readonly text: string;
+    readonly onChosen: (choice: Omit<Chosen, "number">) => M;
+  },
+) =>
+  ReadyTexts(h, {
+    key: "ready",
+    props: {
+      ...about,
+      label: support.composer.ready,
+      names: { replies: titles.CannedReplies, articles: titles.Articles },
+    },
+    onEmit: { Inserted: (choice) => onChosen(choice) },
+  });
+
+/** Tells a form of what was chosen outside of it. */
+const Passing = Html.component({
+  name: "Passing",
+  props: Schema.Struct({ chosen: Schema.NullOr(Chosen) }),
+  model: Schema.Null,
+  message: Events,
+  events: Events,
+}).make({
+  init: () => null,
+  onPropsChange: ({ chosen: last }, previous) =>
+    last === null || last.number === previous.chosen?.number
+      ? undefined
+      : Events.Inserted(Struct.pick(last, ["cannedId", "files", "text"])),
+  update: ($, event) => $.emit(event),
+  view: (h) => h.span.attr("hidden", ""),
+});
+
+/** What a form has in which a text can be put. */
+interface Answer {
+  readonly message: string;
+  /** The canned replies that were put in, and the files that go along with them. */
+  readonly canned: ReadonlyArray<string>;
+  readonly cannedFiles: ReadonlyArray<typeof CannedFile.Encoded>;
+}
+
+/** Puts what was chosen last into the form. The search asks the server, which the controls of a form cannot. */
+export const Extended = <M, Whole extends Answer>(
+  h: Html.H<M>,
+  form: { readonly control: Form.Within<Whole>; readonly whole: { readonly value: Whole } },
+  last: Chosen | null,
+) =>
+  form.control(h, "extended", (within, tell) =>
+    Passing(within, {
+      props: { chosen: last },
+      onEmit: {
+        Inserted: ({ cannedId, files, text }) => {
+          const { value } = form.whole;
+          return tell({
+            ...value,
+            message: text,
+            canned: Array.union(value.canned, Array.fromNullishOr(cannedId)),
+            cannedFiles: Array.union(value.cannedFiles, files),
+          });
+        },
+      },
+    }),
+  );

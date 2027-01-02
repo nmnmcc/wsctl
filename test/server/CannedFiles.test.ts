@@ -72,7 +72,7 @@ layer(World.layer, { buildPerTest: true })("A file of a canned reply", (test) =>
       const names = Array.map(Struct.get<{ readonly name: string }, "name">("name"));
       assert.deepStrictEqual(names(yield* filesOf(id)), ["form.pdf", "terms.pdf"]);
 
-      const { replies } = yield* inquiry(ReadyTexts.find(ticket.id, {})).pipe(Desk.asAdmin(ada));
+      const { replies } = yield* inquiry(ReadyTexts.inTicket(ticket.id, {})).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(names(Array.flatMap(replies, Struct.get("files"))), ["form.pdf", "terms.pdf"]);
       const { content } = yield* inquiry(Support.cannedFile(id, form.id)).pipe(Desk.asAdmin(ada));
       assert.strictEqual(yield* Stream.mkString(Stream.decodeText(content)), "This is form.pdf");

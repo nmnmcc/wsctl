@@ -486,6 +486,7 @@ export const rule: Messages["rule"] = {
   field_not_settable: "パスワードの項目か、別の部署の項目です",
   field_setting_department: "項目を設定するルールの部署が 1 つに決まっていません",
   field_setting_kept: "ルールまたは予定した操作が、項目に合わない値を設定します",
+  placeholder_empty: "差し込み項目に入る値がありません",
   placeholder_unknown: "差し込み項目が不明か、スタッフ専用か、パスワードです",
   fields_key_taken: "この名前は別の項目で使われています",
   fields_origin: "どこで知ったかを尋ねられるのは顧客の項目だけです",

@@ -300,6 +300,18 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
       World.isWith((yield* list)[0] ?? {}, { category: "Billing", changed: { at: changed, by: "Bo" } });
     }),
   );
+
+  test.effect("does not count as changed what had to be filled in by hand", () =>
+    Effect.gen(function* () {
+      const { ada, ticket } = yield* asked;
+      const message = { en: "Yes, {{domain}} can have umlauts." };
+      const ready = yield* operation(Support.addCannedReply({ category: "", name: "Umlauts", message })).pipe(
+        Desk.asAdmin(ada),
+      );
+      yield* Desk.answer(ada, ticket.id, { message: "Yes, müller.example can have umlauts.", canned: [ready] });
+      World.isWith((yield* inquiry(Support.cannedReplyList))[0] ?? {}, { uses: 1, rewrites: 0 });
+    }),
+  );
 });
 
 layer(World.layer, { buildPerTest: true })("A ticket", (test) => {

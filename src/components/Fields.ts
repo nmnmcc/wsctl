@@ -22,6 +22,7 @@ import { endonymOf, type Language } from "#domain/Language";
 import { finerDecimals, thousandths, UnitPrice } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { strengthOf } from "#domain/Password";
+import type { Facts } from "#domain/Placeholders";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
 import type { InEach } from "#domain/Translated";
@@ -484,7 +485,9 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<string, Whole>,
     {
       enclosures,
+      facts = null,
       isAwaited = false,
+      isNamed = false,
       isOwn,
       lang,
       ready = [],
@@ -494,12 +497,16 @@ export const of = <M, Whole extends object>(
     }: Leading & {
       /** Whether somebody has just asked for the field, and writes in it at once. */
       readonly isAwaited?: boolean;
+      /** Whether its name stands above it although its tools stand below. */
+      readonly isNamed?: boolean;
       /** The key that leads to the field from anywhere on the page. */
       readonly shortcut?: string | undefined;
       readonly rows?: number;
       /** Whether it is a text of the operator, whose links can be followed. */
       readonly isOwn: boolean;
       readonly lang?: Language | undefined;
+      /** What the placeholders in it stand for, once that is known. */
+      readonly facts?: Facts | null;
       readonly ready?: ReadonlyArray<Ready>;
       readonly enclosures?: Form.Cell<Enclosures, Whole>;
       readonly tools?: (
@@ -513,7 +520,9 @@ export const of = <M, Whole extends object>(
     const hintId = form.id(`${cell.path}-room`);
     const sheets = Writing(h, words, form, cell, {
       about: about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value)),
+      facts,
       isAwaited,
+      isNamed,
       isOwn,
       lang,
       ready,

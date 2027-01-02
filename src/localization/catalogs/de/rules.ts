@@ -484,6 +484,7 @@ export const rule: Messages["rule"] = {
   field_not_settable: "Passwortfeld oder Feld einer anderen Abteilung",
   field_setting_department: "Feld ohne genau eine Abteilung in der Regel",
   field_setting_kept: "Feld wird von einer Regel oder geplanten Aktion auf einen Wert gesetzt, der nicht mehr passt",
+  placeholder_empty: "Kein Wert für einen Platzhalter",
   placeholder_unknown: "Platzhalter unbekannt, nur für das Team oder für ein Passwort",
   fields_key_taken: "Name bereits von einem anderen Feld verwendet",
   fields_origin: "Frage nach der Herkunft nur in Feldern der Kundschaft",

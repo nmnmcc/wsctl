@@ -482,6 +482,7 @@ export const rule: Messages["rule"] = {
   field_not_settable: "Password field, or field of another department",
   field_setting_department: "Field without exactly one department in the rule",
   field_setting_kept: "Field set by a rule or scheduled action to a value that no longer fits",
+  placeholder_empty: "Nothing to put in for a placeholder",
   placeholder_unknown: "Placeholder unknown, for staff only or of a password",
   fields_key_taken: "Name already used by another field",
   fields_origin: "Origin question only for customer fields",

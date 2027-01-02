@@ -160,12 +160,12 @@ so that nobody takes it for yours.
 
 A message that came by mail is shown as it was written, as nobody thinks of Markdown there.
 
-In an answer, **Replies and articles** below the text opens one search for both. It looks at names, categories
+In an answer, and in the first message of a **New ticket**, **Replies and articles** below the text opens one search for both. It looks at names, categories
 and texts. Beside what it finds, you see what goes into the answer:
 
 - A canned reply, from **Support → Canned replies**, has a text in as many languages as you like. A ticket gets the one in its own
-  language, or else the one in yours. What stands for the placeholders in this ticket is in it already, on a grey ground. Where the ground is empty, the ticket has
-  nothing for that placeholder. Its files, such as a form to fill in, come along and stand below the answer, where you can take each out.
+  language, or else the one in yours. What stands for the placeholders in this ticket is in it already, on a grey ground. An underlined placeholder is one for which the ticket has
+  nothing: write there yourself what belongs there. Its files, such as a form to fill in, come along and stand below the answer, where you can take each out.
 - An article becomes a link to it. Only those are found that the requester can open. Before you type anything, you see the ones
   that are read most.
 
@@ -181,7 +181,8 @@ A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the reque
 `{{invoice}}` is the number of the invoice that the ticket is about. **New ticket** in the menu of an invoice opens one about
 it, and in every ticket of a customer you can choose the invoice beside it. The invoice lists its tickets under **Related**, and
 the customer finds the invoice in the ticket.
-You use them in canned replies and in signatures. You can also type one into an answer, and it is filled in once that is sent. In
+You use them in canned replies and in signatures. You can also type one into an answer, and it is filled in once that is sent. **Preview** shows how it reads then. As long as
+there is nothing for one of them, the form says so and the answer is not sent, so that nobody gets a sentence with a hole in it. In
 code they stay as they are.
 
 A link to your store says more than an address. Below an answer with a link to a product, its customer sees the name, the price in
@@ -190,7 +191,7 @@ their currency and the button that leads there. A link to the domain search with
 that puts it into the cart. In the mail, both are links.
 
 A custom field is a placeholder by its key, such as `{{fields.server_name}}`. It becomes the value of the ticket, or if the
-ticket has none, that of its customer, or else nothing. Passwords and what is only for staff are no placeholders, as nobody
+ticket has none, that of its customer. Passwords and what is only for staff are no placeholders, as nobody
 should send them by accident. A canned reply, a rule or a plan with a placeholder that wsctl does not know is not saved, and
 the form says which one it is. In an answer such a word stays as you typed it.
 
@@ -479,7 +480,8 @@ change the rule or the plan first. If a field is removed, rules and plans do the
 - A rule does its work **once per ticket**, and again only after somebody has written there. A note does not count.
 - It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever
   asked something.
-- Its answers have no name on them but that of your company, and no signature. [Placeholders](#writing) work.
+- Its answers have no name on them but that of your company, and no signature. [Placeholders](#writing) work. Nobody reads such
+  an answer before it goes out, so one for which a ticket has nothing leaves an empty place: use those that every ticket has.
 - Rules are followed one after the other, and each looks at what the one before has left. Drag them into another order by the
   grip before their names. With the keyboard, press the grip, choose a place with the arrow keys and press it again.
 - A rule that is **switched off** in the list rests. When you switch it on again, it is about the tickets that are opened from

@@ -508,6 +508,8 @@ export const ProgramRule = Schema.Literals([
   "field_not_settable",
   "field_setting_department",
   "field_setting_kept",
+  /** There is nothing for a placeholder, so there would be a hole in what somebody is told. */
+  "placeholder_empty",
   "placeholder_unknown",
   "ticket_changed",
   "answer_sent",

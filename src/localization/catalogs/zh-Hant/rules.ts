@@ -478,6 +478,7 @@ export const rule: Messages["rule"] = {
   field_not_settable: "密碼欄位，或其他部門的欄位",
   field_setting_department: "規則設定欄位，但未限定唯一部門",
   field_setting_kept: "有規則或預定操作將欄位設為不再適用的值",
+  placeholder_empty: "預留位置沒有對應的值",
   placeholder_unknown: "預留位置未知、僅限員工或為密碼",
   fields_key_taken: "名稱已被其他欄位使用",
   fields_origin: "僅客戶欄位可詢問來源",

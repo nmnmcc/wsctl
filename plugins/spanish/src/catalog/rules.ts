@@ -491,6 +491,7 @@ export const rule: Messages["rule"] = {
   field_not_settable: "Campo de contraseña o campo de otro departamento",
   field_setting_department: "Campo sin un único departamento en la regla",
   field_setting_kept: "Una regla o una acción programada da al campo un valor que ya no es adecuado",
+  placeholder_empty: "No hay valor para un marcador",
   placeholder_unknown: "Marcador desconocido, solo para el personal o de una contraseña",
   fields_key_taken: "Nombre ya usado por otro campo",
   fields_origin: "La pregunta por el origen solo es posible en campos de clientes",

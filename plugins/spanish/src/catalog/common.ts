@@ -451,6 +451,7 @@ export const common: SharedMessages["common"] = {
     preview: "Vista previa",
     told: (names) => `Correo electrónico a ${names}`,
     unseen: (name) => `${name} no tiene acceso aquí y no recibe ningún aviso`,
+    gap: (placeholder) => `No hay valor para ${placeholder}`,
     nobody: (name) => `Nadie se llama “${name}”`,
     quoteFrom: "Citar un mensaje",
     insert: "Insertar",

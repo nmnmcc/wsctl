@@ -18,7 +18,7 @@ import * as Drafts from "./Drafts.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
-import { answerAsOrdered, asStaff, requireTaker, withCannedFiles } from "./Support.ts";
+import { answerAsOrdered, asStaff, requireFacts, requireTaker, withCannedFiles } from "./Support.ts";
 
 const { sendingFiles, ticketSendings } = tables;
 
@@ -72,6 +72,8 @@ export const add = Effect.fn("Sendings.add")(function* (
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
       yield* requireTaker(ticket, answer);
+      // Once it goes out nobody looks at it any more.
+      yield* requireFacts(id, adminId, answer.message);
       const which = { ticketId: id, adminId };
       const former = yield* take(which);
       if (former !== undefined) yield* send(former);

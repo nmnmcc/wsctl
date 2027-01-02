@@ -518,6 +518,52 @@ layer(services, {
     }),
   );
 
+  it.effect(
+    "begin a ticket with a canned reply in the language of the customer, and send nothing with a hole in it",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        const problems = listenTo(page);
+        yield* asked(() => page.setViewportSize(wide));
+        const { id: customer } = yield* firstOf(yield* Office, "customers?search=lena");
+        yield* asked(() => page.goto(at(`/admin/tickets/new?customer=${customer}`), { waitUntil: "networkidle" }));
+        const main = page.getByRole("main");
+        const dialog = page.getByRole("dialog");
+        const field = main.getByRole("textbox", { name: "Message" });
+        yield* asked(() => main.getByRole("textbox", { name: "Subject" }).fill("Umlaute"));
+        yield* asked(() => main.getByRole("button", { name: "Replies and articles", exact: true }).click());
+        yield* asked(() => page.keyboard.type("umlaut"));
+        yield* asked(() => dialog.getByRole("heading", { name: "Domains with umlauts" }).waitFor());
+        assert.deepStrictEqual(yield* asked(() => dialog.locator("mark").allTextContents()), [
+          "Lena Schmidt",
+          "{{fields.domain_name}}",
+        ]);
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => page.keyboard.press("Enter"));
+        yield* asked(() => dialog.waitFor({ state: "detached" }));
+        assert.match(yield* asked(() => field.inputValue()), /^Guten Tag Lena Schmidt,\n\nja, \{\{fields/u);
+
+        // It is said at once, and nothing goes out like this.
+        const gap = main.getByText("No value for {{fields.domain_name}}", { exact: true });
+        yield* asked(() => gap.waitFor());
+        yield* looks(page, problems);
+        // This department asks which domain it is.
+        yield* asked(() =>
+          main.getByRole("combobox", { name: "Department" }).selectOption({ label: "Technical help" }),
+        );
+        yield* asked(() => gap.waitFor({ state: "detached" }));
+        yield* asked(() => main.getByRole("button", { name: "Send", exact: true }).click());
+        yield* asked(() => main.getByText("Nothing to put in for a placeholder ({{fields.domain_name}})").waitFor());
+        assert.include(page.url(), "/admin/tickets/new");
+
+        // What the form says already is in the preview, as the customer gets it.
+        yield* asked(() => main.getByRole("textbox", { name: /^Domain/u }).fill("töchter.de"));
+        yield* asked(() => main.getByRole("button", { name: "Preview", exact: true }).click());
+        yield* asked(() => main.getByRole("region", { name: "Preview" }).getByText("ja, töchter.de kann").waitFor());
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("write a canned reply in its languages, and see how it reads in a ticket while they do", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

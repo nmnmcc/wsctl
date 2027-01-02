@@ -53,6 +53,7 @@ import {
   nextTaker,
   record,
   referenceOf,
+  requireFacts,
   say,
   tellAmong,
   tellingOf,
@@ -402,6 +403,8 @@ export const plan = Effect.fn("Automation.plan")(function* (
     id,
     Effect.fnUntraced(function* (ticket, plannerId) {
       yield* checkAction(does, Option.some(does.departmentId ?? ticket.departmentId));
+      const { message } = yield* toldBy(ticket, does);
+      yield* requireFacts(id, plannerId, message, does.answer === "" ? "does.cannedId" : "does.answer");
       yield* record(ticket, { _tag: "TicketPlanned", ...referenceOf(ticket) });
       const since = yield* known(Effect.map(latestEvent(id), (event) => event ?? undefined));
       const { id: planId } = yield* known(
