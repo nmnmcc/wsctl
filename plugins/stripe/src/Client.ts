@@ -23,9 +23,7 @@ export const version = "2026-12-16.endive";
  * everything, which begins with `sk_`.
  */
 export const RestrictedKey = Setting.Secret.check(
-  Schema.makeFilter((key: Redacted.Redacted) => String.startsWith("rk_")(Redacted.value(key)), {
-    expected: "a restricted key, which begins with rk_",
-  }),
+  Schema.makeFilter((key: Redacted.Redacted) => String.startsWith("rk_")(Redacted.value(key)), Setting.like("rk_…")),
 );
 
 /** Stripe writes currencies in lower case. */

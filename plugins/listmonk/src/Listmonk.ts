@@ -71,7 +71,7 @@ export const listmonk = MailingList.make({
     address: Setting.Address,
     user: Setting.Line,
     token: Setting.Secret,
-    list: Setting.Line.check(Schema.isPattern(/^[1-9]\d{0,9}$/u, { expected: "the number of a list" })),
+    list: Setting.Line.check(Schema.isPattern(/^[1-9]\d{0,9}$/u, Setting.like("42"))),
   }),
   open: ({ address, token, user, ...settings }) =>
     Effect.gen(function* () {

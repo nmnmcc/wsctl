@@ -22,7 +22,7 @@ const Settings = Schema.Struct({
   accessToken: Setting.Secret,
   /** An account takes the currency of its country and no other. */
   currency: Setting.Choice(["USD", "AUD", "CAD", "EUR", "GBP", "JPY"]),
-  locationId: Setting.OptionalLine.check(Schema.isPattern(/^\w{0,50}$/)),
+  locationId: Setting.OptionalLine.check(Schema.isPattern(/^\w{0,50}$/, Setting.like("A–Z, 0–9"))),
   keepMethods: Setting.Flag,
   signatureKey: Setting.OptionalSecret,
 });

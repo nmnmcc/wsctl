@@ -673,7 +673,7 @@ layer(World.layer)("The reader of Blesta", (it) => {
           file: "payments",
           line: 2,
           column: "amount",
-          fault: { _tag: "Field", problem: { _tag: "NotNumber" }, value: "30 EUR" },
+          fault: { _tag: "Field", problem: { _tag: "NotLike", like: "1234.50" }, value: "30 EUR" },
         },
       );
     }),

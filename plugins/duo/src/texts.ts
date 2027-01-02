@@ -30,7 +30,7 @@ export const texts = Plugin.texts({
   "zh-Hans": words({
     about: "在手机上和自己的页面上确认",
     clientId: "客户端 ID",
-    secret: "客户端机密",
+    secret: "客户端密钥",
     host: "API 主机名",
   }),
   "zh-Hant": words({
@@ -53,7 +53,7 @@ export const texts = Plugin.texts({
   }),
   fr: words({
     about: "Demande sur le téléphone et sur ses propres pages",
-    clientId: "ID client",
+    clientId: "Identifiant client",
     secret: "Secret client",
     host: "Nom d’hôte de l’API",
   }),

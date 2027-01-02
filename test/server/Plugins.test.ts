@@ -82,6 +82,12 @@ const ownBank = Plugin.make({
           pay: "Pay at our bank",
           settings: { server: { label: "Mail server" }, password: { label: "Password" } },
         },
+        "card-bank": {
+          label: "Our bank by card",
+          about: "The same bank, which takes cards.",
+          pay: "Pay by card",
+          settings: { shop: { label: "Shop" }, fees: { label: "Fees" } },
+        },
       },
     },
   },
@@ -97,6 +103,14 @@ const ownBank = Plugin.make({
       }),
       "post-bank": Gateway.make({
         settings: Schema.Struct({ server: Setting.Host, password: Setting.Secret }),
+        means: "online",
+        open: () => Effect.succeed({ checkout: () => Failure.unsupported("Nobody pays here.") }),
+      }),
+      "card-bank": Gateway.make({
+        settings: Schema.Struct({
+          shop: Setting.Line.check(Schema.isPattern(/^[A-Z]{2}-\d+$/u, Setting.like("MI-1234567"))),
+          fees: Setting.Percentages,
+        }),
         means: "online",
         open: () => Effect.succeed({ checkout: () => Failure.unsupported("Nobody pays here.") }),
       }),
@@ -166,6 +180,21 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), {
         World.isWith(yield* Effect.flip(tryBank("https://thief.example/")), {
           rule: "module_settings_incomplete",
           detail: "API key",
+        });
+      }),
+    );
+
+    test.effect("are told apart by what is wrong with each", () =>
+      Effect.gen(function* () {
+        const settings = { shop: "1234567", fees: "10 5\nabc" };
+        const save = operation(Payments.saveGateway({ name: "card-bank", enabled: true, settings }));
+        World.isWith(yield* Effect.flip(save), {
+          rule: "module_settings_unfit",
+          detail: "Shop and Fees",
+          problems: {
+            "settings.shop": { _tag: "NotLike", like: "MI-1234567" },
+            "settings.fees": { _tag: "WrongLine", line: 2, text: "abc", shape: "percentages" },
+          },
         });
       }),
     );

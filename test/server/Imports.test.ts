@@ -866,7 +866,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const tried = yield* run(
         {
           customers: [
-            { ...customer, registeredOn: "31.02.2020", passwordHash: String.repeat(5000)("x"), language: "Klingon" },
+            { ...customer, registeredOn: "2020-02-31", passwordHash: String.repeat(5000)("x"), language: "Klingon" },
           ],
           services: [{ ...service, recurringAmount: "4,99" }],
         },
@@ -874,9 +874,9 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       );
       const told = Array.flatMap(tried.entries, ({ problems: all }) => Array.map(all, Struct.get("fault")));
       assert.sameDeepMembers(told, [
-        { _tag: "Field", problem: { _tag: "Misshapen", shape: "date" }, value: "31.02.2020" },
+        { _tag: "Field", problem: { _tag: "Misshapen", shape: "no_such_day" }, value: "2020-02-31" },
         { _tag: "Field", problem: { _tag: "Unknown" }, value: "Klingon" },
-        { _tag: "Field", problem: { _tag: "NotNumber" }, value: "4,99" },
+        { _tag: "Field", problem: { _tag: "NotLike", like: "1234.50" }, value: "4,99" },
       ]);
     }),
   );

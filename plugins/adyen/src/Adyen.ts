@@ -25,7 +25,7 @@ import * as Notifications from "./Notifications.ts";
 import { disputes, payments, requests } from "./Tables.ts";
 
 const LivePrefix = Setting.OptionalLine.check(
-  Schema.isPattern(/^[A-Za-z\d-]*$/, { expected: "the prefix alone, without the rest of the address" }),
+  Schema.isPattern(/^[A-Za-z\d-]*$/, Setting.like("1797a841fbb37ca7-AdyenDemo")),
 );
 
 const Settings = Schema.Struct({

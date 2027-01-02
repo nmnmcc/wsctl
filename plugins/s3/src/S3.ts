@@ -17,9 +17,7 @@ const settings = Schema.Struct({
   /** Such as `https://s3.eu-central-1.amazonaws.com`. */
   endpoint: Setting.Address,
   region: Setting.Line,
-  bucket: Setting.Line.check(
-    Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{2,254}$/u, { expected: "the name of a bucket" }),
-  ),
+  bucket: Setting.Line.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{2,254}$/u, Setting.like("wsctl-backups"))),
   /** What the names of its objects begin with, so that a bucket can hold other things beside them. */
   prefix: Setting.OptionalLine,
   /** Whether the bucket is named in the path of an address and not in its host, as many services other than AWS want. */

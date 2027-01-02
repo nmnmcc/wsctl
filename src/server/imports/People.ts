@@ -71,9 +71,10 @@ export const amountIn =
   (column: string, text = "0"): Judged<Amount.Amount> =>
     must(
       column,
+      // A number it is already, as the column says, so that only the decimals of the currency are left.
       Result.fromOption(Amount.parse(text, decimals), (): ImportFault => ({
         _tag: "Field",
-        problem: { _tag: "NotNumber" },
+        problem: { _tag: "TooPrecise", most: decimals },
         value: text,
       })),
     );

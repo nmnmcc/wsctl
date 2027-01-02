@@ -1,52 +1,12 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, HashSet, Option, pipe, Redacted, Result, Schema, type SchemaAST, String, Struct } from "effect";
+import { Array, Option, pipe, Redacted, Result, Schema, type SchemaAST, String } from "effect";
 import { HttpApi } from "effect/http-api";
 
 import { Registration } from "#domain/Accounts";
 import { Whereabouts } from "#domain/Address";
 import { Api } from "#domain/api/Api";
+import { checksIn } from "#domain/Checks";
 import * as Problem from "#domain/Problem";
-
-const partsOf = (ast: SchemaAST.AST): ReadonlyArray<SchemaAST.AST> => {
-  switch (ast._tag) {
-    case "Arrays":
-      return [...ast.elements, ...ast.rest];
-    case "Objects":
-      return [
-        ...Array.map(ast.propertySignatures, Struct.get("type")),
-        ...Array.flatMap(ast.indexSignatures, ({ parameter, type }) => [parameter, type]),
-      ];
-    case "Union":
-      return ast.types;
-    case "Declaration":
-      return ast.typeParameters;
-    case "Suspend":
-      return [ast.thunk()];
-    default:
-      return [];
-  }
-};
-
-const filtersOf = (check: SchemaAST.Check<unknown>): ReadonlyArray<SchemaAST.Filter<unknown>> =>
-  check._tag === "Filter" ? [check] : Array.flatMap(check.checks, filtersOf);
-
-/** Every check in a schema, with the path to it. */
-const checksIn = (
-  ast: SchemaAST.AST,
-  path: string,
-  above: HashSet.HashSet<SchemaAST.AST> = HashSet.empty(),
-): ReadonlyArray<{ readonly path: string; readonly check: SchemaAST.Filter<unknown> }> =>
-  HashSet.has(above, ast)
-    ? []
-    : [
-        ...pipe(
-          ast.checks ?? [],
-          Array.flatMap(filtersOf),
-          Array.map((check) => ({ path, check })),
-        ),
-        ...Array.flatMap(partsOf(ast), (part) => checksIn(part, path, HashSet.add(above, ast))),
-        ...Array.flatMap(ast.encoding ?? [], ({ to }) => checksIn(to, path, HashSet.add(above, ast))),
-      ];
 
 /** Records are chosen from a list, and nobody types their IDs. */
 const isIdentity = ({ annotations }: SchemaAST.Filter<unknown>): boolean =>

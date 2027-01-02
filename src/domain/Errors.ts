@@ -4,6 +4,7 @@
 import { Effect, ErrorReporter, Schema, Struct } from "effect";
 
 import { Puzzle } from "./Captcha.ts";
+import { Problem } from "./Problem.ts";
 import { CountryCode } from "./Text.ts";
 
 /**
@@ -599,6 +600,8 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
     ...Reason.fields,
     /** The path to the part of what was sent that it is about, such as `products.1`, if there are several. */
     part: Schema.optionalKey(Schema.String),
+    /** What is wrong with each part, by the path to it, where only the server knows what may stand there. */
+    problems: Schema.optionalKey(Schema.Record(Schema.String, Problem)),
     /** How often it can be tried again, if that is counted. */
     triesLeft: Schema.optionalKey(Schema.Int),
     ...spoken,

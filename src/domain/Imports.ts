@@ -22,7 +22,7 @@ import {
 } from "effect";
 
 import { AffiliateCode } from "./Affiliates.ts";
-import { CalendarDate, ofInstant } from "./CalendarDate.ts";
+import { CalendarDate, dayForm, ofInstant } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { AccountHolder, DebitableAccount, MandateReference } from "./Debits.ts";
 import { Rule } from "./Errors.ts";
@@ -33,7 +33,7 @@ import { Money } from "./Money.ts";
 import { NextNumber } from "./Numbering.ts";
 import { inParts } from "./Page.ts";
 import { PaidCycle } from "./Prices.ts";
-import { ofIssue, Problem } from "./Problem.ts";
+import { expects, like, ofIssue, Problem } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
 import * as Rate from "./Rate.ts";
 import { GroupTerms, Terms } from "./Terms.ts";
@@ -91,7 +91,16 @@ export interface Writing {
 }
 
 const unknown: Problem = { _tag: "Unknown" };
-const notNumber: Problem = { _tag: "NotNumber" };
+
+/** The last day of a year, as it can be written in each order. The first is the usual one. */
+export const dayExamples: Readonly<Record<DayOrder, readonly [string, ...ReadonlyArray<string>]>> = {
+  ymd: ["2026-12-31"],
+  dmy: ["31.12.2026", "31/12/2026"],
+  mdy: ["12/31/2026"],
+};
+
+/** An amount, as each mark writes its decimals. */
+export const decimalExamples: Readonly<Record<DecimalMark, string>> = { ".": "1234.50", ",": "1234,50" };
 
 /** What a record is called in the system that it comes from. */
 const SourceId = Schema.String.pipe(Schema.decode(SchemaTransformation.trim())).check(
@@ -151,7 +160,7 @@ const providerNames = partedBy(/[\s,;|/]+/, " ")(Schema.NonEmptyArray(Schema.Str
 
 /** A whole number from one to another. */
 const whole = (minimum: number, maximum: number) =>
-  Schema.String.pipe(
+  Schema.String.check(Schema.isPattern(/^\s*-?\d{1,15}(?:\.0+)?\s*$/, like("25"))).pipe(
     Schema.decodeTo(
       Schema.Int.check(Schema.isBetween({ minimum, maximum })),
       SchemaTransformation.transform({ decode: Number, encode: (count) => `${count}` }),
@@ -166,11 +175,11 @@ const orders: Readonly<Record<DayOrder, (parts: readonly [string, string, string
   mdy: ([month, day, year]) => [year, month, day],
 };
 
-const written = /^(\d{1,4})\D(\d{1,2})\D(\d{1,4})\D*$/;
+const ordered = /^(\d{1,4})\D(\d{1,2})\D(\d{1,4})\D*$/;
 
 /** A day as wsctl writes it, if that is what a text means. */
 const isoDay = (text: string, days: DayOrder): string => {
-  const [, first = "", second = "", third = ""] = written.exec(String.trim(text)) ?? [];
+  const [, first = "", second = "", third = ""] = ordered.exec(String.trim(text)) ?? [];
   // A day that begins with its year means the same everywhere.
   const [year = "", month = "", day = ""] = orders[first.length === 4 ? "ymd" : days]([first, second, third]);
   return year.length === 4 ? `${year}-${two(month)}-${two(day)}` : text;
@@ -206,12 +215,22 @@ const momentOf = (text: string, { days, zone }: Writing): Option.Option<DateTime
  */
 const dayOf = (text: string, writing: Writing): string => {
   const found = String.trim(text);
-  if (!clock.test(found) && !withOffset.test(found)) return isoDay(text, writing.days);
+  const [, written] = clock.exec(found) ?? [];
+  const day = isoDay(written ?? found, writing.days);
+  if (written === undefined && !withOffset.test(found)) return day;
   return Option.match(momentOf(text, writing), {
-    onNone: () => text,
+    // Without such a day there is no such time, and otherwise it is the time that is wrong.
+    onNone: () => (Schema.is(CalendarDate)(day) ? text : day),
     onSome: (moment) => ofInstant(DateTime.setZone(moment, writing.zone)),
   });
 };
+
+/** Whether a text is written as a day is in the files, and that day is one that there is. */
+const daysIn = (writing: Writing, example: string) =>
+  [
+    Schema.makeFilter((text: string) => dayForm.test(dayOf(text, writing)), like(example)).abort(),
+    Schema.makeFilter((text: string) => Schema.is(CalendarDate)(dayOf(text, writing)), expects("no_such_day")).abort(),
+  ] as const;
 
 const noDay = /^(?:0000\D00\D00|00\D00\D0000)(?:[\sT]+00:00(?::00)?)?$/;
 
@@ -242,9 +261,7 @@ const plain = (text: string, decimal: DecimalMark): Option.Option<string> => {
 };
 
 /** An amount in the currency of its customer, which is known once all records are read. */
-const Decimal = Schema.String.check(
-  Schema.isPattern(/^-?\d{1,15}(?:\.\d{1,8})?$/, { expected: "an amount such as 12.50", problem: notNumber }),
-);
+const Decimal = Schema.String.check(Schema.isPattern(/^-?\d{1,15}(?:\.\d{1,8})?$/, like(decimalExamples["."])));
 
 const address = {
   address1: maybe(Line),
@@ -267,12 +284,17 @@ export const HowMany = whole(0, 1_000_000);
 
 /** The columns of each file, with what may stand in them. */
 export const columnsFor = (writing: Writing) => {
-  const Day = reading((text) => dayOf(text, writing)).pipe(Schema.decodeTo(CalendarDate));
+  const Day = Schema.String.check(...daysIn(writing, dayExamples[writing.days][0])).pipe(
+    Schema.decodeTo(
+      CalendarDate,
+      SchemaTransformation.transform<string, string>({
+        decode: (text) => dayOf(text, writing),
+        encode: (text) => text,
+      }),
+    ),
+  );
   const Figure = Schema.String.check(
-    Schema.makeFilter((text) => Option.isSome(plain(text, writing.decimal)), {
-      expected: `an amount such as 12${writing.decimal}50`,
-      problem: notNumber,
-    }),
+    Schema.makeFilter((text) => Option.isSome(plain(text, writing.decimal)), like(decimalExamples[writing.decimal])),
   );
   const Sum = Figure.pipe(
     Schema.decodeTo(
@@ -283,7 +305,7 @@ export const columnsFor = (writing: Writing) => {
       }),
     ),
   );
-  const Percent = Schema.String.pipe(
+  const Percent = Figure.pipe(
     Schema.decodeTo(
       Rate.Share,
       SchemaTransformation.transform({
@@ -298,11 +320,10 @@ export const columnsFor = (writing: Writing) => {
       }),
     ),
   );
+  const momentExample = `${dayExamples[writing.days][0]} 13:45`;
   const Moment = Schema.String.check(
-    Schema.makeFilter((text) => Option.isSome(momentOf(text, writing)), {
-      expected: "a day with a time, such as 2026-04-01 13:45",
-      problem: { _tag: "Misshapen", shape: "date" },
-    }),
+    ...daysIn(writing, momentExample),
+    Schema.makeFilter((text) => Option.isSome(momentOf(text, writing)), like(momentExample)),
   ).pipe(
     Schema.decodeTo(
       Schema.DateTimeUtc,

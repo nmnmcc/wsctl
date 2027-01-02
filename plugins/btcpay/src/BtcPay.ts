@@ -31,7 +31,7 @@ const Name = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9]{1,64}$/u, { expe
 
 const Settings = Schema.Struct({
   address: Setting.Address,
-  store: Setting.Line.check(Schema.isPattern(/^[A-Za-z0-9]{1,64}$/u, { expected: "the ID of a store" })),
+  store: Setting.Line.check(Schema.isPattern(/^[A-Za-z0-9]{1,64}$/u, Setting.like("A–Z, a–z, 0–9"))),
   apiKey: Setting.Secret,
   webhookSecret: Setting.OptionalSecret,
 });

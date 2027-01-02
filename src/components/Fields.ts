@@ -1,17 +1,5 @@
 /** The fields of forms, with their labels and with what is wrong with them. */
-import {
-  Array,
-  Equal,
-  identity,
-  Match,
-  Option,
-  pipe,
-  Predicate,
-  Redacted,
-  String,
-  Struct,
-  type DateTime,
-} from "effect";
+import { Array, identity, Match, Option, pipe, Predicate, Redacted, String, Struct, type DateTime } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -72,7 +60,9 @@ export interface Parts<Whole> {
   readonly whole: Form.Cell<Whole, Whole>;
   readonly known: Whole;
   readonly unsaved: number;
-  readonly former: Whole;
+  readonly canGoBack: boolean;
+  readonly canGoOn: boolean;
+  readonly place: Form.Placed | null;
   readonly submission: Submission;
   readonly wasTried: boolean;
   readonly isChanged: (path: string) => boolean;
@@ -94,6 +84,9 @@ export interface Parts<Whole> {
   readonly sends: View.Part<"button", [next: Whole]>;
   readonly otherwise: View.Part<"button", []> | null;
   readonly changes: View.Part<"button", [next: Whole]>;
+  readonly moves: View.Part<"button", [next: Whole, place: Form.Placed]>;
+  readonly back: View.Part<"button", []>;
+  readonly on: View.Part<"button", []>;
   readonly completes: View.Part<"textarea", [next: Whole]>;
 }
 
@@ -119,6 +112,8 @@ interface Lines {
 /** The first field of a part, which also tells what is wrong with the part as a whole. */
 interface Leading extends Labelled {
   readonly wrong?: Problem | undefined;
+  /** What a number looks like here. */
+  readonly like?: string | undefined;
 }
 
 export interface Texted extends Leading {
@@ -163,25 +158,33 @@ const missing: Problem = { _tag: "Missing" };
 
 const isBlank = (text: string): boolean => String.trim(text) === "";
 
-/** Numbers as the reader writes them. */
+/** Numbers as the reader writes them, of which one is an example. */
 const numbers = (
   show: (value: number) => string,
   read: (text: string) => Option.Option<number>,
+  example: number,
 ): Form.Notation<number> => ({
   show: (value) => (globalThis.Number.isFinite(value) ? show(value) : ""),
   read: (text) => (isBlank(text) ? noNumber : Option.getOrElse(read(text), () => unreadableNumber)),
+  like: show(example),
 });
 
-const optionally = <A>({ read, show }: Form.Notation<A>): Form.Notation<A | null> => ({
+const optionally = <A>({ read, show, ...notation }: Form.Notation<A>): Form.Notation<A | null> => ({
+  ...notation,
   show: (value) => (value === null ? "" : show(value)),
   read: (text) => (isBlank(text) ? null : read(text)),
 });
+
+/** Whoever wrote no number is shown one as this very field has it. */
+const shown = (problem: Problem | undefined, like: string | undefined): Problem | undefined =>
+  problem?._tag === "NotNumber" && like !== undefined ? { _tag: "NotLike", like } : problem;
 
 /** Amounts of a currency as the reader writes them. */
 export const amountsOf = ({ format }: Wording, currency: Currency): Form.Notation<number> =>
   numbers(
     (amount) => format.amount({ amount: Amount.Amount.make(amount), currency }),
     (typed) => format.parseAmount(typed, currency.decimals),
+    1250 * 10 ** currency.decimals,
   );
 
 const nothing = Redacted.make("");
@@ -221,7 +224,7 @@ export const of = <M, Whole extends object>(
   /** What every field says of itself, whatever it looks like. */
   const about = (
     path: string,
-    { hint, isDemanded = false, label, refused, wrong }: Leading,
+    { hint, isDemanded = false, label, like, refused, wrong }: Leading,
     isRequired: boolean,
     isEmpty: boolean,
   ): About => ({
@@ -229,8 +232,9 @@ export const of = <M, Whole extends object>(
     label,
     hint,
     problem:
+      said(shown(form.problem(path), like)) ??
       saidBy(path) ??
-      said(form.problem(path) ?? wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)) ??
+      said(wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)) ??
       refused,
     isRequired: isRequired || isDemanded,
   });
@@ -290,8 +294,13 @@ export const of = <M, Whole extends object>(
     look: Typed,
   ) => {
     const { path, set, value } = Form.inNotation(cell, notation);
-    return typed(path, options, isRequired, form.draft({ path, set, value }), look, (next, tell) =>
-      tell(set(next), { [path]: next }),
+    return typed(
+      path,
+      { ...options, like: notation.like },
+      isRequired,
+      form.draft({ path, set, value }),
+      look,
+      (next, tell) => tell(set(next), { [path]: next }),
     );
   };
 
@@ -702,21 +711,43 @@ export const of = <M, Whole extends object>(
   /** What an entry is called that has no name. Its group says of what it is one. */
   const numberOf = (index: number): string => format.number(index + 1);
 
-  /** The buttons that move an entry of a list, or take it out. */
-  const placing = <A>(list: Form.Cell<ReadonlyArray<A>, Whole>, index: number, isRemovable: boolean) =>
-    h.div
-      .class("entry-changes")
-      .children(
-        changesBeside("up", common.moveUp, numberOf(index), Form.moved(list, index, -1), index > 0),
-        changesBeside(
-          "down",
-          common.moveDown,
-          numberOf(index),
-          Form.moved(list, index, 1),
-          index < list.value.length - 1,
-        ),
-        changesBeside("delete", common.takeOut, numberOf(index), Form.removed(list, index), isRemovable),
+  /** The buttons that move an entry of a list, or take it out. Whoever does not see where it goes hears it. */
+  const placing = <A>(
+    list: Form.Cell<ReadonlyArray<A>, Whole>,
+    index: number,
+    isRemovable: boolean,
+    /** What the entry is called, as far as it has a name. */
+    name: string,
+    /** What is moved if it has none. */
+    nameless = numberOf(index),
+  ) => {
+    const called = name === "" ? numberOf(index) : name;
+    const moving = (icon: "down" | "up", label: string, by: -1 | 1) => {
+      const isPossible = index + by >= 0 && index + by < list.value.length;
+      return form.moves(
+        IconButton(h, { icon, label, isOff: !isPossible }).attr("aria-label", common.about(label, called)),
+        Form.moved(list, index, by),
+        { list: list.path, index, by },
       );
+    };
+    return h.div.class("entry-changes").children(
+      moving("up", common.moveUp, -1),
+      moving("down", common.moveDown, 1),
+      changesBeside("delete", common.takeOut, called, Form.removed(list, index), isRemovable),
+      h.p
+        .class("unseen")
+        .attr("role", "status")
+        .children(
+          form.place?.list === list.path &&
+            form.place.index === index &&
+            common.places.place(
+              name === "" ? nameless : name,
+              format.count(index + 1),
+              format.count(list.value.length),
+            ),
+        ),
+    );
+  };
 
   /** Any number of entries that have the same fields, and below them what adds one. */
   const added = <A, C extends View.Content<M, any>, D extends View.Children<M>[number]>(
@@ -726,6 +757,7 @@ export const of = <M, Whole extends object>(
       isLasting = () => false,
       isOrdered,
       isShown = () => true,
+      named = () => "",
       ...options
     }: Labelled & {
       readonly entry: (cell: Form.Cell<A, Whole>) => C;
@@ -735,6 +767,8 @@ export const of = <M, Whole extends object>(
       readonly isShown?: (value: A) => boolean;
       /** Whether it matters which of them comes first. */
       readonly isOrdered?: boolean;
+      /** What an entry is called, or nothing as long as it has no name. */
+      readonly named?: (value: A) => string;
     },
     adding: D,
   ) => {
@@ -758,14 +792,14 @@ export const of = <M, Whole extends object>(
             .children(
               h.div.class("entry-fields").children(entry(each)),
               isOrdered === true
-                ? placing(cell, index, !isLasting(each.value))
+                ? placing(cell, index, !isLasting(each.value), named(each.value), called)
                 : h.div
                     .class("entry-changes")
                     .children(
                       changesBeside(
                         "delete",
                         common.takeOut,
-                        numberOf(index),
+                        named(each.value) === "" ? numberOf(index) : named(each.value),
                         Form.removed(cell, index),
                         !isLasting(each.value),
                       ),
@@ -922,20 +956,22 @@ export const of = <M, Whole extends object>(
 
   // Without separators of thousands, as people type a number and as fields of amounts write theirs: a port or the
   // number of a client at an accountant's is no amount.
-  const integers = numbers(format.decimal, (line) => format.parseAmount(line, 0));
-  const rates = numbers((rate) => format.percentage(Rate.Rate.make(rate)), format.parseRate);
-  const decimals = numbers(format.decimal, format.parseDecimal);
-  const durations = numbers(format.worked, format.parseWorked);
+  const integers = numbers(format.decimal, (line) => format.parseAmount(line, 0), 25);
+  const rates = numbers((rate) => format.percentage(Rate.Rate.make(rate)), format.parseRate, 7500);
+  const decimals = numbers(format.decimal, format.parseDecimal, 2.5);
+  const durations = numbers(format.worked, format.parseWorked, 90);
   const amounts = (currency: Currency) => amountsOf(words, currency);
 
   const unitPrices = (currency: Currency) =>
     numbers(
       (price) => format.unitAmount(UnitPrice.make(price), currency),
       (line) => format.parseAmount(line, currency.decimals + finerDecimals),
+      25 * 10 ** (currency.decimals + finerDecimals - 1),
     );
   const quantities = numbers(
     (quantity) => format.decimal(quantity / thousandths),
     (line) => format.parseAmount(line, 3),
+    2.5 * thousandths,
   );
 
   const chosen = <A>(
@@ -1290,26 +1326,26 @@ export const of = <M, Whole extends object>(
     /** Sends the form, and says what went wrong. */
     submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
     /**
-     * The end of a form that changes what is there: it says how much is not saved yet, and leads back to how it was. It stays
-     * in view as long as something is different, also if the form has saved that by itself.
+     * The end of a form that changes what is there: it says how much is not saved yet, and leads back one step after the
+     * other, and on again. It stays in view as long as something is different, also if the form has saved that by itself.
      */
     save: (look?: Look, otherwise?: string, saved?: string) => {
-      const { former, maySend, savesItself, submission, unsaved } = form;
+      const { canGoBack, canGoOn, isRecord, maySend, savesItself, submission, unsaved } = form;
       if (!maySend) return null;
-      const isChanged = form.isRecord && !Equal.equals(form.whole.value, former);
+      const isUnsaved = isRecord && !savesItself && unsaved > 0;
+      const isOpen = isUnsaved || (isRecord && (canGoOn || (savesItself && canGoBack)));
       const send = Submit(h, common.save, submission, look, false, saved);
       return h.div
-        .class("stack", isChanged && "unsaved")
+        .class("stack", isOpen && "unsaved")
         .children(
           outcome,
           h.div
             .class("row")
             .children(
-              isChanged &&
-                !savesItself &&
-                h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
+              isUnsaved && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
               savesItself && h.span.class("faint").children(common.savesItself),
-              isChanged && form.changes(Button(h, { label: common.undo, look: "text" }), former),
+              isOpen && form.back(Button(h, { label: common.undo, look: "text", isOff: !canGoBack })),
+              isOpen && form.on(Button(h, { label: common.redo, look: "text", isOff: !canGoOn })),
               otherwise === undefined || form.otherwise === null
                 ? send
                 : h.div

@@ -59,7 +59,7 @@ export const texts = Plugin.texts({
     about: "Point d’accès en Belgique",
     settings: {
       apiKey: {
-        label: "Clé API",
+        label: "Clé d’API",
       },
     },
   }),

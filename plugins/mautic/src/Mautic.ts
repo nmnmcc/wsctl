@@ -97,7 +97,7 @@ export const mautic = MailingList.make({
     address: Setting.Address,
     user: Setting.Line,
     password: Setting.Secret,
-    segment: Setting.Line.check(Schema.isPattern(/^[1-9]\d{0,9}$/u, { expected: "the number of a segment" })),
+    segment: Setting.Line.check(Schema.isPattern(/^[1-9]\d{0,9}$/u, Setting.like("42"))),
   }),
   open: ({ address, password, segment, user }) =>
     Effect.gen(function* () {

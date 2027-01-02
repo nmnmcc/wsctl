@@ -82,7 +82,7 @@ const doneIfThere = (answer: Http.Answer) => (answer.status === 404 ? Effect.voi
 export const brevo = MailingList.make({
   settings: Schema.Struct({
     key: Setting.Secret,
-    list: Setting.Line.check(Schema.isPattern(/^[1-9]\d{0,9}$/u, { expected: "the number of a list" })),
+    list: Setting.Line.check(Schema.isPattern(/^[1-9]\d{0,9}$/u, Setting.like("42"))),
   }),
   open: ({ key, ...settings }) =>
     Effect.gen(function* () {

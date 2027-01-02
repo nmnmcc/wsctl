@@ -174,7 +174,7 @@ export const texts = Plugin.texts({
       pay: "Payer avec Alipay",
       settings: {
         clientId: {
-          label: "ID client",
+          label: "Identifiant client",
         },
         privateKey: {
           label: "Clé privée",

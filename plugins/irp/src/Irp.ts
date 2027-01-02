@@ -18,7 +18,7 @@ import { connect, type Denied, Irn, type Registered, troubled } from "./Portal.t
 /** What NIC publishes of its calls. Other portals, and those between them and a company, may have other paths. */
 export const paths = { signIn: "eivital/v1.04/auth", invoice: "eicore/v1.03/Invoice" };
 const Path = Setting.OptionalLine.check(
-  Schema.isPattern(/^(?:\/?[\w.~-]+(?:\/[\w.~-]+)*\/?)?$/u, { expected: paths.invoice }),
+  Schema.isPattern(/^(?:\/?[\w.~-]+(?:\/[\w.~-]+)*\/?)?$/u, Setting.like(paths.invoice)),
 );
 const pathOr = (usual: string, path: string): string => `/${String.replace(/^\/|\/$/gu, "")(path) || usual}`;
 
@@ -101,7 +101,9 @@ export const irp = InvoiceSystem.make({
     address: Setting.Address,
     signInPath: Path,
     invoicePath: Path,
-    gstin: Setting.Line.check(Schema.makeFilter((entered) => gstinForm.test(bare(entered)), { expected: "a GSTIN" })),
+    gstin: Setting.Line.check(
+      Schema.makeFilter((entered) => gstinForm.test(bare(entered)), Setting.like("27AAPFU0939F1ZV")),
+    ),
     user: Setting.Line,
     password: Setting.Secret,
     clientId: Setting.Line,

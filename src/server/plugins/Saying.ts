@@ -1,7 +1,9 @@
 /** The words of plugins, as the loader reads them: each in English, and in every other language that has it. */
 import { Array, Option, Predicate, Record, Schema, String, Struct } from "effect";
 
+import { checksIn } from "#domain/Checks";
 import { type Field, fieldsOf, type SettingsSchema, type Words } from "#domain/Modules";
+import { ofCheck } from "#domain/Problem";
 import { languagesOf } from "#domain/Translated";
 import type { Plugin } from "#plugin/Plugin";
 import { isDemanding, isSetting } from "#plugin/Setting";
@@ -57,12 +59,23 @@ const wrongOccasion = (
 /** What is wrong with the settings of something, apart from their words. */
 export const wrongSettings = (settings: SettingsSchema, of: string): ReadonlyArray<string> => {
   const fields = fieldsOf(settings);
-  return Array.flatMap(fields, (field) => [
-    ...(isSetting(Struct.get(settings.fields, field.name))
-      ? []
-      : [`The setting ${field.name} of ${of} is no shape of Setting, so no form can draw it.`]),
-    ...Array.map(wrongOccasion(field, fields, settings), (problem) => `The setting ${field.name} of ${of} ${problem}`),
-  ]);
+  const unnamed = Array.filter(checksIn(settings.ast, of), ({ check }) => Option.isNone(ofCheck(check)));
+  return [
+    ...Array.map(
+      unnamed,
+      ({ check, path }) =>
+        `A check of ${path} has no words for what is wrong: ${check.annotations?.expected ?? "it expects something"}. Setting.like shows an example instead.`,
+    ),
+    ...Array.flatMap(fields, (field) => [
+      ...(isSetting(Struct.get(settings.fields, field.name))
+        ? []
+        : [`The setting ${field.name} of ${of} is no shape of Setting, so no form can draw it.`]),
+      ...Array.map(
+        wrongOccasion(field, fields, settings),
+        (problem) => `The setting ${field.name} of ${of} ${problem}`,
+      ),
+    ]),
+  ];
 };
 
 /** Settings with the words that stand at them, and those whose words are missing. */

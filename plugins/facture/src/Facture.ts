@@ -118,7 +118,7 @@ export const facture = InvoiceSystem.make({
     clientSecret: Setting.Secret,
     organization: Setting.OptionalLine,
     address: Setting.OptionalLine.check(
-      Schema.makeFilter((text) => text === "" || isInDirectory(text), { expected: "an address in the directory" }),
+      Schema.makeFilter((text) => text === "" || isInDirectory(text), Setting.like("123456789_00012")),
     ),
     vat: Setting.Choice(["payments", "debits", "franchise"]),
     penalties: Note,

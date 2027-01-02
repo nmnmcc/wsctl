@@ -72,7 +72,7 @@ export const texts = Plugin.texts({
     pay: "Payer en bitcoins",
     address: "Adresse",
     store: "Identifiant de la boutique",
-    apiKey: "Clé API",
+    apiKey: "Clé d’API",
     webhookSecret: "Clé de signature du webhook",
   }),
   "pt-BR": words({

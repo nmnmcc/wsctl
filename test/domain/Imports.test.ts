@@ -1,8 +1,9 @@
 /** How the files of another system write amounts, days and times, and what is no value in them. */
 import { assert, describe, it } from "@effect/vitest";
-import { Array, DateTime, Option, Schema } from "effect";
+import { Array, DateTime, Option, pipe, Result, Schema } from "effect";
 
 import { columnsFor, type DayOrder, type DecimalMark } from "#domain/Imports";
+import { ofIssue } from "#domain/Problem";
 
 const berlin = DateTime.zoneMakeNamedUnsafe("Europe/Berlin");
 const columnsWith = (changes: { readonly days?: DayOrder; readonly decimal?: DecimalMark }) =>
@@ -21,6 +22,15 @@ const moment = (text: string, days: DayOrder) =>
 /** A day as it is understood. */
 const day = (text: string, days: DayOrder) =>
   Option.getOrNull(Schema.decodeOption(columnsWith({ days }).payments.fields.paidOn)(text));
+
+/** What is wrong with a day. */
+const problemOf = (text: string, days: DayOrder) =>
+  pipe(
+    Schema.decodeResult(columnsWith({ days }).payments.fields.paidOn, { reportInput: true })(text),
+    Result.getFailure,
+    Option.flatMap(({ issue }) => Option.fromNullishOr(ofIssue(issue).get(""))),
+    Option.getOrNull,
+  );
 
 describe("An amount in the files of another system", () => {
   it("has its decimals behind the mark that the plan names", () => {
@@ -58,6 +68,13 @@ describe("A day in the files of another system", () => {
   it("is that of the clock there, if the time says how far another clock is from UTC", () => {
     assert.strictEqual(day("2026-12-14T23:30:00Z", "ymd"), "2026-12-15");
     assert.strictEqual(day("2026-12-14T23:30:00+01:00", "ymd"), "2026-12-14");
+  });
+
+  it("is refused in other words if it is written like one, but the calendar does not have it", () => {
+    for (const text of ["2026-02-30", "30.02.2026", "2026-02-30 09:00"])
+      assert.deepStrictEqual(problemOf(text, "dmy"), { _tag: "Misshapen", shape: "no_such_day" }, text);
+    for (const text of ["02/30/2026", "2026-12-14 25:00", "soon"])
+      assert.deepStrictEqual(problemOf(text, "dmy"), { _tag: "NotLike", like: "31.12.2026" }, text);
   });
 
   it("is refused if it is none, or in another order", () => {

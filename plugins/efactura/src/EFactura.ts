@@ -70,7 +70,7 @@ export const efactura = InvoiceSystem.make({
   most,
   settings: Schema.Struct({
     environment: Setting.Choice(["production", "test"]),
-    cif: Setting.Line.check(Schema.makeFilter((text) => isCui(cuiIn(text)), { expected: "a CIF" })),
+    cif: Setting.Line.check(Schema.makeFilter((text) => isCui(cuiIn(text)), Setting.like("RO12345674"))),
     clientId: Setting.Line,
     clientSecret: Setting.Secret,
     refreshToken: Setting.Secret,

@@ -163,11 +163,12 @@ const checked = Effect.fnUntraced(function* (
   const codec = accountOf(schema);
   // What is left out is blank, so that whoever knows a module from before it had some setting is not refused for that.
   const filled = Struct.assign(blankSettings(fields), given);
-  const whole = yield* Schema.decodeEffect(codec)({ settings: filled }, { errors: "all" }).pipe(
+  const whole = yield* Schema.decodeEffect(codec)({ settings: filled }, { errors: "all", reportInput: true }).pipe(
     Effect.catchTag("SchemaError", ({ issue }) =>
       Effect.flatMap(inquiry(officeWording), ({ format, language }) => {
+        const problems = Problem.ofIssue(issue);
         const wrong = Array.dedupe(
-          Array.filterMap(Array.fromIterable(Problem.ofIssue(issue).keys()), (path) => {
+          Array.filterMap(Array.fromIterable(problems.keys()), (path) => {
             const [first, setting] = String.split(path, ".");
             return first === "settings" && setting !== undefined ? Result.succeed(setting) : Result.failVoid;
           }),
@@ -184,6 +185,8 @@ const checked = Effect.fnUntraced(function* (
             rule: isWhole ? "module_settings_unfit" : "module_settings_incomplete",
             ...(Array.isReadonlyArrayNonEmpty(named) ? { detail: format.list(named) } : {}),
             ...(first !== undefined && Array.isReadonlyArrayEmpty(others) ? { part: `settings.${first.name}` } : {}),
+            // A check without a name is wrong in a way that nobody can be told.
+            problems: Record.filter(Record.fromEntries(problems), ({ _tag }) => _tag !== "Unknown"),
           }),
         );
       }),

@@ -151,6 +151,15 @@ const outermost = (places: ReadonlyArray<Place>): Option.Option<Place> =>
 /** Whether two paths end alike, as a form may hold only a part of what is sent, or have it in a part of its own. */
 const isWithin = (one: string, other: string): boolean => one === other || String.endsWith(`.${other}`)(one);
 
+/** Where a form has a part of what was sent, also if it has left that out, as it does with a secret that stays as it is. */
+export const partIn = (sent: unknown, part: string): string => {
+  const parent = String.replace(/\.[^.]*$/u, "")(part);
+  return pipe(
+    outermost(Array.filter(placesIn(sent), ({ path }) => isWithin(path, parent))),
+    Option.match({ onNone: () => part, onSome: ({ path }) => path + String.slice(parent.length)(part) }),
+  );
+};
+
 /** The path to what a denial is about in what was sent, if it is about one part of it. */
 export const blamedIn = (denial: Denial, sent: unknown): Option.Option<string> => {
   const part = denial._tag === "Refused" || denial._tag === "NotFound" ? denial.part : undefined;

@@ -595,7 +595,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.expect(Locator.text("1 Änderung")).toExist();
       yield* play.click(undo);
       yield* play.expect(port).toHaveValue("65535");
-      yield* play.expect(undo).toBeAbsent();
+      yield* play.expect(undo).toHaveAttribute("aria-disabled", "true");
     }),
   );
 
@@ -653,7 +653,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       assert.deepStrictEqual(yield* Ref.get(saved), ["Second"]);
       yield* play.click(undo);
       yield* play.expect(note).toHaveValue("First");
-      yield* play.expect(undo).toBeAbsent();
+      yield* play.expect(undo).toHaveAttribute("aria-disabled", "true");
       yield* TestClock.adjust("2 seconds");
       assert.deepStrictEqual(yield* Ref.get(saved), ["Second", "First"]);
 
@@ -738,6 +738,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.click(save);
       yield* play.expect(price).toHaveValue("viel");
       yield* play.expect(price).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(Locator.text("Format: 1250,00", { exact: false })).toExist();
     }),
   );
 

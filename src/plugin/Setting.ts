@@ -33,7 +33,7 @@ import {
   type SettingFields,
   severalLines,
 } from "#domain/Modules";
-import { expects } from "#domain/Problem";
+import { like as isLike, ofLines } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
 import {
   type CountryCode,
@@ -46,6 +46,9 @@ import {
   WebAddress,
 } from "#domain/Text";
 import { TranslatedBody, TranslatedNotes } from "#domain/Translated";
+
+/** A text of several lines that has more than blank ones. */
+const filledIn = Schema.isPattern(/\S/, { expected: "some text", problem: { _tag: "Missing" } });
 
 /** Marks the schemas of this module, which are the only ones that a form can draw. */
 const shape = { "wsctl/setting": true } as const;
@@ -77,7 +80,7 @@ export const Email = EmailAddress.annotate(shape);
  *
  * @since 0.1.0
  */
-export const Text = Notes.check(Schema.isPattern(/\S/)).annotate({ ...shape, ...severalLines });
+export const Text = Notes.check(filledIn).annotate({ ...shape, ...severalLines });
 
 /**
  * The address of a server that the module speaks to, with `https`, or also with
@@ -119,7 +122,7 @@ export const OptionalSecret = Schema.optionalKey(Secret);
  *
  * @since 0.1.0
  */
-export const SecretText = Schema.Redacted(Notes.check(Schema.isPattern(/\S/))).annotate({ ...shape, ...severalLines });
+export const SecretText = Schema.Redacted(Notes.check(filledIn)).annotate({ ...shape, ...severalLines });
 
 /**
  * Something that is switched on or off.
@@ -145,6 +148,28 @@ export const Number = Schema.Int.annotate(shape);
 export const optional = <S extends typeof Number>(number: S) => Schema.NullOr(number).annotate(shape);
 
 /**
+ * What a check says of a setting: that it is written like an example, such as
+ * `rk_…`. Whoever fills in the form is told that in their own language, and not
+ * only that something is wrong. The example is the same in all of them.
+ *
+ * **Example** (A key that begins like all of its kind)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Schema } from "effect"
+ * import { Setting } from "@nmnmcc/wsctl/plugin"
+ *
+ * const project = Setting.Line.check(Schema.isPattern(/^prj_/, Setting.like("prj_…")))
+ *
+ * deepStrictEqual(Schema.is(project)("prj_12"), true)
+ * deepStrictEqual(Schema.is(project)("12"), false)
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const like: (example: string) => Schema.Annotations.Filter = isLike;
+
+/**
  * A currency by its code, such as `EUR`.
  *
  * @since 0.1.0
@@ -159,8 +184,9 @@ export const Currency = CurrencyCode.annotate(shape);
  * @since 0.1.0
  */
 export const Percentages = Notes.check(
+  filledIn,
   Schema.isMaxLength(1000),
-  Schema.isPattern(/^(?:\s*\d{1,9} +(?:100|\d{1,2}(?:\.\d{1,3})?) *(?:\n|$))+\s*$/, expects("percentages")),
+  ofLines(/^\d{1,9} +(?:100|\d{1,2}(?:\.\d{1,3})?)$/, "percentages"),
 ).annotate({ ...shape, ...severalLines });
 
 /**
@@ -208,7 +234,7 @@ export const percentageAt = (
  */
 export const TaxNames = Notes.check(
   Schema.isMaxLength(5000),
-  Schema.isPattern(/^(?:\s*(?:[A-Z]{2} +)?(?:100|\d{1,2}(?:\.\d{1,3})?) +\S.*(?:\n|$))*\s*$/u, expects("tax_names")),
+  ofLines(/^(?:[A-Z]{2} +)?(?:100|\d{1,2}(?:\.\d{1,3})?) +\S/u, "tax_names"),
 ).annotate({ ...shape, ...severalLines });
 
 /**

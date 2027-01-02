@@ -2,11 +2,13 @@
  * The commands that take over the records of another system from a folder, or try to. What was refused is written into
  * another folder, from which the import can go on.
  */
-import { Array, Console, Effect, Option, Path, pipe, Record, Schema, Struct } from "effect";
+import { Array, Console, Effect, Option, Path, pipe, Record, Schema, String, Struct } from "effect";
 
 import {
   choiceIn,
-  type DayOrder,
+  dayExamples,
+  DayOrder,
+  decimalExamples,
   type ImportEntry,
   type ImportFault,
   type ImportMode,
@@ -30,9 +32,6 @@ import * as Installations from "#server/Installations";
 import { answer, format, table, tally } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
 import { nameOf, planName, readEnclosures, readFiles, readPlan, writeFolder, writeInto } from "./Folder.ts";
-
-/** The last day of a year, as each order writes it. */
-const dayExamples: Readonly<Record<DayOrder, string>> = { ymd: "2026-12-31", dmy: "31.12.2026", mdy: "12/31/2026" };
 
 const faultText = (fault: ImportFault, words: Format): string =>
   importFaultText(fault, { format: words, messages: { common, rule: catalogs.en.rule } }, imports);
@@ -67,8 +66,11 @@ const advice = (plan: ImportPlan, { entries, faults, met, unassigned }: ImportRe
   const wrong = Array.flatMap(all, ({ fault }): ReadonlyArray<Problem> =>
     fault._tag === "Field" ? [fault.problem] : [],
   );
-  const isDay = Array.some(wrong, (problem) => problem._tag === "Misshapen" && problem.shape === "date");
-  const isNumber = Array.some(wrong, ({ _tag }) => _tag === "NotNumber");
+  const isNotLike = (example: string) =>
+    Array.some(wrong, (problem) => problem._tag === "NotLike" && String.startsWith(example)(problem.like));
+  const isDay = isNotLike(dayExamples[plan.days][0]);
+  const isNumber = isNotLike(decimalExamples[plan.decimal]);
+  const orders = Array.map(DayOrder.literals, (order) => `"${order}" for ${Array.join(dayExamples[order], " or ")}`);
   const open = Array.filter(met, ({ id }) => !Array.contains(plan.same, id));
   const [proven, others] = [
     Array.filter(open, Struct.get("isProven")),
@@ -82,7 +84,7 @@ const advice = (plan: ImportPlan, { entries, faults, met, unassigned }: ImportRe
   return [
     ...(isDay
       ? [
-          `Days are read as ${dayExamples[plan.days]}. ${planName} can say otherwise: "days": "ymd" for ${dayExamples.ymd}, "dmy" for ${dayExamples.dmy}, "mdy" for ${dayExamples.mdy}.`,
+          `Days are read as ${dayExamples[plan.days][0]}. ${planName} can say otherwise: "days": ${Array.join(orders, ", ")}.`,
         ]
       : []),
     ...(isNumber

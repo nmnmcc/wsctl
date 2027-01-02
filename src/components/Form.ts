@@ -32,11 +32,11 @@ import {
   Struct,
 } from "effect";
 import { Command, Component, Mount, Subscription, UiSchema, type View } from "effect/ui";
-import { Html, HtmlSubscription } from "effect/ui/html";
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 import { FormFocusInvalid } from "effect/ui/kit";
 
-import { blamedIn, placesIn } from "#domain/Blame";
+import { blamedIn, partIn, placesIn } from "#domain/Blame";
 import { hasParts } from "#domain/Parts";
 import type { Need } from "#domain/Permission";
 import * as Problem from "#domain/Problem";
@@ -146,6 +146,8 @@ const partAt = (whole: unknown, path: string): Option.Option<unknown> =>
 export interface Notation<A> {
   readonly show: (value: A) => string;
   readonly read: (text: string) => A;
+  /** Some value in it, for whoever has written what does not read as one. */
+  readonly like?: string;
 }
 
 export const inNotation = <A, Whole>(
@@ -228,20 +230,26 @@ export type Within<Whole> = <M>(
 export type Draw<Whole> = (h: Html.H<Change<Whole>>) => Drawn<Change<Whole>>;
 
 const Root = Html.ref("Form", "form");
+/** The button that moves an entry of a list, which goes along with it. */
+const Mover = Html.ref("Mover", "button");
+const moverOf = ({ by, index, list }: Placed) => Mover.at(`${list}.${index}.${by}`);
 
-/** How many parts of a whole are different. A list is one part, as an entry that is added moves all others. */
-const differences = (one: unknown, other: unknown): number =>
-  Equal.equals(one, other)
-    ? 0
-    : Predicate.isReadonlyObject(one) && Predicate.isReadonlyObject(other)
-      ? pipe(
-          Array.union(Record.keys(one), Record.keys(other)),
-          Array.map((key) => differences(one[key], other[key])),
-          Number.sumAll,
-          // What has no parts to compare, such as a file or a secret, is one itself.
-          Number.max(1),
-        )
-      : 1;
+/**
+ * The paths of the parts of a whole that are different. A list is there once for each entry that came, went or was changed,
+ * and once if its entries only stand in another order.
+ */
+const differences = (one: unknown, other: unknown, path = ""): ReadonlyArray<string> => {
+  if (Equal.equals(one, other)) return [];
+  if (Array.isArray(one) && Array.isArray(other)) {
+    const [gone, came] = [Array.difference(one, other).length, Array.difference(other, one).length];
+    return Array.replicate(path, Math.max(1, gone, came, Math.abs(one.length - other.length)));
+  }
+  if (!Predicate.isReadonlyObject(one) || !Predicate.isReadonlyObject(other)) return [path];
+  const keys: ReadonlyArray<string> = Array.union(Record.keys(one), Record.keys(other));
+  const within = Array.flatMap(keys, (key) => differences(one[key], other[key], path === "" ? key : `${path}.${key}`));
+  // What has no parts to compare, such as a file or a secret, is one itself.
+  return Array.isReadonlyArrayEmpty(within) ? [path] : within;
+};
 
 /**
  * What is there now, with the change that made one thing of another. Where nothing was changed, it stays as it is, and what
@@ -270,6 +278,54 @@ const changed = (from: unknown, to: unknown, now: unknown): unknown => {
     ? Array.map(to, (entry, index) => changed(from[index], entry, now[index]))
     : to;
 };
+
+/** What a form held before somebody did something in it. */
+interface Step<Whole> extends Held<Whole> {
+  /** The field that they wrote in. What they write in one field is one step until they do something else. */
+  readonly field: string | null;
+}
+
+/** The only field in which one thing that a form held is different from another, or null if more than that has changed. */
+const fieldBetween = <Whole>(before: Held<Whole>, now: Held<Whole>): string | null => {
+  const [written, ...others] = differences(before.drafts, now.drafts);
+  if (written !== undefined) return Array.isReadonlyArrayEmpty(others) ? written : null;
+  const [path, ...more] = differences(before.values, now.values);
+  const isList = (values: Whole) => Option.exists(partAt(values, path ?? ""), Array.isArray);
+  return path === undefined || more.length > 0 || isList(before.values) || isList(now.values) ? null : path;
+};
+
+/** So many steps somebody can go back. Of more, the first one stays, so that they always get back to the beginning. */
+const stepsKept = 50;
+
+const withStep = <Whole>(steps: ReadonlyArray<Step<Whole>>, step: Step<Whole>): ReadonlyArray<Step<Whole>> =>
+  steps.length < stepsKept
+    ? [...steps, step]
+    : [...Array.take(steps, 1), ...Array.takeRight(steps, stepsKept - 2), step];
+
+/** The steps without those at the end that lead nowhere, as they held what there is now. */
+const endingIn = <Whole>(steps: ReadonlyArray<Step<Whole>>, values: Whole): ReadonlyArray<Step<Whole>> => {
+  const isSame = Option.exists(Array.last(steps), (last) => Equal.equals(last.values, values));
+  return isSame ? endingIn(Array.dropRight(steps, 1), values) : steps;
+};
+
+/** The steps that lead to what a form holds now. */
+const stepsTo = <Whole>(
+  steps: ReadonlyArray<Step<Whole>>,
+  before: Held<Whole>,
+  now: Held<Whole>,
+): ReadonlyArray<Step<Whole>> => {
+  const field = fieldBetween(before, now);
+  const isSame = field !== null && Option.exists(Array.last(steps), (last) => last.field === field);
+  return endingIn(isSame ? steps : withStep(steps, { ...before, field }), now.values);
+};
+
+/** Where the entry of a list stands now that somebody has moved, and which of its buttons they pressed. */
+export interface Placed {
+  /** The path of the list. */
+  readonly list: string;
+  readonly index: number;
+  readonly by: -1 | 1;
+}
 
 /** Ends the path of the choice that decides what the thing around it is. */
 const tag = "._tag";
@@ -398,8 +454,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
   const isHeld = Schema.is(Held);
   const isWhole = Schema.is(Values);
   const Changing = Schema.Struct({ from: Held, to: Held });
+  const Step = Schema.Struct({ ...Held.fields, field: Schema.NullOr(Schema.String) });
+  const Place = Schema.Struct({ list: Schema.String, index: Schema.Int, by: Schema.Literals([-1, 1]) });
   const Message = UiSchema.TaggedEnum({
     Changed: Changing.fields,
+    /** An entry of a list has another place. */
+    Moved: { change: Changing, place: Place },
+    /** Somebody takes back what they did last, or does again what they took back. */
+    WentBack: {},
+    WentOn: {},
     /** It has other values from elsewhere, or the browser says what it has kept, of which these texts are new. */
     Refreshed: { values: Values, came: Texts },
     Pressed: {
@@ -461,10 +524,30 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
   /** Something was refused, at the field that it is about if the form has one for it. */
   const failedWith = (failure: Failure, values: Whole): Submission =>
     failed(failure, isDenial(failure) ? Option.getOrNull(blamedIn(failure, values)) : null);
+  /** What the server found wrong with what was sent, at each part that nobody has changed since. */
+  const refusedIn = (submission: Submission, sent: Whole, values: Whole): Problem.Problems => {
+    if (submission._tag !== "Failed" || submission.failure._tag !== "Refused") return new Map();
+    return new Map(
+      pipe(
+        Record.toEntries(submission.failure.problems ?? {}),
+        Array.map(([part, problem]) => [partIn(sent, part), problem] as const),
+        // A secret that was wrong is blank again.
+        Array.filter(([path]) => path === submission.at || Equal.equals(partAt(sent, path), partAt(values, path))),
+      ),
+    );
+  };
   const textsOf = (values: Whole): Texts =>
     Record.fromIterableWith(keeps(wholeOf(values)), ({ path, value }) => [path, value]);
   /** What it holds once somebody comes back to it. */
   const withKept = (values: Whole, kept: Kept | null | undefined): Whole => withTexts(keeps, values, kept?.texts ?? {});
+  /** What it holds to begin with, if that is something else than it knows. Somebody can go back from there. */
+  const begunWith = (known: Whole, values: Whole) => {
+    const [before, now] = [
+      { values: known, drafts: {} },
+      { values, drafts: {} },
+    ];
+    return { ...now, steps: stepsTo([], before, now) };
+  };
   /** What was edited since it held something else. What is as at first is not to be kept any more. */
   const editsIn = (values: Whole, known: Whole, before: Texts): Edits => {
     const first = textsOf(known);
@@ -491,8 +574,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       values: Values,
       /** What it held at first, or when it was sent. Whatever is different from it is not saved yet. */
       known: Values,
-      /** The same before it has sent anything by itself, to which somebody can go back. */
-      begun: Values,
+      /** What it held before each thing that somebody did in it, the last one at the end. */
+      steps: Schema.Array(Step),
+      /** What they have taken back, the last one at the end. */
+      undone: Schema.Array(Held),
+      /** The entry that was moved last, as long as nothing else was done. */
+      place: Schema.NullOr(Place),
       /** What it has sent last, with all that was changed elsewhere since. */
       sent: Values,
       /**
@@ -538,12 +625,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     shares: { key: Within, value: () => null, schema: Schema.Null, receives: ["Changed"] },
   }).make({
     init: ({ props: { initial, kept } }) => ({
-      values: withKept(initial, kept),
+      ...begunWith(initial, withKept(initial, kept)),
       known: initial,
-      begun: initial,
+      undone: [],
+      place: null,
       sent: initial,
       held: initial,
-      drafts: {},
       tried: null,
       submission: idle,
       changes: 0,
@@ -589,79 +676,115 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         const rest = changed(held, values, known);
         return {
           ...$.model,
-          values: isWhole(rest) ? rest : values,
+          ...begunWith(known, isWhole(rest) ? rest : values),
           known,
-          begun: known,
+          undone: [],
+          place: null,
           drafts: Equal.equals(values, held) ? {} : drafts,
           tried: null,
           submission: done,
           awaitsOwn: false,
         };
       };
+      /** It holds something else, by what somebody did in it. */
+      const holding = (held: typeof Held.Type, course: Pick<typeof $.model, "place" | "steps" | "undone">) => {
+        const { known, submission, values } = $.model;
+        const { kept } = $.props;
+        // What was tried too often does not keep anybody from trying something else, and what was refused at a field
+        // is said there until somebody changes that.
+        const isElse =
+          restsUntil(submission) === null
+            ? submission._tag === "Failed" &&
+              submission.at !== null &&
+              !Equal.equals(partAt(values, submission.at), partAt(held.values, submission.at))
+            : !Equal.equals(withoutBlamed(submission, values), withoutBlamed(submission, held.values));
+        const next = $.set({
+          ...$.model,
+          ...held,
+          ...course,
+          changes: $.model.changes + 1,
+          submission: submission._tag === "Done" || isElse ? idle : submission,
+        });
+        const edits = editsIn(held.values, known, textsOf(values));
+        return Predicate.isNullish(kept) || Record.isEmptyRecord(edits)
+          ? next
+          : next.send(Unsent, wrote(kept.name, edits));
+      };
+      const present = Struct.pick($.model, ["values", "drafts"]);
+      const making = ({ from, to }: typeof Changing.Type, place: typeof Place.Type | null) => {
+        const next = changed(from, to, present);
+        const held = isHeld(next) ? next : to;
+        const { steps, undone } = $.model;
+        // What a field only looks for changes nothing that somebody could go back to.
+        const isDone = !Equal.equals(held.values, present.values);
+        return holding(held, { place, steps: stepsTo(steps, present, held), undone: isDone ? [] : undone });
+      };
       return Message.match(message, {
-        Changed: ({ from, to }) => {
-          const { drafts, known, submission, values } = $.model;
-          const { kept } = $.props;
-          const now = changed(from, to, { values, drafts });
-          const held = isHeld(now) ? now : to;
-          // What was tried too often does not keep anybody from trying something else, and what was refused at a field
-          // is said there until somebody changes that.
-          const isElse =
-            restsUntil(submission) === null
-              ? submission._tag === "Failed" &&
-                submission.at !== null &&
-                !Equal.equals(partAt(values, submission.at), partAt(held.values, submission.at))
-              : !Equal.equals(withoutBlamed(submission, values), withoutBlamed(submission, held.values));
-          const next = $.set({
-            ...$.model,
-            ...held,
-            changes: $.model.changes + 1,
-            submission: submission._tag === "Done" || isElse ? idle : submission,
+        Changed: (change) => making(change, null),
+        Moved: ({ change, place }) =>
+          making(change, place).run(HtmlCommand.Focus.make({ ref: moverOf(place) }).pipe(Command.asNoop)),
+        WentBack: () => {
+          const { steps, undone } = $.model;
+          return Option.match(Array.last(steps), {
+            onNone: () => $.model,
+            onSome: ({ drafts, values }) =>
+              holding(
+                { values, drafts },
+                { place: null, steps: Array.dropRight(steps, 1), undone: [...undone, present] },
+              ),
           });
-          const edits = editsIn(held.values, known, textsOf(values));
-          return Predicate.isNullish(kept) || Record.isEmptyRecord(edits)
-            ? next
-            : next.send(Unsent, wrote(kept.name, edits));
+        },
+        WentOn: () => {
+          const { steps, undone } = $.model;
+          return Option.match(Array.last(undone), {
+            onNone: () => $.model,
+            onSome: (held) =>
+              holding(held, {
+                place: null,
+                steps: withStep(steps, { ...present, field: null }),
+                undone: Array.dropRight(undone, 1),
+              }),
+          });
         },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
         Refreshed: ({ came, values: next }) => {
-          const { awaitsOwn, begun, known, values } = $.model;
+          const { awaitsOwn, known, values } = $.model;
           const since = (former: Whole): Whole => {
             const carried = changed(known, former, next);
             return isWhole(carried) ? carried : next;
           };
           const [sent, held] = [since($.model.sent), since($.model.held)];
+          // Whoever goes back takes back what they did, and not what somebody else has done meanwhile.
+          const steps = Array.map($.model.steps, (step) => ({ ...step, values: since(step.values) }));
+          const undone = Array.map($.model.undone, (step) => ({ ...step, values: since(step.values) }));
+          const coming = (before: Whole, later: Whole) => ({
+            values: later,
+            steps: stepsTo(steps, { values: before, drafts: {} }, { values: later, drafts: {} }),
+            undone,
+            known: next,
+            sent,
+            held,
+          });
           if (Equal.equals(values, known)) {
             // The server may have tidied up what it was sent, such as a space at the end. Whoever only pauses goes on there.
             return awaitsOwn
               ? { ...$.model, awaitsOwn: false }
-              : { ...$.model, values: withKept(next, $.props.kept), known: next, begun: next, sent, held, drafts: {} };
+              : { ...$.model, ...coming(next, withKept(next, $.props.kept)), drafts: {} };
           }
           const merged = changed(known, values, next);
-          // Whoever goes back takes back what they did, and not what somebody else has done meanwhile.
-          const before = changed(known, next, begun);
           // The browser says what it has kept a moment after the page is there. That holds where nobody has written since.
           const [now, first] = [textsOf(values), textsOf(known)];
           // So does what it has a place for only now, such as the street once the invoice is for a company.
           const unplaced = Record.filter($.props.kept?.texts ?? {}, (_, path) => !Record.has(now, path));
           const late = { ...Record.filter(came, (_, path) => now[path] === first[path]), ...unplaced };
-          return isWhole(merged) && isWhole(before)
-            ? {
-                ...$.model,
-                values: withTexts(keeps, merged, late),
-                known: next,
-                begun: before,
-                sent,
-                held,
-                awaitsOwn: false,
-              }
+          return isWhole(merged)
+            ? { ...$.model, ...coming(merged, withTexts(keeps, merged, late)), awaitsOwn: false }
             : $.model;
         },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.
         Pressed: ({ along, isOtherwise }) => {
-          const held = Struct.pick($.model, ["values", "drafts"]);
-          const all = along === null ? held : changed(along.from, along.to, held);
-          const { values } = isHeld(all) ? all : held;
+          const all = along === null ? present : changed(along.from, along.to, present);
+          const { values } = isHeld(all) ? all : present;
           return $.reads.rights.looksOnly || $.model.submission._tag === "Pending"
             ? $.model
             : Result.match(decode(values), {
@@ -675,7 +798,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
                   const next = $.set({
                     ...$.model,
                     sent: values,
-                    held: held.values,
+                    held: present.values,
                     tried: null,
                     submission: pending,
                   }).send(Purpose, pursued($.reads.unsaved?.title ?? $.reads.page ?? null, names?.(decoded)));
@@ -760,12 +883,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           $.set({ ...$.model, submission: failedWith(failure, $.model.values) }).run(looking),
       });
     },
-    parts: (p, { begun, drafts, known, submission, tried, values }) => {
-      const problems = new Map(
+    parts: (p, { drafts, known, place, sent, steps, submission, tried, undone, values }) => {
+      const problems =
         tried === null
-          ? []
-          : Array.filter(Array.fromIterable(problemsOf(values)), ([path]) => Array.contains(tried, path)),
-      );
+          ? refusedIn(submission, sent, values)
+          : new Map(Array.filter(Array.fromIterable(problemsOf(values)), ([path]) => Array.contains(tried, path)));
       const whole = wholeOf(values);
       const change = (next: Whole, written = drafts) =>
         Message.Changed({ from: { values, drafts }, to: { values: next, drafts: written } });
@@ -784,9 +906,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         submission,
         /** What it held at first, or when it was sent, and how many parts of it are different now. */
         known,
-        unsaved: differences(known, values),
-        /** How it was before somebody changed something, also if it has saved that by itself. */
-        former: savesItself ? begun : known,
+        unsaved: differences(known, values).length,
+        /** Whether there is something to take back, also if the form has saved that by itself, or to do again. */
+        canGoBack: Array.isReadonlyArrayNonEmpty(steps),
+        canGoOn: Array.isReadonlyArrayNonEmpty(undone),
+        place,
         /** Whether nobody has to send it, as it does that itself and nothing keeps it from that. */
         savesItself: savesItself && submission._tag !== "Failed" && problemsOf(values).size === 0,
         /** Whether whoever looks at it may send it. */
@@ -887,6 +1011,22 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
          * not read as a value is forgotten.
          */
         changes: p.part("button", (b, next: Whole) => b.attr("type", "button").on("click", change(next, {}))),
+        /** The same for one that gives an entry of a list another place. Whoever presses it goes there with the entry. */
+        moves: p.part("button", (b, next: Whole, { by, index, list }: Placed) =>
+          b
+            .attr("type", "button")
+            .ref(moverOf({ by, index, list }))
+            .on(
+              "click",
+              Message.Moved({
+                change: { from: { values, drafts }, to: { values: next, drafts: {} } },
+                place: { by, index: index + by, list },
+              }),
+            ),
+        ),
+        /** Takes back what was done last, and does it again. */
+        back: p.part("button", (b) => b.attr("type", "button").on("click", Message.WentBack())),
+        on: p.part("button", (b) => b.attr("type", "button").on("click", Message.WentOn())),
         /** A text of which somebody picks a part by mouse. */
         picks: p.part("textarea", (b, next: (picked: string) => Whole) =>
           b.onMount(Picked().pipe(Mount.map((picked) => change(next(picked), {})))),

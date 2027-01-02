@@ -87,7 +87,7 @@ export const ksef = InvoiceSystem.make({
   most,
   settings: Schema.Struct({
     environment: Setting.Choice(["production", "demo", "test"]),
-    nip: Setting.Line.check(Schema.makeFilter((text) => isNip(nipIn(text)), { expected: "a NIP" })),
+    nip: Setting.Line.check(Schema.makeFilter((text) => isNip(nipIn(text)), Setting.like("123-456-32-18"))),
     token: Setting.Secret,
     persons: Setting.Flag,
     oss: Setting.Flag,

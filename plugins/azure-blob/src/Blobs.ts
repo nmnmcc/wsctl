@@ -16,9 +16,7 @@ const settings = Schema.Struct({
   endpoint: Setting.Address,
   account: Setting.Line,
   key: Setting.Secret,
-  container: Setting.Line.check(
-    Schema.isPattern(/^[a-z0-9](?:-?[a-z0-9]){2,62}$/u, { expected: "the name of a container" }),
-  ),
+  container: Setting.Line.check(Schema.isPattern(/^[a-z0-9](?:-?[a-z0-9]){2,62}$/u, Setting.like("wsctl-backups"))),
   /** What the names of its blobs begin with, so that a container can hold other things beside them. */
   prefix: Setting.OptionalLine,
 });

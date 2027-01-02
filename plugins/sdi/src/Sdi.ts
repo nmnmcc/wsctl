@@ -14,20 +14,15 @@ import * as Receipts from "./Receipts.ts";
 import { italy, schemes } from "./Taxes.ts";
 
 const settings = Schema.Struct({
-  fiscalCode: Setting.Line.check(
-    Schema.isPattern(/^(?:\d{11}|[A-Z0-9]{16})$/u, {
-      expected: "a codice fiscale of 11 digits, or of 16 letters and digits",
-    }),
-  ),
+  fiscalCode: Setting.Line.check(Schema.isPattern(/^(?:\d{11}|[A-Z0-9]{16})$/u, Setting.like("01234567890"))),
   regime: Setting.Choice(schemes),
   oneStopShop: Setting.Flag,
-  rea: Setting.OptionalLine.check(
-    Schema.isPattern(/^(?:[A-Z]{2}-\d{1,20})?$/u, { expected: "an office and a number such as MI-1234567" }),
-  ),
+  rea: Setting.OptionalLine.check(Schema.isPattern(/^(?:[A-Z]{2}-\d{1,20})?$/u, Setting.like("MI-1234567"))),
   sdiAddress: Setting.Email.check(
-    Schema.isPattern(new RegExp(`@${String.replaceAll(".", "\\.")(Receipts.domain)}$`, "u"), {
-      expected: `an address that ends with @${Receipts.domain}`,
-    }),
+    Schema.isPattern(
+      new RegExp(`@${String.replaceAll(".", "\\.")(Receipts.domain)}$`, "u"),
+      Setting.like(`sdi01@${Receipts.domain}`),
+    ),
   ),
   address: Setting.Email,
   username: Setting.OptionalLine,

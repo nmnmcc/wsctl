@@ -86,7 +86,7 @@ export const texts = Plugin.texts({
     about: "Le système national de facturation de la Roumanie, qui scelle chaque facture et la remet à l’acheteur",
     environment: { label: "Environnement", hint: "Seules les factures en production ont une valeur juridique" },
     environments: { production: "Production", test: "Test" },
-    clientId: { label: "ID client", hint: "De l’application enregistrée sur anaf.ro" },
+    clientId: { label: "Identifiant client", hint: "De l’application enregistrée sur anaf.ro" },
     clientSecret: { label: "Secret client", hint: "De la même application" },
     refreshToken: {
       label: "Jeton d’actualisation",

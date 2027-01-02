@@ -7,17 +7,18 @@
  */
 import { DateTime, Effect, Number, Option, Order, pipe, Schema, String } from "effect";
 
-import { expects } from "./Problem.ts";
+import { expects, like } from "./Problem.ts";
 
-const day = /^\d{4}-\d{2}-\d{2}$/;
+/** How a day is written, whether or not its month is that long. */
+export const dayForm = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
 
 const exists = (text: string): boolean =>
-  day.test(text) &&
   Option.exists(DateTime.make(`${text}T00:00:00Z`), (instant) => DateTime.formatIsoDateUtc(instant) === text);
 
-export const CalendarDate = Schema.String.check(Schema.makeFilter(exists, expects("date"))).pipe(
-  Schema.brand("CalendarDate"),
-);
+export const CalendarDate = Schema.String.check(
+  Schema.isPattern(dayForm, like("2026-12-31")).abort(),
+  Schema.makeFilter(exists, expects("no_such_day")),
+).pipe(Schema.brand("CalendarDate"));
 export type CalendarDate = typeof CalendarDate.Type;
 
 /** The day in the form in which calendars on pages have it: its midnight, whatever the time zone. */

@@ -526,8 +526,8 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       for (const line of [
         "✗ customers.csv:2 registeredOn: “31.12.2019”: Format: 2026-12-31 (and 2 more lines)",
         "✗ customers.csv:3 status: “Gone”: Not possible here (and 1 more line)",
-        "✗ customers.csv:4 credit: “3,50”: Number such as 1,234.5",
-        'Days are read as 2026-12-31. import.json can say otherwise: "days": "ymd" for 2026-12-31, "dmy" for 31.12.2026, "mdy" for 12/31/2026.',
+        "✗ customers.csv:4 credit: “3,50”: Format: 1234.50",
+        'Days are read as 2026-12-31. import.json can say otherwise: "days": "ymd" for 2026-12-31, "dmy" for 31.12.2026 or 31/12/2026, "mdy" for 12/31/2026.',
         'Amounts are read with “.” before the decimals. import.json can say otherwise: "decimal": ",".',
         "Settings → Imports → New import on the pages of the staff offers a choice for each of them.",
       ])

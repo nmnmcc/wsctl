@@ -409,7 +409,7 @@ says it, and the page reads that as well:
 
 - `source` is a name for the other system. Its IDs are only told apart within one source, so keep the name when you
   import again. Nothing else has to be there.
-- `days` is `ymd`, `dmy` or `mdy`, for days such as 31.12.2026 or 12/31/2026. A day that begins with its year is always understood.
+- `days` is `ymd`, `dmy` or `mdy`, for days such as 31.12.2026, 31/12/2026 or 12/31/2026. A day that begins with its year is always understood.
   With a time behind it, such as `2026-12-31 23:30:00`, it is the day that it was then in `timeZone`. Zeros such as `0000-00-00`
   count as empty.
 - `decimal` is the decimal sign, `.` or `,`.

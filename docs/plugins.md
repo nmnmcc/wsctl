@@ -327,8 +327,16 @@ export const texts = Plugin.texts({
 
 Settings are a struct of shapes from `Setting`, which the forms of **Settings** know how to show: `Line`,
 `OptionalLine`, `Text`, `Address`, `Host`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be
-narrowed with a check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved,
-and wsctl names the settings that are wrong.
+narrowed with a check of its own, such as a pattern, whose example from `Setting.like` stands at the field if what staff
+entered does not fit. wsctl writes the words around it in every language, and loads no plugin that has a check without an
+example:
+
+```ts
+import { Setting } from "@nmnmcc/wsctl/plugin";
+import { Schema } from "effect";
+
+export const office = Setting.Line.check(Schema.isPattern(/^[A-Z]{2}-\d{1,20}$/u, Setting.like("MI-1234567")));
+```
 
 Some settings are of use only with a certain value of another one, such as the bridge of a container, which a virtual
 machine has from its template. `Setting.when` names that occasion, a value of a `Choice` or a `Flag`, and the form shows the

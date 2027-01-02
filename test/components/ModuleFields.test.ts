@@ -1,6 +1,6 @@
 /** What the form for the settings of a plugin says of each of them follows from the schema that the plugin has. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Result, Schema } from "effect";
+import { Array, Effect, Layer, Record, Result, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -96,8 +96,17 @@ const SettingsPage = Component.provide(
 );
 
 /** The server demands what the schema of the plugin does, which the page does not have. */
-const clients = SaveSettings.toLayer(({ settings: { plan } }) =>
-  plan === "" ? Effect.fail(new Refused({ rule: "module_settings_incomplete" })) : Effect.void,
+const clients = SaveSettings.toLayer(({ settings: { bank, plan } }) =>
+  plan === ""
+    ? Effect.fail(new Refused({ rule: "module_settings_incomplete" }))
+    : bank === ""
+      ? Effect.void
+      : Effect.fail(
+          new Refused({
+            rule: "module_settings_unfit",
+            problems: { "settings.bank": { _tag: "NotLike", like: "MI-1234567" } },
+          }),
+        ),
 ).pipe(Layer.provideMerge(router));
 
 layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })(
@@ -136,6 +145,31 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
         yield* play.expect(plan).toHaveAttribute("aria-invalid", false);
         yield* play.click(HtmlLocator.role("button", { name: "Speichern" }));
         yield* play.expect(plan).toHaveAttribute("aria-invalid", "true");
+      }),
+    );
+
+    test.effect("show at a setting what the plugin expects there, until it is changed", () =>
+      Effect.gen(function* () {
+        const bank = HtmlLocator.role("textbox", { name: /^bank/ });
+        const wrong = Locator.text("Format: MI-1234567", { exact: false });
+        const written = {
+          ...Record.fromEntries(
+            Array.map(["holder", "plan", "certificate", "post"], (name) => [name, "small"] as const),
+          ),
+          server: "https://panel.example",
+          instructions: { en: "To our bank." },
+        };
+        const play = yield* HtmlPlay.make(SettingsPage, { written });
+        yield* play.type(HtmlLocator.role("textbox", { name: "retries" }), "3");
+        yield* play.type(HtmlLocator.role("textbox", { name: "pause" }), "3");
+        yield* play.type(HtmlLocator.label("token"), "secret");
+        yield* play.type(HtmlLocator.label("key"), "secret");
+        yield* play.type(bank, "1234567");
+        yield* play.click(HtmlLocator.role("button", { name: "Speichern" }));
+        yield* play.expect(bank).toHaveAttribute("aria-invalid", "true");
+        yield* play.expect(wrong).toExist();
+        yield* play.type(bank, "MI-1234567");
+        yield* play.expect(wrong).toBeAbsent();
       }),
     );
 

@@ -3,7 +3,7 @@
  * say it in a form that every language can put into words, so that the rules
  * for a form are written down once.
  */
-import { Array, Match, Option, pipe, Redacted, Schema, SchemaAST, type SchemaIssue, Struct } from "effect";
+import { Array, Match, Option, pipe, Redacted, Schema, SchemaAST, type SchemaIssue, String, Struct } from "effect";
 
 /** Shapes that a check expects, with the words for programs that call the API. */
 const shapes = {
@@ -13,7 +13,7 @@ const shapes = {
   affiliate_code: "3 to 20 characters, only a to z and digits",
   area_with_country: "a country for the area",
   cart_filled: "something to order",
-  dkim_selector: "the name of a key for DKIM, such as selector1",
+  dkim_selector: "the name of a key for DKIM, of letters, digits, hyphens and dots, such as selector1",
   erased_after: "a day that is not before the account closes",
   cart_small: "at most 200 domains, and 50 other things",
   clock_time: "a time written HH:MM",
@@ -22,7 +22,7 @@ const shapes = {
   country: "a country",
   currency: "a currency code of three capitals",
   data_parts: "names of parts of the data of a customer, between commas",
-  date: "a date written YYYY-MM-DD",
+  no_such_day: "a day that there is, written YYYY-MM-DD",
   day_of_what_repeats: "no day for what is invoiced again and again",
   document_name: "a name with {{number}}, and otherwise only {{title}}, {{date}} and {{company}}",
   email: "an email address",
@@ -63,8 +63,10 @@ const shapes = {
   ipv6_address: "an IPv6 address such as 2001:db8::10",
   mail_read: "an account from which mails can be read",
   mail_sent: "an account through which mails can be sent",
-  mailbox: "what stands before the @ of an email address, or *",
-  mailbox_name: "what stands before the @ of an email address",
+  mailbox:
+    "what stands before the @ of an email address, of small letters a to z, digits and signs such as . _ + -, or *",
+  mailbox_name:
+    "what stands before the @ of an email address, of small letters a to z, digits and signs such as . _ + -",
   browser_key: "a key of a browser, in Base64",
   former_address: "a path such as /viewinvoice.php?id={id}, with {id} or {name} where the record is named",
   former_record: "the {id} of the record once, or its {name} where it is found by that",
@@ -127,7 +129,6 @@ const shapes = {
   ticket_number: "the number of a ticket, as its mails have it",
   totp_code: "a code of six digits",
   totp_secret: "a secret that wsctl proposed",
-  two_decimals: "a number with at most two decimals",
   unique: "each only once",
   whole_account: "the whole account, as some of the permissions are about all of it",
   whole_india: "a rule for the first tax of all of India",
@@ -159,7 +160,13 @@ export const Problem = Schema.TaggedUnion({
   NotWhole: {},
   /** What was written where a number belongs is none. */
   NotNumber: {},
+  /** It has more decimals than it can have, such as an amount of yen with any. */
+  TooPrecise: { most: Schema.Finite },
   Misshapen: { shape: Shape },
+  /** It is written otherwise than something like this. */
+  NotLike: { like: Schema.String },
+  /** One line of several is not as each of them has to be. */
+  WrongLine: { line: Schema.Int, text: Schema.String, shape: Shape },
   /** It is nothing that could be meant here. */
   Unknown: {},
 });
@@ -169,6 +176,8 @@ declare module "effect/Schema" {
   namespace Annotations {
     interface Filter {
       readonly problem?: Problem | undefined;
+      /** What each line of a text has to be like, so that whoever wrote many is told of the one that is not. */
+      readonly line?: globalThis.RegExp | undefined;
     }
   }
 }
@@ -176,6 +185,29 @@ declare module "effect/Schema" {
 /** Names the shape that a check expects. */
 export const expects = (shape: Shape) =>
   ({ expected: shapes[shape], problem: { _tag: "Misshapen", shape } }) satisfies Schema.Annotations.Filter;
+
+/**
+ * Shows what a check expects, such as `rk_…` or `31.12.2026`. It is for what is written in the same way in every language.
+ */
+export const like = (example: string) =>
+  ({
+    expected: `something like ${example}`,
+    problem: { _tag: "NotLike", like: example },
+  }) satisfies Schema.Annotations.Filter;
+
+/** So much of a line is enough to find it again. */
+const mostOfLine = 60;
+
+const wrongLines = (text: string, line: RegExp): ReadonlyArray<{ readonly line: number; readonly text: string }> =>
+  pipe(
+    Array.fromIterable(String.linesIterator(text)),
+    Array.map((written, index) => ({ line: index + 1, text: String.trim(written) })),
+    Array.filter((one) => one.text !== "" && !line.test(one.text)),
+  );
+
+/** Checks a text each of whose lines says something by itself. Blank ones say nothing. */
+export const ofLines = (line: RegExp, shape: Shape) =>
+  Schema.makeFilter((text: string) => Array.isReadonlyArrayEmpty(wrongLines(text, line)), { ...expects(shape), line });
 
 /** Checks fields that have to fit each other, and tells what is wrong at the one that people would change. */
 export const fitting = <A extends object>(field: keyof A & string, shape: Shape, isRight: (value: A) => boolean) =>
@@ -261,11 +293,25 @@ const ofList = (problem: Problem): Problem =>
       ? { _tag: "TooMany", most: problem.most }
       : problem;
 
+/** The first line that is wrong, if that is what a check is about. */
+const ofLine = (problem: Problem, line: RegExp | undefined, input: unknown): Problem =>
+  line === undefined || problem._tag !== "Misshapen" || typeof input !== "string"
+    ? problem
+    : Option.match(Array.head(wrongLines(input, line)), {
+        onNone: () => problem,
+        onSome: (wrong) => ({
+          _tag: "WrongLine",
+          shape: problem.shape,
+          line: wrong.line,
+          text: String.takeLeft(mostOfLine)(wrong.text),
+        }),
+      });
+
 /** The problems of a value by the paths to its parts, such as `address.lines.0`. The first one of a part counts. */
 export type Problems = ReadonlyMap<string, Problem>;
 
 const within = (path: string, keys: ReadonlyArray<PropertyKey>): string =>
-  Array.join(Array.map(path === "" ? keys : [path, ...keys], String), ".");
+  Array.join(Array.map(path === "" ? keys : [path, ...keys], globalThis.String), ".");
 
 /** A check of several parts together may say which of them are wrong. */
 const placesOf = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<string> =>
@@ -306,7 +352,9 @@ const collect = (issue: SchemaIssue.Issue, path: string): ReadonlyArray<readonly
         // A check of several parts that has no name of its own tells what is wrong with each of them.
         onNone: () => collect(issue.issue, path),
         onSome: (found) => {
-          const problem = Array.isArray(issue.input) ? ofList(found) : found;
+          const problem = Array.isArray(issue.input)
+            ? ofList(found)
+            : ofLine(found, issue.filter.annotations?.line, issue.input);
           return Array.map(placesOf(issue.issue, path), (place) => [place, problem]);
         },
       });

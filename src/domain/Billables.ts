@@ -10,7 +10,7 @@ import { AdminId, BillableId, CustomerId, ProductId, ProjectId, TicketId } from 
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
-import { expects, fitting } from "./Problem.ts";
+import { fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { Policy, Taxable } from "./Tax.ts";
@@ -19,7 +19,10 @@ import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
 export const Hours = Schema.Finite.check(
   Schema.isBetween({ minimum: 0.01, maximum: 10_000 }),
-  Schema.isMultipleOf(0.01, expects("two_decimals")),
+  Schema.isMultipleOf(0.01, {
+    expected: "a number with at most two decimals",
+    problem: { _tag: "TooPrecise", most: 2 },
+  }),
 );
 
 const byTheHour = { hours: Hours, rate: Amount.Price };

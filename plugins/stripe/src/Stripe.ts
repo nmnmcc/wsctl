@@ -48,9 +48,7 @@ import {
 } from "./Client.ts";
 
 /** With a publishable key, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
-const PublishableKey = Setting.OptionalLine.check(
-  Schema.isPattern(/^(pk_\w+)?$/, { expected: "a publishable key, which begins with pk_" }),
-);
+const PublishableKey = Setting.OptionalLine.check(Schema.isPattern(/^(pk_\w+)?$/, Setting.like("pk_…")));
 
 const Settings = Schema.Struct({
   keepMethods: Setting.Flag,

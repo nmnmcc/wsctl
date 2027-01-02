@@ -16,7 +16,10 @@ const Settings = Schema.Struct({
   clientId: Setting.Line,
   secret: Setting.Secret,
   host: Setting.Line.check(
-    Schema.isPattern(/^api-[\da-z]{1,60}\.duo(?:security|federal)\.com$/u, { expected: "the API hostname of Duo" }),
+    Schema.isPattern(
+      /^api-[\da-z]{1,60}\.duo(?:security|federal)\.com$/u,
+      Setting.like("api-1a2b3c4d.duosecurity.com"),
+    ),
   ),
 });
 
