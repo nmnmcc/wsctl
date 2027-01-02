@@ -152,6 +152,8 @@ export const rule: Messages["rule"] = {
   backup_directory_missing: "WSCTL_BACKUP_DIR auf dem Server nicht gesetzt",
   sftp_key_missing: "Schlüssel von wsctl fehlt",
   recipient_unfit: "Öffentlicher Schlüssel ungültig",
+  seal_unproven: "Antwort falsch oder älter als ein Tag",
+  private_key_wrong: "Privater Schlüssel falsch geschrieben oder aus einem anderen Schlüsselpaar",
   work_paused: "Arbeit seit einer Wiederherstellung angehalten",
   delivery_server_missing: "Kein SFTP-Server für Berichte",
   canned_reply_in_use: "Eine Regel oder geplante Aktion sendet diesen Textbaustein",

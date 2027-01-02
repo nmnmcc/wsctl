@@ -2,7 +2,7 @@
  * Copies of everything that wsctl keeps, made once a day or more often, and kept for some
  * days on a server that takes files by SFTP, in a bucket of an object store, or in a directory such as a mounted disk.
  */
-import { Array, DateTime, Number, Option, Schema, String } from "effect";
+import { Array, DateTime, Number, Option, Redacted, Result, Schema, SchemaTransformation, String } from "effect";
 
 import * as CalendarDate from "./CalendarDate.ts";
 import { BackupRunId, StoreId } from "./Ids.ts";
@@ -55,8 +55,48 @@ export type AtHours = typeof AtHours.Type;
 export const hoursOf = ({ every, hour }: Omit<AtHours, "_tag">): ReadonlyArray<number> =>
   Array.filter(hoursOfDay, (one) => one % every === hour % every);
 
-/** The public half of a key of `age`, with which a copy is sealed. Only whoever has the other half can read it then. */
-export const Recipient = Line.check(Schema.isPattern(/^age1(?:pq1)?[02-9ac-hj-np-z]{58,}$/u, expects("recipient")));
+/**
+ * The public half of a key of `age`, with which a copy is sealed. Only whoever has the other half can read it then. One that is
+ * safe from quantum computers, which begins with `age1pq1`, is much longer.
+ */
+export const Recipient = Schema.String.pipe(Schema.decode(SchemaTransformation.trim())).check(
+  Schema.isPattern(/^age1(?:[02-9ac-hj-np-z]{58}|pq1[02-9ac-hj-np-z]{1952})$/u, expects("recipient")),
+);
+
+/** As much of a public key as people need to tell it from another. */
+export const beginningOf = (recipient: string): string => `${String.takeLeft(16)(recipient)}…`;
+
+/** The private keys in a file as `age-keygen` writes it. What begins with `#` there is for people. */
+export const privateKeysIn = (file: string): ReadonlyArray<Redacted.Redacted> =>
+  Array.filterMap(String.split(file, /\r?\n/u), (line) => {
+    const key = String.trim(line);
+    return key === "" || String.startsWith("#")(key) ? Result.failVoid : Result.succeed(Redacted.make(key));
+  });
+
+/** What only the private key for a public one opens. */
+export const SealChallenge = Schema.Struct({
+  /** A short text in a file of `age`, written in letters. What is in it is the answer. */
+  sealed: Schema.String,
+});
+
+/** What shows that somebody has the private key for a public one. */
+export const SealProof = Schema.Struct({
+  recipient: Recipient,
+  /** What wsctl has sealed for the public key as a challenge, opened with the private one. */
+  answer: Line,
+});
+export type SealProof = typeof SealProof.Type;
+
+/** For whom copies are sealed. */
+export const Seal = Schema.Struct({
+  recipient: Recipient,
+  /**
+   * The moment of the last challenge that was opened with the private key. Somebody had it then. No test of a backup says
+   * that, as wsctl restores it with a key of its own.
+   */
+  provenAt: Schema.DateTimeUtc,
+});
+export type Seal = typeof Seal.Type;
 
 export const BackupPlan = Schema.Struct({
   /** Where the copies go, or nowhere, and then none is made. */
@@ -69,14 +109,12 @@ export const BackupPlan = Schema.Struct({
    * one.
    */
   keepDays: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
-  /**
-   * The public key for which copies are sealed, as the program `age` writes it, or nothing to leave them readable for whoever
-   * gets to the place. wsctl never learns the private key that opens them.
-   */
-  sealedFor: Schema.NullOr(Recipient),
   /** Whether the files in file stores are in the copies, and not only those on the machine of wsctl. */
   withStores: Schema.Boolean,
-  /** Whether a copy is restored into a database of its own once a week, and removed from there again, to see that it can be. */
+  /**
+   * Whether a copy is restored into a database of its own once a week, and removed from there again, to see that it can be. One
+   * that is sealed is opened with a key of wsctl for that, so that this says nothing of the private key of the operator.
+   */
   isTested: Schema.Boolean,
 });
 export type BackupPlan = typeof BackupPlan.Type;
@@ -103,6 +141,8 @@ export type RestoreTest = typeof RestoreTest.Type;
 
 export const BackupView = Schema.Struct({
   ...BackupPlan.fields,
+  /** For whom copies are sealed, or nothing if whoever gets to the place can read them. */
+  seal: Schema.NullOr(Seal),
   /** The key with which wsctl signs in to an SFTP server, as `authorized_keys` takes it, once there is one. */
   publicKey: Schema.NullOr(Schema.String),
   /** Where the copies go, in a word: the name of the server or of the bucket, or the path of the directory. */

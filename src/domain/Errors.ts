@@ -148,6 +148,13 @@ export const ProgramRule = Schema.Literals([
   "backup_directory_missing",
   "sftp_key_missing",
   "recipient_unfit",
+  /** Nobody has shown that they have the private key for which backups are to be sealed. */
+  "seal_unproven",
+  /**
+   * The private key that somebody entered is none, or not the one that they have to show. Only their browser sees it. It
+   * is blamed on no field, as a form forgets a wrong secret, and who typed this one from paper looks for the wrong letter.
+   */
+  "private_key_wrong",
   "work_paused",
   /** There is no server that takes the files of reports. */
   "delivery_server_missing",
