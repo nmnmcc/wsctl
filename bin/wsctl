@@ -7,4 +7,7 @@ if [ "$(id -un)" != wsctl ]; then
   # sudo leaves the environment behind, and with it the password that `install` is given there.
   exec sudo --user=wsctl --preserve-env=WSCTL_ADMIN_PASSWORD -- "$program" "$@"
 fi
+# Node.js keeps what it has compiled, so that the next command begins sooner. It lies where only this user writes, as it is run.
+NODE_COMPILE_CACHE=~wsctl/.cache/wsctl
+export NODE_COMPILE_CACHE
 exec node --env-file-if-exists=/etc/wsctl/wsctl.env "${program%/bin/wsctl}/src/main.ts" "$@"

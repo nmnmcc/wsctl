@@ -236,8 +236,8 @@ const windowsOf = Effect.fnUntraced(function* (context: BrowserContext) {
 type Windows = Effect.Success<ReturnType<typeof windowsOf>>;
 
 /**
- * Leaves a page as if its window was closed: nothing that was written there comes back on the next one. Nobody waits until the
- * page is calm, as some ask again and again for what does not arrive.
+ * Leaves a page as if its window was closed: nothing that was written there comes back on the next one, and nothing of it stays
+ * in memory. Nobody waits until the page is calm, as some ask again and again for what does not arrive.
  */
 const leave = Effect.fn("leave")(function* (page: Page) {
   const next = at("/healthz");
@@ -246,6 +246,8 @@ const leave = Effect.fn("leave")(function* (page: Page) {
   yield* asked(() => page.evaluate("sessionStorage.clear()"));
   // Only now, as whatever the page still sends is not to arrive.
   yield* asked(() => page.unrouteAll({ behavior: "wait" }));
+  // The browser would do so once it sees a need, and sees none in any window while all of them together fill the machine.
+  yield* asked(() => page.requestGC());
 });
 
 /** Looks at a page for everything that is wrong with it. */

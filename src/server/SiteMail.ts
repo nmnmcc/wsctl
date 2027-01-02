@@ -78,7 +78,10 @@ export const view = Effect.fn("SiteMail.view")(function* (subject: Subject) {
 /** As many services are asked for their mailboxes at once. Whoever has more finds them on the page of each. */
 const mostAsked = 20;
 
-/** The mailboxes of all services of a customer. A service that has none, or whose panel does not answer, adds nothing. */
+/**
+ * The mailboxes of all services of a customer. A service that has none, or whose panel does not answer, adds nothing. Each
+ * counts as a look at its panel.
+ */
 export const allMailboxes = Effect.fn("SiteMail.allMailboxes")(function* (customerId: CustomerId) {
   const found = yield* inquiry(
     Effect.flatMap(Effect.all([Database, Reach.ofServices]), ([{ read }, isReached]) =>
@@ -95,6 +98,7 @@ export const allMailboxes = Effect.fn("SiteMail.allMailboxes")(function* (custom
       }),
     ),
   );
+  yield* Limits.allowLooks(customerId, found.length);
   const all = yield* Effect.forEach(
     found,
     ({ id, server }) =>

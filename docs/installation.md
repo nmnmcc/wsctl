@@ -195,6 +195,10 @@ ln --symbolic /opt/wsctl/bin/wsctl /usr/local/bin/wsctl
 Whoever runs it is root, or may become the user `wsctl` with `sudo`. A command that writes a file does so where you are, if
 that user may write there.
 
+In `.cache/wsctl` of its home, the user `wsctl` keeps what Node.js has compiled, so that only the first command after an update
+takes longer to begin. Node.js runs what lies there, so nobody else may write into that home. You can delete the folder at any
+time.
+
 ## Configure it
 
 wsctl is configured with environment variables. Put them in a file that only root and wsctl can read, such as

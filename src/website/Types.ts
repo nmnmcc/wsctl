@@ -4,6 +4,8 @@ import { Array, type Cause, Effect, Option, Path, pipe } from "effect";
 import * as Ast from "typescript/ast";
 import { API, TypeFormatFlags } from "typescript/sync";
 
+import { shortened } from "./Shortening.ts";
+
 /** What can have a type that nobody has written down. */
 const isDeclared = (node: Ast.Node): boolean =>
   Ast.isVariableDeclaration(node) ||
@@ -21,7 +23,7 @@ const whole: TypeFormatFlags =
   TypeFormatFlags.AllowUniqueESSymbolType |
   TypeFormatFlags.WriteArrowStyleSignature;
 
-/** Tells the type of what is declared at a place of some files. */
+/** Tells the type of what is declared at a place of some files, as far as somebody would read it. */
 export const typesIn = Effect.fn("Types.typesIn")(function* (files: ReadonlyArray<string>) {
   const path = yield* Path.Path;
   const compiler = yield* Effect.acquireDisposable(Effect.sync(() => new API()));
@@ -40,7 +42,7 @@ export const typesIn = Effect.fn("Types.typesIn")(function* (files: ReadonlyArra
           ),
         ),
       ),
-      Option.map((node) => checker.typeToString(checker.getTypeAtLocation(node), node, whole)),
+      Option.map((node) => shortened(checker.typeToString(checker.getTypeAtLocation(node), node, whole))),
       Effect.fromOption,
     );
 });
