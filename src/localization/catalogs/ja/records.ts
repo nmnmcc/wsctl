@@ -17,6 +17,8 @@ import { vocabulary } from "./vocabulary.ts";
 export const device: Messages["device"] = ({ browser, system }) =>
   browser === null || system === null ? (browser ?? system ?? "不明な端末") : `${system} の ${browser}`;
 
+export const byProgram: Messages["byProgram"] = (name, key) => `${name}（API キー「${key}」）`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `${company} – 請求書 ${number}`,
   keeping: (company) => `${company} – お支払い方法`,

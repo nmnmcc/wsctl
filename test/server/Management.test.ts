@@ -28,7 +28,7 @@ const asCustomer =
   ({ customerId }: Pick<Domains.Domain, "customerId">) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(World.ownerOf(customerId), (owner) =>
-      Effect.provideService(effect, Actor, { ...owner, contactId: null, ip: "" }),
+      Effect.provideService(effect, Actor, { ...owner, contactId: null, program: null, ip: "" }),
     );
 
 const host = (label: string, address: string) =>
@@ -394,7 +394,7 @@ describe("Domains at their registrar", () => {
       const { read } = yield* Database;
       const ids = Array.map(yield* read.query.domains.findMany({ orderBy: { name: "asc" } }), ({ id }) => id);
       const owner = yield* World.ownerOf(customer.id);
-      const asOwner = Effect.provideService(Actor, { ...owner, contactId: null, ip: "" });
+      const asOwner = Effect.provideService(Actor, { ...owner, contactId: null, program: null, ip: "" });
       return { customer, ids, asOwner };
     });
 

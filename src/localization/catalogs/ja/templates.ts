@@ -19,6 +19,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     EmailReplaced: "本人によるログイン用メールアドレスの変更",
     SignInChanged: "ログイン方法の変更",
     NewSignIn: "新しいブラウザーでのログイン",
+    KeyEnding: "API キーの有効期限が近い",
     AccountInvitation: "ほかの人のアカウントへの招待",
     MemberInvited: "スタッフによるアカウントへの招待",
     InvitationDeclined: "アカウントへの招待の辞退",

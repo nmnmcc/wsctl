@@ -22,7 +22,7 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
 const asMember =
   ({ id: contactId, userId: id }: { readonly id: ContactId; readonly userId: UserId }) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.provideService(effect, Actor, { _tag: "User", id, contactId, ip: "" });
+    Effect.provideService(effect, Actor, { _tag: "User", id, contactId, program: null, ip: "" });
 
 const recipients = (id: CustomerId) => inquiry(ofAccount(id)(Contacts.recipients));
 

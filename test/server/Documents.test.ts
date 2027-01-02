@@ -734,7 +734,9 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         note: "",
         days: 14,
         language: "en",
-      }).pipe(Effect.provideService(Actor, { _tag: "User", id: owner, contactId: null, ip: "192.0.2.1" }));
+      }).pipe(
+        Effect.provideService(Actor, { _tag: "User", id: owner, contactId: null, program: null, ip: "192.0.2.1" }),
+      );
       const { acceptAt, signing } = yield* sheetOf(quotePdf(quote));
       assert.isNull(signing);
       assert.include(acceptAt, quote);

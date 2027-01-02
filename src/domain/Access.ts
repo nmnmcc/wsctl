@@ -1,7 +1,7 @@
 /** Who is signed in, and what they may do. */
 import { Array, Schema } from "effect";
 
-import { AdminId, ContactId, CustomerId, ErrandId, PortraitId, RoleId, UserId } from "./Ids.ts";
+import { AdminId, ApiKeyId, ContactId, CustomerId, ErrandId, PortraitId, RoleId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
@@ -71,6 +71,16 @@ export const Errand = Schema.Struct({
 });
 export type Errand = typeof Errand.Type;
 
+/** A program that works in the account of a customer with a key. */
+export const CustomerProgram = Schema.Struct({
+  keyId: ApiKeyId,
+  /** What it is for, as whoever has made the key has called it. */
+  name: Schema.String,
+  /** Whether it may change something. Otherwise it only reads. */
+  mayChange: Schema.Boolean,
+});
+export type CustomerProgram = typeof CustomerProgram.Type;
+
 /** The account of a customer that someone works in. */
 export const CustomerSession = Schema.Struct({
   id: CustomerId,
@@ -86,6 +96,8 @@ export const CustomerSession = Schema.Struct({
   }),
   /** What staff are there for, if it is not that person themselves. */
   errand: Schema.NullOr(Errand),
+  /** The program that does it for that person, if one does. */
+  program: Schema.NullOr(CustomerProgram),
   permissions: Schema.Array(ContactPermission),
   /** The only website that they get to, if they do not get to all of the account. */
   website: Schema.NullOr(HostName),
@@ -152,9 +164,15 @@ export const isOnErrand = (session: CustomerSession | null): boolean => session 
 export const isOwner = (session: CustomerSession | null): boolean =>
   session !== null && session.as._tag === "Owner" && session.errand === null;
 
-/** Whether someone in an account may do what needs `needed`. Staff see it as somebody else does, but are not that person. */
-export const mayAccess = ({ as, errand, permissions, website }: CustomerSession, needed: CustomerNeed): boolean => {
-  if (needed === "self") return errand === null;
-  if (needed === "any" || as._tag === "Owner") return true;
+/**
+ * Whether someone in an account may do what needs `needed`. Staff see it as somebody else does, but are not that person, and
+ * neither is a program, which may no more than its key says, also if that is the key of the owner.
+ */
+export const mayAccess = (
+  { as, errand, permissions, program, website }: CustomerSession,
+  needed: CustomerNeed,
+): boolean => {
+  if (needed === "self") return errand === null && program === null;
+  if (needed === "any" || (as._tag === "Owner" && program === null)) return true;
   return needed === "whole" ? website === null : needed !== "owner" && includes(permissions, needed);
 };

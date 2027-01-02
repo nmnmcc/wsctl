@@ -35,7 +35,8 @@ const ip = "198.51.100.7";
 
 const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
 const asGuest = as({ _tag: "Guest", ip });
-const asUser = (id: UserId, contactId: ContactId | null = null) => as({ _tag: "User", id, contactId, ip });
+const asUser = (id: UserId, contactId: ContactId | null = null) =>
+  as({ _tag: "User", id, contactId, program: null, ip });
 
 /** Why something was refused, or how else it ended. */
 const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>

@@ -266,6 +266,10 @@ export const settings: Messages["settings"] = {
       help: "Criados pela API ou pelo cPanel; quem tem um entra sem senha",
     },
     phonePin: { label: "PIN de telefone" },
+    customerKeys: {
+      label: "Permitir chaves de API dos clientes",
+      help: "Os clientes criam na conta chaves para os próprios programas",
+    },
     staffReset: { label: "Redefinição de senha por e-mail para a equipe" },
     blockStaffAfter: { label: "Falhas de acesso da equipe antes de uma pausa" },
     blockStaffWithin: { label: "Período em que as falhas contam (minutos)" },

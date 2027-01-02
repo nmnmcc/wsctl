@@ -24,7 +24,13 @@ export const ActorKind = Schema.TaggedUnion({
     ),
   },
   /** Someone who signs in, and the contact as whom they are in an account that is not their own. */
-  User: { id: UserId, contactId: Schema.NullOr(ContactId), ip: Address },
+  User: {
+    id: UserId,
+    contactId: Schema.NullOr(ContactId),
+    ip: Address,
+    /** The program with an API key that acts for them. */
+    program: Schema.NullOr(Schema.Struct({ keyId: ApiKeyId, name: Schema.String })),
+  },
   /** Someone who is not signed in. */
   Guest: { ip: Address },
   Gateway: { name: Schema.String },

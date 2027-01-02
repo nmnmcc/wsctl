@@ -20,6 +20,7 @@ import { ConnectionsLive } from "./Connections.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
 import { CustomerDataLive, DataRequestsLive, OwnDataLive } from "./CustomerData.ts";
 import { CustomerFilesLive, OwnFilesLive } from "./CustomerFiles.ts";
+import { CustomerKeysLive, OwnKeysLive } from "./CustomerKeys.ts";
 import { CustomerNotesLive } from "./CustomerNotes.ts";
 import { CustomersLive } from "./Customers.ts";
 import { DebitsLive, MandatesLive } from "./Debits.ts";
@@ -174,6 +175,8 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     CustomerNotesLive,
     CustomerFilesLive,
     OwnFilesLive,
+    CustomerKeysLive,
+    OwnKeysLive,
   ]),
   Layer.provide([Access.layer, Files.layer, Protocol.layer]),
 );

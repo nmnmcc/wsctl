@@ -115,7 +115,7 @@ export const Application = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { connections, profile, setup } = texts;
+      const { connections, setup } = texts;
       const own = setup.applications;
       const { params, search } = h.props.route;
       const { id } = params;
@@ -198,7 +198,7 @@ export const Application = Html.component({
                           subject: { id, secret: former.id },
                           label: connections.shared.end,
                           look: "text",
-                          doubt: { question: connections.shared.ending, consequence: profile.keys.consequence },
+                          doubt: { question: connections.shared.ending, consequence: words.messages.keys.consequence },
                         },
                       }),
                   }),

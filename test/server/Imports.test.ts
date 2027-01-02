@@ -41,12 +41,12 @@ import * as Imports from "#server/Imports";
 import { refusedIn } from "#server/imports/Reading";
 import * as Sample from "#server/imports/Sample";
 import * as Journal from "#server/Journal";
+import * as Keys from "#server/Keys";
 import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import { Vault } from "#server/security/Vault";
 import * as Sequences from "#server/Sequences";
-import * as Staff from "#server/Staff";
 
 import { jsonOf, origin } from "../support/calls.ts";
 import { addAdmin, addDepartment, answerOf } from "../support/desk.ts";
@@ -1464,7 +1464,9 @@ layer(served, { buildPerTest: true })("An import over HTTP", (it) => {
       const id = yield* addAdmin("Ada");
       const keyOf = (permission: Permission) =>
         Effect.map(
-          operation(Staff.addKey(id, { description: "Moving", permissions: [permission], networks: [], days: null })),
+          operation(
+            Keys.addForStaff(id, { description: "Moving", permissions: [permission], networks: [], days: null }),
+          ),
           ({ key }) => key,
         );
       const upload = (key: Redacted.Redacted, isTrial: boolean) =>

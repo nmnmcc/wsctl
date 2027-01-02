@@ -141,7 +141,7 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
       assert.strictEqual(yield* World.mailsOf("StaffSummary"), 1);
 
       const { id: ownerId } = yield* World.ownerOf(id);
-      const asCustomer = Desk.as({ _tag: "User", id: ownerId, contactId: null, ip: Desk.ip });
+      const asCustomer = Desk.as({ _tag: "User", id: ownerId, contactId: null, program: null, ip: Desk.ip });
       const cancel = Endings.request(service.id, {
         kind: "end_of_period",
         reason: "Moving",

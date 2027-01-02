@@ -39,11 +39,11 @@ export const outcomeOf = ({ logs }: StaffTexts, entry: TimelineEntry): string | 
 
 /** Who did something, and with which key if it was a program. */
 export const doerOf = (
-  { texts, words }: Reads,
+  { words }: Pick<Reads, "words">,
   { actor, name, program }: Pick<ActivityEntry, "actor" | "name" | "program">,
 ): string => {
   const doer = name ?? words.messages.vocabulary.actorKind[actor];
-  return program === null ? doer : texts.logs.withKey(doer, program);
+  return program === null ? doer : words.messages.byProgram(doer, program);
 };
 
 /** The same of any entry, or who wrote it. What nobody did wsctl has done by itself. */

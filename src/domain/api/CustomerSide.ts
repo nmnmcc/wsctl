@@ -8,6 +8,7 @@ import { BillingApi } from "./Billing.ts";
 import { CodeLinksApi } from "./CodeLinks.ts";
 import { ContentApi } from "./Content.ts";
 import { OwnFilesApi } from "./CustomerFiles.ts";
+import { OwnKeysApi } from "./CustomerKeys.ts";
 import { DocumentsApi, SharedInvoicesApi } from "./Documents.ts";
 import { DomainOrdersApi } from "./DomainOrders.ts";
 import { DomainsApi } from "./Domains.ts";
@@ -78,7 +79,7 @@ const customer = HttpApi.make("customer")
     ArrivalsApi,
     PartingsApi,
   )
-  .add(StatementsApi, OwnProjectsApi, OwnFilesApi);
+  .add(StatementsApi, OwnProjectsApi, OwnFilesApi, OwnKeysApi);
 
 const side: Inside<"customer", GroupsOf<typeof customer>> = inside(customer);
 

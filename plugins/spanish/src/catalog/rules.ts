@@ -306,6 +306,7 @@ export const rule: Messages["rule"] = {
   no_role_there: "La cuenta de trabajo no está en ningún grupo que tenga un rol aquí",
   emergency_unfit: "Una cuenta de emergencia necesita acceso completo e inicio de sesión en dos pasos",
   phone_pin_off: "PIN telefónicos desactivados",
+  customer_keys_off: "Claves de API de los clientes desactivadas",
   phone_pin_wrong: "PIN telefónico incorrecto",
   module_refused:
     "Rechazado por el panel, el registrador, el proveedor de pagos, el servidor de correo, el almacenamiento u otro sistema",
@@ -555,7 +556,10 @@ export const denial: Messages["denial"] = {
     unknown: "Sesión no iniciada",
     malformed: "Clave incompleta o no emitida aquí",
     expired: "Clave caducada",
-    not_for_keys: "Llamada para clientes; las de las claves empiezan por /api/staff",
+    not_for_keys: "Llamada solo para quien ha iniciado sesión, no para claves",
+    other_side:
+      "Clave para la otra parte de la API; las del equipo sirven para /api/staff, las de los clientes para el resto",
+    customer_keys_off: "Claves de API de los clientes desactivadas",
   },
   forbidden: {
     permission: "Falta el permiso",

@@ -49,6 +49,7 @@ const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
     { tag: "Account", icon: "customer", href: CustomerRoute.Account.href, needs: "profile" },
     { tag: "Members", icon: "team", href: CustomerRoute.Members.href, needs: "contacts" },
     { tag: "Security", icon: "lock", href: CustomerRoute.Security.href, needs: "self" },
+    { tag: "OwnKeys", icon: "key", href: CustomerRoute.OwnKeys.href, needs: "self" },
     { tag: "Contacts", icon: "customer", href: CustomerRoute.Contacts.href, needs: "contacts" },
     { tag: "Mails", icon: "mail", href: CustomerRoute.Mails.href, needs: "mails" },
   ],
@@ -125,6 +126,9 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Member: { area: "account", of: "Members" },
   Contacts: { area: "account", of: "Contacts" },
   Security: { area: "account", of: "Security" },
+  OwnKeys: { area: "account", of: "OwnKeys" },
+  NewKey: { area: "account", of: "OwnKeys" },
+  OwnKey: { area: "account", of: "OwnKeys" },
   OwnData: { area: "account", of: "Account" },
   Mails: { area: "account", of: "Mails" },
   Files: { area: "account", of: "Mails" },
@@ -185,7 +189,7 @@ export const isAmongSupport = (page: MenuPage): boolean => Array.contains<MenuPa
 /** Some pages the operator can do without, and that of the projects is only for who has some. */
 const isThere = (
   { hasPayMethods, hasProjects, isAffiliate }: CustomerSession,
-  { affiliates, keepsPayMethods }: SiteView,
+  { affiliates, customerKeys, keepsPayMethods }: SiteView,
   tag: Entry["tag"],
 ): boolean =>
   tag === "Affiliate"
@@ -194,7 +198,7 @@ const isThere = (
       ? hasProjects
       : tag === "PayMethods"
         ? keepsPayMethods || hasPayMethods
-        : true;
+        : tag !== "OwnKeys" || customerKeys;
 
 /** What somebody may not see has its place in the menu all the same if they can ask for it. */
 const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyArray<Entry> =>

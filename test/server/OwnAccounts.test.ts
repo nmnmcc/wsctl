@@ -149,7 +149,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a person", (test) =>
       const ada = yield* World.addCustomer();
       const { id: owner } = yield* World.ownerOf(ada.id);
       const own = yield* World.addCustomer("Analytical Engines", { ownerId: owner });
-      const actor = { _tag: "User", id: owner, contactId: null, ip: "" } as const;
+      const actor = { _tag: "User", id: owner, contactId: null, program: null, ip: "" } as const;
       const token = yield* operation(Sessions.begin({ _tag: "User", id: owner }, ["password"])).pipe(
         Effect.provideService(Actor, actor),
       );

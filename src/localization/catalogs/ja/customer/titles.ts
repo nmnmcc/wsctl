@@ -31,6 +31,8 @@ export const titles: CustomerTexts["titles"] = {
   Account: "プロフィール",
   OwnData: "保存データ",
   Security: "ログインとセキュリティ",
+  OwnKeys: "API キー",
+  NewKey: "新しい API キー",
   Consent: "許可",
   ConsentStopped: "ログインできません",
   Parting: "ログアウト",

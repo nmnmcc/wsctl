@@ -45,6 +45,7 @@ import {
   AreaOfCustomer,
   Confirmed,
   CustomerAccess,
+  CustomerIdentity,
   CustomerInPerson,
   NeedsOfCustomer,
   VisitorAccess,
@@ -487,7 +488,8 @@ export class ServicesApi extends HttpApiGroup.make("services")
   )
   .annotate(AreaOfCustomer, "services")
   .annotate(WithinWebsite, "service")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 /** Links from mails with which somebody without an account gets into the panel of a website for a while. */
 export class PassesApi extends HttpApiGroup.make("passes")

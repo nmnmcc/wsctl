@@ -18,7 +18,15 @@ import { PayoutRequestId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { PayoutWish } from "../Payouts.ts";
 import { Line } from "../Text.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, OnWebsites, VisitorAccess } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  Confirmed,
+  CustomerAccess,
+  CustomerIdentity,
+  NeedsOfCustomer,
+  OnWebsites,
+  VisitorAccess,
+} from "./Access.ts";
 
 const error = [Refused, NotFound];
 
@@ -79,7 +87,8 @@ export class AffiliateApi extends HttpApiGroup.make("affiliate")
     }).annotate(NeedsOfCustomer, "affiliate"),
   )
   .annotate(AreaOfCustomer, "affiliate")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 /** The links of affiliates, for the visitors who follow them. */
 export class AffiliateLinksApi extends HttpApiGroup.make("affiliateLinks")

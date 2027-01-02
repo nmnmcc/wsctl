@@ -1,5 +1,5 @@
 /** Finds out who calls the API, and lets them do what they may. */
-import { Array, Context, Effect, Layer, Option, Predicate, Redacted, type Types } from "effect";
+import { Array, Context, Effect, Layer, Option, Predicate, Redacted, Struct, type Types } from "effect";
 import type { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
@@ -16,8 +16,11 @@ import {
   customerCookie,
   Confirmed,
   CustomerAccess,
+  CustomerCaller,
+  CustomerIdentity,
   CustomerInPerson,
   HumanCheck,
+  keyOfProgram,
   needOfCustomer,
   needOfStaff,
   OnWebsites,
@@ -44,6 +47,7 @@ import { AtWebsite } from "../AtWebsite.ts";
 import * as Captcha from "../Captcha.ts";
 import { beyond } from "../database/Changes.ts";
 import { Database } from "../database/Database.ts";
+import * as Keys from "../Keys.ts";
 import { OwnSession } from "../Logins.ts";
 import type { Http } from "../modules/Http.ts";
 import { audit, Herald, Inquirer, operation } from "../Operation.ts";
@@ -52,7 +56,6 @@ import * as Reach from "../Reach.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
-import * as Staff from "../Staff.ts";
 import type { Tallies } from "../Tallies.ts";
 import { byStranger, once as onlyOnce } from "./Once.ts";
 import { unlessChanged } from "./Unchanged.ts";
@@ -108,7 +111,7 @@ const staffIdentity = Layer.effect(
         Effect.gen(function* () {
           if (Redacted.value(key) === "") return yield* new Unauthorized();
           const ip = yield* address;
-          const known = yield* supplied(Staff.ofKey(key, ip));
+          const known = yield* supplied(Keys.ofStaff(key, ip));
           return yield* Effect.provideService(httpEffect, StaffCaller, { ...known, token: null, ip });
         }),
     }),
@@ -178,30 +181,34 @@ const staffAccess = Layer.effect(
 
 /** Who the log says did it: an administrator who is there for a customer stays one. */
 const actorOf = (session: CustomerSession, ip: string): ActorKind => {
-  const { as, errand } = session;
+  const { as, errand, program } = session;
   const contactId = as._tag === "Contact" ? as.id : null;
-  if (errand === null) return { _tag: "User", id: personIn(session), contactId, ip };
+  if (errand === null) {
+    const isWith = program === null ? null : Struct.pick(program, ["keyId", "name"]);
+    return { _tag: "User", id: personIn(session), contactId, ip, program: isWith };
+  }
   const { id, mayChange, staff } = errand;
   return { ...inPerson(staff.id, ip), errand: { id, contactId, mayChange } };
 };
 
 /**
- * Makes sure that staff who only look change nothing in the account of a customer. What concerns nobody's account, such
- * as signing out, says so by itself.
+ * Makes sure that staff who only look change nothing in the account of a customer, and neither does a program that only
+ * reads there. What concerns nobody's account, such as signing out, says so by itself.
  */
-const mayLook = ({ errand }: CustomerSession, called: Called) =>
-  errand === null ||
-  errand.mayChange ||
-  Array.contains(changesNothing, called.endpoint.method) ||
-  Context.get(annotationsOf(called), WhileLooking)
+const mayLook = ({ errand, program }: CustomerSession, called: Called) =>
+  Array.contains(changesNothing, called.endpoint.method) || Context.get(annotationsOf(called), WhileLooking)
     ? Effect.void
-    : new Forbidden({ why: "looks_only" });
+    : errand !== null && !errand.mayChange
+      ? new Forbidden({ why: "looks_only" })
+      : program !== null && !program.mayChange
+        ? new Forbidden({ why: "read_only" })
+        : Effect.void;
 
 /** Makes sure that whoever is in an account may do there what needs `need`. */
 export const admitted = (session: CustomerSession, need: CustomerNeed) =>
   mayAccess(session, need)
     ? Effect.void
-    : need === "self"
+    : need === "self" || (need === "owner" && session.program !== null)
       ? new Forbidden({ why: "in_person" })
       : need === "owner"
         ? new Forbidden({ why: "owner" })
@@ -223,21 +230,46 @@ const withinWebsite = Effect.fnUntraced(function* (session: CustomerSession, cal
   return isTheirs ? undefined : yield* new NotFound();
 });
 
-/** Says that nobody is signed in, or that a program has come with its key where only customers get in. */
+/** Says that nobody is signed in, or that a program has come with its key where only people get in. */
 const nobody = Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>
   Effect.fail(new Unauthorized(/^bearer /i.test(headers["authorization"] ?? "") ? { why: "not_for_keys" } : {})),
 );
 
-const customerAccess = Layer.effect(
-  CustomerAccess,
-  Effect.map(Effect.all([withServices, once]), ([supplied, guarded]) =>
-    CustomerAccess.of({
-      customerSession: (httpEffect, { credential: token, ...called }) =>
+const customerIdentity = Layer.effect(
+  CustomerIdentity,
+  Effect.map(withServices, (supplied) =>
+    CustomerIdentity.of({
+      customerSession: (httpEffect, { credential: token }) =>
         Effect.gen(function* () {
           const ip = yield* address;
           const found = yield* supplied(given(token, Sessions.customerOf(token, ip)));
-          if (Option.isNone(found)) return yield* nobody;
-          const session = found.value;
+          if (Option.isNone(found)) return yield* new Unauthorized();
+          return yield* Effect.provideService(httpEffect, CustomerCaller, { session: found.value, token, ip });
+        }),
+      key: (httpEffect, { credential: key }) =>
+        Effect.gen(function* () {
+          if (Redacted.value(key) === "") return yield* new Unauthorized();
+          const ip = yield* address;
+          const session = yield* supplied(Keys.ofCustomer(key, ip));
+          return yield* Effect.provideService(httpEffect, CustomerCaller, { session, token: null, ip });
+        }),
+    }),
+  ),
+);
+
+/** One and the same caller has this for all calls: the token of their session, or the ID of the key of a program. */
+const customerOf = ({ session, token }: Pick<CustomerCaller["Service"], "session" | "token">) =>
+  token ?? Redacted.make(session.program?.keyId ?? "");
+
+const customerAccess = Layer.effect(
+  CustomerAccess,
+  Effect.map(
+    Effect.all([withServices, once]),
+    ([supplied, guarded]) =>
+      (httpEffect, called) =>
+        Effect.gen(function* () {
+          const call = yield* CustomerCaller;
+          const { ip, session, token } = call;
           const need = Option.getOrNull(needOfCustomer(called.endpoint.method, annotationsOf(called)));
           if (Predicate.isNull(need)) return yield* new Forbidden({ why: "permission" });
           yield* admitted(session, need);
@@ -247,17 +279,27 @@ const customerAccess = Layer.effect(
             return yield* new Forbidden({ why: "in_person" });
           const actor = actorOf(session, ip);
           yield* supplied(withinWebsite(session, called)).pipe(Effect.provideService(Actor, actor));
-          return yield* guarded(token, called, httpEffect).pipe(
-            Effect.provideService(CurrentCustomer, { session, token, ip }),
+          return yield* guarded(customerOf(call), called, httpEffect).pipe(
+            Effect.provideService(CurrentCustomer, call),
             Effect.provideService(SessionToken, token),
             Effect.provideService(OwnSession, token),
             Effect.provideService(Actor, actor),
             Effect.provideService(Reach.OnlyWebsite, limitOf(session)),
           );
         }),
-    }),
   ),
 );
+
+/** Who comes to a page or a call that is there for everyone: somebody with a session, a program with a key, or a stranger. */
+const visiting = Effect.fnUntraced(function* (ip: string) {
+  const token = yield* HttpApiBuilder.securityDecode(customerCookie);
+  const session = yield* given(token, Sessions.customerOf(token, ip));
+  if (Option.isSome(session)) return { customer: session.value, token };
+  const key = yield* HttpApiBuilder.securityDecode(keyOfProgram);
+  // With a key that is none, or is that of an administrator, somebody is a stranger here, as with a session that is over.
+  const program = yield* given(key, Effect.option(Keys.ofCustomer(key, ip)));
+  return { customer: Option.getOrNull(program), token: null };
+});
 
 const visitorAccess = Layer.effect(
   VisitorAccess,
@@ -266,15 +308,16 @@ const visitorAccess = Layer.effect(
     ([supplied, guarded, asRead]) =>
       (httpEffect, called) =>
         Effect.gen(function* () {
-          const token = yield* HttpApiBuilder.securityDecode(customerCookie);
           const ip = yield* address;
-          const customer = Option.getOrNull(yield* supplied(given(token, Sessions.customerOf(token, ip))));
+          const { customer, token } = yield* supplied(visiting(ip));
           yield* Predicate.isNull(customer) ? byStranger : mayLook(customer, called);
           return yield* (
-            Predicate.isNull(customer) ? asRead(called.endpoint, httpEffect) : guarded(token, called, httpEffect)
+            Predicate.isNull(customer)
+              ? asRead(called.endpoint, httpEffect)
+              : guarded(customerOf({ session: customer, token }), called, httpEffect)
           ).pipe(
             Effect.provideService(CurrentVisitor, { customer, ip }),
-            Effect.provideService(OwnSession, Predicate.isNull(customer) ? null : token),
+            Effect.provideService(OwnSession, token),
             Effect.provideService(Actor, Predicate.isNull(customer) ? { _tag: "Guest", ip } : actorOf(customer, ip)),
             Effect.provideService(Reach.OnlyWebsite, Predicate.isNull(customer) ? null : limitOf(customer)),
           );
@@ -296,7 +339,7 @@ const staffInPerson = Layer.succeed(StaffInPerson, (httpEffect) =>
 const customerInPerson = Layer.succeed(CustomerInPerson, (httpEffect) =>
   Effect.gen(function* () {
     const { session, token } = yield* CurrentCustomer;
-    if (session.errand !== null) return yield* new Forbidden({ why: "in_person" });
+    if (session.errand !== null || Predicate.isNull(token)) return yield* new Forbidden({ why: "in_person" });
     const person: Person = { _tag: "User", id: personIn(session) };
     return yield* Effect.provideService(httpEffect, CurrentPerson, { person, token });
   }),
@@ -318,7 +361,7 @@ const userAccess = Layer.effect(
             Effect.provideService(SessionToken, token),
             Effect.provideService(OwnSession, token),
             Effect.provideService(CurrentPerson, { person: { _tag: "User", id }, token }),
-            Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip }),
+            Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip, program: null }),
           );
         }),
     }),
@@ -399,6 +442,7 @@ export const layer = Layer.mergeAll(
   staffIdentity,
   staffAccess,
   staffInPerson,
+  customerIdentity,
   customerAccess,
   customerInPerson,
   userAccess,

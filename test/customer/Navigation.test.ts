@@ -34,6 +34,7 @@ const session: CustomerSession = {
   email,
   as: { _tag: "Owner", id, name: "Lena Schmidt" },
   errand: null,
+  program: null,
   permissions: [],
   website: null,
   currency: euro.code,

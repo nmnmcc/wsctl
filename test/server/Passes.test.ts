@@ -22,7 +22,8 @@ import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const nora = Email.make("nora@example.net");
-const asUser = (id: UserId) => Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip: "198.51.100.7" });
+const asUser = (id: UserId) =>
+  Effect.provideService(Actor, { _tag: "User", id, contactId: null, program: null, ip: "198.51.100.7" });
 const { answerOf } = Desk;
 
 interface Site {

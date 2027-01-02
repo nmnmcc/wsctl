@@ -3,43 +3,27 @@
  * them. Whoever manages the staff cannot give out, take over or change more
  * permissions than they have themselves.
  */
-import { and, desc, eq, gt, inArray, isNull, lte, max, ne, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
+import { and, desc, eq, gt, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
+import { Array, Duration, Effect, Predicate, type Redacted, Struct } from "effect";
 
-import type { StaffSession } from "#domain/Access";
-import { addDays, ofInstant } from "#domain/CalendarDate";
 import type { Joining } from "#domain/Credentials";
-import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
+import { NotFound } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, LetInId, RoleId, SessionId } from "#domain/Ids";
 import { common, covers, grants, lacking, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
-import type { Replacement } from "#domain/Secrets";
-import {
-  type AdminInput,
-  type ApiKeyInput,
-  type Invitations,
-  keyStateAt,
-  type OwnProfile,
-  type RoleInput,
-  soon,
-  toldDays,
-} from "#domain/Staff";
+import { type AdminInput, type Invitations, type OwnProfile, type RoleInput } from "#domain/Staff";
 import type { NoticeWays } from "#domain/Vocabulary";
 
 import { actingAdmin, Actor, type ActorKind } from "./Actor.ts";
-import * as Blocks from "./Blocks.ts";
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { mailAdmin } from "./Jobs.ts";
-import * as KeyUses from "./KeyUses.ts";
+import * as Keys from "./Keys.ts";
 import { refuse } from "./Ledger.ts";
 import * as LettingIn from "./LettingIn.ts";
 import * as Logins from "./Logins.ts";
-import { asked, audit, auditPerson, first, known, Office, operation } from "./Operation.ts";
+import { asked, audit, auditPerson, first, known } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
-import * as Tokens from "./security/Tokens.ts";
-import { staffColumns } from "./Sessions.ts";
 import * as Sessions from "./Sessions.ts";
 
 const { activities, adminDepartments, admins, apiKeys, roles, tickets } = tables;
@@ -539,174 +523,8 @@ export const chooseNotices = Effect.fn("Staff.chooseNotices")(function* (
   yield* isOwn ? audit({ _tag: "ProfileChanged" }) : adminSaved(id, name);
 });
 
-const keepKey = Effect.fnUntraced(function* (
-  values: Pick<typeof apiKeys.$inferInsert, "adminId" | "description" | "expiresAt" | "networks" | "permissions">,
-) {
-  const writer = yield* Writer;
-  const { now: createdAt } = yield* Office;
-  const { digest, token } = yield* Tokens.makeKey;
-  const ending = String.takeRight(4)(Redacted.value(token));
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(apiKeys)
-        .values({ ...values, createdAt, digest, ending })
-        .returning({ id: apiKeys.id }),
-    ),
-  );
-  return { id, key: token };
-});
-
-/** Makes a key with which a program acts for an administrator. */
-export const addKey = Effect.fn("Staff.addKey")(function* (adminId: AdminId, { days, ...input }: ApiKeyInput) {
-  const { now } = yield* Office;
-  const made = yield* keepKey({ ...input, adminId, expiresAt: days === null ? null : DateTime.add(now, { days }) });
-  yield* audit({ _tag: "RecordSaved", record: "apiKey", name: input.description });
-  return made;
-});
-
-/**
- * Makes a key that takes the place of another one of the same administrator. It has the same rights and lasts for as
- * long as the other one was made for, which works on for some days, so that no program has to change at a certain moment.
- */
-export const replaceKey = Effect.fn("Staff.replaceKey")(function* (
-  adminId: AdminId,
-  id: ApiKeyId,
-  { days }: Replacement,
-) {
-  const writer = yield* Writer;
-  const { now, settings } = yield* Office;
-  const isTheirs = and(eq(apiKeys.id, id), eq(apiKeys.adminId, adminId), isNull(apiKeys.successorId));
-  const before = yield* asked(first(writer.select().from(apiKeys).where(isTheirs).for("update")));
-  const { createdAt, expiresAt } = before;
-  const made = yield* keepKey({
-    ...Struct.pick(before, ["adminId", "description", "networks", "permissions"]),
-    expiresAt: expiresAt === null ? null : DateTime.addDuration(now, DateTime.distance(createdAt, expiresAt)),
-  });
-  const last = DateTime.add(now, { days });
-  const until = expiresAt === null ? last : DateTime.min(expiresAt, last);
-  yield* writer.update(apiKeys).set({ expiresAt: until, successorId: made.id }).where(eq(apiKeys.id, id));
-  yield* audit({
-    _tag: "ApiKeyReplaced",
-    name: before.description,
-    until: ofInstant(DateTime.setZone(until, settings.timeZone)),
-  });
-  return made;
-});
-
-/** Tells administrators of their keys that end soon and that nothing has replaced, each once. */
-export const tellOfKeys = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const now = yield* DateTime.now;
-  const ending = and(
-    eq(apiKeys.isEndTold, false),
-    isNull(apiKeys.successorId),
-    gt(apiKeys.expiresAt, now),
-    lte(apiKeys.expiresAt, DateTime.addDuration(now, soon)),
-    inArray(apiKeys.adminId, read.select({ id: admins.id }).from(admins).where(eq(admins.disabled, false))),
-  );
-  const found = yield* read.select({ id: apiKeys.id }).from(apiKeys).where(ending);
-  yield* Effect.forEach(found, ({ id }) =>
-    operation(
-      Effect.gen(function* () {
-        const writer = yield* Writer;
-        const [told] = yield* writer
-          .update(apiKeys)
-          .set({ isEndTold: true })
-          .where(and(eq(apiKeys.id, id), ending))
-          .returning({ adminId: apiKeys.adminId });
-        if (told !== undefined) yield* mailAdmin(told.adminId, { _tag: "StaffKeyEnding", keyId: id });
-      }),
-    ),
-  );
-}).pipe(Effect.withSpan("Staff.tellOfKeys"));
-
-/** Withdraws a key, if it belongs to `owner` or, without one, to someone whom the one who acts may manage. */
-export const removeKey = Effect.fn("Staff.removeKey")(function* (id: ApiKeyId, owner?: AdminId) {
-  const writer = yield* Writer;
-  const isOwn = owner === undefined ? undefined : eq(apiKeys.adminId, owner);
-  const { adminId, description } = yield* asked(
-    first(
-      writer
-        .delete(apiKeys)
-        .where(and(eq(apiKeys.id, id), isOwn))
-        .returning(),
-    ),
-  );
-  yield* managed(adminId);
-  yield* audit({ _tag: "RecordDeleted", record: "apiKey", name: description });
-});
-
-/** The keys of an administrator, or of all. */
-export const keyList = Effect.fn("Staff.keyList")(function* (adminId?: AdminId) {
-  const { read } = yield* Database;
-  const { today } = yield* Office;
-  const found = yield* read.query.apiKeys.findMany({
-    where: adminId === undefined ? {} : { adminId },
-    // The first to end comes first, and those without an end last.
-    orderBy: { expiresAt: "asc", id: "asc" },
-    columns: { digest: false, adminId: false, isEndTold: false },
-    with: {
-      admin: { columns: { id: true, name: true } },
-      days: { columns: { keyId: false }, orderBy: { day: "desc" }, limit: toldDays },
-    },
-  });
-  const told = Array.makeBy(toldDays, (index) => addDays(today, index + 1 - toldDays));
-  return Array.map(found, ({ days, successorId, ...key }) => ({
-    ...key,
-    isReplaced: successorId !== null,
-    lastUse: pipe(
-      Array.head(days),
-      Option.map(({ lastAt, lastFrom, lastStatus }) => ({ at: lastAt, from: lastFrom, status: lastStatus })),
-      Option.getOrNull,
-    ),
-    days: Array.map(told, (day) =>
-      pipe(
-        Array.findFirst(days, (one) => one.day === day),
-        Option.map(Struct.pick(["calls", "day", "refused", "took"])),
-        Option.getOrElse(() => ({ day, calls: 0, refused: 0, took: 0 })),
-      ),
-    ),
-  }));
-});
-
-/**
- * The administrator for whom a program acts that has the key, if it may be
- * used from where the program runs. It never may more than they may at the
- * time, whatever the key says. Whoever has a key learns why it does not work.
- */
-export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted, ip: string) {
-  if (!Tokens.isWholeKey(key)) return yield* new Unauthorized({ why: "malformed" });
-  const { read } = yield* Database;
-  const digest = yield* Tokens.digestOf(key);
-  const now = yield* DateTime.now;
-  const found = yield* first(
-    read
-      .select({
-        id: apiKeys.id,
-        name: apiKeys.description,
-        most: apiKeys.permissions,
-        networks: apiKeys.networks,
-        expiresAt: apiKeys.expiresAt,
-        staff: staffColumns,
-        permissions: roles.permissions,
-      })
-      .from(apiKeys)
-      .innerJoin(admins, and(eq(admins.id, apiKeys.adminId), eq(admins.disabled, false)))
-      .innerJoin(roles, eq(roles.id, admins.roleId))
-      .where(eq(apiKeys.digest, digest)),
-  ).pipe(Effect.orDie);
-  if (found === undefined) return yield* new Unauthorized();
-  yield* KeyUses.show(found.id);
-  if (keyStateAt(now, found.expiresAt) === "expired") return yield* new Unauthorized({ why: "expired" });
-  if (!(yield* Blocks.isStaffPlace(ip, found.networks))) return yield* new Forbidden({ why: "network" });
-  const session: StaffSession = {
-    ...found.staff,
-    permissions: common(found.permissions, found.most),
-    looksAs: null,
-    needsSecondStep: false,
-    needsService: false,
-    system: null,
-  };
-  return { session, program: { keyId: found.id, name: found.name, permissions: found.most } };
+/** Withdraws the key of an administrator whom the one who acts may manage. */
+export const removeKey = Effect.fn("Staff.removeKey")(function* (id: ApiKeyId) {
+  const { adminId } = yield* Keys.remove(isNotNull(apiKeys.adminId), id);
+  if (adminId !== null) yield* managed(adminId);
 });

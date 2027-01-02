@@ -302,6 +302,7 @@ export const rule: Messages["rule"] = {
   no_role_there: "この職場アカウントのグループには役割がありません",
   emergency_unfit: "緊急用アカウントには、すべての権限と 2 段階認証が必要です",
   phone_pin_off: "電話用 PIN はオフになっています",
+  customer_keys_off: "顧客の API キーはオフになっています",
   phone_pin_wrong: "電話用 PIN が違います",
   module_refused:
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに拒否されました",
@@ -543,7 +544,9 @@ export const denial: Messages["denial"] = {
     unknown: "ログインしていません",
     malformed: "キーが不完全か、このシステムのものではありません",
     expired: "キーは有効期限が切れています",
-    not_for_keys: "顧客向けの呼び出しです。キーで使える呼び出しは /api/staff で始まります",
+    not_for_keys: "ログインした人だけが使える呼び出しです。キーでは使えません",
+    other_side: "API の別の部分のキーです。スタッフのキーは /api/staff、顧客のキーはそれ以外で使えます",
+    customer_keys_off: "顧客の API キーはオフになっています",
   },
   forbidden: {
     permission: "権限がありません",

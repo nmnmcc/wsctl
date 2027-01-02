@@ -112,6 +112,8 @@ export const SiteView = Schema.Struct({
   passwordLength: Schema.Int,
   /** Whether people show on the phone with a PIN who they are. */
   phonePin: Schema.Boolean,
+  /** Whether customers can make keys with which programs of theirs use the API. */
+  customerKeys: Schema.Boolean,
   /** The other services with which customers sign in. */
   signInWith: Schema.Array(OtherSignIn),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */

@@ -162,7 +162,13 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
           yield* outcome(operation(Credentials.allowMailCodes(person.id, false))),
           yield* outcome(
             World.onAccount(customerId, Contacts.add({ ...contact, email: Email.make("friend@example.com") })).pipe(
-              Effect.provideService(Actor, { _tag: "User", id: person.id, contactId: null, ip: "198.51.100.7" }),
+              Effect.provideService(Actor, {
+                _tag: "User",
+                id: person.id,
+                contactId: null,
+                program: null,
+                ip: "198.51.100.7",
+              }),
             ),
           ),
         ];

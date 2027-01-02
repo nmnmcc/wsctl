@@ -145,7 +145,9 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
         Payments.beginKeeping(id, "stripe", {
           side: "customer",
           wishes: { name: "Travel card", address, position: 0 },
-        }).pipe(Effect.provideService(Actor, { _tag: "User", id: owner.id, contactId: null, ip: "192.0.2.7" }));
+        }).pipe(
+          Effect.provideService(Actor, { _tag: "User", id: owner.id, contactId: null, program: null, ip: "192.0.2.7" }),
+        );
       const nowhere = { ...tokyo, area: "99" };
       World.isWith(yield* Effect.flip(begin(nowhere)), { _tag: "Refused", rule: "address_area_unknown" });
       const { note } = yield* begin(tokyo);
@@ -175,6 +177,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
         _tag: "User",
         id: owner.id,
         contactId: null,
+        program: null,
         ip: "192.0.2.7",
       });
       const kept = { token: Redacted.make("tok_1"), label: "Visa •••• 4242", expires: "2030-01" };
@@ -196,7 +199,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const begin = (invoiceId: InvoiceId, actor: ActorKind) =>
         Effect.provideService(Payments.checkout({ customerId: id, id: invoiceId }, "stripe", computer), Actor, actor);
-      const themselves: ActorKind = { _tag: "User", id: owner.id, contactId: null, ip: "192.0.2.7" };
+      const themselves: ActorKind = { _tag: "User", id: owner.id, contactId: null, program: null, ip: "192.0.2.7" };
       const paidWith = Effect.fnUntraced(function* (token: string, ...actors: ReadonlyArray<ActorKind>) {
         const { invoice } = yield* World.order(id, { products: [World.cartProduct(plan)] });
         yield* Effect.forEach(actors, (actor) => begin(invoice.id, actor), { discard: true });

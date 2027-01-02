@@ -27,6 +27,7 @@ export const letters: Language.LetterWords = {
     EmailReplaced: "Nueva dirección para iniciar sesión: {{email}}",
     SignInChanged: "Inicio de sesión modificado: {{change}}",
     NewSignIn: "Nuevo inicio de sesión: {{device}}",
+    KeyEnding: "La clave de API «{{description}}» caduca el {{until}}",
     AddressChanged: "Nueva dirección de correo electrónico de la cuenta: {{email}}",
     OwnerChanged: "La cuenta de {{customer}} cambia de titular: {{owner}}",
     AccountsMerged: "Cuentas de {{customer}} y {{other}} unidas",

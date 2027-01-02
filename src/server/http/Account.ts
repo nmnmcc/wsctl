@@ -88,6 +88,7 @@ export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>
     requestPermissions: ({ payload }) => changeOwn(PermissionRequests.ask(payload)),
     memberDeeds: ({ params, query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(History.deedsOf(session, params.id, query))),
+    session: () => Effect.map(CurrentCustomer, ({ session }) => session),
     errands: ({ query }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Errands.ofAccount(session, query))),
     choosePayer: ({ payload }) => changeOwn(Contacts.choosePayer(payload.contactId)),

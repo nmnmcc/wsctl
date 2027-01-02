@@ -19,6 +19,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     EmailReplaced: "本人變更了登入地址",
     SignInChanged: "登入方式已變更",
     NewSignIn: "使用新瀏覽器登入",
+    KeyEnding: "API 金鑰即將到期",
     AccountInvitation: "受邀加入他人的帳戶",
     MemberInvited: "員工已邀請他人加入帳戶",
     InvitationDeclined: "帳戶邀請被拒絕",

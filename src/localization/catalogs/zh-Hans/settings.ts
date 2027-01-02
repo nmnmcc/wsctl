@@ -245,6 +245,7 @@ export const settings: Messages["settings"] = {
       help: "通过 API 或 cPanel 生成；持有链接者无需密码即可登录",
     },
     phonePin: { label: "电话 PIN 码" },
+    customerKeys: { label: "允许客户使用 API 密钥", help: "客户可在账户中为自己的程序创建密钥" },
     staffReset: { label: "员工通过邮件重设密码" },
     blockStaffAfter: { label: "员工登录失败次数上限" },
     blockStaffWithin: { label: "失败次数的计算时段（分钟）" },

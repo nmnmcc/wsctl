@@ -72,7 +72,7 @@ const enterWithCode = (email: Email) =>
 /** Acts in an account as the one who owns it. */
 const asOwner = <A, E, R>(customerId: CustomerId, id: UserId, effect: Effect.Effect<A, E, R>) =>
   World.onAccount(customerId, effect).pipe(
-    Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip: afar }),
+    Effect.provideService(Actor, { _tag: "User", id, contactId: null, program: null, ip: afar }),
   );
 
 const contact: ContactInput = {

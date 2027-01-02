@@ -21,6 +21,7 @@ import { daysOf } from "#domain/Extensions";
 import { heardIn } from "#domain/Hearing";
 import { waitsUntil } from "#domain/Hold";
 import type {
+  ApiKeyId,
   ActivityId,
   CancelRequestId,
   CartId,
@@ -1298,6 +1299,28 @@ const termsOf = (quote: Omit<QuoteView, "dueOn" | "order" | "withdrawal">, wordi
 
 type Uses<Name extends Purpose> = Effect.Effect<About<FactsFor<VariableOf<Name>>>, unknown, unknown>;
 
+/** What is to say of a key that ends soon. Whoever has replaced it meanwhile knows. */
+const endOfKey = Effect.fnUntraced(function* (id: ApiKeyId) {
+  const { read } = yield* Database;
+  const { days, description, ending, expiresAt, successorId } = yield* asked(
+    read.query.apiKeys.findFirst({
+      where: { id },
+      columns: { description: true, ending: true, expiresAt: true, successorId: true },
+      with: { days: { columns: { lastAt: true }, orderBy: { day: "desc" }, limit: 1 } },
+    }),
+  );
+  if (expiresAt === null || successorId !== null) return yield* new NotFound();
+  return ({ format }: Wording) => ({
+    description,
+    ending,
+    until: format.instantWithZone(expiresAt),
+    at: Option.match(Array.head(days), {
+      onNone: () => "",
+      onSome: ({ lastAt }) => format.instantWithZone(lastAt),
+    }),
+  });
+});
+
 const nameOfAccount = Effect.fnUntraced(function* (id: CustomerId) {
   const { read } = yield* Database;
   return accountName(
@@ -1487,6 +1510,12 @@ const abouts = {
         link,
       }),
     };
+  }),
+  KeyEnding: Effect.fnUntraced(function* ({ customerId, keyId }) {
+    const customer = yield* nameOfAccount(customerId);
+    const told = yield* endOfKey(keyId);
+    const { href: link } = yield* Site.accountKeyPage(keyId);
+    return { facts: (wording) => ({ customer, ...told(wording), link }) };
   }),
   AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
@@ -3186,30 +3215,9 @@ const abouts = {
     return { facts: (wording) => ({ event: name, reason: haltText(halt, wording), link }) };
   }),
   StaffKeyEnding: Effect.fnUntraced(function* ({ keyId }) {
-    const { read } = yield* Database;
-    const found = yield* asked(
-      read.query.apiKeys.findFirst({
-        where: { id: keyId },
-        columns: { description: true, ending: true, expiresAt: true, successorId: true },
-        with: { days: { columns: { lastAt: true }, orderBy: { day: "desc" }, limit: 1 } },
-      }),
-    );
-    const { days, description, ending, expiresAt, successorId } = found;
-    // Whoever has replaced it meanwhile knows.
-    if (expiresAt === null || successorId !== null) return yield* new NotFound();
+    const told = yield* endOfKey(keyId);
     const { href: link } = yield* Site.ownKeyPage(keyId);
-    return {
-      facts: ({ format }) => ({
-        description,
-        ending,
-        until: format.instantWithZone(expiresAt),
-        at: Option.match(Array.head(days), {
-          onNone: () => "",
-          onSome: ({ lastAt }) => format.instantWithZone(lastAt),
-        }),
-        link,
-      }),
-    };
+    return { facts: (wording) => ({ ...told(wording), link }) };
   }),
   StaffInvitation: Effect.fnUntraced(function* ({ adminId, link, until }) {
     const { read } = yield* Database;

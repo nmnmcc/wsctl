@@ -171,23 +171,25 @@ layer(World.layer, { buildPerTest: true })("What takes hours", (test) => {
   test.effect("is kept from others for as long as it takes", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      const minutesLeft = Effect.map(
+      const secondsLeft = Effect.map(
         sql<{
           left: number;
-        }>`select extract(epoch from until - now())::int / 60 as left from leases where subject = 'long'`,
+        }>`select extract(epoch from until - now())::int as left from leases where subject = 'long'`,
         (rows) => Number.sumAll(Array.map(rows, Struct.get("left"))),
       );
       const working = yield* Effect.forkChild(Lease.throughout("long")(Effect.never), { startImmediately: true });
-      yield* Effect.repeat(minutesLeft, { until: (left) => left > 0 });
-      yield* sql`update leases set until = now() + interval '1 minute' where subject = 'long'`;
-      yield* TestClock.adjust("5 minutes");
-      yield* Effect.repeat(minutesLeft, { until: (left) => left > 1 });
+      // A process that is gone keeps it for no longer than the queue keeps the job, which is two minutes.
+      const atFirst = yield* Effect.repeat(secondsLeft, { until: (left) => left > 0 });
+      assert.isBelow(atFirst, 120);
+      yield* sql`update leases set until = now() + interval '30 seconds' where subject = 'long'`;
+      yield* TestClock.adjust("30 seconds");
+      yield* Effect.repeat(secondsLeft, { until: (left) => left > 60 });
       const refused = yield* Effect.exit(Lease.throughout("long")(Effect.void));
       assert.isTrue(Exit.isFailure(refused));
 
       // Whoever has lost it, as after hours without the database, does not go on beside the next.
       yield* sql`update leases set holder = uuidv7() where subject = 'long'`;
-      yield* TestClock.adjust("5 minutes");
+      yield* TestClock.adjust("30 seconds");
       const stopped = yield* Fiber.await(working);
       assert.isTrue(Exit.isFailure(stopped));
       assert.lengthOf(yield* sql`select subject from leases where subject = 'long'`, 1);

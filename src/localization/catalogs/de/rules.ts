@@ -302,6 +302,7 @@ export const rule: Messages["rule"] = {
   no_role_there: "Firmenkonto in keiner Gruppe mit einer Rolle in wsctl",
   emergency_unfit: "Notfallkonto nur mit allen Rechten und Anmeldung in zwei Schritten",
   phone_pin_off: "Telefon-PINs ausgeschaltet",
+  customer_keys_off: "API-Schlüssel der Kundschaft ausgeschaltet",
   phone_pin_wrong: "Telefon-PIN falsch",
   module_refused: "Vom Panel, Registrar, Zahlungsanbieter, Mailserver, Speicher oder einem anderen System abgelehnt",
   module_settings_incomplete: "Einstellung oder geheimer Wert fehlt",
@@ -540,7 +541,10 @@ export const denial: Messages["denial"] = {
     unknown: "Nicht angemeldet",
     malformed: "Schlüssel unvollständig oder nicht von hier",
     expired: "Schlüssel abgelaufen",
-    not_for_keys: "Aufruf für Kundenkonten; Aufrufe für Schlüssel beginnen mit /api/staff",
+    not_for_keys: "Aufruf nur für Angemeldete, nicht für Schlüssel",
+    other_side:
+      "Schlüssel für den anderen Teil der API; die des Teams gelten für /api/staff, die der Kundschaft für den Rest",
+    customer_keys_off: "API-Schlüssel der Kundschaft ausgeschaltet",
   },
   forbidden: {
     permission: "Berechtigung fehlt",

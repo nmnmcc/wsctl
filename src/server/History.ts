@@ -62,14 +62,24 @@ export const of = Effect.fn("History.of")(function* (
       RAW: ({ activity, names }) =>
         sql`${about === undefined ? sql`true` : naming(names, records)} and ${activity} ->> '_tag' = any(${sql.param([...kinds])}::text[])`,
     },
-    columns: { id: true, actor: true, activity: true, createdAt: true },
+    columns: { id: true, actor: true, program: true, activity: true, createdAt: true },
     with: { user: { columns: { name: true } } },
     orderBy: { id: "desc" },
     limit: oneMore({ limit }),
   });
   return pageOf(
-    Array.flatMap(found, ({ activity, actor: kind, createdAt, id, user }): ReadonlyArray<HistoryEntry> =>
-      isTold(activity) ? [{ id, by: { kind, name: user?.name ?? null }, activity, createdAt }] : [],
+    Array.flatMap(found, ({ activity, actor: kind, program, user, ...entry }): ReadonlyArray<HistoryEntry> =>
+      isTold(activity)
+        ? [
+            {
+              ...entry,
+              by: { kind, name: user?.name ?? null },
+              // What staff call their programs is for staff.
+              program: kind === "customer" ? program : null,
+              activity,
+            },
+          ]
+        : [],
     ),
     { limit },
   );
@@ -98,7 +108,7 @@ export const deedsOf = Effect.fn("History.deedsOf")(function* (
       actorId: userId,
       RAW: ({ activity }) => sql`${activity} ->> '_tag' = any(${sql.param(kinds)}::text[])`,
     },
-    columns: { id: true, activity: true, createdAt: true },
+    columns: { id: true, program: true, activity: true, createdAt: true },
     orderBy: { id: "desc" },
     limit: oneMore({ limit }),
   });

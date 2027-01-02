@@ -22,9 +22,9 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
+import * as Keys from "#server/Keys";
 import { inquiry, ofAccount, operation, withAccount } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import * as Staff from "#server/Staff";
 import * as Transactions from "#server/Transactions";
 import * as Unmatched from "#server/Unmatched";
 
@@ -509,7 +509,7 @@ layer(served, { buildPerTest: true })("The bank over HTTP", (test) => {
       const admin = yield* addAdmin("Grace");
       const ask = Effect.fnUntraced(function* (permission: Permission, path: string, body?: FormData) {
         const { key } = yield* operation(
-          Staff.addKey(admin, { description: "Bank", permissions: [permission], networks: [], days: null }),
+          Keys.addForStaff(admin, { description: "Bank", permissions: [permission], networks: [], days: null }),
         );
         const request = new Request(`http://localhost/api/staff/${path}`, {
           headers: { authorization: `Bearer ${Redacted.value(key)}` },

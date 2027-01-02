@@ -20,6 +20,8 @@ const plural = pluralOf("en");
 export const device: Messages["device"] = ({ browser, system }) =>
   browser === null || system === null ? (browser ?? system ?? "Unknown device") : `${browser} on ${system}`;
 
+export const byProgram: Messages["byProgram"] = (name, key) => `${name}, API key “${key}”`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company, count) =>
     plural(count, { one: `Invoice ${number} – ${company}`, other: `Invoices ${number} – ${company}` }),

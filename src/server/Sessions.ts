@@ -39,7 +39,16 @@ import { type CustomerSession, Realm, type StaffSession, type UserSession } from
 import type { CalendarDate } from "#domain/CalendarDate";
 import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, ErrandId, IdentityProviderId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
+import type {
+  ContactId,
+  CustomerId,
+  ErrandId,
+  IdentityProviderId,
+  PortraitId,
+  RoleId,
+  SessionId,
+  UserId,
+} from "#domain/Ids";
 import { common, grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { SessionView } from "#domain/Sessions";
@@ -841,34 +850,90 @@ const placeOf = (
           needsSecondStep: contact.rights.needsSecondStep,
         };
 
-const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
+/** Who is in an account: somebody who gets in there, its owner, or a contact, for which staff are there on an errand. */
+type Occupant = { readonly userId: UserId } | { readonly contactId: ContactId } | "owner";
+
+/** An open account as somebody sees it who is in there, if they may be. */
+export const seatOf = Effect.fn("Sessions.seatOf")(function* (customerId: CustomerId, occupant: Occupant) {
   const { read } = yield* Database;
   const { now, settings, today } = yield* office;
-  const named = yield* Named;
-  if (named === "none") return Option.none<Found<CustomerSession>>();
+  const [isContact, isPerson] =
+    occupant === "owner"
+      ? [sql`false`, eq(users.id, customers.ownerId)]
+      : "userId" in occupant
+        ? [isPlaceOf(occupant.userId, today), eq(users.id, occupant.userId)]
+        : [and(eq(contacts.id, occupant.contactId), isLetIn(today)), eq(users.id, contacts.userId)];
   const found = yield* first(
     read
       .select({
-        session: sessions,
         ownerId: customers.ownerId,
         projects: read.$count(projects, eq(projects.customerId, customers.id)),
         payMethods: read.$count(payMethods, eq(payMethods.customerId, customers.id)),
         affiliates: read.$count(affiliates, eq(affiliates.customerId, customers.id)),
         address: customers.address,
         email: customers.email,
-        customer: {
-          id: customers.id,
-          name: customers.name,
-          company: customers.company,
-          currency: customers.currency,
-          timeZone: customers.timeZone,
-          gateway: customers.gateway,
-        },
-        /** As whom somebody is there, who is somebody else on an errand. */
+        customer: Struct.pick(getTableColumns(customers), ["id", "name", "company", "currency", "timeZone", "gateway"]),
         user: { id: users.id, name: users.name, language: users.language },
         isTwoStep: isTwoStep.user,
         contact: { id: contacts.id, rights: contacts.rights, grants: contacts.grants },
+      })
+      .from(customers)
+      .leftJoin(contacts, isContact)
+      .innerJoin(users, isPerson)
+      .where(and(eq(customers.id, customerId), isStillOpen)),
+  ).pipe(Effect.orDie);
+  // An erased account has no address any more, and nobody gets into it.
+  if (found === undefined || found.email === null) return Option.none();
+  const { address, contact, customer, email, ownerId, user } = found;
+  const place = placeOf(user, ownerId, contact, now);
+  if (place === null) return Option.none();
+  const { needsSecondStep, ...seat } = place;
+  return Option.some({
+    account: {
+      ...customer,
+      ...seat,
+      email,
+      region: address?.country ?? null,
+      hasProjects: settings.projects && settings.projectsShown !== null && found.projects > 0,
+      hasPayMethods: found.payMethods > 0,
+      isAffiliate: found.affiliates > 0,
+    },
+    language: user.language,
+    /** Whether they have to set up a second step before they get in themselves. */
+    lacksSecondStep: (settings.customerSecondStep || needsSecondStep) && !found.isTwoStep,
+  });
+});
+
+/**
+ * As whom somebody is in an account who has a session there: themselves, or on an errand its owner or the contact whom staff
+ * have chosen. That one may be gone by now, and then they are nobody.
+ */
+const occupantOf = (
+  { userId }: Pick<Session, "userId">,
+  as: (Pick<typeof errands.$inferSelect, "contactId"> & { readonly isOwner: boolean }) | null,
+): Occupant | null =>
+  userId !== null
+    ? { userId }
+    : as === null
+      ? null
+      : as.isOwner
+        ? "owner"
+        : as.contactId === null
+          ? null
+          : { contactId: as.contactId };
+
+const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Array) {
+  const { read } = yield* Database;
+  const { now, settings } = yield* office;
+  const named = yield* Named;
+  if (named === "none") return Option.none<Found<CustomerSession>>();
+  const found = yield* first(
+    read
+      .select({
+        session: sessions,
+        customerId: sessionAccounts.customerId,
         errand: { id: errands.id, mayChange: errands.mayChange },
+        as: { isOwner: errands.asOwner, contactId: errands.contactId },
         staff: staffColumns,
         staffPermissions: roles.permissions,
         isTwoStepStaff: isTwoStep.admin,
@@ -881,47 +946,31 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         sessionAccounts,
         and(eq(sessionAccounts.digest, sessions.digest), eq(sessionAccounts.customerId, named ?? sessions.customerId)),
       )
-      .innerJoin(customers, and(eq(customers.id, sessionAccounts.customerId), isStillOpen))
       .leftJoin(errands, eq(errands.id, sessions.errandId))
-      .leftJoin(
-        contacts,
-        or(isPlaceOf(sessions.userId, today), and(eq(contacts.id, errands.contactId), isLetIn(today))),
-      )
-      .leftJoin(
-        users,
-        sql`${users.id} = coalesce(${sessions.userId}, case when ${errands.asOwner} then ${customers.ownerId} else ${contacts.userId} end)`,
-      )
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .leftJoin(from, isFrom)
       .leftJoin(roles, eq(roles.id, admins.roleId))
       .leftJoin(apiKeys, eq(apiKeys.id, sessions.keyId))
       .where(and(eq(sessions.digest, digest), yield* isHere, lasts(now))),
   ).pipe(Effect.orDie);
-  // An erased account has no address any more, and nobody gets into it.
-  if (found === undefined || found.email === null || found.user === null) return Option.none<Found<CustomerSession>>();
-  const { address, contact, customer, email, errand, isTwoStepStaff, key, ownerId, session, staff, there, user } =
-    found;
-  const place = placeOf(user, ownerId, contact, now);
-  if (place === null) return Option.none<Found<CustomerSession>>();
-  const { needsSecondStep, ...seat } = place;
-  const account = {
-    ...customer,
-    ...seat,
-    email,
-    region: address?.country ?? null,
-    hasProjects: settings.projects && settings.projectsShown !== null && found.projects > 0,
-    hasPayMethods: found.payMethods > 0,
-    isAffiliate: found.affiliates > 0,
-  };
+  if (found === undefined) return Option.none<Found<CustomerSession>>();
+  const { customerId, errand, isTwoStepStaff, key, session, staff, there } = found;
+  const occupant = occupantOf(session, found.as);
+  const seat = occupant === null ? Option.none() : yield* seatOf(customerId, occupant);
+  if (Option.isNone(seat)) return Option.none<Found<CustomerSession>>();
+  const { account, lacksSecondStep, language: theirLanguage } = seat.value;
   if (session.adminId === null) {
     // Who has to set up a second step gets into no account before.
-    return (settings.customerSecondStep || needsSecondStep) && !found.isTwoStep
+    return lacksSecondStep
       ? Option.none<Found<CustomerSession>>()
-      : Option.some<Found<CustomerSession>>({ session, who: { ...account, language: user.language, errand: null } });
+      : Option.some<Found<CustomerSession>>({
+          session,
+          who: { ...account, language: theirLanguage, errand: null, program: null },
+        });
   }
   const theirs = found.staffPermissions ?? [];
   // What a program began may no more than its key by now.
-  const permissions = key === null ? theirs : common(theirs, key.permissions);
+  const permissions = key === null ? theirs : common(theirs, key.permissions ?? []);
   const { needsSecondStep: lacksStep, needsService } = lackOf(settings, isTwoStepStaff, there);
   // A program shows its key and nothing else.
   const mayGo = grants(permissions, "customers.act") && !(key === null && (lacksStep || needsService));
@@ -932,7 +981,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   return Option.some<Found<CustomerSession>>({
     session,
     networks: key?.networks ?? [],
-    who: { ...account, language, errand: { ...errand, staff: { id, name }, endsAt } },
+    who: { ...account, language, errand: { ...errand, staff: { id, name }, endsAt }, program: null },
   });
 });
 

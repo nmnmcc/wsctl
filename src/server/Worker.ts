@@ -42,6 +42,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Installations from "./Installations.ts";
 import { Jobs, type Lane, maxAttempts, type Turn, Unsettled } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
+import * as Keys from "./Keys.ts";
 import * as Logins from "./Logins.ts";
 import { view } from "./MailAccounts.ts";
 import * as MailingLists from "./MailingLists.ts";
@@ -452,7 +453,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Products.orderPublications, "No change of a product was ordered to be published");
     yield* everyMinute(SettingsPlans.order, "No change of the settings was ordered to be published");
     yield* everyMinute(Credentials.endDue, "Nobody lost the second steps that they have lost");
-    yield* everyMinute(Staff.tellOfKeys, "Nobody was told of a key that ends soon");
+    yield* everyMinute(Keys.tellOfEnds, "Nobody was told of a key that ends soon");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),

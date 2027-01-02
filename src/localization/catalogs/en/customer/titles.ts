@@ -30,6 +30,8 @@ export const titles = {
   Account: "Profile",
   OwnData: "Stored data",
   Security: "Sign-in and security",
+  OwnKeys: "API keys",
+  NewKey: "New API key",
   Consent: "Permission",
   ConsentStopped: "Sign-in not possible",
   Parting: "Sign out",

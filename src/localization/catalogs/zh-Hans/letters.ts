@@ -29,6 +29,7 @@ export const letters: LetterWords = {
     EmailReplaced: "登录邮箱已更改为 {{email}}",
     SignInChanged: "登录方式变更：{{change}}",
     NewSignIn: "新的登录：{{device}}",
+    KeyEnding: "API 密钥“{{description}}”将于 {{until}} 到期",
     AddressChanged: "账户的电子邮箱已更改为 {{email}}",
     OwnerChanged: "{{customer}} 账户的新所有者：{{owner}}",
     AccountsMerged: "{{customer}} 与 {{other}} 的账户已合并",

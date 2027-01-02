@@ -302,6 +302,7 @@ export const rule: Messages["rule"] = {
   no_role_there: "Work account in no group that has a role here",
   emergency_unfit: "Full access and two-step sign-in needed for an emergency account",
   phone_pin_off: "Phone PINs turned off",
+  customer_keys_off: "API keys of customers turned off",
   phone_pin_wrong: "Wrong phone PIN",
   module_refused: "Rejected by the panel, registrar, payment provider, mail server, storage or other system",
   module_settings_incomplete: "Setting or secret missing",
@@ -539,7 +540,9 @@ export const denial: Messages["denial"] = {
     unknown: "Not signed in",
     malformed: "Key incomplete or not issued here",
     expired: "Key expired",
-    not_for_keys: "Call for customers; those for keys begin with /api/staff",
+    not_for_keys: "Call for somebody signed in, not for keys",
+    other_side: "Key for the other part of the API; those of staff are for /api/staff, those of customers for the rest",
+    customer_keys_off: "API keys of customers turned off",
   },
   forbidden: {
     permission: "Permission missing",

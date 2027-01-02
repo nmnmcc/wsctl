@@ -119,6 +119,7 @@ export const mail: Messages["mail"] = {
     identity_added: "已連結其他服務的帳戶",
     identity_removed: "已解除其他服務帳戶的連結",
     application_allowed: "已授權一個應用程式",
+    key_added: "新的 API 金鑰",
     recovery_codes: "新的復原碼",
     recovery_code_used: "使用復原碼登入",
     second_steps_removed: "已取消兩步驟驗證",

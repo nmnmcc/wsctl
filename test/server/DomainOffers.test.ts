@@ -26,7 +26,8 @@ const bobs = Email.make("bob@example.org");
 /** What was offered on the first day is open until then. */
 const lastDay = CalendarDate.make("2025-01-29");
 
-const asUser = (id: UserId) => Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip: "198.51.100.7" });
+const asUser = (id: UserId) =>
+  Effect.provideService(Actor, { _tag: "User", id, contactId: null, program: null, ip: "198.51.100.7" });
 
 /** Why something was refused, or how else it ended. */
 const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>

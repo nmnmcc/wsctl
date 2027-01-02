@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { keyIn, KeyRecord } from "#components/Keys";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -10,7 +11,7 @@ import { Words } from "#components/Words";
 import { ApiKeyId } from "#domain/Ids";
 
 import { commands } from "../../Client.ts";
-import { keyIn, KeyRecord, usesOf } from "../../Keys.ts";
+import { permissionsOfKey, usesOf } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -44,25 +45,26 @@ export const ApiKey = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { keys: own } = texts.profile;
+      const { common, keys: own } = words.messages;
       const { id } = h.props.route.params;
 
       return LoadedPage(h, words, keyIn(h.queries.keys, id), (key) =>
         Page(h, {
           props: { title: key.description },
           view: (page) =>
-            KeyRecord(h, words, texts, key, {
+            KeyRecord(h, words, key, {
               title: page.title(h.h1),
-              hasOwner: true,
+              owner: { label: texts.setup.keys.admin, of: ({ admin }) => admin.name },
+              permissions: permissionsOfKey(h, words, texts),
               actions: [
                 Menu(h, {
                   props: {
                     subject: id,
                     entries: More.possible([
-                      visit.sees("Log") && { label: own.uses, icon: "schedule", href: usesOf(key) },
+                      visit.sees("Log") && { label: texts.profile.keys.uses, icon: "schedule", href: usesOf(key) },
                       {
                         name: "remove",
-                        label: words.messages.common.remove,
+                        label: common.remove,
                         icon: "delete",
                         isBad: true,
                         doubt: { question: own.question(key.description), consequence: own.consequence },

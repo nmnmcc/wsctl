@@ -41,7 +41,6 @@ export const logs: StaffTexts["logs"] = {
   by: "Feito por",
   person: "Pessoa",
   address: "Endereço IP",
-  withKey: (name: string, key: string) => `${name}, chave de API “${key}”`,
   kinds: {
     Activity: "Atividade",
     Call: "Chamada de módulo",

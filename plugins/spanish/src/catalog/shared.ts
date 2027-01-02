@@ -5,7 +5,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
+import { activity, byProgram, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -13,6 +13,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  byProgram,
   others: {
     title: "Otros servicios",
     provider: "Proveedor",
@@ -97,6 +98,59 @@ export const shared: SharedMessages = {
   rule,
   statement,
   suspension,
+  keys: {
+    manual: "Referencia de la API",
+    openapi: "Documento OpenAPI",
+    add: "Nueva clave",
+    description: "Uso previsto",
+    days: "Validez",
+    forDays: (days) => `${days} días`,
+    networks: "Redes permitidas",
+    networksHint: "Una dirección o red por línea, como 203.0.113.7 o 2001:db8::/32; vacío: desde cualquier lugar",
+    permissions: "Permisos",
+    create: "Crear clave",
+    fresh: "Nueva clave",
+    freshHint: "Se muestra solo esta vez",
+    trial: "Llamada de prueba",
+    kept: "Listo",
+    anywhere: "Cualquier lugar",
+    createdAt: "Creada el",
+    expiresAt: "Válida hasta",
+    endless: "Sin límite",
+    ending: "Caduca pronto",
+    ended: "Caducada",
+    lastUsedAt: "Último uso",
+    never: "Nunca",
+    question: (name) => `Eliminar la clave «${name}»`,
+    consequence: "Los programas que la usan dejan de funcionar",
+    none: "Ninguna clave de API",
+    all: "Todas",
+    endingSoon: "Caducan en 30 días",
+    unused: "Sin uso en 30 días",
+    calls: "Llamadas",
+    callsFor: "Llamadas en 14 días",
+    today: "Llamadas hoy",
+    refused: "Rechazadas",
+    took: "Duración media",
+    lastCall: "Última llamada",
+    from: "Origen",
+    result: "Resultado",
+    time: "Hora",
+    firstCall: "Primera llamada",
+    waiting: "En espera",
+    replace: "Reemplazar",
+    replacing: (name) => `Reemplazar la clave «${name}»`,
+    former: "La clave anterior sigue siendo válida",
+    atOnce: "Termina de inmediato",
+    lasts: (days, day) => `${days}, hasta el ${day}`,
+    replaced: "Reemplazada",
+    resting: "Inactiva, su creador no tiene acceso",
+    valid: "Válida",
+    maker: "Creada por",
+    access: "Acceso",
+    readOnly: "Solo lectura",
+    mayChange: "Lectura y cambios",
+  },
   terms: {
     title: "Condiciones del servicio",
     version: (day) => `Versión del ${day}`,

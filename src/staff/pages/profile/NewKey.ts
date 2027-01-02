@@ -5,18 +5,21 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { FreshKey } from "#components/FreshKey";
+import { blankKey, KeyFields } from "#components/Keys";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
+import { ApiKeySecret } from "#domain/Keys";
 import type { Permission } from "#domain/Permission";
-import { ApiKeyInput, ApiKeySecret } from "#domain/Staff";
+import { ApiKeyInput } from "#domain/Staff";
 
 import { commands } from "../../Client.ts";
+import { keyPlaces, watching } from "../../Keys.ts";
 import { grantable, permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { FreshKey } from "./FreshKey.ts";
 import { group } from "./Keys.ts";
 
 class AddKey extends UiHttpApi.CommandService<AddKey>()("staff/AddKey", { ...commands, group, endpoint: "addKey" }) {}
@@ -32,11 +35,7 @@ const { OwnKey: address } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Added: { secret: ApiKeySecret }, Kept: {} });
 
-/** For how long a key can be made, by the texts that stand for it in the markup. */
-const lifetimes = { "30": 30, "90": 90, "365": 365, null: null } as const;
-
-/** A key that nobody thinks of any more ends by itself, unless whoever makes it wants something else. */
-const blank = { description: "", permissions: [], networks: [], days: 90 } as const;
+const blank = { ...blankKey, permissions: [] } as const;
 
 /** What programs need for what keys are often made for. None of them changes anything. */
 const templatesFrom = (offered: ReadonlyArray<Permission>) =>
@@ -68,39 +67,27 @@ export const NewKey = Html.component({
       const { texts, visit, words } = h.reads;
       const templates = templatesFrom(grantable(words));
       const { profile, titles } = texts;
-      const { keys: own } = profile;
+      const { keys: own } = words.messages;
 
       const form = AddForm(h, {
         props: { success: null, subject: null, initial: blank },
         onEmit: { Sent: ({ result }) => Message.Added({ secret: result }) },
         view: (sent) => {
           const fields = Fields.of(h, words, sent);
-          const days = fields.cell("days");
           return fields.sheet(
-            h.div.class("columns columns-l").children(
-              h.div.class("stack").children(
-                fields.text(fields.cell("description"), { label: own.description }),
-                fields.select(
-                  { ...days, value: `${days.value}`, set: (chosen) => days.set(lifetimes[chosen]) },
-                  {
-                    label: own.days,
-                    options: Array.map(Struct.keys(lifetimes), (value) => ({
-                      value,
-                      label: value === "null" ? own.endless : own.forDays(value),
-                    })),
-                  },
-                ),
-              ),
-              fields.lines(fields.cell("networks"), { label: own.networks, hint: own.networksHint }),
-            ),
+            KeyFields(h, words, fields, {
+              description: fields.cell("description"),
+              days: fields.cell("days"),
+              networks: fields.cell("networks"),
+            }),
             h.div.children(
               permissionFields(h, words, fields, texts, fields.cell("permissions"), {
                 label: own.permissions,
                 may: visit.may,
-                everything: own.asOwner,
+                everything: profile.keys.asOwner,
                 templates: pipe(
                   Struct.keys(templates),
-                  Array.map((name) => ({ label: own.templates[name], grants: templates[name] })),
+                  Array.map((name) => ({ label: profile.keys.templates[name], grants: templates[name] })),
                 ),
               }),
             ),
@@ -112,15 +99,16 @@ export const NewKey = Html.component({
       return Page(h, {
         props: { title: titles.NewKey },
         view: (page) =>
-          h.section
-            .class("stack stack-l")
-            .children(
-              Head(h, { title: page.title(h.h1) }),
-              fresh === null
-                ? form
-                : FreshKey(h, { props: { secret: fresh, isInFront: false }, onEmit: { Kept: () => Message.Kept() } }),
-            ),
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1) }),
+            fresh === null
+              ? form
+              : FreshKey(h, {
+                  props: { secret: fresh, places: keyPlaces(visit.site), isInFront: false },
+                  onEmit: { Kept: () => Message.Kept() },
+                }),
+          ),
       });
     },
   })
-  .pipe(Component.provide(AddKey.layer));
+  .pipe(Component.provide([AddKey.layer, watching]));

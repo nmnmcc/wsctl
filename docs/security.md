@@ -442,7 +442,7 @@ This is so for
 
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
-- **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
+- **customers** who change members and contacts, who make or replace an [API key](api.md#a-key-of-a-customer), who change the address of the account, who gets copies of mails, or the owner, who take an
   account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards or where its addresses lead on to,
   [let somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel), restore a backup, reinstall a
   server or cancel,
@@ -461,7 +461,8 @@ Whoever leads the mail of a domain elsewhere reads the links in it, and gets wit
 there. That is why its records are among these. Going to the panel of a service is not, as customers do that all the time:
 what somebody can do there without showing who they are is up to the panel.
 
-The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who
+The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. For
+customers that means the keys with **Read and change**, which only they make. Who
 came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has shown nothing but the link, and confirms first that it is them.
 
 Passkeys belong to the host name in `WSCTL_URL`. If that is an IP address, browsers make none, and no page offers one. If you move wsctl to another, they do not work there, and people need

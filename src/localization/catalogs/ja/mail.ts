@@ -120,6 +120,7 @@ export const mail: Messages["mail"] = {
     identity_added: "別サービスのアカウントの連携",
     identity_removed: "別サービスのアカウントの連携解除",
     application_allowed: "アプリケーションへのアクセス許可",
+    key_added: "新しい API キー",
     recovery_codes: "新しいリカバリーコード",
     recovery_code_used: "リカバリーコードによるログイン",
     second_steps_removed: "2 段階認証の解除",

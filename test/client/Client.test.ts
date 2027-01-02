@@ -21,11 +21,11 @@ import { CurrencyCode, Email } from "#domain/Text";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Keys from "#server/Keys";
 import { known, operation } from "#server/Operation";
-import * as Staff from "#server/Staff";
 
 import { inVain, origin, patiently } from "../support/calls.ts";
-import { addAdmin, addDepartment } from "../support/desk.ts";
+import { addAdmin, addDepartment, question } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
@@ -74,7 +74,7 @@ const withFetch = (fetch: Fetch) => Effect.provideService(FetchHttpClient.Fetch,
 
 const addKey = Effect.gen(function* () {
   const { key } = yield* operation(
-    Staff.addKey(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [], days: null }),
+    Keys.addForStaff(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [], days: null }),
   );
   return key;
 });
@@ -90,6 +90,36 @@ layer(services, { buildPerTest: true })("The client", (test) => {
       }).pipe(withFetch(yield* network));
       assert.strictEqual(mine.name, "Ada");
       assert.strictEqual(refused._tag, "Unauthorized");
+    }),
+  );
+
+  test.effect("shows each side the key that is for it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ customerKeys: true });
+      const { id } = yield* World.addCustomer();
+      const owner = yield* World.ownerOf(id);
+      const { key: accountKey } = yield* World.onAccount(
+        id,
+        Keys.addForCustomer(owner.id, {
+          description: "Shop",
+          permissions: ["support"],
+          networks: [],
+          days: null,
+          mayChange: true,
+        }),
+      );
+      const departmentId = yield* addDepartment("Support");
+      const wsctl = yield* Client.make({ url: origin, key: yield* addKey, accountKey });
+      const input = { ...question, departmentId };
+      const { fetch, sent } = losing(yield* network, 2);
+      yield* patiently(wsctl.tickets.open({ payload: { input } }).pipe(withFetch(fetch)));
+      assert.lengthOf(new Set(sent), 1);
+      const { mine, staff } = yield* Effect.all({
+        mine: wsctl.tickets.list({ query: {} }),
+        staff: wsctl.staffSelf.get(),
+      }).pipe(withFetch(yield* network));
+      assert.lengthOf(mine.entries, 1);
+      assert.strictEqual(staff.name, "Ada");
     }),
   );
 

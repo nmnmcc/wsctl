@@ -62,6 +62,7 @@ import type {
   UserId,
 } from "#domain/Ids";
 import { Names } from "#domain/Job";
+import { CustomerKeyRights } from "#domain/Keys";
 import type { Language } from "#domain/Language";
 import { MailHead } from "#domain/MailLog";
 import { AccountMatter } from "#domain/Matter";
@@ -70,6 +71,7 @@ import type { AuthorityName, GatewayName, ModuleName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Month } from "#domain/Payments";
 import { PayoutAccount } from "#domain/Payouts";
+import { Permission } from "#domain/Permission";
 import type { Phone } from "#domain/Phone";
 import type { Device } from "#domain/Sessions";
 import type { StatementRhythm } from "#domain/Statements";
@@ -94,7 +96,7 @@ import { bytes, day, id, instant, json, occasion, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways, stepServices } from "./drivers.ts";
-import { admins, apiKeys, mailTemplates, roles } from "./system.ts";
+import { admins, mailTemplates, roles } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
@@ -976,6 +978,80 @@ export const errands = snakeCase.table(
 );
 
 /**
+ * Lets a program act for an administrator, or for a customer in one of their accounts. It is of one or the other, which
+ * says as well what it may do there at most.
+ */
+export const apiKeys = snakeCase.table(
+  "api_keys",
+  {
+    id: id<ApiKeyId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    permissions: json(Schema.Array(Permission)),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** Who has made it for the account. */
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rights: json(CustomerKeyRights),
+    digest: bytes().notNull(),
+    description: text().notNull(),
+    /** The networks the key may be used from; none means any. */
+    networks: json(Schema.Array(Schema.IpNetworkFromString)).notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    /** From when on it does nothing any more. Without one it has no end. It stays, so that a program can be told why. */
+    expiresAt: instant(),
+    /** Its last characters, by which whoever has it finds it. */
+    ending: text().notNull(),
+    /** The key that was made to take its place. */
+    successorId: uuid().$type<ApiKeyId>(),
+    /** Whether its owner has got the mail that it ends soon. */
+    isEndTold: boolean().notNull().default(false),
+  },
+  (t) => [
+    unique("api_keys_digest_taken").on(t.digest),
+    foreignKey({ columns: [t.successorId], foreignColumns: [t.id] }).onDelete("set null"),
+    index().on(t.adminId),
+    index().on(t.customerId),
+    index().on(t.userId),
+    check("api_keys_subject", sql`num_nonnulls(${t.adminId}, ${t.customerId}) = 1`),
+    check("api_keys_of_staff", sql`(${t.adminId} is null) = (${t.permissions} is null)`),
+    check("api_keys_of_customer", sql`num_nonnulls(${t.customerId}, ${t.userId}, ${t.rights}) in (0, 3)`),
+  ],
+);
+
+/**
+ * What a program did with its key on a day, and its last call then. This is written every few seconds while programs
+ * work, so it stands apart from the keys, on which every answer to a program depends.
+ */
+export const keyDays = snakeCase.table(
+  "key_days",
+  {
+    keyId: uuid()
+      .$type<ApiKeyId>()
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    calls: integer().notNull(),
+    refused: integer().notNull(),
+    /** In milliseconds, all of them together. */
+    took: bigint({ mode: "number" }).notNull(),
+    lastAt: instant().notNull(),
+    lastFrom: text().notNull(),
+    lastStatus: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.keyId, t.day] }),
+    check("key_days_refused", sql`${t.refused} between 0 and ${t.calls}`),
+  ],
+);
+
+/**
  * Someone signed in: an administrator, or a person with the account that they
  * have chosen. An administrator with an account is there on an errand.
  */
@@ -1194,7 +1270,7 @@ export const activities = snakeCase.table(
     actor: actorKind().notNull(),
     /** The ID of the administrator or the person who acted. */
     actorId: uuid().$type<AdminId | UserId>(),
-    /** What the API key is called with which a program acted for the administrator. */
+    /** What the API key is called with which a program acted for the administrator or the customer. */
     program: text(),
     customerId: uuid()
       .$type<CustomerId>()
@@ -1237,7 +1313,7 @@ export const activities = snakeCase.table(
     index("activities_names").using("gin", t.names),
     index("activities_searchable").using("gin", sql`${searchable.activity(t)} gin_trgm_ops`),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
-    check("activities_program", sql`${t.program} is null or ${t.actor} = 'admin'`),
+    check("activities_program", sql`${t.program} is null or ${t.actorId} is not null`),
   ],
 );
 

@@ -30,7 +30,6 @@ import { JobAttempt } from "#domain/Failures";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import {
   AdminId,
-  type ApiKeyId,
   type BackupRunId,
   type BlockId,
   type SiteClosingId,
@@ -308,64 +307,6 @@ export const admins = snakeCase.table(
     check("admins_leaves_once", sql`(${t.leavesAt} is null) = (${t.departure} is null)`),
     check("admins_stays_out", sql`${t.leavesAt} is null or not ${t.disabled}`),
     check("admins_totp", sql`(${t.totpSecret} is null) = (${t.totpSince} is null)`),
-  ],
-);
-
-/** Lets a program act for an administrator. */
-export const apiKeys = snakeCase.table(
-  "api_keys",
-  {
-    id: id<ApiKeyId>(),
-    adminId: uuid()
-      .$type<AdminId>()
-      .notNull()
-      .references(() => admins.id, { onDelete: "cascade" }),
-    digest: bytes().notNull(),
-    description: text().notNull(),
-    permissions: json(Schema.Array(Permission)).notNull(),
-    /** The networks the key may be used from; none means any. */
-    networks: json(Schema.Array(Schema.IpNetworkFromString)).notNull(),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-    /** From when on it does nothing any more. Without one it has no end. It stays, so that a program can be told why. */
-    expiresAt: instant(),
-    /** Its last characters, by which whoever has it finds it. */
-    ending: text().notNull(),
-    /** The key that was made to take its place. */
-    successorId: uuid().$type<ApiKeyId>(),
-    /** Whether its owner has got the mail that it ends soon. */
-    isEndTold: boolean().notNull().default(false),
-  },
-  (t) => [
-    unique("api_keys_digest_taken").on(t.digest),
-    foreignKey({ columns: [t.successorId], foreignColumns: [t.id] }).onDelete("set null"),
-  ],
-);
-
-/**
- * What a program did with its key on a day, and its last call then. This is written every few seconds while programs
- * work, so it stands apart from the keys, on which every answer to a program depends.
- */
-export const keyDays = snakeCase.table(
-  "key_days",
-  {
-    keyId: uuid()
-      .$type<ApiKeyId>()
-      .notNull()
-      .references(() => apiKeys.id, { onDelete: "cascade" }),
-    day: day().notNull(),
-    calls: integer().notNull(),
-    refused: integer().notNull(),
-    /** In milliseconds, all of them together. */
-    took: bigint({ mode: "number" }).notNull(),
-    lastAt: instant().notNull(),
-    lastFrom: text().notNull(),
-    lastStatus: integer().notNull(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.keyId, t.day] }),
-    check("key_days_refused", sql`${t.refused} between 0 and ${t.calls}`),
   ],
 );
 

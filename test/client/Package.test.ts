@@ -11,8 +11,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { work } from "#components/Proving";
 import { Backend } from "#server/http/Backend";
+import * as Keys from "#server/Keys";
 import { operation } from "#server/Operation";
-import * as Staff from "#server/Staff";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { addAdmin } from "../support/desk.ts";
@@ -104,7 +104,12 @@ layer(services, { timeout: "3 minutes" })("The package of the client", (test) =>
       assert.strictEqual(yield* run(`${import.meta.dirname}/../../node_modules/.bin/tsc`, [], { cwd: folder }), "");
 
       const { key } = yield* operation(
-        Staff.addKey(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [], days: null }),
+        Keys.addForStaff(yield* addAdmin("Ada"), {
+          description: "Shop",
+          permissions: ["all"],
+          networks: [],
+          days: null,
+        }),
       );
       const server = yield* NodeHttpServer.make(createServer, { host: "127.0.0.1", port: 0 });
       yield* server.serve((yield* Backend).answer);

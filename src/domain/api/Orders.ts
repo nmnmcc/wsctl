@@ -29,6 +29,7 @@ import { Awaited, OwnWait } from "../StockWaits.ts";
 import {
   AreaOfCustomer,
   CustomerAccess,
+  CustomerIdentity,
   CustomerInPerson,
   HumanCheck,
   NeedsOfCustomer,
@@ -149,4 +150,5 @@ export class OrdersApi extends HttpApiGroup.make("orders")
     ),
   )
   .annotate(AreaOfCustomer, "orders")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

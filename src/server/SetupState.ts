@@ -31,7 +31,7 @@ const staff = Effect.gen(function* () {
   return yield* Effect.all({
     admins: read.$count(tables.admins, eq(tables.admins.disabled, false)),
     roles: read.$count(tables.roles),
-    keys: read.$count(tables.apiKeys),
+    keys: read.$count(tables.apiKeys, isNotNull(tables.apiKeys.adminId)),
   });
 });
 

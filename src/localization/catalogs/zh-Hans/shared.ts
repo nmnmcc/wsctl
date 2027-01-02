@@ -5,7 +5,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
+import { activity, byProgram, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -13,6 +13,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = closely({
   activity,
+  byProgram,
   others: {
     title: "第三方服务",
     provider: "提供方",
@@ -97,6 +98,59 @@ export const shared: SharedMessages = closely({
   rule,
   statement,
   suspension,
+  keys: {
+    manual: "API 参考",
+    openapi: "OpenAPI 文档",
+    add: "新建密钥",
+    description: "用途",
+    days: "有效期",
+    forDays: (days) => `${days} 天`,
+    networks: "允许的网络",
+    networksHint: "每行一个地址或网段，例如 203.0.113.7 或 2001:db8::/32；留空不限制",
+    permissions: "权限",
+    create: "创建密钥",
+    fresh: "新密钥",
+    freshHint: "仅显示这一次",
+    trial: "测试调用",
+    kept: "完成",
+    anywhere: "不限",
+    createdAt: "创建时间",
+    expiresAt: "有效期至",
+    endless: "无期限",
+    ending: "即将过期",
+    ended: "已过期",
+    lastUsedAt: "上次使用",
+    never: "从未",
+    question: (name) => `删除密钥“${name}”`,
+    consequence: "使用它的程序将停止工作",
+    none: "没有 API 密钥",
+    all: "全部",
+    endingSoon: "30 天内到期",
+    unused: "30 天未使用",
+    calls: "调用",
+    callsFor: "14 天调用",
+    today: "今天调用",
+    refused: "拒绝",
+    took: "平均用时",
+    lastCall: "最近调用",
+    from: "来源",
+    result: "结果",
+    time: "时间",
+    firstCall: "首次调用",
+    waiting: "等待",
+    replace: "更换",
+    replacing: (name) => `更换密钥“${name}”`,
+    former: "旧密钥继续有效",
+    atOnce: "立即失效",
+    lasts: (days, day) => `${days}，至 ${day}`,
+    replaced: "已更换",
+    resting: "已停用，创建者无访问权",
+    valid: "有效",
+    maker: "创建者",
+    access: "访问",
+    readOnly: "只读",
+    mayChange: "读取和更改",
+  },
   terms: {
     title: "服务条款",
     version: (day) => `版本（${day}）`,

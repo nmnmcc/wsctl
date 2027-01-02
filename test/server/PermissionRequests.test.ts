@@ -34,8 +34,9 @@ interface Member {
   readonly userId: UserId;
 }
 const asMember = ({ id, userId }: Member) =>
-  Effect.provideService(Actor, { _tag: "User", id: userId, contactId: id, ip: "198.51.100.7" });
-const asOwner = (id: UserId) => Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip: "198.51.100.7" });
+  Effect.provideService(Actor, { _tag: "User", id: userId, contactId: id, program: null, ip: "198.51.100.7" });
+const asOwner = (id: UserId) =>
+  Effect.provideService(Actor, { _tag: "User", id, contactId: null, program: null, ip: "198.51.100.7" });
 
 /** An account with a member who may only look, and who comes in. */
 const looking = Effect.gen(function* () {

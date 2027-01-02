@@ -5,7 +5,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
+import { activity, byProgram, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -13,6 +13,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = closely({
   activity,
+  byProgram,
   others: {
     title: "外部サービス",
     provider: "提供元",
@@ -97,6 +98,59 @@ export const shared: SharedMessages = closely({
   rule,
   statement,
   suspension,
+  keys: {
+    manual: "API リファレンス",
+    openapi: "OpenAPI ドキュメント",
+    add: "新しいキー",
+    description: "用途",
+    days: "有効期間",
+    forDays: (days) => `${days} 日間`,
+    networks: "許可する接続元",
+    networksHint: "1 行に 1 件（例：203.0.113.7、2001:db8::/32）。空欄なら制限なし",
+    permissions: "権限",
+    create: "キーを作成する",
+    fresh: "新しいキー",
+    freshHint: "表示は今回限り",
+    trial: "テスト用コマンド",
+    kept: "完了",
+    anywhere: "制限なし",
+    createdAt: "作成日時",
+    expiresAt: "有効期限",
+    endless: "無期限",
+    ending: "まもなく期限切れ",
+    ended: "期限切れ",
+    lastUsedAt: "最終使用日時",
+    never: "未使用",
+    question: (name) => `キー「${name}」を削除する`,
+    consequence: "使用中のプログラムは動作しなくなります",
+    none: "API キーなし",
+    all: "すべて",
+    endingSoon: "30 日以内に期限切れ",
+    unused: "30 日間未使用",
+    calls: "呼び出し",
+    callsFor: "14 日間の呼び出し",
+    today: "今日の呼び出し",
+    refused: "拒否",
+    took: "平均時間",
+    lastCall: "最後の呼び出し",
+    from: "接続元",
+    result: "結果",
+    time: "日時",
+    firstCall: "最初の呼び出し",
+    waiting: "待機中",
+    replace: "交換",
+    replacing: (name) => `キー「${name}」を交換する`,
+    former: "これまでのキーの有効期間",
+    atOnce: "すぐに無効化",
+    lasts: (days, day) => `${days}（${day} まで）`,
+    replaced: "交換済み",
+    resting: "停止中（作成者にアクセス権なし）",
+    valid: "有効",
+    maker: "作成者",
+    access: "アクセス",
+    readOnly: "読み取りのみ",
+    mayChange: "読み取りと変更",
+  },
   terms: {
     title: "利用規約",
     version: (day) => `版（${day}）`,

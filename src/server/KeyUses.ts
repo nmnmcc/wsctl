@@ -8,7 +8,7 @@ import { Array, Context, DateTime, Effect, Layer, MutableHashMap, MutableRef, Op
 
 import { addDays, ofInstant } from "#domain/CalendarDate";
 import type { ApiKeyId } from "#domain/Ids";
-import { type KeyUse, toldDays } from "#domain/Staff";
+import { type KeyUse, toldDays } from "#domain/Keys";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";

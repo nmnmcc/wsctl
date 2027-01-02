@@ -53,7 +53,7 @@ const checksOf = (id: OrderId) => Effect.map(viewOf(id), Struct.get("checks"));
 
 /** Someone who signs in to an account, at an address. */
 const asUser = (id: UserId | null, ip: string) =>
-  as(id === null ? { _tag: "System" } : { _tag: "User", id, contactId: null, ip });
+  as(id === null ? { _tag: "System" } : { _tag: "User", id, contactId: null, program: null, ip });
 
 const change = (id: CustomerId, values: Partial<typeof tables.customers.$inferInsert>) =>
   operation(Writer.use((writer) => writer.update(tables.customers).set(values).where(eq(tables.customers.id, id))));

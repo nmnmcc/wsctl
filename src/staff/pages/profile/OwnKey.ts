@@ -3,25 +3,21 @@ import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import { replacingKey } from "#components/KeyReplacing";
+import { keyIn, KeyRecord } from "#components/Keys";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { ApiKeyId } from "#domain/Ids";
-import { Replacement } from "#domain/Secrets";
-import { ApiKeySecret } from "#domain/Staff";
 
 import { commands } from "../../Client.ts";
-import { keyIn, KeyRecord, usesOf } from "../../Keys.ts";
-import { OverlapField } from "../../Overlap.ts";
+import { keyPlaces, permissionsOfKey, usesOf, watching } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { FreshKey } from "./FreshKey.ts";
 import { group, ListOwnKeys } from "./Keys.ts";
 
 class RemoveKey extends UiHttpApi.CommandService<RemoveKey>()("staff/RemoveOwnKey", {
@@ -43,77 +39,26 @@ const Menu = More.make("KeyMenu", ApiKeyId, {
   }),
 });
 
-const ReplaceForm = Form.about("ReplaceForm", ApiKeyId, {
-  input: Replacement,
-  command: ReplaceKey,
-  args: (payload, id) => ({ params: { id }, payload }),
-  isOnceOnly: true,
-});
+const Replacing = replacingKey(ReplaceKey);
 
 const { OwnKey: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Replaced: { secret: ApiKeySecret }, Kept: {} });
-
-/**
- * In front of the page, the form for another key, and then that key. It is no part of the page itself: the browser makes
- * whatever holds a secret anew, and a page that did would be empty for a moment after it had arrived.
- */
-const Replacing = Html.component({
-  name: "Replacing",
-  props: Schema.Struct({
-    id: ApiKeyId,
-    /** When the former key ends without another one. */
-    expiresAt: Schema.NullOr(Schema.DateTimeUtc),
-  }),
-  model: Schema.Struct({ fresh: Schema.NullOr(ApiKeySecret) }),
-  message: Message,
-  reads: { words: Words, texts: Texts },
-})
-  .make({
-    init: () => ({ fresh: null }),
-    update: {
-      Replaced: (_, { secret }) => ({ fresh: secret }),
-      Kept: ($) =>
-        $.model.fresh === null
-          ? $.model
-          : $.set({ fresh: null }).run(address.push({ params: { id: $.model.fresh.id } }).pipe(Command.asNoop)),
-    },
-    view: (h, { fresh }) => {
-      const { texts, words } = h.reads;
-      const { keys: own } = texts.profile;
-      const { expiresAt, id } = h.props;
-      return fresh === null
-        ? ReplaceForm(h, {
-            props: { subject: id, initial: { days: 7 }, success: null },
-            onEmit: { Sent: ({ result }) => Message.Replaced({ secret: result }) },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                OverlapField(words, texts, fields, fields.cell("days"), { label: own.former, endsAnyway: expiresAt }),
-                fields.finish(own.replace, StaffRoute.OwnKey.href({ params: { id } })),
-              );
-            },
-          })
-        : FreshKey(h, { props: { secret: fresh, isInFront: true }, onEmit: { Kept: () => Message.Kept() } });
-    },
-  })
-  .pipe(Component.provide(ReplaceKey.layer));
+const Message = UiSchema.TaggedEnum({ Replaced: { id: ApiKeyId } });
 
 export const OwnKey = Html.component({
   name: "OwnKey",
   props: Schema.Struct({ route: StaffRoute.subset(["OwnKey"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { keys: { query: ListOwnKeys, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Replaced: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { keys: own } = texts.profile;
-      const { messages } = words;
+      const { common, keys: own } = words.messages;
       const { params, search } = h.props.route;
       const { id } = params;
 
@@ -124,9 +69,10 @@ export const OwnKey = Html.component({
           props: { title: description },
           view: (page) =>
             h.div.children(
-              KeyRecord(h, words, texts, key, {
+              KeyRecord(h, words, key, {
                 title: page.title(h.h1),
-                hasOwner: false,
+                owner: null,
+                permissions: permissionsOfKey(h, words, texts),
                 actions: [
                   !isReplaced &&
                     Opening(h, {
@@ -140,10 +86,10 @@ export const OwnKey = Html.component({
                     props: {
                       subject: id,
                       entries: More.possible([
-                        visit.sees("Log") && { label: own.uses, icon: "schedule", href: usesOf(key) },
+                        visit.sees("Log") && { label: texts.profile.keys.uses, icon: "schedule", href: usesOf(key) },
                         {
                           name: "remove",
-                          label: messages.common.remove,
+                          label: common.remove,
                           icon: "delete",
                           isBad: true,
                           doubt: { question: own.question(description), consequence: own.consequence },
@@ -156,7 +102,18 @@ export const OwnKey = Html.component({
               Front(h, {
                 props: { title: search.form === undefined ? null : own.replacing(description), name: "form" },
                 slots: {
-                  form: search.form === undefined ? null : Replacing(h, { props: { id, expiresAt } }),
+                  form:
+                    search.form === undefined
+                      ? null
+                      : Replacing(h, {
+                          props: {
+                            id,
+                            expiresAt,
+                            places: keyPlaces(visit.site),
+                            back: StaffRoute.OwnKey.href({ params }),
+                          },
+                          onEmit: { Kept: (kept) => Message.Replaced(kept) },
+                        }),
                 },
               }),
             ),
@@ -164,4 +121,4 @@ export const OwnKey = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListOwnKeys.layer, RemoveKey.layer]));
+  .pipe(Component.provide([ListOwnKeys.layer, RemoveKey.layer, ReplaceKey.layer, watching]));

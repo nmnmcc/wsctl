@@ -27,6 +27,7 @@ import {
 import {
   AreaOfCustomer,
   CustomerAccess,
+  CustomerIdentity,
   HumanCheck,
   NeedsOfCustomer,
   ProvenHuman,
@@ -132,7 +133,8 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
   )
   .annotate(AreaOfCustomer, "support")
   .annotate(WithinWebsite, "ticket")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 /** It comes in the query, as in the links that are in mails. */
 const query = { key: Schema.Redacted(Schema.String.check(Schema.isMaxLength(100))) };

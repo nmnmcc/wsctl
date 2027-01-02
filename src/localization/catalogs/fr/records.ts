@@ -21,6 +21,8 @@ const years = (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} d�
 export const device: Messages["device"] = ({ browser, system }) =>
   browser === null || system === null ? (browser ?? system ?? "Appareil inconnu") : `${browser} sous ${system}`;
 
+export const byProgram: Messages["byProgram"] = (name, key) => `${name}, clé d’API « ${key} »`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company, count) =>
     plural(count, {

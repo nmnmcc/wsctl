@@ -17,13 +17,13 @@ import {
   Step,
   type StepState,
 } from "#domain/Health";
+import { keyStateAt } from "#domain/Keys";
 import { MailWay } from "#domain/MailAccounts";
 import { failedProofs, missingProofs } from "#domain/MailDomains";
 import type { ModuleName, ModuleView } from "#domain/Modules";
 import { grants } from "#domain/Permission";
 import { sectionOf } from "#domain/Settings";
 import { RuleName } from "#domain/SettingsVersions";
-import { keyStateAt } from "#domain/Staff";
 import { ScannerState } from "#domain/Stores";
 import { isUnionOpen } from "#domain/TaxRules";
 
@@ -80,7 +80,7 @@ const endingKeys = Effect.gen(function* () {
   });
   return Array.flatMap(found, ({ admin, description, expiresAt }) => {
     const state = keyStateAt(now, expiresAt);
-    return expiresAt === null || state === "valid"
+    return admin === null || expiresAt === null || state === "valid"
       ? []
       : [{ name: description, owner: admin.name, expiresAt, hasEnded: state === "expired" }];
   });

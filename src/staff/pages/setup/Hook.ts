@@ -144,7 +144,7 @@ export const Hook = Html.component({
     update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { connections, hooks: own, profile } = texts;
+      const { connections, hooks: own } = texts;
       const { format, messages } = words;
       const { common } = messages;
       const { params, search } = h.props.route;
@@ -344,7 +344,7 @@ export const Hook = Html.component({
                           subject: { id, secret: former.id },
                           label: connections.shared.end,
                           look: "text",
-                          doubt: { question: connections.shared.ending, consequence: profile.keys.consequence },
+                          doubt: { question: connections.shared.ending, consequence: words.messages.keys.consequence },
                         },
                       }),
                   }),

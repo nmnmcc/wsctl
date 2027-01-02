@@ -75,7 +75,7 @@ const shared = Effect.gen(function* () {
 
 const asOwner = Effect.fnUntraced(function* (customerId: CustomerId) {
   const { id } = yield* World.ownerOf(customerId);
-  return { _tag: "User", id, contactId: null, ip: "192.0.2.1" } satisfies ActorKind;
+  return { _tag: "User", id, contactId: null, program: null, ip: "192.0.2.1" } satisfies ActorKind;
 });
 
 layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { buildPerTest: true })(

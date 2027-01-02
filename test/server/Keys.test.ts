@@ -12,13 +12,14 @@ import { StaffSide } from "#domain/api/StaffSide";
 import type { ErrandRequest } from "#domain/Errands";
 import { Forbidden, Unauthorized } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
+import { ApiKeySecret } from "#domain/Keys";
 import { looks, OwnPermission } from "#domain/Permission";
-import { type ApiKeyInput, ApiKeySecret } from "#domain/Staff";
+import { type ApiKeyInput } from "#domain/Staff";
 import { Backend } from "#server/http/Backend";
 import { exampleOf } from "#server/http/Examples";
+import * as Keys from "#server/Keys";
 import { inquiry, operation } from "#server/Operation";
 import * as Tokens from "#server/security/Tokens";
-import * as Staff from "#server/Staff";
 
 import { send, type Sent } from "../support/calls.ts";
 import { addAdmin } from "../support/desk.ts";
@@ -29,11 +30,11 @@ const services = Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Lay
 const make = Effect.fnUntraced(function* (input: Partial<ApiKeyInput> = {}) {
   const adminId = yield* addAdmin("Ada");
   return yield* operation(
-    Staff.addKey(adminId, { description: "Shop", permissions: ["all"], networks: [], days: null, ...input }),
+    Keys.addForStaff(adminId, { description: "Shop", permissions: ["all"], networks: [], days: null, ...input }),
   );
 });
 
-const listed = inquiry(Staff.keyList());
+const listed = inquiry(Keys.listOfStaff());
 
 const show = (key: string, path = "/api/staff/self", sent: Sent = {}) =>
   send(path, { ...sent, isProgram: true, headers: { ...sent.headers, authorization: `Bearer ${key}` } });
@@ -116,8 +117,12 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
   test.effect("is not for the calls of customers, and says so", () =>
     Effect.gen(function* () {
       const key = Redacted.value((yield* make({})).key);
-      for (const path of ["/api/services", "/api/self"]) {
-        assert.strictEqual(yield* whyAt(path, { authorization: `Bearer ${key}` }), "not_for_keys");
+      // Customers have keys of their own for the one. At the other a person signs in.
+      for (const [path, why] of [
+        ["/api/services", "other_side"],
+        ["/api/self", "not_for_keys"],
+      ] as const) {
+        assert.strictEqual(yield* whyAt(path, { authorization: `Bearer ${key}` }), why);
         assert.strictEqual(yield* whyAt(path, {}), "unknown");
       }
     }),
@@ -227,9 +232,9 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
     Effect.gen(function* () {
       const ada = yield* addAdmin("Ada");
       const input = { description: "Shop", networks: [] } as const;
-      const before = yield* operation(Staff.addKey(ada, { ...input, permissions: ["catalog"], days: 90 }));
+      const before = yield* operation(Keys.addForStaff(ada, { ...input, permissions: ["catalog"], days: 90 }));
       yield* TestClock.adjust("10 days");
-      const after = yield* operation(Staff.replaceKey(ada, before.id, { days: 7 }));
+      const after = yield* operation(Keys.replace(Keys.ofAdmin(ada), before.id, { days: 7 }));
       const now = yield* DateTime.now;
 
       const [old, fresh] = yield* listed;
@@ -240,8 +245,8 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
 
       // It has a successor already, and nobody replaces the key of somebody else.
       const other = yield* addAdmin("Edith");
-      const again = operation(Staff.replaceKey(ada, before.id, { days: 7 }));
-      const stolen = operation(Staff.replaceKey(other, after.id, { days: 7 }));
+      const again = operation(Keys.replace(Keys.ofAdmin(ada), before.id, { days: 7 }));
+      const stolen = operation(Keys.replace(Keys.ofAdmin(other), after.id, { days: 7 }));
       for (const refused of [again, stolen]) {
         assert.strictEqual((yield* Effect.flip(refused))._tag, "NotFound");
       }
@@ -252,7 +257,7 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
 
       // One that ends sooner anyway does not last any longer for that.
       yield* TestClock.adjust("80 days");
-      yield* operation(Staff.replaceKey(ada, after.id, { days: 30 }));
+      yield* operation(Keys.replace(Keys.ofAdmin(ada), after.id, { days: 30 }));
       const ending = Array.findFirst(yield* listed, ({ id }) => id === after.id);
       World.isWith(yield* Effect.fromOption(ending), { expiresAt: DateTime.add(now, { days: 90 }) });
     }),
@@ -262,8 +267,8 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
     Effect.gen(function* () {
       const ada = yield* addAdmin("Ada");
       const input = { description: "Shop", permissions: ["all"], networks: [], days: null } as const;
-      const { id, key } = yield* operation(Staff.addKey(ada, input));
-      const after = yield* operation(Staff.replaceKey(ada, id, { days: 0 }));
+      const { id, key } = yield* operation(Keys.addForStaff(ada, input));
+      const after = yield* operation(Keys.replace(Keys.ofAdmin(ada), id, { days: 0 }));
       assert.strictEqual(yield* refusal(Redacted.value(key)), "expired");
       const [, fresh] = yield* listed;
       World.isWith(fresh, { id: after.id, expiresAt: null });
@@ -274,12 +279,12 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
     Effect.gen(function* () {
       const ada = yield* addAdmin("Ada");
       const input = { permissions: ["all"], networks: [], days: 30 } as const;
-      yield* operation(Staff.addKey(ada, { ...input, description: "Shop" }));
-      const { id } = yield* operation(Staff.addKey(ada, { ...input, description: "Accounting" }));
-      const told = Staff.tellOfKeys.pipe(Effect.andThen(World.work), Effect.andThen(World.mailsOf("StaffKeyEnding")));
+      yield* operation(Keys.addForStaff(ada, { ...input, description: "Shop" }));
+      const { id } = yield* operation(Keys.addForStaff(ada, { ...input, description: "Accounting" }));
+      const told = Keys.tellOfEnds.pipe(Effect.andThen(World.work), Effect.andThen(World.mailsOf("StaffKeyEnding")));
       yield* TestClock.adjust("22 days");
       assert.strictEqual(yield* told, 0);
-      yield* operation(Staff.replaceKey(ada, id, { days: 7 }));
+      yield* operation(Keys.replace(Keys.ofAdmin(ada), id, { days: 7 }));
       yield* TestClock.adjust("1 day");
       assert.strictEqual(yield* told, 1);
       assert.strictEqual(yield* told, 1);

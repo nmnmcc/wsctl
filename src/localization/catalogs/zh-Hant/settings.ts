@@ -242,6 +242,7 @@ export const settings: Messages["settings"] = {
       help: "透過 API 或 cPanel 產生；持有連結者無需密碼即可登入",
     },
     phonePin: { label: "電話 PIN 碼" },
+    customerKeys: { label: "允許客戶使用 API 金鑰", help: "客戶可在帳戶中為自己的程式建立金鑰" },
     staffReset: { label: "員工透過郵件重設密碼" },
     blockStaffAfter: { label: "員工登入失敗次數上限" },
     blockStaffWithin: { label: "失敗次數的計算時段（分鐘）" },

@@ -738,6 +738,7 @@ export const Settings = Html.component({
               "customerAccess",
               fields.checkbox(cell("customerSecondStep"), { ...said("customerSecondStep"), hint: having("customers") }),
               fields.checkbox(cell("phonePin"), said("phonePin")),
+              fields.checkbox(cell("customerKeys"), said("customerKeys")),
               fields.checkbox(cell("entryLinks"), said("entryLinks")),
               fields.integer(cell("customerIdleHours"), said("customerIdleHours")),
               fields.integer(cell("customerSessionDays"), said("customerSessionDays")),

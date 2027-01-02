@@ -29,6 +29,7 @@ export const letters: LetterWords = {
     EmailReplaced: "ログイン用メールアドレスの変更：{{email}}",
     SignInChanged: "ログイン方法の変更：{{change}}",
     NewSignIn: "新しいログイン：{{device}}",
+    KeyEnding: "API キー「{{description}}」の有効期限：{{until}}",
     AddressChanged: "アカウントのメールアドレスの変更：{{email}}",
     OwnerChanged: "{{customer}} 様のアカウントの新しい所有者：{{owner}}",
     AccountsMerged: "{{customer}} 様と {{other}} 様のアカウントの統合",

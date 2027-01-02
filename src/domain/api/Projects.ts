@@ -62,6 +62,7 @@ import {
   AreaOfCustomer,
   AreaOfStaff,
   CustomerAccess,
+  CustomerIdentity,
   NeedsOfCustomer,
   NeedsOfStaff,
   StaffAccess,
@@ -370,4 +371,5 @@ export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
   )
   .annotate(AreaOfCustomer, "projects")
   .annotate(WithinWebsite, "project")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

@@ -39,6 +39,7 @@ import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
 import { IpRangeInput } from "#domain/IpRanges";
+import { CustomerKeyInput } from "#domain/Keys";
 import { Language } from "#domain/Language";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
@@ -63,7 +64,7 @@ import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
 import { noSearchTexts } from "#domain/SearchTexts";
 import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
-import { Publication, RulesChange } from "#domain/SettingsVersions";
+import { GuardedPublication, Publication, RulesChange } from "#domain/SettingsVersions";
 import { addressIn } from "#domain/Site";
 import { ApiKeyInput, Invitations } from "#domain/Staff";
 import {
@@ -318,6 +319,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       },
       datev: { consultant: 29_098, client: 55_003, yearBegins: 4, documents: true },
     }),
+  });
+  yield* setup.saveSafeguards({
+    payload: yield* given(GuardedPublication, { note: "Customers have programs, too", customerKeys: true }),
   });
   yield* setup.draftSettings({ payload: yield* given(SettingsChange, { suspendAfter: 14, terminateAfter: 60 }) });
   yield* setup.draftSafeguards({ payload: yield* given(RulesChange, { passwordLength: 14 }) });
@@ -2943,6 +2947,16 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(PayoutWish, {
       amount: 2000,
       account: { holder: "Lena Schmidt", number: "DE89 3704 0044 0532 0130 00", bank: "", bic: "" },
+    }),
+  });
+  // A program of hers fetches the invoices for the accountant, and can do nothing else.
+  yield* visitor.customer.ownKeys.add({
+    payload: yield* given(CustomerKeyInput, {
+      description: "Belege für die Kanzlei",
+      permissions: ["billing"],
+      networks: [],
+      days: 365,
+      mayChange: false,
     }),
   });
   // Work by the hour comes with the next invoice that Lena gets anyway.

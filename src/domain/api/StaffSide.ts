@@ -12,6 +12,7 @@ import { ComparisonApi } from "./Comparison.ts";
 import { ConnectionsApi } from "./Connections.ts";
 import { CustomerDataApi, DataRequestsApi } from "./CustomerData.ts";
 import { CustomerFilesApi } from "./CustomerFiles.ts";
+import { CustomerKeysApi } from "./CustomerKeys.ts";
 import { CustomerNotesApi } from "./CustomerNotes.ts";
 import { CustomersApi } from "./Customers.ts";
 import { DebitsApi } from "./Debits.ts";
@@ -129,7 +130,7 @@ const staff = HttpApi.make("staff")
     ReleasesApi,
   )
   .add(ProjectsApi, ProjectSetupApi)
-  .add(CustomerNotesApi, CustomerFilesApi)
+  .add(CustomerNotesApi, CustomerFilesApi, CustomerKeysApi)
   .add(FieldsApi)
   .add(ImportsApi, BankApi, DebitsApi);
 

@@ -119,6 +119,7 @@ export const viewer = (language: Language, { currency: { code } }: Storefront) =
     email,
     as: { _tag: "Owner", id: person.id, name },
     errand: null,
+    program: null,
     permissions: ContactPermission.literals,
     website: null,
     currency: code,

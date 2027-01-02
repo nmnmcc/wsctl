@@ -204,8 +204,9 @@ export const check = Effect.fn("Captcha.check")(function* (
 ) {
   const chosen = yield* stored;
   const at = Option.getOrUndefined(Array.findFirst(places, (one) => Array.contains(chosen.places, one)));
-  // Staff, and the programs that act for them, have shown who they are already.
-  const isAsked = actor._tag === "Guest" || (chosen.who === "everybody" && actor._tag === "User");
+  // Staff have shown who they are already, and so has every program with a key. None of them could solve it either.
+  const isPerson = actor._tag === "User" && actor.program === null;
+  const isAsked = actor._tag === "Guest" || (chosen.who === "everybody" && isPerson);
   if (!isAsked || at === undefined) return undefined;
   const { check: count, puzzle } = yield* Tallies;
   const { ip } = columns(actor);

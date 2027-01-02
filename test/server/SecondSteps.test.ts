@@ -13,12 +13,12 @@ import type { SignInChange } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import * as Entrance from "#server/Entrance";
+import * as Keys from "#server/Keys";
 import * as Logins from "#server/Logins";
 import { inquiry, known, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
-import * as Staff from "#server/Staff";
 
 import * as Device from "../support/device.ts";
 import * as World from "../support/world.ts";
@@ -451,9 +451,9 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       assert.deepStrictEqual(yield* needs, { customer: true, isInAccount: false, staff: true });
       // Programs have nothing to show.
       const { key } = yield* operation(
-        Staff.addKey(admin.id, { description: "Script", permissions: ["all"], networks: [], days: null }),
+        Keys.addForStaff(admin.id, { description: "Script", permissions: ["all"], networks: [], days: null }),
       );
-      World.isWith((yield* Staff.ofKey(key, "192.0.2.9")).session, { needsSecondStep: false });
+      World.isWith((yield* Keys.ofStaff(key, "192.0.2.9")).session, { needsSecondStep: false });
 
       yield* withAuthenticator(person);
       const device = Device.make("key");

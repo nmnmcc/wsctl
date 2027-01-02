@@ -91,7 +91,6 @@ export const frame = {
     categories: "No categories",
     changes: "No changes",
     downloads: "No files",
-    keys: "No API keys",
     networks: "No networks",
     pictures: "No pictures",
     priceChanges: "No price changes",

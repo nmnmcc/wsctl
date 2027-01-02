@@ -31,7 +31,6 @@ export const logs = {
   person: "Person",
   address: "IP address",
   /** Who acted through a program. */
-  withKey: (name: string, key: string) => `${name}, API key “${key}”`,
   /** What an entry is. */
   kinds: {
     Activity: "Activity",

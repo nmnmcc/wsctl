@@ -4,7 +4,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
+import { activity, byProgram, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -12,6 +12,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  byProgram,
   others: {
     title: "Services tiers",
     provider: "Fournisseur",
@@ -96,6 +97,59 @@ export const shared: SharedMessages = {
   rule,
   statement,
   suspension,
+  keys: {
+    manual: "Référence de l’API",
+    openapi: "Document OpenAPI",
+    add: "Nouvelle clé",
+    description: "Usage",
+    days: "Validité",
+    forDays: (days) => `${days} jours`,
+    networks: "Réseaux autorisés",
+    networksHint: "Une adresse ou un réseau par ligne, par exemple 203.0.113.7 ou 2001:db8::/32 ; vide : partout",
+    permissions: "Droits",
+    create: "Créer la clé",
+    fresh: "Nouvelle clé",
+    freshHint: "Affichée une seule fois",
+    trial: "Appel de test",
+    kept: "Terminé",
+    anywhere: "Partout",
+    createdAt: "Créée le",
+    expiresAt: "Valable jusqu’au",
+    endless: "Illimitée",
+    ending: "Expire bientôt",
+    ended: "Expirée",
+    lastUsedAt: "Dernière utilisation",
+    never: "Jamais",
+    question: (name) => `Supprimer la clé « ${name} »`,
+    consequence: "Les programmes qui l’utilisent ne fonctionnent plus",
+    none: "Aucune clé d’API",
+    all: "Toutes",
+    endingSoon: "Expirent sous 30 jours",
+    unused: "Inutilisées depuis 30 jours",
+    calls: "Appels",
+    callsFor: "Appels en 14 jours",
+    today: "Appels aujourd’hui",
+    refused: "Refusés",
+    took: "Durée moyenne",
+    lastCall: "Dernier appel",
+    from: "Origine",
+    result: "Résultat",
+    time: "Heure",
+    firstCall: "Premier appel",
+    waiting: "En attente",
+    replace: "Remplacer",
+    replacing: (name) => `Remplacer la clé « ${name} »`,
+    former: "Ancienne clé encore valable",
+    atOnce: "Expire immédiatement",
+    lasts: (days, day) => `${days}, jusqu’au ${day}`,
+    replaced: "Remplacée",
+    resting: "En veille, créateur sans accès",
+    valid: "Valable",
+    maker: "Créée par",
+    access: "Accès",
+    readOnly: "Lecture seule",
+    mayChange: "Lecture et modification",
+  },
   terms: {
     title: "Conditions générales",
     version: (day) => `Version du ${day}`,

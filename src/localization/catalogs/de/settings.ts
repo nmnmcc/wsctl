@@ -266,6 +266,10 @@ export const settings: Messages["settings"] = {
       help: "Erstellt über die API oder durch cPanel; wer einen hat, ist ohne Passwort angemeldet",
     },
     phonePin: { label: "Telefon-PIN" },
+    customerKeys: {
+      label: "API-Schlüssel der Kundschaft erlauben",
+      help: "In jedem Kundenkonto lassen sich Schlüssel für eigene Programme anlegen",
+    },
     staffReset: { label: "Passwort des Teams per E-Mail zurücksetzen" },
     blockStaffAfter: { label: "Fehlversuche des Teams bis zu einer Pause" },
     blockStaffWithin: { label: "Zeitraum, in dem Fehlversuche zählen (Minuten)" },

@@ -56,11 +56,11 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const grace = yield* World.addCustomer("Grace Hopper");
       const admin = yield* addAdmin("Grete");
       const contact = yield* addMember(ada.id, {});
-      const owner = { _tag: "User", id: ada.ownerId, contactId: null, ip } as const;
+      const owner = { _tag: "User", id: ada.ownerId, contactId: null, program: null, ip } as const;
       const did = World.onAccount(ada.id, auditAccount({ _tag: "ProfileChanged" }));
       yield* did.pipe(asAdmin(admin));
       yield* did.pipe(as(owner));
-      yield* did.pipe(as({ _tag: "User", id: contact.userId, contactId: contact.id, ip }));
+      yield* did.pipe(as({ _tag: "User", id: contact.userId, contactId: contact.id, program: null, ip }));
       yield* World.onAccount(grace.id, auditAccount({ _tag: "EmailVerified" }));
 
       const byAdmin = ["admin", "Grete", "Ada Lovelace"];
