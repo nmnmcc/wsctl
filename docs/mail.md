@@ -572,7 +572,7 @@ have no other, add a condition on active services with **Customers without them*
 ### Newsletters from another program
 
 If you write your newsletters with [Brevo, listmonk or Mautic](integrations.md#programs-for-newsletters), wsctl keeps your list there
-up to date, and somebody who unsubscribes there has unsubscribed here too. A [plugin](plugins.md#a-program-for-newsletters) can bring another
+up to date, and somebody who unsubscribes there has unsubscribed here too. A [plugin](plugin-systems.md#a-program-for-newsletters) can bring another
 program. There is [none for Mailchimp](integrations.md#mailchimp), into which you can load a file.
 
 **Who is on the list**: whoever wants **All** news and offers and has an account that is not closed. Customers who want one per quarter
@@ -685,7 +685,7 @@ username of the mailbox at Microsoft.
 ### Without a mail server
 
 Many networks let no connection to a mail server out. A service that takes mails over HTTPS helps there. **Postmark** comes with
-wsctl, and [a plugin](plugins.md#a-service-that-delivers-emails) can bring others. The mail accounts of Mailgun, SendGrid and SparkPost
+wsctl, and [a plugin](plugin-systems.md#a-service-that-delivers-emails) can bring others. The mail accounts of Mailgun, SendGrid and SparkPost
 above use SMTP.
 
 Choose the service under **Settings → All connections → New connection**, and enter from which address it sends and its key. While **Send

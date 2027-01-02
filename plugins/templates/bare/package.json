@@ -1,0 +1,45 @@
+{
+  "name": "wsctl-acme",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Acme for wsctl.",
+  "keywords": [
+    "wsctl-plugin"
+  ],
+  "license": "AGPL-3.0-only",
+  "files": [
+    "dist",
+    "drizzle"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "check": "tsc",
+    "migration": "drizzle-kit generate --dialect postgresql --schema src/tables.ts --out drizzle",
+    "prepack": "pnpm build",
+    "test": "vitest run --hookTimeout 60000"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@nmnmcc/wsctl": "workspace:^",
+    "@types/node": "catalog:",
+    "drizzle-kit": "catalog:",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  }
+}

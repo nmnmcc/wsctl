@@ -566,7 +566,7 @@ not there. A link to a ticket by its number leads to the page that sends guests 
 
 ## From another system by its API
 
-wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Six come
+wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugin-systems.md#a-reader-of-another-system) for it. Six come
 with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill), [FOSSBilling](#from-a-fossbilling), [Blesta](#from-a-blesta), [Clientexec](#from-a-clientexec) and [WISECP](#from-a-wisecp). It reads at the command line,
 on any machine that reaches the other system, and before wsctl is set up as well.
 

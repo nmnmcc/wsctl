@@ -361,7 +361,7 @@ and security**, where they can choose, and have more than one:
   a key without one could set it. One that somebody chooses instead of a password has to ask who holds it
   from the start.
 - **A service** that you have connected, such as Duo, or YubiCloud for the codes that a YubiKey types. Each comes with
-  [a plugin](plugins.md#a-service-for-the-second-step).
+  [a plugin](plugin-systems.md#a-service-for-the-second-step).
 
 You switch such a service on under **Connections**, and say there whether it is for staff, for customers or for everyone. While it
 does not answer, nobody comes in with it, and a recovery code helps. If you switch it off, nobody new sets it up, but whoever
@@ -899,7 +899,7 @@ changed the role, and when:
 - For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
   and **Bill projects**, which has time worked invoiced. Without the first, **View**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
-- Each report has its own, as some have figures that not everyone should know, and so has each that a [plugin](plugins.md#a-report)
+- Each report has its own, as some have figures that not everyone should know, and so has each that a [plugin](plugin-pages.md#a-report)
   brings. An export is downloaded by whoever may see the records that it holds, such as invoices with **View** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too, and those of their files that say
   who the customers are and how to reach them need **View** of customers as well.
@@ -1069,7 +1069,7 @@ Nobody is asked as long as no form is chosen.
 
 A service can take the place of the puzzle: [hCaptcha](https://www.hcaptcha.com), [Cloudflare
 Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), [Google
-reCAPTCHA](https://developers.google.com/recaptcha), or one that [a plugin](plugins.md#a-service-that-tells-people-from-programs)
+reCAPTCHA](https://developers.google.com/recaptcha), or one that [a plugin](plugin-systems.md#a-service-that-tells-people-from-programs)
 brings. Add it under **Connections** with the site key and the secret key that it gives you for your address. wsctl
 tries the secret key before it turns the service on.
 
@@ -1136,7 +1136,7 @@ by someone else: [notifications](notifications.md#who-may-do-this), whose addres
 registries that a [lookup](integrations.md#domains-without-a-registrar) is sent to, the websites of hosted domains whose
 certificates wsctl reads, the servers of [files that lie elsewhere](content.md#files-to-download), the makers of the
 browsers that [show notices about the network](content.md#mails-about-the-network), and whatever
-[plugins](plugins.md#what-a-plugin-may-use) connect to. These go to the internet
+[plugins](writing-plugins.md#what-a-plugin-may-use) connect to. These go to the internet
 only, and with encryption unless a registry speaks WHOIS or the address of a file has none. Notifications and plugins can also go to a network of your own
 that you open with [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A server that you
 have set up is reached wherever it is, but only by its panel and only during the calls about it. The address that a connection is made to is
@@ -1350,7 +1350,7 @@ the name of the account. If you chose a day for that when the account closed, th
 | What campaigns and follow-ups sent                                                                                 | Goes                                                                |                                                                 |
 | What a [program for newsletters](mail.md#newsletters-from-another-program) was told of them                        | Goes, and that program deletes them within a quarter of an hour     | If its connection is off, delete them there yourself            |
 | Entries in the activity log, the module log and the daily work, deliveries of notifications, jobs and failed work  | Go if they name the customer, or anything of theirs that went       | A copy is personal data too                                     |
-| What [plugins](plugins.md#what-it-keeps-of-customers) keep of the customer                                         | Goes. A plugin can refuse, and then nothing is erased               |                                                                 |
+| What [plugins](writing-plugins.md#what-it-keeps-of-customers) keep of the customer                                 | Goes. A plugin can refuse, and then nothing is erased               |                                                                 |
 | People who sign in                                                                                                 | Go if you choose so, and if they are in no other account            | They have a right of their own, and may be customers elsewhere  |
 
 The activity log then has one entry: that the customer was erased, when and by whom. It has their number and no name, and
@@ -1375,7 +1375,7 @@ day of their own.
   calendar, or a ticket of another customer. It finds what names the customer by number or by address, and not a name in a sentence. The list of blocked senders stays as
   well, as an address is there so that it stays blocked.
 - **It does not know what a plugin hides.** What a plugin has in a table that refers to the customer goes by itself. Whatever it keeps in
-  another way, or elsewhere, it has to forget itself, as [its makers](plugins.md#what-it-keeps-of-customers) are told.
+  another way, or elsewhere, it has to forget itself, as [its makers](writing-plugins.md#what-it-keeps-of-customers) are told.
 - **It does not take back what it had to pass on.** The job that has the payment provider forget a payment method holds the
   provider’s own number for it, sealed, until it is done, and is deleted 30 days later.
 - **It does not delete the invoices when the law no longer wants them.** They stay until you decide otherwise.

@@ -36,7 +36,7 @@ An invoice keeps the language that it was written in, also if the customer choos
 
 ## More languages
 
-A [plugin](plugins.md#a-language) can bring a language that wsctl does not have. Spanish comes with wsctl in that way. Customers can choose it once you
+A [plugin](plugin-looks.md#a-language) can bring a language that wsctl does not have. Spanish comes with wsctl in that way. Customers can choose it once you
 offer it: tick it under **Settings → Company details → Languages for customers**, or make it the **Default language**. From then on it is beside
 the others wherever you write your own texts, and in the preview of the products.
 

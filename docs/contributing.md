@@ -69,7 +69,7 @@ WSCTL_TEST_IMAGE=wsctl:test pnpm test test/image
 
 ## Add a language
 
-A language can be a [plugin](plugins.md#a-language), with no change to wsctl, as Spanish is in `plugins/spanish`. One that is part of wsctl is
+A language can be a [plugin](plugin-looks.md#a-language), with no change to wsctl, as Spanish is in `plugins/spanish`. One that is part of wsctl is
 there for staff as well, and a change that adds a text has to add it in that language too, or it does not compile.
 
 1. Add its tag to `OwnLanguage` in `src/domain/Language.ts`, and its own name to `endonyms`.
@@ -85,7 +85,7 @@ browser, which find pages that a long word breaks.
 
 ## Add a panel, a registrar or a payment provider
 
-Everything that wsctl speaks to is a plugin, and [Writing a plugin](plugins.md) says how one is made. You can publish it
+Everything that wsctl speaks to is a plugin, and [Writing a plugin](writing-plugins.md) says how one is made. You can publish it
 yourself. One that is to come with wsctl is a package in `plugins`:
 
 1. Copy a folder that is like yours: `plugins/cpanel` is a good one to start from for a panel, `plugins/namesilo` for a

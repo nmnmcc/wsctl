@@ -158,7 +158,7 @@ country](billing.md#national-invoice-systems) what waits for it, or asks what ca
 
 ## Work in the background
 
-Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
+Mails, calls to panels and registrars, charges, and what [plugins](writing-plugins.md#hearing-of-what-happens) do about what
 happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times
 within about three hours, and a try counts as well if wsctl ended during it. Then it is on **Operations → Status → Health** under **Failed jobs**, and among [what
 waits](#what-waits) for those who may see it.
@@ -831,13 +831,13 @@ Such a file has the invoices, credit notes and debit notes of these days, as far
 program takes only so many at once, you get a ZIP file with several, which you load one after the other. The month lists the documents that are not in the file, with the reason.
 Enter these by hand.
 
-A [plugin](plugins.md#a-format-of-files-for-accounting) can bring the format of another program.
+A [plugin](plugin-systems.md#a-format-of-files-for-accounting) can bring the format of another program.
 
 ### Straight into a program for accounting
 
 wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
 whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office, sevdesk and Moneybird](integrations.md#programs-for-accounting) come with wsctl, and a
-[plugin](plugins.md#a-program-for-accounting) can bring another one. Xero and QuickBooks get [files](#files-for-other-programs-for-accounting) instead. Set it up with **Settings → All connections → New
+[plugin](plugin-systems.md#a-program-for-accounting) can bring another one. Xero and QuickBooks get [files](#files-for-other-programs-for-accounting) instead. Set it up with **Settings → All connections → New
 connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
 
 - **Send earlier documents** on the page of the program has it get those that it lacks since a day of your choice, such as
@@ -902,7 +902,7 @@ service or at several:
 - **Azure Blob Storage**: it needs the address of the Blob service, the storage account with one of its keys, and the
   container.
 
-Others come with [plugins](plugins.md#a-service-that-keeps-files). Files larger than 8 MiB are sent in parts.
+Others come with [plugins](plugin-systems.md#a-service-that-keeps-files). Files larger than 8 MiB are sent in parts.
 With a **Name prefix** such as `wsctl/`, a bucket or a container can hold other things too. Both stay as they
 are once saved, since the files are there. Before wsctl saves a file store, it writes a file there, reads it back, lists
 the files and removes it. If the service does not allow one of these, the page says which one, and what the right to it is
@@ -1269,7 +1269,7 @@ systemctl restart wsctl
 Do not leave out `pnpm build`. The browser goes on with the page that the server has drawn, and with scripts of another source
 nothing on it would react, so `serve` does not start with them and `doctor` says so.
 
-In all three it is `migrate` that brings the tables up to date, those of the [plugins](plugins.md#tables) after those of
+In all three it is `migrate` that brings the tables up to date, those of the [plugins](writing-plugins.md#tables) after those of
 wsctl. It does nothing if they are, so to add or update a plugin is an update too. It may run while wsctl does:
 
 1. Everyone can go on reading. Whoever wants to write waits until it is done.

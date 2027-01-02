@@ -50,6 +50,35 @@ const all = (cwd: string, ...scripts: ReadonlyArray<readonly [string, ...Readonl
     { discard: true },
   );
 
+interface Sample {
+  readonly file: string;
+  readonly code: string;
+}
+
+/** The files that a guide shows, each of which the paragraph before it names last. */
+const samplesOf = Effect.fnUntraced(function* (guide: string) {
+  const text = yield* FileSystem.FileSystem.use((files) => files.readFileString(`docs/${guide}.md`));
+  return Array.flatMap(
+    Array.fromIterable(String.matchAll(/^((?:[^\n]+\n)+)\n```ts\n([^]*?)^```$/gm)(text)),
+    ([, before = "", code = ""]): ReadonlyArray<Sample> => {
+      const named = Array.fromIterable(String.matchAll(/`((?:src|test)\/[\w./-]+\.ts)`/g)(before));
+      return Array.map(Array.takeRight(named, 1), ([, file = ""]) => ({ file, code }));
+    },
+  );
+});
+
+/** Writes what a guide shows into a plugin. What is shown a second time has become more. */
+const written = (cwd: string, samples: ReadonlyArray<Sample>) =>
+  Effect.forEach(
+    samples,
+    Effect.fnUntraced(function* ({ code, file }) {
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      yield* files.writeFileString(path.join(cwd, file), code);
+    }),
+    { discard: true },
+  );
+
 layer(NodeServices.layer)("Plugins that are installed", (test) => {
   test.effect("come from npm without the peers that wsctl gives them, and load with those", () =>
     Effect.gen(function* () {
@@ -93,42 +122,47 @@ layer(NodeServices.layer)("Plugins that are installed", (test) => {
   test.effect("are told in the guide who can have done what they hear of", () =>
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;
-      const guide = yield* files.readFileString("docs/plugins.md");
+      const guide = yield* files.readFileString("docs/writing-plugins.md");
       const [row] = yield* Effect.fromOption(String.match(/^\| `actor`, .*$/m)(guide));
       const named = Array.map(Array.fromIterable(String.matchAll(/`(\w+)`/g)(row)), ([, name = ""]) => name);
       assert.sameMembers(named, ["actor", "actorId", ...ActorKind.literals]);
     }),
   );
 
-  test.effect("go on as the guide says, whose samples compile and pass their test", () =>
+  test.effect("come out of the first guide as it shows them, and as wsctl writes them by itself", () =>
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const guide = yield* files.readFileString("docs/plugins.md");
-      const samples = Array.map(
-        Array.fromIterable(String.matchAll(/^```ts\n([^]*?)^```$/gm)(guide)),
-        ([, code = ""]) => code,
-      );
-      const sampleWith = (words: string) => Effect.fromOption(Array.findFirst(samples, String.includes(words)));
       const parent = yield* files.makeTempDirectoryScoped();
-      const cwd = yield* Scaffold.make("counter", "gateway", parent);
-      const parts = {
-        "src/index.ts": "provides: { gateways: { counter } } });",
-        "src/texts.ts": "export const texts = Plugin.texts({",
-        "src/tables.ts": 'Tables.schema("counter")',
-        "src/crm.ts": "export const crm = Connector.make({",
-        "src/charges.ts": "export const charges = Report.make({",
-        "test/index.test.ts": '("Counter", (it) => {',
-      };
-      yield* Effect.forEach(Record.toEntries(parts), ([file, words]) =>
-        Effect.flatMap(sampleWith(words), (code) => files.writeFileString(path.join(cwd, file), code)),
-      );
+      const cwd = yield* Scaffold.make("loyalty", "bare", parent);
+      const shown = yield* samplesOf("first-plugin");
+      yield* written(cwd, shown);
       yield* all(cwd, ["install", "--offline"], ["migration"], ["check"], ["test"], ["build"]);
       assert.isTrue(yield* files.exists(path.join(cwd, "dist/index.js")));
+      const readIn = (folder: string) =>
+        Effect.forEach(shown, ({ file }) => files.readFileString(path.join(folder, file)));
+      const another = yield* Scaffold.make("loyalty", "page", yield* files.makeTempDirectoryScoped());
+      assert.deepStrictEqual(yield* readIn(cwd), yield* readIn(another));
+      // What the other guides show goes on from there, each beside what is there already.
+      const more = Array.flatten(yield* Effect.forEach(["plugin-pages", "plugin-systems", "plugin-looks"], samplesOf));
+      yield* written(
+        cwd,
+        Array.map(more, ({ code }, index) => ({ code, file: `src/more${index}.ts` })),
+      );
+      yield* all(cwd, ["check"]);
     }),
   );
 
-  for (const kind of Scaffold.kinds)
+  test.effect("go on as the guide says, whose samples compile and pass their test", () =>
+    Effect.gen(function* () {
+      const parent = yield* FileSystem.FileSystem.use((files) => files.makeTempDirectoryScoped());
+      const cwd = yield* Scaffold.make("counter", "bare", parent);
+      yield* written(cwd, yield* samplesOf("writing-plugins"));
+      yield* all(cwd, ["install", "--offline"], ["migration"], ["check"], ["test"]);
+    }),
+  );
+
+  for (const kind of [...Scaffold.kinds, "bare"] as const)
     test.effect(`begin as a package with one ${kind}, which compiles, passes its tests and loads`, () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;

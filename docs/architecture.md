@@ -116,7 +116,7 @@ finished, with a number that is in no sequence, and from then on guard it like a
 Which registrars and payment providers there are, an import reads from the tables that records [refer to](#drivers). So a name that the
 database would refuse is a fault of its line, and a trial finds it.
 
-A [reader for another system](plugins.md#a-reader-of-another-system), such as the plugin `whmcs`, only writes such files. So whatever it gets wrong can be seen and
+A [reader for another system](plugin-systems.md#a-reader-of-another-system), such as the plugin `whmcs`, only writes such files. So whatever it gets wrong can be seen and
 corrected before anything is taken over.
 
 ## Accounts that are erased or merged
@@ -148,7 +148,7 @@ const points: Holder = {
 It runs in the same transaction, while everything is still there. If it refuses, nothing has happened. `merge` is called
 once the merger is final, as what it does elsewhere could not be taken back, and both accounts are there for that moment. So it is
 not asked either when staff only want to know what a merger would bring. A
-[plugin](plugins.md#what-it-keeps-of-customers) says in its definition what it `holds`, and the loader makes that one of them.
+[plugin](writing-plugins.md#what-it-keeps-of-customers) says in its definition what it `holds`, and the loader makes that one of them.
 
 ## Answers that are kept
 

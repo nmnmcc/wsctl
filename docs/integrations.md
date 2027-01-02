@@ -5,7 +5,7 @@ order: 6
 ---
 
 wsctl speaks to the panels, registrars, payment providers, tax authorities, tax services, access points and other systems
-below. Each is a plugin that comes with wsctl, and [Writing a plugin](plugins.md) says how another one is added.
+below. Each is a plugin that comes with wsctl, and [Writing a plugin](writing-plugins.md) says how another one is added.
 
 **Each of these services has terms of its own.** You agree to them with the account that you have there, and they hold for what
 you do with wsctl as well. wsctl is neither made nor approved by any of them, and their names and marks are theirs.
@@ -17,7 +17,7 @@ environment first, with each thing that you will need: set up, suspend, reactiva
 
 **Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
 mail accounts and services that deliver mails, notifications, services to sign in with, your own applications, access points, tax authorities, tax services, sources of exchange rates, programs for newsletters, and the other systems of
-yours that [a plugin](plugins.md#a-connector) tells of what happens. What does not work, or waits for
+yours that [a plugin](plugin-systems.md#a-connector) tells of what happens. What does not work, or waits for
 somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
 connection has
 
@@ -2045,7 +2045,7 @@ one than that of the account.
 
 wsctl follows the documentation of GoGetSSL, and was never tried with a real account. The same is true of installing at the three panels.
 
-Another supplier can be [added with a plugin](plugins.md#a-supplier-of-certificates).
+Another supplier can be [added with a plugin](plugin-systems.md#a-supplier-of-certificates).
 
 ## Payment providers
 

@@ -397,6 +397,7 @@ const plugins = Command.make("plugins", {}, () =>
         authority: kind("authority", "One that brings a tax authority"),
         connector: kind("connector", "One that tells another system, such as a CRM, of what happens"),
         gateway: kind("gateway", "One that brings a payment provider"),
+        page: kind("page", "One that brings pages, a section, a command and a table, as the first guide makes it"),
         panel: kind("panel", "One that brings a panel or a hypervisor"),
         registrar: kind("registrar", "One that brings a registrar"),
       },

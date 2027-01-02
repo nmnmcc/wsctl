@@ -22,7 +22,7 @@ the pages have on them, and the page for the time of a maintenance, are shown be
 ## Themes
 
 A **Theme** changes what the colour leaves alone: the grounds of the pages, their greys, the typeface, and details such as lines and the weight of headings. Two of them
-come with wsctl. **Paper** has warm grounds and a typeface with serifs, and **Harbour** has blue greys and round corners. [Plugins](plugins.md#a-theme) bring others.
+come with wsctl. **Paper** has warm grounds and a typeface with serifs, and **Harbour** has blue greys and round corners. [Plugins](plugin-looks.md#a-theme) bring others.
 
 When you choose one, its colour, shades and corners are filled in below, and you change what does not suit you. Like everything here it waits in the
 draft, and the preview shows it. The mails follow the theme, and invoices stay black on white, as they are made to be printed. A typeface and a style sheet of

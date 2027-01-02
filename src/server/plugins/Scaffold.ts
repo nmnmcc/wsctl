@@ -2,12 +2,14 @@
 import { Effect, FileSystem, flow, Path, Record, Schema, String } from "effect";
 
 import type { ModuleName } from "#domain/Modules";
+import { schemaOf } from "#domain/Plugins";
 
 import packageJson from "../../../package.json" with { type: "json" };
 
 /** What a new plugin brings. There is a template for each. */
-export const kinds = ["authority", "connector", "gateway", "panel", "registrar"] as const;
-export type Kind = (typeof kinds)[number];
+export const kinds = ["authority", "connector", "gateway", "page", "panel", "registrar"] as const;
+/** A bare one brings nothing yet. */
+export type Kind = (typeof kinds)[number] | "bare";
 
 const Dependencies = Schema.Record(Schema.String, Schema.String);
 
@@ -65,9 +67,13 @@ export const make = Effect.fn("Scaffold.make")(function* (name: ModuleName, kind
 
   yield* files.makeDirectory(into);
   yield* Effect.forEach(
-    yield* files.glob(["*.json", "{src,test}/**/*.ts"], { root: template }),
+    yield* files.glob(["*.json", "{src,test}/**/*.ts", "drizzle/**/*.{json,sql}"], { root: template }),
     Effect.fnUntraced(function* (file) {
-      const text = renamed(yield* files.readFileString(path.join(template, file)));
+      const found = yield* files.readFileString(path.join(template, file));
+      // Migrations know the plugin by the schema of its tables alone.
+      const text = String.startsWith("drizzle")(file)
+        ? String.replaceAll(found, "acme", schemaOf(name))
+        : renamed(found);
       const to = path.join(into, file);
       yield* files.makeDirectory(path.dirname(to), { recursive: true });
       yield* files.writeFileString(to, file === "package.json" ? `${yield* withDependencies(text)}\n` : text);

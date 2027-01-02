@@ -42,13 +42,19 @@ export const report = Effect.gen(function* () {
 
 export const install = Effect.andThen(Installed.install, report);
 
-export const make = ({ name, ...brings }: Readonly<Record<Scaffold.Kind, boolean>> & { readonly name: ModuleName }) =>
+export const make = ({
+  name,
+  ...brings
+}: Readonly<Record<(typeof Scaffold.kinds)[number], boolean>> & { readonly name: ModuleName }) =>
   Effect.gen(function* () {
-    const [kind, ...others] = Array.filter(Scaffold.kinds, (one) => brings[one]);
-    if (kind === undefined || Array.isReadonlyArrayNonEmpty(others)) {
+    const [kind = "bare", ...others] = Array.filter(Scaffold.kinds, (one) => brings[one]);
+    if (Array.isReadonlyArrayNonEmpty(others)) {
       return yield* new Ended({
         code: codes.usage,
-        says: "Say what it is to bring: one of --authority, --connector, --gateway, --panel and --registrar.",
+        says: `A new plugin begins with one thing. Say ${Array.join(
+          Array.map(Scaffold.kinds, (one) => `--${one}`),
+          " or ",
+        )}, or nothing for one that brings nothing yet.`,
       });
     }
     const taken = Array.flatMap(Loader.found(yield* Installed.all), (plugin) => [

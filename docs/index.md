@@ -52,9 +52,9 @@ If you come from another billing system, look here first.
   Cards and mandates that a payment provider keeps [come along](moving-in.md#kept-payment-methods) as well, if you stay with
   that provider. Reading the other systems was never tried with a real one, and no other system is read by itself.
 - **Plugins bring what wsctl speaks to, rules of your own, and pages that wsctl draws.** A panel, a registrar, a payment provider, a tax authority or an
-  access point that is missing can be [added](plugins.md) without a change of wsctl. A plugin can decide what something costs or whether a suspension waits,
+  access point that is missing can be [added](writing-plugins.md) without a change of wsctl. A plugin can decide what something costs or whether a suspension waits,
   act on what happens, or tell your CRM of it.
-  A [theme](customizing.md#themes) changes how the pages for customers look, and a [language](languages.md#more-languages) says them in one more. A plugin can add [a page, a section at the end of a page of wsctl](plugins.md#a-page) and [a command](plugins.md#a-command). It says what is there, and wsctl draws it: no plugin has markup, styles or scripts of its own, and there are no templates. The [look, the words, the menu and the
+  A [theme](customizing.md#themes) changes how the pages for customers look, and a [language](languages.md#more-languages) says them in one more. A plugin can add [a page, a section at the end of a page of wsctl](plugin-pages.md#a-page) and [a command](plugin-pages.md#a-command). It says what is there, and wsctl draws it: no plugin has markup, styles or scripts of its own, and there are no templates. The [look, the words, the menu and the
   start page](customizing.md) are set up on the pages, and [pages of your own](content.md#pages-of-your-own) are made of texts and of what wsctl has to show. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP, also at Google, Mailgun, SendGrid and SparkPost. Only at
   Microsoft 365 it sends through Microsoft Graph, and through Postmark or [another service](mail.md#without-a-mail-server) over
@@ -70,7 +70,7 @@ If you come from another billing system, look here first.
 - **It knows what registries ask only for some extensions.** [The guide](integrations.md#what-registries-ask) has them for each
   registrar. What others want to know is asked with [questions of your own](integrations.md#questions-of-your-own).
 - **It comes with these ways to pay:** Bank transfer, SEPA direct debit, Stripe, PayPal, GoCardless, Mollie, Authorize.net, Adyen, Square, Razorpay, BTCPay Server, Alipay, Alipay through
-  Antom, WeChat Pay, WeChat Pay outside mainland China and UnionPay. Others need a [plugin](plugins.md). PayPal keeps accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
+  Antom, WeChat Pay, WeChat Pay outside mainland China and UnionPay. Others need a [plugin](writing-plugins.md). PayPal keeps accounts to charge later, but not cards. A customer cannot confirm the charge of a kept payment method to their bank
   on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie
   cannot be answered from wsctl, Authorize.net tells none, and the fees of both are not booked. Authorize.net takes one
   currency, and pays back bank payments only in its Merchant Interface. A way that takes another currency is booked in
@@ -165,5 +165,5 @@ To understand it:
 - [Operating wsctl](operating.md) and [Security](security.md).
 - [Performance](performance.md): how fast it is, and how that was measured.
 
-To build on it: the [API](api.md), [plugins](plugins.md), the [architecture](architecture.md), and how to
-[contribute](contributing.md).
+To build on it: the [API](api.md), [your first plugin](first-plugin.md), all about [writing plugins](writing-plugins.md), the
+[architecture](architecture.md), and how to [contribute](contributing.md).

@@ -160,7 +160,7 @@ for you to weigh. Without them, no order waits because of its network. Somebody 
 
 Whoever pays with a stolen card has a server for as long as it takes until its owner notices. A service that knows IP
 addresses, mailboxes and cards from the orders of thousands of shops sees many of these before anything is set up. **MaxMind
-minFraud** and **FraudLabs Pro** come with wsctl, and a [plugin](plugins.md#a-service-that-assesses-orders) can bring another
+minFraud** and **FraudLabs Pro** come with wsctl, and a [plugin](plugin-systems.md#a-service-that-assesses-orders) can bring another
 one. Only one of them checks an order, so switch on the one that you want.
 
 With MaxMind:
@@ -2447,7 +2447,7 @@ else that goes through Peppol is Peppol BIS Billing 3.0.
   breaks a rule is.
 
 Your access point has to send the variant. [e-invoice.be](integrations.md#peppol-access-points) sends Peppol BIS Billing 3.0
-alone, so these documents wait until an access point that does is in use, which a [plugin](plugins.md#an-access-point) can bring. Until then, staff
+alone, so these documents wait until an access point that does is in use, which a [plugin](plugin-systems.md#an-access-point) can bring. Until then, staff
 and the account can download the file.
 
 > **No access point has taken one of these files from wsctl.** They are valid by the schemas of UBL 2.1 and by the
@@ -3241,7 +3241,7 @@ was ordered, and a product that is in one, cannot be deleted.
 ## Rules of your own
 
 Where no setting says what something is to cost or what is to wait, a plugin can decide it. Three with such rules come with wsctl, and
-[others](plugins.md#a-decider) can be written:
+[others](plugin-pages.md#a-decider) can be written:
 
 | Rule                   | What it does                                                                                                            |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -3469,7 +3469,7 @@ publishes a rate keeps the one that you entered.
 The European Central Bank publishes about 30 currencies on working days, each for one euro. If your default currency is another one,
 wsctl converts them, and the page says so, as the bank wants that of whoever shows its rates. For others, such as many of Africa, South America and the Gulf,
 set up **Open Exchange Rates** in **Settings → All connections → New connection**, which needs an account there, or [a
-plugin](plugins.md#a-source-of-exchange-rates) for the bank that your country goes by. Such a source goes first, and the European Central
+plugin](plugin-systems.md#a-source-of-exchange-rates) for the bank that your country goes by. Such a source goes first, and the European Central
 Bank has what it lacks. As long as one of them does not answer, all rates stay as they are.
 
 The rates propose prices that are missing, and convert what you have set once for everybody in your default currency, such as
@@ -3505,7 +3505,7 @@ What a report is made of stands below its figures, for the same period: below **
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
 each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by itself](operating.md#regular-reports) every
-month. A [plugin](plugins.md#a-report) can bring reports of your own. They stand under **From plugins**, with the
+month. A [plugin](plugin-pages.md#a-report) can bring reports of your own. They stand under **From plugins**, with the
 same periods, sums, pictures and files.
 
 Amounts in several currencies are never added up in a table. Above **Income** stands what all of them come to in your default

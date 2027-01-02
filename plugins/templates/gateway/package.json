@@ -39,6 +39,7 @@
   },
   "peerDependencies": {
     "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
     "effect": "catalog:"
   }
 }
