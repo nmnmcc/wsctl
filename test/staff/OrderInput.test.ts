@@ -4,14 +4,18 @@ import { Array, String, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import { BundleId, OptionValueId, ProductId } from "#domain/Ids";
 import type { SellableBundle, SellableProduct } from "#domain/Selling";
+import { Extension } from "#domain/Text";
 import {
   blankDomain,
   lacksDomain,
+  nextDomain,
+  registering,
   soFar,
   usual,
   withBundle,
   withDomains,
   withoutRests,
+  withProducts,
   type Written,
 } from "#staff/pages/sales/OrderInput";
 
@@ -50,6 +54,7 @@ const nothing: Written = {
   isConfirmed: true,
   beginsAtOnce: false,
   invoicing: { _tag: "Sent" },
+  dueOn: null,
 };
 const read = (written: Partial<Written>) => soFar({ ...nothing, ...written });
 
@@ -87,6 +92,42 @@ describe("What an order comes to while it is written", () => {
     assert.deepInclude(usual(offered), { cycle: "quarterly", fees: null });
     assert.isNotNull(usual(unpriced).fees);
     assert.isNull(usual(machine).fees);
+  });
+});
+
+describe("The domain of a product in an order", () => {
+  const extensions = [{ extension: Extension.make(".example"), fields: [] }];
+  const offered = [machine, hosting];
+  const assortment = { extensions, products: offered };
+  const ordered: Written = { ...nothing, products: [{ ...usual(hosting), domain: "ada.example" }, usual(hosting)] };
+  const registered = { ...ordered, domains: registering([], "ada.example", "register", extensions) };
+  const renamedTo = (domain: string) =>
+    Array.map(registered.products, (item, index) => (index === 0 ? { ...item, domain } : item));
+
+  it("is registered or transferred with it, and stays what it is otherwise", () => {
+    assert.deepStrictEqual(Array.map(registered.domains, Struct.pick(["kind", "name"])), [
+      { kind: "register", name: "ada.example" },
+    ]);
+    const moved = registering(registered.domains, "ada.example", "transfer", extensions);
+    assert.deepStrictEqual(Array.map(moved, Struct.get("kind")), ["transfer"]);
+    assert.deepStrictEqual(registering(moved, "ada.example", null, extensions), []);
+  });
+
+  it("has one name in both places, whichever of them is written", () => {
+    const { domains } = withProducts(registered, renamedTo("lena.example"), assortment);
+    assert.deepStrictEqual(Array.map(domains, Struct.get("name")), ["lena.example"]);
+    const { products } = withDomains(registered, [named("sam.example")], offered);
+    assert.deepStrictEqual(Array.map(products, Struct.get("domain")), ["sam.example", null]);
+    // Another domain has nothing to do with it, and neither has one that comes or goes.
+    const two = { ...registered, domains: [named("other.example"), ...registered.domains] };
+    assert.deepStrictEqual(withDomains(two, registered.domains, offered).products, registered.products);
+    assert.strictEqual(withProducts(two, renamedTo("lena.example"), assortment).domains[0]?.name, "other.example");
+  });
+
+  it("is what the next domain is called, unless it is there or is sold by nobody", () => {
+    assert.strictEqual(nextDomain(ordered, extensions).name, "ada.example");
+    assert.strictEqual(nextDomain(registered, extensions).name, "");
+    assert.strictEqual(nextDomain({ ...ordered, products: renamedTo("ada.test") }, extensions).name, "");
   });
 });
 

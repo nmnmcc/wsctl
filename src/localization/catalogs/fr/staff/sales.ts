@@ -70,6 +70,8 @@ export const sales: StaffTexts["sales"] = {
     addAny: "Ajouter un produit ou une offre groupée",
     partOf: (name: string) => `Compris dans ${name}`,
     addDomain: "Ajouter un domaine",
+    withDomain: "Commande du domaine",
+    ownDomain: "Domaine existant",
     hidden: (name: string) => `${name} (masqué)`,
     ownPrice: "Autre prix",
     years: "Années",

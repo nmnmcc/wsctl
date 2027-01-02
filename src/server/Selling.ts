@@ -6,7 +6,6 @@ import * as Cycle from "#domain/Cycle";
 import { isIn } from "#domain/Discount";
 import { reasonOf } from "#domain/Errors";
 import type { CustomerId, DomainId, InvoiceId, OrderId, PayMethodId, ProductId, TicketId } from "#domain/Ids";
-import type { Language } from "#domain/Language";
 import { KeptMethod } from "#domain/Payments";
 import { PromotionCode, type PromotionSubject } from "#domain/Promotions";
 import type {
@@ -16,6 +15,8 @@ import type {
   Reduction,
   RenewalChoices,
   Sale,
+  SaleQuote,
+  SaleReading,
   SellableProduct,
   Sold,
   SoldCart,
@@ -184,7 +185,10 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
 });
 
 /** What an order would cost, in the words of a reader who need not be the customer. */
-export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart }: SoldCart, language: Language) {
+export const quote = Effect.fn("Selling.quote")(function* (
+  { reduction, ...cart }: SoldCart,
+  { gateway, language }: SaleReading,
+) {
   const { settings } = yield* Office;
   const { buyer: usual, currency } = yield* sellingTo;
   const buyer = { ...usual, wording: yield* wordingFor({ language, region: null, timeZone: null }, settings) };
@@ -201,7 +205,10 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
   if (refused !== undefined) return yield* refused;
   const { customer } = yield* Account;
   const rule = WithdrawalRights.ruleOf(settings, customer);
-  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, yield* TaxIdStates.ofPayer, true, rule);
+  return {
+    ...(yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, yield* TaxIdStates.ofPayer, true, rule)),
+    dueOn: yield* TimeToPay.forOrder(gateway ?? null),
+  } satisfies SaleQuote;
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */
@@ -250,6 +257,7 @@ const askedFor = Effect.fnUntraced(function* (
 const order = Effect.fn("Selling.sell")(function* ({
   affiliateId,
   cart,
+  dueOn,
   invoicing,
   isAccepted,
   isConfirmed,
@@ -258,6 +266,8 @@ const order = Effect.fn("Selling.sell")(function* ({
   ...sale
 }: Sale) {
   const { customer } = yield* Account;
+  const { today } = yield* Office;
+  if (dueOn !== undefined && dueOn < today) return yield* refuse("due_too_early");
   const { buyer } = yield* sellingTo;
   const { domains, products, reduction } = cart;
   const promotion = yield* codeOf(reduction);
@@ -284,7 +294,7 @@ const order = Effect.fn("Selling.sell")(function* ({
     ? null
     : yield* Invoices.raise({
         lines: booked.lines,
-        due: yield* TimeToPay.forOrder(sale.gateway),
+        due: dueOn ?? (yield* TimeToPay.forOrder(sale.gateway)),
         orderId: id,
         gateway: sale.gateway ?? undefined,
         announce: invoicing._tag === "Sent",

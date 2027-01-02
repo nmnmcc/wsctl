@@ -1422,7 +1422,7 @@ export const strangerView = Effect.fn("Quotes.strangerView")(function* (id: Quot
   const quote = {
     ...own,
     order: null,
-    dueOn: yield* TimeToPay.by(null),
+    dueOn: yield* TimeToPay.by(null, { currency: side.currency.code, groupId: null }),
     withdrawal: isAnswerable(own) ? yield* QuotedProducts.noticeOf(items, { buyer, wording }) : null,
   } satisfies QuoteView;
   return { quote, reader: side.prospect };

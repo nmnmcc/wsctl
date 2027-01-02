@@ -2,15 +2,16 @@
  * Where the focus goes when what has it goes away. When a row leaves its list, as when something is ticked off or removed,
  * that is the row that takes its place, and once no row is left the heading above, so that whoever only hears the page knows
  * where they are. In a window in front of the page it is the same. When such a window closes that an entry of a menu has
- * opened, it is the button of the menu.
+ * opened, it is the button of the menu. Whoever adds an entry to a list of a form goes on in that entry, as it has to be
+ * filled in.
  * The browser would leave it nowhere, and whoever works with the keyboard would begin at the top again. And when a window
  * opens whose form is still on its way, it goes to the first field once that is there, and does not stay at what closes it.
  * A page that makes something is there for its form alone, so the focus goes to the first field that says nothing yet, as
  * soon as it is there. Keys that are pressed on such a page are meant for the form, and not for what they do elsewhere.
  */
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, Option, pipe } from "effect";
 
-const row = "tr, li";
+const row = "tr, li, .entry";
 const reachable = "a[href], button, input, select, textarea";
 
 const heading = "h1, h2, h3, h4, legend";
@@ -95,6 +96,32 @@ const firstOf = (page: Element) => {
   );
 };
 
+/** An entry that somebody has just added to the list of a form in which they are, or were before what they pressed went away. */
+const added = (records: ReadonlyArray<MutationRecord>, { around: above, control }: Place) =>
+  pipe(
+    Array.flatMap(records, ({ addedNodes }) => Array.fromIterable(addedNodes)),
+    Array.findFirst(
+      (node): node is HTMLElement =>
+        node instanceof HTMLElement &&
+        node.matches(".entry") &&
+        node.parentElement !== null &&
+        Array.contains(above, node.parentElement) &&
+        // What is typed in one entry may bring another one, and is not done yet.
+        control.closest(".entry")?.parentElement !== node.parentElement,
+    ),
+  );
+
+/** Where an entry begins: with the first field that it cannot do without, or else with the first of all. */
+const beginning = (entry: HTMLElement) => {
+  const fields = Array.filter(Array.fromIterable(entry.querySelectorAll<Written>(written)), (field) =>
+    field.checkVisibility(),
+  );
+  return Option.orElse(
+    Array.findFirst(fields, ({ required, value }) => required && value === ""),
+    () => Array.head(fields),
+  );
+};
+
 export const minding = Effect.sync(() => {
   /** The place on the page, and then those in what stands in front of each other, the last of which has the focus. */
   let places: ReadonlyArray<Place> = [];
@@ -146,8 +173,10 @@ export const minding = Effect.sync(() => {
       if (!isAtSomething) field.focus({ preventScroll: true });
     });
   };
-  const goOn = () => {
+  const goOn = (records: ReadonlyArray<MutationRecord>) => {
     begin();
+    const entry = Option.flatMap(Array.last(places), (place) => added(records, place));
+    Option.map(Option.flatMap(entry, beginning), (field) => field.focus());
     if (waiting !== null && waiting.querySelector(".loading") === null) {
       const first = waiting.querySelector<HTMLElement>(`.front-body :is(${reachable})`);
       waiting = null;
@@ -168,7 +197,7 @@ export const minding = Effect.sync(() => {
     });
   };
   // A window that closes tells nobody above it, but can be heard on the way there.
-  document.addEventListener("close", goOn, { capture: true });
+  document.addEventListener("close", () => goOn([]), { capture: true });
   new MutationObserver(goOn).observe(document.body, { childList: true, subtree: true });
   begin();
 });

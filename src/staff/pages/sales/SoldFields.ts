@@ -11,12 +11,10 @@ import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import type { Wording } from "#components/Words";
-import type { AskedField } from "#domain/CustomFields";
 import { Cycle, Recurring } from "#domain/Cycle";
 import { CustomerId, ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { questionsWith } from "#domain/RegistryFields";
 import type {
   Assortment,
   Choosable,
@@ -26,12 +24,12 @@ import type {
   SellableBundle,
   SellableProduct,
 } from "#domain/Selling";
-import { extensionOf, HostName, isInternational } from "#domain/Text";
+import { HostName, isInternational } from "#domain/Text";
 import { DomainExtra, DomainKind, type Quantities } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { partIn, rangeOf, usual, type Written, type WrittenItem } from "./OrderInput.ts";
+import { askedFor, partIn, rangeOf, renamed, usual, type Written, type WrittenItem } from "./OrderInput.ts";
 
 export class GetChoosable extends UiHttpApi.QueryService<GetChoosable>()("staff/GetChoosable", {
   ...queries,
@@ -180,15 +178,20 @@ const PartOf = <M>(h: Html.H<M>, { texts, words }: Scene, { name }: Pick<Sellabl
 
 const isOffered = ({ offers }: SellableProduct, wanted: Cycle) => Array.some(offers, ({ cycle }) => cycle === wanted);
 
+/** Whether the domain of a product is registered or transferred with it, or is there already. */
+export type Registration = DomainKind | "none";
+
 export const ProductFields = <M, Whole extends object>(
   h: Html.H<M>,
   scene: Scene,
   fields: Fields.Fields<M, Whole>,
   item: Form.Cell<WrittenItem, Whole>,
   { bundles, products }: Pick<Assortment, "bundles" | "products">,
+  /** How its domain comes along, if that can be ordered with it. */
+  registration: Form.Cell<Registration, Whole> | null,
 ) => {
   const { id, texts, words } = scene;
-  const { common, document } = words.messages;
+  const { common, document, vocabulary } = words.messages;
   const { sales, titles } = texts;
   const { value } = item;
   const { bundled, cycle, extras, given, productId } = value;
@@ -252,6 +255,14 @@ export const ProductFields = <M, Whole extends object>(
           fixed === null &&
           fields.integer(Form.at(item, "quantity"), { label: document.quantity }),
         fields.optionalText(Form.at(item, "domain"), { label: titles.Domain, isDemanded: found.needsName }),
+        registration !== null &&
+          fields.segments(registration, {
+            label: sales.sell.withDomain,
+            options: [
+              { value: "none", label: sales.sell.ownDomain },
+              ...Array.map(DomainKind.literals, (kind) => ({ value: kind, label: vocabulary.domainKind[kind] })),
+            ],
+          }),
         // A part of a bundle costs what the bundle says.
         ...(found.payType === "free" || fixed !== null
           ? []
@@ -276,15 +287,6 @@ export const ProductFields = <M, Whole extends object>(
 
 type OwnDomain = typeof OwnDomainFees.Encoded;
 type WrittenDomain = Written["domains"][number];
-
-/** What the registry of a name asks, if its extension is sold. */
-const askedFor = (extensions: Scene["extensions"], name: string): ReadonlyArray<AskedField> =>
-  pipe(
-    Schema.decodeOption(HostName)(name),
-    Option.flatMap(extensionOf),
-    Option.flatMap((wanted) => Array.findFirst(extensions, ({ extension }) => extension === wanted)),
-    Option.match({ onNone: () => [], onSome: ({ fields }) => fields }),
-  );
 
 export const SoldDomainFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -311,16 +313,7 @@ export const SoldDomainFields = <M, Whole extends object>(
     fields.text(
       {
         ...Form.at(domain, "name"),
-        // Another registry may ask something else, and nothing that it asks as well has to be filled in again.
-        set: (name) =>
-          domain.set({
-            ...domain.value,
-            name,
-            questions: questionsWith(
-              askedFor(extensions, name),
-              Record.fromEntries(Array.map(domain.value.questions, ({ key, value }) => [key, value])),
-            ),
-          }),
+        set: (name) => domain.set(renamed(extensions, domain.value, name)),
       },
       {
         label: titles.Domain,
@@ -354,7 +347,13 @@ export const SoldDomainFields = <M, Whole extends object>(
         none: sales.domain.noLanguage,
         options: nameLanguages(words),
       }),
-    ...QuestionFields(h, words, fields, Form.at(domain, "questions"), askedFor(extensions, domain.value.name)),
+    ...QuestionFields(
+      h,
+      words,
+      fields,
+      Form.at(domain, "questions"),
+      Option.getOrElse(askedFor(extensions, domain.value.name), () => []),
+    ),
     fixed === null &&
       fields.checkbox(
         { path, value: fees !== null, set: (isOwn) => set(isOwn ? blankFees : null) },

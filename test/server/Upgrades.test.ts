@@ -516,8 +516,11 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       const { id } = yield* World.addCustomer();
       const { small, big } = yield* plans;
       const service = yield* World.running(id, small);
-      World.isWith(yield* upgrade(id, service.id, { productId: big }), { dueOn: World.begin });
       const inTime = { dueOn: addDays(World.begin, 7) };
+      // Whoever has not said how they pay may still send it.
+      World.isWith(yield* upgrade(id, service.id, { productId: big }), inTime);
+      yield* World.onAccount(id, Services.update(service.id, { gateway: "stripe" }));
+      World.isWith(yield* upgrade(id, service.id, { productId: big }), { dueOn: World.begin });
       yield* World.onAccount(id, Services.update(service.id, { gateway: way }));
       World.isWith(yield* upgrade(id, service.id, { productId: big }), inTime);
       // Without a way of its own it is paid as its customer prefers.

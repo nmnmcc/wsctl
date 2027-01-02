@@ -36,16 +36,22 @@ import { GetTicket } from "../support/Ticket.ts";
 import { GetAssortment } from "./Assortment.ts";
 import { InvoicingField } from "./InvoicingField.ts";
 import {
+  askedFor,
   blankDomain,
   lacksDomain,
+  nextDomain,
   OrderInput,
+  registering,
+  registrationOf,
   saleOf,
   soFar,
   usual,
   withBundle,
   withDomains,
   withoutRests,
+  withProducts,
   type Written,
+  type WrittenItem,
 } from "./OrderInput.ts";
 import { OrderSum, Quoted, QuoteOrder, totalOf } from "./OrderSum.ts";
 import {
@@ -54,6 +60,7 @@ import {
   ProductFields,
   productName,
   ReductionFields,
+  type Registration,
   SoldDomainFields,
 } from "./SoldFields.ts";
 
@@ -206,6 +213,7 @@ export const NewOrder = Html.component({
           isConfirmed: true,
           beginsAtOnce: false,
           invoicing: { _tag: "Sent" },
+          dueOn: null,
         };
         const isUnnamed = lacksDomain(products);
         const nameIn = (productId: string) =>
@@ -238,6 +246,9 @@ export const NewOrder = Html.component({
             const { cart } = read;
             const registrant = fields.cell("registrant");
             const affiliate = fields.cell("affiliateId");
+            const due = fields.cell("dueOn");
+            /** Whether there is an invoice that waits for the customer. */
+            const isOpen = whole.invoicing._tag === "Sent" || whole.invoicing._tag === "Silent";
             /** The order with other entries. Whoever a domain is registered for is asked only if there is one. */
             const holding = (entries: Pick<Written, "domains" | "products">): typeof whole => ({
               ...whole,
@@ -250,12 +261,27 @@ export const NewOrder = Html.component({
             };
             const chosen: Form.Cell<Written["products"], typeof whole> = {
               ...fields.cell("products"),
-              set: (next) => holding({ products: next, domains: whole.domains }),
+              set: (next) => holding(withProducts(whole, next, assortment)),
             };
+            /** How the domain of a product comes along, if it is a name that is sold and no bundle has it. */
+            const registration = ({ path, value }: Form.Cell<WrittenItem, typeof whole>) =>
+              value.domain === null || value.bundled !== undefined || Option.isNone(askedFor(extensions, value.domain))
+                ? null
+                : {
+                    path: `${path}.registration`,
+                    value: Option.match(registrationOf(whole, value), {
+                      onNone: (): Registration => "none",
+                      onSome: ({ kind }) => kind,
+                    }),
+                    set: (kind: Registration) =>
+                      domains.set(
+                        registering(whole.domains, value.domain ?? "", kind === "none" ? null : kind, extensions),
+                      ),
+                  };
             // An order has a product or a domain. As long as it has neither, both are asked for.
             const isEmpty = Array.isReadonlyArrayEmpty(whole.products) && Array.isReadonlyArrayEmpty(whole.domains);
             return Quoted(h, {
-              props: { id: customer.id, cart },
+              props: { id: customer.id, cart, gateway: whole.gateway },
               view: (priced) => {
                 // What was filled in before has a price that nobody asks for any more.
                 const quote = cart !== null && AsyncResult.isSuccess(priced) ? priced.value : null;
@@ -283,7 +309,7 @@ export const NewOrder = Html.component({
                           {
                             label: titles.Products,
                             isDemanded: isEmpty,
-                            entry: (item) => ProductFields(h, scene, fields, item, assortment),
+                            entry: (item) => ProductFields(h, scene, fields, item, assortment, registration(item)),
                           },
                           AddProduct(scene, fields, whole, assortment, isEmpty, {
                             product: (product) => chosen.set([...chosen.value, usual(product)]),
@@ -294,7 +320,7 @@ export const NewOrder = Html.component({
                         label: titles.Domains,
                         isDemanded: isEmpty,
                         add: own.addDomain,
-                        blank: blankDomain,
+                        blank: nextDomain(whole, extensions),
                         entry: (domain) => SoldDomainFields(h, scene, fields, domain, bundles),
                       }),
                       registrant.value !== null &&
@@ -331,6 +357,11 @@ export const NewOrder = Html.component({
                           ways: ["Sent", "Silent", "None"],
                         }),
                         WayField(fields, words, fields.cell("gateway")),
+                        isOpen &&
+                          fields.optionalDay(
+                            { ...due, value: due.value ?? quote?.dueOn ?? null },
+                            { label: messages.document.dueOn },
+                          ),
                       ),
                       h.section
                         .class("stack")

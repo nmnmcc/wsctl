@@ -11,6 +11,7 @@ import { Wrong } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { CustomerId } from "#domain/Ids";
+import { GatewayName } from "#domain/Modules";
 import { perhaps } from "#domain/Money";
 import { SoldCart } from "#domain/Selling";
 import type { CartQuote } from "#domain/Store";
@@ -31,6 +32,7 @@ export const Quoted = Html.component({
     id: CustomerId,
     /** What is filled in, if anything is. */
     cart: Schema.NullOr(SoldCart),
+    gateway: Schema.NullOr(GatewayName),
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -38,8 +40,14 @@ export const Quoted = Html.component({
   queries: {
     quote: {
       query: QuoteOrder,
-      args: ({ props: { cart, id }, reads: { words } }) =>
-        cart === null ? undefined : { params: { id }, query: { language: words.language }, payload: cart },
+      args: ({ props: { cart, gateway, id }, reads: { words } }) =>
+        cart === null
+          ? undefined
+          : {
+              params: { id },
+              query: { language: words.language, ...(gateway === null ? {} : { gateway }) },
+              payload: cart,
+            },
       debounce: "300 millis",
     },
   },

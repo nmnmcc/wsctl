@@ -2322,8 +2322,32 @@ layer(services, {
       yield* take("hosting start", "Starter");
       yield* asked(() => sum.getByText("Domain missing").waitFor());
       yield* asked(() => sum.getByText("Language of the invoice: Português (Brasil)").waitFor());
-      yield* asked(() => page.getByRole("textbox", { name: "Domain" }).fill("novo.example"));
-      yield* asked(() => sum.getByText(/novo\.example/u).waitFor());
+      // Whoever works with the keyboard goes on in what was added, where something has to be filled in.
+      const domain = page.getByRole("textbox", { name: "Domain", exact: true });
+      const hasFocus = (field: Locator) =>
+        asked(() => field.and(page.locator(":focus")).waitFor({ state: "attached", timeout: 5000 }));
+      yield* hasFocus(domain);
+      yield* asked(() => page.keyboard.type("novo-site.com"));
+      yield* asked(() => sum.getByText(/novo-site\.com/u).waitFor());
+      // The domain comes along without being written once more, and has the same name in both places.
+      const withDomain = page.getByRole("radiogroup", { name: "Order domain" });
+      yield* asked(() => withDomain.getByRole("radio", { name: "Registration" }).check());
+      yield* thereAre(domain, 2);
+      assert.strictEqual(yield* asked(() => domain.nth(1).inputValue()), "novo-site.com");
+      yield* asked(() => domain.nth(1).fill("nova-site.com"));
+      assert.strictEqual(yield* asked(() => domain.first().inputValue()), "nova-site.com");
+      yield* asked(() => withDomain.getByRole("radio", { name: "Existing domain" }).check());
+      yield* thereAre(domain, 1);
+      yield* asked(() => page.getByRole("button", { name: "Add domain" }).click());
+      yield* hasFocus(page.getByRole("textbox", { name: "Domain", exact: true }).nth(1));
+      yield* asked(() =>
+        page
+          .getByRole("group", { name: "Domains" })
+          .getByRole("button", { name: /Remove/u })
+          .click(),
+      );
+      yield* thereAre(domain, 1);
+      assert.match(yield* asked(() => page.getByLabel("Due date").inputValue()), /^\d{4}-\d\d-\d\d$/u);
       yield* asked(() => sum.getByText("Total", { exact: true }).nth(1).waitFor());
       // On the telephone, they say as well what it costs from then on.
       yield* asked(() => sum.getByText(/^Monthly from /u).waitFor());

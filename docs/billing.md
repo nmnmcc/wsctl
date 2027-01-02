@@ -107,8 +107,8 @@ and names the pro forma invoice. From then on it never changes.
 ## Orders
 
 The invoice of an order is issued with it and due on the same day, or **Time to pay for an order** later. Whoever pays by
-transfer has at least as many days as **Wait for announced transfers** says. How the rest
-goes depends on the product, under **Setup timing**:
+transfer has at least as many days as **Wait for announced transfers** says, and so has whoever has not chosen how to pay
+and may still send one. How the rest goes depends on the product, under **Setup timing**:
 
 | Setting                        | The service is set up                                                            |
 | ------------------------------ | -------------------------------------------------------------------------------- |
@@ -416,6 +416,8 @@ taxes that they pay and what they have to pay already. It works like the store, 
 - **Add product or bundle** finds one by its name or its group, hidden ones too, and `Enter` takes it. A
   [bundle](#bundles) brings all of its parts, and its domain is filled in for its product as well. Without bundles the field
   is called **Add product**.
+- The domain of a product can be registered or transferred in the same order: **Order domain** is there as soon as you have
+  entered a name with an extension that you sell. Its name is the same in both places.
 - **Custom price** stands in the place of the one of the catalogue, with its own setup fee, and makes it possible to sell
   a product in a billing cycle that the catalogue has no price for. It includes the options that are chosen, and the
   discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
@@ -425,7 +427,8 @@ taxes that they pay and what they have to pay already. It works like the store, 
 - The order is accepted at once, or waits like any other.
 - A payment method that is kept for the customer can be charged at once, by whoever may change billing. If its bank declines
   that, the order stands all the same, and its invoice is there to be paid.
-- Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order.
+- Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order. **Due date**
+  is the day that follows from the payment provider. Enter another one if that is what you have agreed.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
 - An **Internal note** stands on the page of the order, where staff alone read it.
 - **Affiliate** is the customer who has brought the order, if there is an [affiliate programme](#affiliates).

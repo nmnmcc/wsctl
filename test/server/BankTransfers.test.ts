@@ -222,7 +222,9 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
             referrer: null,
           }),
         );
-      World.isWith((yield* order(null)).invoice, { dueOn: "2025-01-15" });
+      // Whoever has not said how they pay may still send a transfer.
+      World.isWith((yield* order(null)).invoice, { dueOn: "2025-01-22" });
+      World.isWith((yield* order("stripe")).invoice, { dueOn: "2025-01-15" });
       const { invoice } = yield* order(way);
       World.isWith(invoice, { dueOn: "2025-01-22" });
       yield* announce(customerId, invoice.id);
@@ -231,6 +233,10 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
       });
       yield* World.setRules({ transferDays: null });
       World.isWith((yield* order(way)).invoice, { dueOn: "2025-01-15" });
+      yield* World.setRules({ transferDays: 7 });
+      // Nobody waits for a transfer that the customer cannot send.
+      yield* operation(Ways.save(way, { ...usualWay, currencies: [CurrencyCode.make("JPY")] }));
+      World.isWith((yield* order(null)).invoice, { dueOn: "2025-01-15" });
     }),
   );
 

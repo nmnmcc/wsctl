@@ -98,6 +98,8 @@ const usual: Words = {
   "ownMails.list.recipient": "Only mails to this address.",
   "overview.trend.step": "What one figure is about: a day, a month or a year.",
   "planning.calendar.from": "The first day that is wanted.",
+  "selling.quoteOrder.gateway":
+    "How the customer wants to pay, by the name that its plugin has. The day on which it is due follows from that.",
   "planning.calendar.to": "The last day that is wanted.",
   "planning.queueFile.entries": "Only these of the entries, of the one kind that is asked for.",
   "planning.views.list": "The list whose views are wanted.",

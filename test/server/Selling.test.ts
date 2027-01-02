@@ -2,13 +2,22 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Schema, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import type { Recurring } from "#domain/Cycle";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { DomainsInPromotion } from "#domain/Promotions";
-import { Assortment, Choosable, type Sale, type Sold, SoldCart, type SoldProduct } from "#domain/Selling";
-import { CartQuote } from "#domain/Store";
+import {
+  Assortment,
+  Choosable,
+  type Sale,
+  SaleQuote,
+  type SaleReading,
+  type Sold,
+  SoldCart,
+  type SoldProduct,
+} from "#domain/Selling";
 import { Slug } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
 import * as Bundles from "#server/Bundles";
@@ -18,6 +27,7 @@ import * as Notes from "#server/Notes";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
+import * as Payments from "#server/Payments";
 import * as Products from "#server/Products";
 import * as Selling from "#server/Selling";
 import * as ServiceList from "#server/ServiceList";
@@ -74,6 +84,30 @@ const servicesOf = (customerId: CustomerId) =>
   Effect.map(inquiry(ServiceList.list({ customerId })), Struct.get("entries"));
 
 layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
+  test.effect("is due as soon as it can be paid, or on the day that they say", () =>
+    Effect.gen(function* () {
+      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: World.bankAccount });
+      const { id } = yield* World.addCustomer();
+      const products = [sold(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+      const dueOn = (values: Partial<Sale> = {}) =>
+        Effect.flatMap(sell(id, { products }, values), ({ invoice }) =>
+          invoice === null ? Effect.succeed(null) : Effect.map(World.invoiceNow(invoice.id), Struct.get("dueOn")),
+        );
+      const told = (reader: SaleReading) =>
+        Effect.map(
+          Effect.flatMap(cartWith({ products }), (cart) => reading(id, Selling.quote(cart, reader))),
+          Struct.get("dueOn"),
+        );
+      // Staff read the day before they place the order.
+      assert.strictEqual(yield* told({ language: "en" }), "2025-01-22");
+      assert.strictEqual(yield* dueOn(), "2025-01-22");
+      assert.strictEqual(yield* told({ language: "en", gateway: "stripe" }), "2025-01-15");
+      assert.strictEqual(yield* dueOn({ gateway: "stripe" }), "2025-01-15");
+      assert.strictEqual(yield* dueOn({ dueOn: CalendarDate.make("2025-02-01") }), "2025-02-01");
+      yield* refusal(dueOn({ dueOn: CalendarDate.make("2025-01-14") }), "due_too_early");
+    }),
+  );
+
   test.effect("can cost what was agreed, in a cycle that the catalogue does not have", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -85,8 +119,8 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       });
       const domain = { ...World.cartDomain("ada.com"), years: 2, fees: { first: 100, renewal: 1900 } };
       const cart = yield* cartWith({ products: [agreed], domains: [domain] });
-      const quote = yield* reading(id, Selling.quote(cart, "en"));
-      yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quote);
+      const quote = yield* reading(id, Selling.quote(cart, { language: "en" }));
+      yield* Schema.decodeEffect(Schema.toType(SaleQuote), exact)(quote);
       assert.strictEqual(quote.total, 10_300);
       assert.deepStrictEqual(
         Array.map(quote.later, ({ amount, months, until }) => [amount, months, until]),
@@ -177,7 +211,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       });
       const cart = yield* cartWith({ products: [agreed] });
       const linesIn = (language: Language) =>
-        Effect.map(reading(id, Selling.quote(cart, language)), ({ products }) =>
+        Effect.map(reading(id, Selling.quote(cart, { language })), ({ products }) =>
           Array.map(
             Array.flatMap(products, ({ lines }) => lines),
             ({ name }) => name,
@@ -205,7 +239,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
         recurring: true,
         renewals: 1,
       };
-      const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction }), "en"));
+      const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction }), { language: "en" }));
       assert.strictEqual(quote.total, 750);
       // The first renewal is the last one with the discount.
       assert.deepStrictEqual(
@@ -252,17 +286,20 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
             ...range,
           };
           const cart = yield* cartWith({ ...order, reduction });
-          const { promotion } = yield* reading(id, Selling.quote(cart, "en"));
+          const { promotion } = yield* reading(id, Selling.quote(cart, { language: "en" }));
           return { off: promotion?.off, reduction };
         });
       const { off: ofPlan, reduction } = yield* costing({ products: [plan] });
       assert.strictEqual(ofPlan, 500);
-      const { total } = yield* reading(id, Selling.quote(yield* cartWith({ domains: order.domains }), "en"));
+      const { total } = yield* reading(
+        id,
+        Selling.quote(yield* cartWith({ domains: order.domains }), { language: "en" }),
+      );
       const { off: ofDomain } = yield* costing({ domains: { extensions: [], kinds: [], years: [] } });
       assert.strictEqual(ofDomain, total / 2);
 
       // What is said of it before is what the invoice then has.
-      const quote = yield* reading(id, Selling.quote(yield* cartWith({ ...order, reduction }), "en"));
+      const quote = yield* reading(id, Selling.quote(yield* cartWith({ ...order, reduction }), { language: "en" }));
       yield* sell(id, { ...order, reduction });
       const [invoice] = yield* World.unpaid(id);
       assert.strictEqual(invoice?.total, quote.total);
@@ -297,7 +334,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
         ],
       };
       const quote = Effect.fnUntraced(function* (wanted: Wanted) {
-        return yield* reading(id, Selling.quote(yield* cartWith(wanted), "en"));
+        return yield* reading(id, Selling.quote(yield* cartWith(wanted), { language: "en" }));
       });
       assert.strictEqual((yield* quote(both)).total, 1200);
       const half = { products: Array.take(both.products, 1) };

@@ -14,7 +14,7 @@ export const SellingLive = HttpApiBuilder.group(Api, "selling", (handlers) =>
   handlers.handleAll({
     assortment: ({ params }) => inquiry(ofAccount(params.id)(Selling.assortment)),
     choosable: ({ params, query }) => inquiry(ofAccount(params.id)(Selling.choosable(params.productId, query.cycle))),
-    quoteOrder: ({ params, payload, query }) => inquiry(ofAccount(params.id)(Selling.quote(payload, query.language))),
+    quoteOrder: ({ params, payload, query }) => inquiry(ofAccount(params.id)(Selling.quote(payload, query))),
     placeOrder: ({ params, payload }) =>
       Effect.andThen(
         payload.invoicing._tag === "Charged" ? permitted("billing.change") : Effect.void,

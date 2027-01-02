@@ -2,13 +2,16 @@
 import { Array, Option, pipe, Record, Result, Schema, Struct } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
+import { CalendarDate } from "#domain/CalendarDate";
 import { isOrderable } from "#domain/Cart";
 import { Choices } from "#domain/Choice";
 import { ProductId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 import { withAnswers, withQuestions } from "#domain/Questions";
-import type { SellableBundle, SellableProduct } from "#domain/Selling";
+import { questionsWith } from "#domain/RegistryFields";
+import type { Assortment, SellableBundle, SellableProduct } from "#domain/Selling";
 import { OwnFees, Sale, SoldCart, SoldDomain, SoldProduct } from "#domain/Selling";
+import { extensionOf, HostName } from "#domain/Text";
 
 /** How many of an add-on are sold, and at which price. None of it means that it is not wanted. */
 export const Extra = Schema.Struct({
@@ -37,6 +40,8 @@ const Wanted = withQuestions({ ...SoldDomain.fields, fees: SoldDomain.fields.fee
 
 export const OrderInput = Schema.Struct({
   ...Struct.omit(Sale.fields, ["cart"]),
+  /** Nothing as long as nobody has chosen another day than the one that follows from the ways to pay. */
+  dueOn: Schema.NullOr(CalendarDate),
   registrant: Sale.fields.registrant.to,
   gateway: Sale.fields.gateway.to,
   notes: Sale.fields.notes.to,
@@ -161,26 +166,117 @@ export const withoutRests = (entries: Entries, bundles: ReadonlyArray<SellableBu
   return { products: Array.map(entries.products, marked), domains: Array.map(entries.domains, marked) };
 };
 
-/** A product that a bundle has beside a domain is set up under that, as long as nobody enters another one. */
+type Row = Written["domains"][number];
+/** The extensions that are sold, each with what its registry asks. */
+type Extensions = ReadonlyArray<Pick<Assortment["extensions"][number], "extension" | "fields">>;
+
+/** What the registry of a name asks, if its extension is sold. Nothing, if it is not. */
+export const askedFor = (extensions: Extensions, name: string) =>
+  pipe(
+    Schema.decodeOption(HostName)(name),
+    Option.flatMap(extensionOf),
+    Option.flatMap((wanted) => Array.findFirst(extensions, ({ extension }) => extension === wanted)),
+    Option.map(Struct.get("fields")),
+  );
+
+/** A domain by another name. Another registry may ask something else, and nothing that it asks as well has to be filled in again. */
+export const renamed = (extensions: Extensions, domain: Row, name: string): Row => ({
+  ...domain,
+  name,
+  questions: questionsWith(
+    Option.getOrElse(askedFor(extensions, name), () => []),
+    Record.fromEntries(Array.map(domain.questions, ({ key, value }) => [key, value])),
+  ),
+});
+
+/** What is set up under a domain of the order: what its bundle has beside it, or else the first product of that name. */
+const under = (
+  products: Entries["products"],
+  { bundled, name }: Row,
+  offered: ReadonlyArray<SellableProduct>,
+): Entries["products"] => {
+  const found = Array.filter(
+    products,
+    (item) =>
+      (item.domain ?? "") === name &&
+      item.bundled?.bundleId === bundled?.bundleId &&
+      item.bundled?.set === bundled?.set &&
+      Array.some(offered, ({ id, needsName }) => id === item.productId && needsName),
+  );
+  return bundled === undefined ? Array.take(found, 1) : found;
+};
+
+/** With other domains. What is set up under one of them keeps being so when that gets another name. */
 export const withDomains = (
   { domains, products }: Entries,
   next: Written["domains"],
   offered: ReadonlyArray<SellableProduct>,
+): Entries => {
+  const names = Array.flatMap(next.length === domains.length ? Array.zip(domains, next) : [], ([before, after]) =>
+    before.name === after.name ? [] : [{ items: under(products, before, offered), name: after.name }],
+  );
+  return {
+    domains: next,
+    products: Array.map(products, (item) =>
+      Option.match(
+        Array.findFirst(names, ({ items }) => Array.some(items, (one) => one === item)),
+        { onNone: () => item, onSome: ({ name }) => ({ ...item, domain: name === "" ? null : name }) },
+      ),
+    ),
+  };
+};
+
+/** With other products. A domain that is ordered for one of them gets the name that this gets, unless its bundle has it. */
+export const withProducts = (
+  { domains, products }: Entries,
+  next: Written["products"],
+  {
+    extensions,
+    products: offered,
+  }: { readonly extensions: Extensions; readonly products: ReadonlyArray<SellableProduct> },
 ): Entries => ({
-  domains: next,
-  products: Array.map(products, (item) => {
-    const isOfSet = ({ bundled }: Written["domains"][number]) =>
-      bundled !== undefined && bundled.bundleId === item.bundled?.bundleId && bundled.set === item.bundled.set;
-    const isNamed = Array.some(offered, ({ id, needsName }) => id === item.productId && needsName);
-    const before = Array.findFirst(domains, isOfSet);
-    const after = Array.findFirst(next, isOfSet);
-    return isNamed &&
-      Option.isSome(after) &&
-      (item.domain ?? "") === Option.getOrElse(Option.map(before, Struct.get("name")), () => "")
-      ? { ...item, domain: after.value.name === "" ? null : after.value.name }
-      : item;
+  products: next,
+  domains: Array.map(domains, (domain) => {
+    const [item] = domain.bundled === undefined ? under(products, domain, offered) : [];
+    const after = item === undefined || next.length !== products.length ? undefined : next[products.indexOf(item)];
+    return after === undefined || (after.domain ?? "") === domain.name
+      ? domain
+      : renamed(extensions, domain, after.domain ?? "");
   }),
 });
+
+/** How the domain of a product comes along: by being registered or transferred in the same order, or not at all. */
+export const registrationOf = ({ domains }: Pick<Entries, "domains">, { domain }: Pick<WrittenItem, "domain">) =>
+  Array.findFirst(domains, ({ name }) => name === domain);
+
+/** The same order with that domain coming along in another way. */
+export const registering = (
+  domains: Written["domains"],
+  name: string,
+  kind: Row["kind"] | null,
+  extensions: Extensions,
+): Written["domains"] => {
+  if (kind === null) return Array.filter(domains, (domain) => domain.name !== name);
+  return Array.some(domains, (domain) => domain.name === name)
+    ? Array.map(domains, (domain) => (domain.name === name ? { ...domain, kind } : domain))
+    : [...domains, renamed(extensions, { ...blankDomain, kind }, name)];
+};
+
+/** The name that the next domain of an order most likely has: that of a product which has one that does not come along yet. */
+export const nextDomain = (entries: Entries, extensions: Extensions): Row =>
+  pipe(
+    Array.findFirst(
+      entries.products,
+      (item) =>
+        item.domain !== null &&
+        Option.isSome(askedFor(extensions, item.domain)) &&
+        Option.isNone(registrationOf(entries, item)),
+    ),
+    Option.match({
+      onNone: () => blankDomain,
+      onSome: ({ domain }) => renamed(extensions, blankDomain, domain ?? ""),
+    }),
+  );
 
 /** What a discount of its own is for, as long as that is in the order. Otherwise it is for the whole order. */
 export const rangeOf = <Id extends string, Domains>(
@@ -212,8 +308,9 @@ const cartOf = ({
   })),
 });
 
-export const saleOf = (input: OrderInput): Sale => ({
+export const saleOf = ({ dueOn, ...input }: OrderInput): Sale => ({
   ...Struct.omit(input, ["domains", "products", "reduction"]),
+  ...(dueOn === null ? {} : { dueOn }),
   cart: cartOf(input),
 });
 

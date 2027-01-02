@@ -80,7 +80,7 @@ layer(World.layer, { buildPerTest: true })("A domain that is hosted once", (test
         ada.id,
         Selling.quote(
           { products: [{ ...entry(product), fees: null, addons: [] }], domains: [], reduction: null },
-          "en",
+          { language: "en" },
         ),
       );
       assert.isNull(quote.products[0]?.refusal ?? null);

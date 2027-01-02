@@ -66,6 +66,8 @@ export const sales: StaffTexts["sales"] = {
     addAny: "Produkt oder Bundle hinzufügen",
     partOf: (name: string) => `Teil von ${name}`,
     addDomain: "Domain hinzufügen",
+    withDomain: "Domain mitbestellen",
+    ownDomain: "Vorhandene Domain",
     hidden: (name: string) => `${name} (verborgen)`,
     ownPrice: "Anderer Preis",
     years: "Jahre",

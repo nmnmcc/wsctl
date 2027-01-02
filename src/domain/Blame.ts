@@ -56,7 +56,7 @@ export const fields = {
   domain_order_day: ["expiresOn"],
   domains_name_taken: ["name", "domain"],
   due_day_out_of_reach: ["day"],
-  due_too_early: ["due", "until"],
+  due_too_early: ["due", "dueOn", "until"],
   email_domain_refused: ["email"],
   end_before_begin: ["endsAt"],
   end_too_early: ["endsOn"],

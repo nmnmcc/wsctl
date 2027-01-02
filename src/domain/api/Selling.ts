@@ -5,10 +5,8 @@ import { Cycle } from "../Cycle.ts";
 import { NewDomain } from "../Domains.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { CustomerId, DomainId, ProductId, QuoteId, ServiceId } from "../Ids.ts";
-import { Language } from "../Language.ts";
-import { Assortment, Choosable, Sale, SaleToQuote, Sold, SoldCart } from "../Selling.ts";
+import { Assortment, Choosable, Sale, SaleQuote, SaleReading, SaleToQuote, Sold, SoldCart } from "../Selling.ts";
 import { NewService } from "../Services.ts";
-import { CartQuote } from "../Store.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -36,9 +34,9 @@ export class SellingApi extends HttpApiGroup.make("selling")
      */
     HttpApiEndpoint.post("quoteOrder", "/customers/:id/order-quotes", {
       params,
-      query: { language: Language },
+      query: SaleReading.fields,
       payload: SoldCart,
-      success: CartQuote,
+      success: SaleQuote,
       error,
     }).annotate(NeedsOfStaff, "orders.change"),
     /**

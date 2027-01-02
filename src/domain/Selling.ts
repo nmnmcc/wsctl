@@ -4,12 +4,14 @@ import { Schema, Struct } from "effect";
 import { Whereabouts } from "./Address.ts";
 import { Price } from "./Amount.ts";
 import { BundleContent, BundleView } from "./Bundles.ts";
+import { CalendarDate } from "./CalendarDate.ts";
 import { CartAddon, CartDomain, CartProduct, extrasOf, isOrderable, Years } from "./Cart.ts";
 import { Cycle } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { Renewable } from "./Domains.ts";
 import { Reason } from "./Errors.ts";
 import { CustomerId, PayMethodId, TicketId } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { KeptMethod } from "./Payments.ts";
@@ -17,7 +19,7 @@ import { DomainsInPromotion, PromotionCode, PromotionInput } from "./Promotions.
 import { InvoiceName, OrderName, ProductName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { RegistryField } from "./RegistryFields.ts";
-import { StoreExtension } from "./Store.ts";
+import { CartQuote, StoreExtension } from "./Store.ts";
 import { Policy } from "./Tax.ts";
 import { Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -115,12 +117,22 @@ export const Sale = Schema.Struct({
    */
   beginsAtOnce: Schema.optionalKey(Schema.Boolean),
   invoicing: Invoicing,
+  /** Until when the invoice is to be paid. Without it, that follows from the ways to pay that are open to the customer. */
+  dueOn: Schema.optionalKey(CalendarDate),
   /** The ticket in which the customer asked for it. */
   ticketId: Schema.optionalKey(TicketId),
   /** The customer who has brought it as an affiliate. */
   affiliateId: Schema.NullOr(CustomerId).pipe(usually(null)),
 });
 export type Sale = typeof Sale.Type;
+
+/** What is said of an order before it is priced: in which language, and how the customer wants to pay, if that is known. */
+export const SaleReading = Schema.Struct({ language: Language, gateway: Schema.optionalKey(GatewayName) });
+export type SaleReading = typeof SaleReading.Type;
+
+/** What an order would cost, and until when its invoice would have to be paid. */
+export const SaleQuote = Schema.Struct({ ...CartQuote.fields, dueOn: CalendarDate });
+export type SaleQuote = typeof SaleQuote.Type;
 
 /** For how many years staff can renew a domain today or from when on, what that costs its customer, and what can be charged for it. */
 export const RenewalChoices = Schema.Struct({
