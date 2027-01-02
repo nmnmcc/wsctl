@@ -352,6 +352,8 @@ export interface DocumentWords {
     readonly iban: string;
     /** The number of an account that is no IBAN. */
     readonly account: string;
+    /** What a picture is for that a banking app reads, and nobody else. */
+    readonly code: string;
     readonly bank: string;
     readonly reference: string;
   };

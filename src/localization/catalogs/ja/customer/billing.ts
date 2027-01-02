@@ -93,7 +93,6 @@ export const billing: CustomerTexts["billing"] = {
       until: (day: string) => `${day} まで`,
     },
     transfer: {
-      code: "銀行アプリ用の QR コード",
       picture: "コードをアプリに送る",
       announce: "振込済み",
       onceAnnounced: (button: string): string => `「${button}」の後`,

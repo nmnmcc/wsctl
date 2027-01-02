@@ -16,7 +16,7 @@ export const customers: StaffTexts["customers"] = {
     language: "Idioma",
     languageHint: "E-mails, faturas, orçamentos",
     timeZone: "Fuso horário",
-    timeZoneNone: "Do navegador do cliente",
+    timeZoneNone: "Do navegador",
     marketing: "Novidades e ofertas por e-mail",
     marketingHint: "Somente com consentimento",
     consents: "Novidades e ofertas",

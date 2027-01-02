@@ -102,7 +102,10 @@ export const CustomerSession = Schema.Struct({
   /** The only website that they get to, if they do not get to all of the account. */
   website: Schema.NullOr(HostName),
   currency: CurrencyCode,
+  /** In which whoever works in it reads the pages. */
   language: Language,
+  /** In which its mails and documents are written, whoever works in it. */
+  mailLanguage: Language,
   region: Schema.NullOr(CountryCode),
   timeZone: Schema.NullOr(Schema.String),
   /** What is proposed first for paying. */

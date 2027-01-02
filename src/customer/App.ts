@@ -212,9 +212,9 @@ const Frame = Html.component({
       person !== null && errand === null && hasLanguages && OwnLanguage(h, { props: { person } }),
       session !== null &&
         errand === null &&
-        session.language !== words.language &&
+        session.mailLanguage !== words.language &&
         mayAccess(session, "profile") &&
-        h.a.attr("href", CustomerRoute.Account.href()).children(frame.mailsIn(endonymOf(session.language))),
+        h.a.attr("href", CustomerRoute.Account.href()).children(frame.mailsIn(endonymOf(session.mailLanguage))),
       session === null &&
         person === null &&
         Currencies(h, words, texts.store, visit, CustomerRoute.print(route), (value) =>

@@ -99,6 +99,7 @@ export const document: Messages["document"] = {
     holder: "Titular de la cuenta",
     iban: "IBAN",
     account: "Número de cuenta",
+    code: "Código QR para aplicaciones bancarias",
     bank: "Banco",
     reference: "Referencia del pago",
   },

@@ -81,8 +81,8 @@ export const Sheet = Schema.Struct({
     Schema.Struct({
       title: Schema.String,
       rows: Schema.Array(Fact),
-      /** What a telephone reads instead, or nothing. It says no more than the rows. */
-      code: Schema.String,
+      /** What a telephone reads instead, and what the code is for, if there is one. It says no more than the rows. */
+      code: Schema.NullOr(Schema.Struct({ label: Schema.String, text: Schema.String })),
     }),
   ),
   /**

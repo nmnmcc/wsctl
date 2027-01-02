@@ -201,8 +201,16 @@ const letterhead = Effect.fnUntraced(function* ({
 const accountRows = (account: BankDetails | null, reference: string, wording: Wording): ReadonlyArray<Fact> =>
   account === null ? [] : BankTransfers.rowsOf({ payee: OwnAccount.payeeOf(account), reference }, wording);
 
-const asideOf = (title: string, { code, rows }: Pick<NonNullable<Sheet["aside"]>, "code" | "rows">): Sheet["aside"] =>
-  Array.isReadonlyArrayEmpty(rows) ? null : { title, rows, code };
+/** Where the money goes, line by line, and what a banking app reads instead of these. */
+interface Awaited {
+  readonly rows: ReadonlyArray<Fact>;
+  readonly code: string | null;
+}
+
+const asideOf = ({ payTo, transfer }: Messages["document"], { code, rows }: Awaited): Sheet["aside"] =>
+  Array.isReadonlyArrayEmpty(rows)
+    ? null
+    : { title: payTo, rows, code: code === null ? null : { label: transfer.code, text: code } };
 
 /**
  * Where the money for an invoice goes that is still to be paid. The account that the company has named stands there
@@ -213,13 +221,13 @@ const awaitedFor = Effect.fnUntraced(function* (
   wording: Wording,
 ) {
   const { settings } = yield* Office;
-  if (!settings.documentsNameAccount) return { rows: [], code: "", text: "" };
+  if (!settings.documentsNameAccount) return { rows: [], code: null, text: "" };
   const expected = yield* ofAccount(customerId)(BankTransfers.expected(id));
   return Option.match(expected, {
-    onNone: () => ({ rows: accountRows(companyAccount(settings), number ?? "", wording), code: "", text: "" }),
+    onNone: () => ({ rows: accountRows(companyAccount(settings), number ?? "", wording), code: null, text: "" }),
     onSome: (transfer) => ({
       rows: BankTransfers.rowsOf(transfer, wording),
-      code: Option.getOrElse(codeOf(transfer), () => ""),
+      code: Option.getOrNull(codeOf(transfer)),
       text: plainOf(wording.translate(transfer.text)),
     }),
   });
@@ -568,7 +576,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
       total: null,
     },
     sums,
-    aside: awaited === null ? null : asideOf(document.payTo, awaited),
+    aside: awaited === null ? null : asideOf(document, awaited),
     stamp: stampOf(cleared),
     further: tabled(
       document.payments,
@@ -656,7 +664,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     account === null
       ? Option.none()
       : codeOf({ payee: OwnAccount.payeeOf(account), amount: { amount: total, currency }, reference: number });
-  const awaited = { rows: accountRows(account, number, wording), code: Option.getOrElse(code, () => "") };
+  const awaited = { rows: accountRows(account, number, wording), code: Option.getOrNull(code) };
   return {
     ...(yield* letterhead({
       buyer: { name: customer, company: "", taxId: "", country: companyCountry(settings), address: [] },
@@ -702,7 +710,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
       total: null,
     },
     sums: sumsOf({ currency, subtotal: listed, taxes: [], taxInclusive: false, total: listed }, wording),
-    aside: isInvoice && settings.documentsNameAccount ? asideOf(document.payTo, awaited) : null,
+    aside: isInvoice && settings.documentsNameAccount ? asideOf(document, awaited) : null,
     stamp: null,
     further: [],
     notes: null,
@@ -937,7 +945,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
       total: null,
     },
     sums: sumsOf(own, wording),
-    aside: Array.isReadonlyArrayEmpty(planned) ? null : { title: document.schedule, rows: planned, code: "" },
+    aside: Array.isReadonlyArrayEmpty(planned) ? null : { title: document.schedule, rows: planned, code: null },
     stamp: null,
     further: tabled(
       document.steps,

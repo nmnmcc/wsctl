@@ -93,7 +93,6 @@ export const billing: CustomerTexts["billing"] = {
       until: (day: string) => `至 ${day}`,
     },
     transfer: {
-      code: "供银行应用扫描的二维码",
       picture: "将二维码发送到应用",
       announce: "已转账",
       onceAnnounced: (button: string): string => `点击“${button}”后`,

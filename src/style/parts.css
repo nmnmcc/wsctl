@@ -1342,6 +1342,14 @@ div.empty {
     font: 700 var(--size-32) var(--face);
   }
 }
+@media (width < 20rem) {
+  .tiles:not(.tiles-l) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .with-icon {
+    flex-wrap: wrap;
+  }
+}
 
 /* A box to tick, and beside it what is done by that. */
 .with-box {
@@ -1942,6 +1950,30 @@ a > :has(> .breaking) {
     & tbody .cell-beside:where(:not(:has(> .cell-field)))::before {
       content: none;
     }
+    /* Where the type is so large that both would be broken, whatever stands beside a name stands below it. */
+    @media (width < 20rem) {
+      & td[data-name] {
+        flex-wrap: wrap;
+        row-gap: 0;
+        padding-block-start: 0.25rem;
+      }
+      & td[data-name]::before {
+        flex-basis: 100%;
+        max-inline-size: none;
+      }
+      & tbody td:not([data-name], .tick, .grip, .cell-beside) {
+        padding-inline-start: 0;
+      }
+      & tbody .cell-beside:where(:not(:has(> .cell-field))) {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        max-inline-size: none;
+        text-align: start;
+      }
+      & tbody tr:has(> :is(.tick, .grip)) > .cell-beside:where(:not(:has(> .cell-field))) {
+        grid-column: 2 / -1;
+      }
+    }
     /* What can be done where something else stands beside the name is one of the facts. */
     & tbody td:not([data-name], .tick, .grip, .cell-beside) {
       padding-inline-start: calc(var(--names) + 1rem);
@@ -2180,6 +2212,22 @@ a > :has(> .breaking) {
     }
     & select {
       field-sizing: content;
+    }
+  }
+  /* So it is with four, where a browser can tell how long the choice is. */
+  @supports (field-sizing: content) {
+    .filter-fields:has(> .field:not(.filter-order):nth-child(6)):not(:has(> .field:not(.filter-order):nth-child(7))) {
+      grid-template-columns: minmax(14rem, 1fr) repeat(4, fit-content(14rem));
+
+      & > .filter-text {
+        grid-column: auto;
+      }
+      & > .field:not(.filter-text) {
+        min-inline-size: 14cqi;
+      }
+      & select {
+        field-sizing: content;
+      }
     }
   }
 }
@@ -2604,7 +2652,7 @@ a > :has(> .breaking) {
 }
 /* What it is about, how it is meant, and with what it is compared. */
 .condition-triple {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.9fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.6fr);
 }
 .condition-pair {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
@@ -2630,7 +2678,8 @@ a > :has(> .breaking) {
 .condition > .condition-wide {
   grid-column: 1 / -1;
 }
-@container rule (width < 32rem) {
+/* What it is about is a name of several words, which has to be there as a whole. */
+@container rule (width < 48rem) {
   .condition-triple {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 
@@ -2640,7 +2689,7 @@ a > :has(> .breaking) {
   }
 }
 @container rule (width < 24rem) {
-  .condition-pair {
+  :is(.condition-pair, .condition-triple) {
     grid-template-columns: minmax(0, 1fr);
   }
 }

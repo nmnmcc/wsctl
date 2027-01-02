@@ -102,6 +102,7 @@ export const document: Messages["document"] = {
     holder: "Titulaire du compte",
     iban: "IBAN",
     account: "Numéro de compte",
+    code: "Code QR pour applications bancaires",
     bank: "Banque",
     reference: "Référence du virement",
   },

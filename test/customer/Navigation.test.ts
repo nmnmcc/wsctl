@@ -43,6 +43,7 @@ const session: CustomerSession = {
   website: null,
   currency: euro.code,
   language: "de",
+  mailLanguage: "de",
   region: null,
   timeZone: null,
   gateway: null,

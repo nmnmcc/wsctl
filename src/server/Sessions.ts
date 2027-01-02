@@ -882,7 +882,10 @@ export const seatOf = Effect.fn("Sessions.seatOf")(function* (customerId: Custom
         affiliates: read.$count(affiliates, eq(affiliates.customerId, customers.id)),
         address: customers.address,
         email: customers.email,
-        customer: Struct.pick(getTableColumns(customers), ["id", "name", "company", "currency", "timeZone", "gateway"]),
+        customer: {
+          ...Struct.pick(getTableColumns(customers), ["id", "name", "company", "currency", "timeZone", "gateway"]),
+          mailLanguage: customers.language,
+        },
         user: { id: users.id, name: users.name, language: users.language },
         isTwoStep: isTwoStep.user,
         contact: { id: contacts.id, rights: contacts.rights, grants: contacts.grants },

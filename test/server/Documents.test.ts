@@ -661,7 +661,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       assert.deepStrictEqual(sheet.items?.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
       assert.deepStrictEqual(sheet.aside, {
-        code: "",
+        code: null,
         title: "お支払いの予定",
         rows: [
           { label: "前払い金 30%（承諾時）", value: "￥9,639" },
@@ -877,7 +877,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           { label: "IBAN", value: "DE02 1203 0000 0000 2020 51" },
           { label: "BIC", value: "BYLADEM1001" },
         ],
-        code: "",
+        code: null,
       });
       const { name } = yield* inquiry(invoicePdf(invoice.id));
       assert.strictEqual(name, `Beispiel-GmbH-${sheet.day}-${sheet.number}.pdf`);
@@ -1061,7 +1061,7 @@ layer(printer, { timeout: "60 seconds" })("The printer", (test) => {
           ),
           buyer: [long, ...strange],
           facts: [{ label: long, value: long }],
-          aside: { title: long, rows: [{ label: long, value: long }], code: long },
+          aside: { title: long, rows: [{ label: long, value: long }], code: { label: long, text: long } },
           acceptAt: long,
           signing: { place: long, name: long },
           notes: { title: long, text: Array.join(strange, "\n") },
@@ -1230,16 +1230,22 @@ layer(NodeServices.layer)("A page", (test) => {
       const drawn = yield* drawnOf({
         ...sample,
         sums: [{ label: "Net", value: "$9.00", isTotal: false }, ...sample.sums],
-        aside: { title: "Pay to", rows: [{ label: "IBAN", value: "DE00" }], code: "" },
+        aside: {
+          title: "Pay to",
+          rows: [{ label: "IBAN", value: "DE00" }],
+          code: { label: "For banking apps", text: "BCD" },
+        },
       });
       assert.strictEqual(lineWith(drawn, "Pay to").base, lineWith(drawn, "Net").base);
+      // A picture says nothing to whoever does not see it, and little to whoever does not know what it is for.
+      assert.isAbove(lineWith(drawn, "For banking apps").base, lineWith(drawn, "DE00").base);
     }),
   );
 
   test.effect("has the total below the lines, even where only the next one has room for what stands beside it", () =>
     Effect.gen(function* () {
       const where = Array.makeBy(20, (index) => ({ label: `Row ${index}`, value: "DE00" }));
-      const drawn = yield* drawnOf({ ...sample, aside: { title: "Pay to", rows: where, code: "" } });
+      const drawn = yield* drawnOf({ ...sample, aside: { title: "Pay to", rows: where, code: null } });
       const [sum = { label: "" }] = sample.sums;
       assert.deepStrictEqual([lineWith(drawn, sum.label).page, lineWith(drawn, "Pay to").page], [1, 2]);
     }),

@@ -1789,6 +1789,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
   website: null,
   currency: usd,
   language: "en",
+  mailLanguage: "en",
   region: null,
   timeZone: null,
   gateway: null,

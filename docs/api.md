@@ -362,6 +362,24 @@ stands, and `known` has the names that are right:
 You can also read the names before: `GET /api/staff/panels` has what a product tells each panel, and `GET /api/staff/gateways` the settings of each payment
 provider, both as `fields` with what each takes.
 
+### A setting that is wrong
+
+What a setting of a module may be, only the module knows. One that does not fit is refused with the rule `module_settings_unfit`, or `module_settings_incomplete`
+if something is missing. `problems` says by its path what is wrong with each, all at once:
+
+```json
+{
+  "_tag": "Refused",
+  "rule": "module_settings_unfit",
+  "detail": "List ID",
+  "part": "settings.list",
+  "problems": { "settings.list": { "_tag": "NotLike", "like": "42" } },
+  "message": "Setting or secret invalid (List ID)"
+}
+```
+
+`like` has something that would be right. A secret is never repeated in an answer.
+
 ### No valid key
 
 | `why`               | What is wrong                                                                                                |

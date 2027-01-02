@@ -60,7 +60,7 @@ const isWhole = Effect.gen(function* () {
   return (
     String.startsWith("Balance due")(mark) &&
     Array.contains(values, World.bankAccount.account) &&
-    String.startsWith("BCD")(aside?.code ?? "") &&
+    String.startsWith("BCD")(aside?.code?.text ?? "") &&
     Array.every(values, (value) => String.includes(value)(letter.value.text))
   );
 });

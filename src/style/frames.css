@@ -1624,7 +1624,8 @@
   }
   .shop .bar-end > *,
   .office .bar > :not(.bar-company) {
-    flex: 1;
+    /* What has no width of its own would find room beside the name. */
+    flex: 1 1 2rem;
     min-inline-size: 0;
 
     & > :is(.button, .icon-button, .account) {

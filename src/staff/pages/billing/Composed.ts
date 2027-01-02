@@ -33,16 +33,23 @@ export const readComposition = (written: typeof Composition.Encoded) =>
 
 export const Composed = Html.component({
   name: "Composed",
-  props: Schema.Struct({ customer: CustomerId, composition: Schema.NullOr(Composition) }),
+  /** Nothing is asked for before somebody is chosen who pays. */
+  props: Schema.Struct({ customer: Schema.NullOr(CustomerId), composition: Schema.NullOr(Composition) }),
   model: Schema.Null,
   message: Schema.Never,
   queries: {
-    payer: { query: GetBillablePayer, args: ({ props: { customer: id } }) => ({ params: { id } }) },
-    upcoming: { query: ListRenewals, args: ({ props: { customer: id } }) => ({ params: { id } }) },
+    payer: {
+      query: GetBillablePayer,
+      args: ({ props: { customer: id } }) => (id === null ? undefined : { params: { id } }),
+    },
+    upcoming: {
+      query: ListRenewals,
+      args: ({ props: { customer: id } }) => (id === null ? undefined : { params: { id } }),
+    },
     preview: {
       query: PreviewInvoice,
       args: ({ props: { composition, customer: id } }) =>
-        composition === null ? undefined : { params: { id }, payload: composition },
+        composition === null || id === null ? undefined : { params: { id }, payload: composition },
       debounce: "300 millis",
     },
   },

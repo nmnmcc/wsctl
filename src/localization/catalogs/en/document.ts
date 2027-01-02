@@ -101,6 +101,7 @@ export const document: Messages["document"] = {
     holder: "Account holder",
     iban: "IBAN",
     account: "Account number",
+    code: "QR code for banking apps",
     bank: "Bank",
     reference: "Payment reference",
   },

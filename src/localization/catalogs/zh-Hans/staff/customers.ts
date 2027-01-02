@@ -16,7 +16,7 @@ export const customers: StaffTexts["customers"] = {
     language: "语言",
     languageHint: "邮件、账单、报价单",
     timeZone: "时区",
-    timeZoneNone: "跟随客户的浏览器",
+    timeZoneNone: "跟随浏览器",
     marketing: "通过邮件接收新闻与优惠",
     marketingHint: "仅在客户同意时",
     consents: "新闻与优惠",

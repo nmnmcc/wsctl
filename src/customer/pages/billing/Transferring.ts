@@ -66,8 +66,8 @@ export const Payee = <M>(
         h.div
           .class("payee-code")
           .children(
-            h.p.class("small faint").children(own.transfer.code),
-            QrCode(h, { label: own.transfer.code, text: code }),
+            h.p.class("small faint").children(words.messages.document.transfer.code),
+            QrCode(h, { label: words.messages.document.transfer.code, text: code }),
             h.div.class("only-narrow").children(CodePicture(h, { props: { text: code, label: own.transfer.picture } })),
           ),
     }),

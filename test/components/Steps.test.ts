@@ -9,8 +9,7 @@ import { Locator, TestHost } from "effect/ui/testing";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { shared } from "#localization/catalogs/de/shared";
@@ -68,7 +67,7 @@ const RoutePage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 const button = (name: string) => HtmlLocator.role("button", { name });

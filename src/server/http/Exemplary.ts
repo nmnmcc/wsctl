@@ -124,6 +124,7 @@ export const viewer = (language: Language, { currency: { code } }: Storefront) =
     website: null,
     currency: code,
     language,
+    mailLanguage: language,
     region: null,
     timeZone: null,
     gateway: null,

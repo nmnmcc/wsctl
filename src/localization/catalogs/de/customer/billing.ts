@@ -93,7 +93,6 @@ export const billing: CustomerTexts["billing"] = {
       until: (day: string) => `bis ${day}`,
     },
     transfer: {
-      code: "QR-Code für Banking-Apps",
       picture: "Code an eine App senden",
       announce: "Überweisung ausgeführt",
       onceAnnounced: (button: string): string => `Nach „${button}“`,

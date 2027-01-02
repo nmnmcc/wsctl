@@ -15,7 +15,7 @@ export const customers = {
     language: "Language",
     languageHint: "Emails, invoices, quotes",
     timeZone: "Time zone",
-    timeZoneNone: "From the customer’s browser",
+    timeZoneNone: "From the browser",
     marketing: "News and offers by email",
     marketingHint: "Only with consent",
     consents: "News and offers",

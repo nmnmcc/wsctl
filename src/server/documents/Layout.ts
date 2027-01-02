@@ -450,7 +450,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   const until = (place: number, blocks: ReadonlyArray<Block>): Block =>
     joined([...blocks, space(Number.max(0, place - top - totalOf(blocks)))]);
 
-  /** A code for a telephone, row by row. What it says is written beside it, so that nobody who listens misses it. */
+  /** A code for a telephone, row by row. What it is for and what it says is written beside it, for whoever listens as well. */
   const scanned = ({ outlines, size }: ReturnType<typeof scanCode>, side: number, x: number): Block => ({
     height: side,
     draw: (start) =>
@@ -561,7 +561,16 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
         rule(hairline, margin, margin + left.room, 0, 0),
         ...amounts([row], left, listed, { label: body, value: body }, 6),
       ]),
-      ...(aside.code === "" ? [] : [space(6), scanned(scanCode(aside.code), codeSize, margin)]),
+      ...(aside.code === null
+        ? []
+        : [
+            rule(hairline, margin, margin + left.room, 0, 6),
+            ...beside([
+              { x: margin, width: left.room, entries: write(aside.code.label, small, left.room, root.add("P")) },
+            ]),
+            space(6),
+            scanned(scanCode(aside.code.text), codeSize, margin),
+          ]),
     ];
     return {
       apart: sumsApart,

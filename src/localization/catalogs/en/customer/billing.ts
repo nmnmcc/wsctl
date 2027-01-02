@@ -100,7 +100,6 @@ export const billing = {
       until: (day: string) => `until ${day}`,
     },
     transfer: {
-      code: "QR code for banking apps",
       /** What a telephone that cannot scan itself does with it. */
       picture: "Send code to an app",
       announce: "Transfer made",

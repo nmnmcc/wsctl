@@ -116,8 +116,6 @@ export const NewInvoice = Html.component({
                   fields.day(fields.cell("due"), { label: document.dueOn }),
                 );
                 const customer = Option.getOrNull(decodeCustomer(written.customer));
-                if (customer === null) return fields.beside(h.div.class("form").children(forWhom));
-
                 return Composed(h, {
                   props: { customer, composition: readComposition(written) },
                   view: ({ payer, preview, upcoming }) => {
@@ -125,130 +123,132 @@ export const NewInvoice = Html.component({
                     return fields.beside(
                       h.div.class("form").children(
                         forWhom,
-                        Loaded(h, words, AsyncResult.all({ payer, upcoming }), (known) => {
-                          const { billables } = known.upcoming;
-                          const { currency, email, language, nextInvoiceOn } = known.payer;
-                          const renewals = goingOn(known.upcoming);
-                          return h.div.class("stack stack-l").children(
-                            Array.isReadonlyArrayNonEmpty(billables) &&
-                              h.section.class("stack").children(
-                                h.h2(titles.Billables),
-                                form.control(h, "billables", (within, tell) =>
-                                  Table(within, words, {
-                                    rows: billables,
-                                    key: Struct.get("id"),
-                                    empty: { add: null },
-                                    choosing: {
-                                      chosen: Array.filter(billables, ({ id }) =>
-                                        Array.contains(written.billables, id),
-                                      ),
-                                      onChosen: (rows) =>
-                                        tell(whole.set({ ...written, billables: Array.map(rows, Struct.get("id")) })),
-                                      name: Struct.get("description"),
-                                    },
-                                    columns: [
-                                      { name: document.description, cell: Struct.get("description") },
-                                      { name: document.quantity, cell: (item) => quantityText(h.reads, item) },
-                                      {
-                                        name: billing.billables.plan,
-                                        cell: ({ plan }) => planText(h.reads, { plan, nextOn: nextInvoiceOn }),
+                        customer !== null &&
+                          Loaded(h, words, AsyncResult.all({ payer, upcoming }), (known) => {
+                            const { billables } = known.upcoming;
+                            const { currency, email, language, nextInvoiceOn } = known.payer;
+                            const renewals = goingOn(known.upcoming);
+                            return h.div.class("stack stack-l").children(
+                              Array.isReadonlyArrayNonEmpty(billables) &&
+                                h.section.class("stack").children(
+                                  h.h2(titles.Billables),
+                                  form.control(h, "billables", (within, tell) =>
+                                    Table(within, words, {
+                                      rows: billables,
+                                      key: Struct.get("id"),
+                                      empty: { add: null },
+                                      choosing: {
+                                        chosen: Array.filter(billables, ({ id }) =>
+                                          Array.contains(written.billables, id),
+                                        ),
+                                        onChosen: (rows) =>
+                                          tell(whole.set({ ...written, billables: Array.map(rows, Struct.get("id")) })),
+                                        name: Struct.get("description"),
                                       },
-                                      {
-                                        name: document.amount,
-                                        isNumber: true,
-                                        cell: ({ cost }) => format.money(cost),
+                                      columns: [
+                                        { name: document.description, cell: Struct.get("description") },
+                                        { name: document.quantity, cell: (item) => quantityText(h.reads, item) },
+                                        {
+                                          name: billing.billables.plan,
+                                          cell: ({ plan }) => planText(h.reads, { plan, nextOn: nextInvoiceOn }),
+                                        },
+                                        {
+                                          name: document.amount,
+                                          isNumber: true,
+                                          cell: ({ cost }) => format.money(cost),
+                                        },
+                                      ],
+                                    }),
+                                  ),
+                                ),
+                              Array.isReadonlyArrayNonEmpty(renewals) &&
+                                h.section.class("stack").children(
+                                  h.h2(common.returning.renewals),
+                                  form.control(h, "renewals", (within, tell) => {
+                                    const nameOf = (one: (typeof renewals)[number]) =>
+                                      one.kind === "domain"
+                                        ? format.host(one.name)
+                                        : one.domain === null
+                                          ? translate(one.product)
+                                          : sales.named(translate(one.product), format.host(one.domain));
+                                    const everyOf = (one: (typeof renewals)[number]) =>
+                                      one.kind === "service"
+                                        ? vocabulary.cycle[one.cycle]
+                                        : one.years === 1
+                                          ? vocabulary.cycle.annually
+                                          : common.returning.years(format.count(one.years));
+                                    return Table(within, words, {
+                                      rows: renewals,
+                                      key: Struct.get("id"),
+                                      empty: { add: null },
+                                      choosing: {
+                                        chosen: Array.filter(renewals, ({ id }) =>
+                                          Array.contains<string>([...written.services, ...written.domains], id),
+                                        ),
+                                        isOff: ({ unpaid }) => unpaid !== null,
+                                        onChosen: (rows) =>
+                                          tell(
+                                            whole.set({
+                                              ...written,
+                                              services: Array.flatMap(rows, (row) =>
+                                                row.kind === "service" ? [row.id] : [],
+                                              ),
+                                              domains: Array.flatMap(rows, (row) =>
+                                                row.kind === "domain" ? [row.id] : [],
+                                              ),
+                                            }),
+                                          ),
+                                        name: nameOf,
                                       },
-                                    ],
+                                      columns: [
+                                        { name: document.description, cell: nameOf },
+                                        {
+                                          name: own.period,
+                                          cell: (one) => common.returning.from(everyOf(one), format.day(one.begins)),
+                                        },
+                                        {
+                                          name: sales.state,
+                                          cell: ({ unpaid }) =>
+                                            unpaid === null ? null : InvoiceLink(within, words, visit, unpaid),
+                                        },
+                                        {
+                                          name: document.amount,
+                                          isNumber: true,
+                                          cell: ({ price }) => format.money(price),
+                                        },
+                                      ],
+                                    });
                                   }),
                                 ),
-                              ),
-                            Array.isReadonlyArrayNonEmpty(renewals) &&
                               h.section.class("stack").children(
-                                h.h2(common.returning.renewals),
-                                form.control(h, "renewals", (within, tell) => {
-                                  const nameOf = (one: (typeof renewals)[number]) =>
-                                    one.kind === "domain"
-                                      ? format.host(one.name)
-                                      : one.domain === null
-                                        ? translate(one.product)
-                                        : sales.named(translate(one.product), format.host(one.domain));
-                                  const everyOf = (one: (typeof renewals)[number]) =>
-                                    one.kind === "service"
-                                      ? vocabulary.cycle[one.cycle]
-                                      : one.years === 1
-                                        ? vocabulary.cycle.annually
-                                        : common.returning.years(format.count(one.years));
-                                  return Table(within, words, {
-                                    rows: renewals,
-                                    key: Struct.get("id"),
-                                    empty: { add: null },
-                                    choosing: {
-                                      chosen: Array.filter(renewals, ({ id }) =>
-                                        Array.contains<string>([...written.services, ...written.domains], id),
-                                      ),
-                                      isOff: ({ unpaid }) => unpaid !== null,
-                                      onChosen: (rows) =>
-                                        tell(
-                                          whole.set({
-                                            ...written,
-                                            services: Array.flatMap(rows, (row) =>
-                                              row.kind === "service" ? [row.id] : [],
-                                            ),
-                                            domains: Array.flatMap(rows, (row) =>
-                                              row.kind === "domain" ? [row.id] : [],
-                                            ),
-                                          }),
-                                        ),
-                                      name: nameOf,
-                                    },
-                                    columns: [
-                                      { name: document.description, cell: nameOf },
-                                      {
-                                        name: own.period,
-                                        cell: (one) => common.returning.from(everyOf(one), format.day(one.begins)),
-                                      },
-                                      {
-                                        name: sales.state,
-                                        cell: ({ unpaid }) =>
-                                          unpaid === null ? null : InvoiceLink(within, words, visit, unpaid),
-                                      },
-                                      {
-                                        name: document.amount,
-                                        isNumber: true,
-                                        cell: ({ price }) => format.money(price),
-                                      },
-                                    ],
-                                  });
+                                LineFields(h, h.reads, form, fields.cell("lines"), {
+                                  currency,
+                                  language,
+                                  payer: null,
+                                  title: own.others,
                                 }),
                               ),
-                            h.section.class("stack").children(
-                              LineFields(h, h.reads, form, fields.cell("lines"), {
-                                currency,
-                                language,
-                                payer: null,
-                                title: own.others,
-                              }),
-                            ),
-                            h.section
-                              .class("stack")
-                              .children(
-                                fields.area(fields.cell("notes"), { label: document.notes, rows: 2 }),
-                                fields.checkbox(fields.cell("notify"), { label: billing.money.mailTo(email) }),
-                              ),
-                          );
-                        }),
+                              h.section
+                                .class("stack")
+                                .children(
+                                  fields.area(fields.cell("notes"), { label: document.notes, rows: 2 }),
+                                  fields.checkbox(fields.cell("notify"), { label: billing.money.mailTo(email) }),
+                                ),
+                            );
+                          }),
                       ),
-                      h.div
-                        .class("stack stack-l sheet-side")
-                        .children(
-                          h.div.attr("aria-live", "polite").children(seen !== null && InvoiceSheet(h, h.reads, seen)),
-                          fields.finish(
-                            seen === null ? own.issue : own.issueOf(format.money(seen.total)),
-                            back,
-                            "main",
-                            form.sends(Button(h, { label: own.save }), { ...written, isDraft: true }),
+                      customer !== null &&
+                        h.div
+                          .class("stack stack-l sheet-side")
+                          .children(
+                            h.div.attr("aria-live", "polite").children(seen !== null && InvoiceSheet(h, h.reads, seen)),
+                            fields.finish(
+                              seen === null ? own.issue : own.issueOf(format.money(seen.total)),
+                              back,
+                              "main",
+                              form.sends(Button(h, { label: own.save }), { ...written, isDraft: true }),
+                            ),
                           ),
-                        ),
                     );
                   },
                 });

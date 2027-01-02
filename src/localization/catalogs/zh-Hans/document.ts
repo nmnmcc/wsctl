@@ -99,6 +99,7 @@ export const document: Messages["document"] = {
     holder: "收款人",
     iban: "IBAN",
     account: "账号",
+    code: "供银行应用扫描的二维码",
     bank: "开户行",
     reference: "转账附言",
   },
