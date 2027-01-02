@@ -1,5 +1,5 @@
 /** What came of trying an import: how many records are new, whether the sums are the same, and what is wrong. */
-import { Array, Equal, Number, pipe } from "effect";
+import { Array, Equal, Number, pipe, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -66,6 +66,27 @@ export const First = <M, A, C extends View.Children<M>[number]>(
 export const ImportStateMark = <M>(h: Html.H<M>, { imports: own }: StaffTexts, report: ImportReport) => {
   const state = stateOf(report);
   return Status(h, moods[state], own.state[state]);
+};
+
+/** What came of trying it in one line, for whoever does not see yet what stands below the form. */
+export const importOutcome = (
+  { format, messages: { common } }: Wording,
+  { imports: own }: StaffTexts,
+  report: ImportReport,
+): string => {
+  const { counts, entries, faults } = report;
+  const problems = faults.length + Number.sumAll(Array.map(entries, (entry) => entry.problems.length));
+  const isRead = Array.isReadonlyArrayEmpty(faults);
+  const refused = Number.sumAll(Array.map(counts, Struct.get("refused")));
+  const numbers = [
+    ...(isRead ? [[own.outcome.added, addedIn(report)] as const, [own.outcome.refused, refused] as const] : []),
+    [own.problems, problems] as const,
+  ];
+  return pipe(
+    Array.map(numbers, ([name, number]) => common.about(name, format.number(number))),
+    Array.prepend(own.state[stateOf(report)]),
+    Array.join(" · "),
+  );
 };
 
 /** How many records of each kind there are, and what becomes of them. */

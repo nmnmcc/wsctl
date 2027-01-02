@@ -1,9 +1,10 @@
 /** What a report of an import says of a record, in the words of a language. The pages and the command line say the same. */
-import { Match, Option, Record } from "effect";
+import { Match, Option, pipe, Record } from "effect";
 
-import type { ImportFault, ImportRemark } from "#domain/Imports";
+import type { ImportFault, ImportFile, ImportRemark, ImportWords } from "#domain/Imports";
 
 import type { imports } from "./catalogs/en/staff/imports.ts";
+import type { StaffTexts } from "./catalogs/en/staff/index.ts";
 import type { Format } from "./Format.ts";
 import type { SharedMessages } from "./Messages.ts";
 
@@ -40,3 +41,73 @@ export const importColumnText = (
 
 export const importRemarkText = (remark: ImportRemark, format: Format, texts: Texts): string =>
   Match.valueTags(remark, texts.remark(format));
+
+/** What the words of the files are called on the pages. */
+const wordsIn = (
+  { vocabulary }: Pick<SharedMessages, "vocabulary">,
+  { catalog, setup, support }: Pick<StaffTexts, "catalog" | "setup" | "support">,
+): ImportWords => {
+  const { kinds: fieldKinds } = setup.customFields;
+  const { kinds: promotionKinds } = catalog.promotions;
+  const { readers } = vocabulary;
+  return {
+    statuses: { meaning: vocabulary.ticketMeaning },
+    products: {
+      kind: vocabulary.productKind,
+      status: catalog.status,
+      paid: vocabulary.payType,
+      quantities: vocabulary.quantities,
+    },
+    options: { kind: vocabulary.optionKind },
+    prices: { cycle: vocabulary.cycle },
+    fields: {
+      kind: {
+        line: fieldKinds.Line,
+        lines: fieldKinds.Lines,
+        link: fieldKinds.Link,
+        password: fieldKinds.Password,
+        choice: fieldKinds.Choice,
+        tick: fieldKinds.Tick,
+        country: fieldKinds.Country,
+      },
+    },
+    extensions: { label: vocabulary.extensionLabel },
+    promotions: {
+      kind: {
+        percent: promotionKinds.Percent,
+        amount: promotionKinds.Fixed,
+        price: promotionKinds.Override,
+        setup: promotionKinds.FreeSetup,
+      },
+    },
+    categories: { readers },
+    articles: { readers },
+    downloads: { readers },
+    customers: { status: vocabulary.customerStatus },
+    services: { status: vocabulary.serviceStatus, cycle: vocabulary.cycle },
+    domains: { status: vocabulary.domainStatus },
+    invoices: { status: vocabulary.invoiceStatus },
+    quotes: { stage: vocabulary.quoteStage },
+    tickets: { priority: vocabulary.priority },
+    messages: { author: support.ticket },
+  };
+};
+
+/** One of the few words that a column can have, as the pages say it. All columns that answer a question say yes or no. */
+export const importWordText = (
+  file: ImportFile,
+  column: string,
+  word: string,
+  messages: Pick<SharedMessages, "common" | "vocabulary">,
+  texts: Pick<StaffTexts, "catalog" | "setup" | "support">,
+): string => {
+  const { no, yes } = messages.common;
+  const answers: Readonly<Record<string, string>> = { no, yes };
+  return pipe(
+    Record.get<string, Readonly<Record<string, Readonly<Record<string, string>>>>>(wordsIn(messages, texts), file),
+    Option.flatMap(Record.get(column)),
+    Option.getOrElse(() => answers),
+    Record.get(word),
+    Option.getOrElse(() => word),
+  );
+};

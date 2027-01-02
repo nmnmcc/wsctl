@@ -3,7 +3,7 @@
  * likes: whatever nobody here knows then stands in the plan, to be told what it means. What is done in earnest in the end
  * is what was tried last.
  */
-import { Array, Effect, Match, Number, Option, pipe, Predicate, Result, Schema, String } from "effect";
+import { Array, Effect, identity, Match, Number, Option, pipe, Predicate, Result, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
@@ -31,7 +31,7 @@ import { besideFiles } from "#domain/Files";
 import { choiceIn, columnsOf, ImportFile, type ImportNames, ImportPlan, ImportReport, neededIn } from "#domain/Imports";
 import { addressIn, type SiteView } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { importColumnText } from "#localization/ImportReports";
+import { importColumnText, importWordText } from "#localization/ImportReports";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -39,7 +39,15 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { dayChoices, decimalChoices } from "../../Writing.ts";
 import { ImportComparing } from "./ImportComparing.ts";
-import { addedIn, ImportCounts, ImportFindings, ImportStateMark, isRefusing, telling } from "./ImportFindings.ts";
+import {
+  addedIn,
+  ImportCounts,
+  ImportFindings,
+  importOutcome,
+  ImportStateMark,
+  isRefusing,
+  telling,
+} from "./ImportFindings.ts";
 import { freeFor, kindNamed, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
 
 const group = "imports";
@@ -163,20 +171,22 @@ const { Imports: address, NewImport: self } = Router.navigable(StaffRoute);
 const Meaning = <M>(
   h: Html.H<M>,
   words: Wording,
-  { imports: own }: StaffTexts,
+  texts: StaffTexts,
   names: ImportNames,
   fields: Fields.Fields<M, PlanValues>,
   entry: Form.Cell<PlanValues["values"][number], PlanValues>,
 ) => {
+  const { imports: own } = texts;
   const { column, file, there } = entry.value;
   const here = Form.at(entry, "here");
   const choosing = (options: ReadonlyArray<{ readonly value: string; readonly label: string }>) =>
     fields.optionalSelect(here, { label: there, none: own.unassigned, options });
-  const all = (some: ReadonlyArray<string>) => choosing(Array.map(some, (value) => ({ value, label: value })));
+  const all = (some: ReadonlyArray<string>, labelOf: (value: string) => string = identity) =>
+    choosing(Array.map(some, (value) => ({ value, label: labelOf(value) })));
   return Option.match(choiceIn(file, column), {
     onNone: () => fields.optionalText(here, { label: there }),
     onSome: Match.valueTags({
-      Words: ({ words: some }) => all(some),
+      Words: ({ words: some }) => all(some, (word) => importWordText(file, column, word, words.messages, texts)),
       Named: ({ what }) => all(names[what]),
       Language: () => choosing(languageOptions(words.languages)),
       Country: () => OptionalCountryField(h, words, fields, here, { label: there, none: own.unassigned }),
@@ -280,12 +290,13 @@ export const NewImport = Html.component({
         plan: { name, isWrong: Option.isNone(plan) },
         initial: Option.match(plan, { onNone: () => model.initial, onSome: filled }),
       }),
-      Tried: ({ model }, { report, values }) => ({
-        ...model,
-        initial: withUnknown(values, report),
-        // The form has read them just the same before it has sent them.
-        tried: { plan: Result.getOrThrow(read(values)), report: telling(report) },
-      }),
+      Tried: ($, { report, values }) =>
+        $.set({
+          ...$.model,
+          initial: withUnknown(values, report),
+          // The form has read them just the same before it has sent them.
+          tried: { plan: Result.getOrThrow(read(values)), report: telling(report) },
+        }).send(ToastProvider, told(importOutcome($.reads.words, $.reads.texts, report))),
       Run: ($, { report }) => {
         const { model, reads } = $;
         if (report.isDone) {

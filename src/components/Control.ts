@@ -70,14 +70,18 @@ export const nameOf = <M>(
 
 /** A control with its name above it and its note below it. */
 export const Field = <M, C extends View.Children<M>[number]>(h: Html.H<M>, words: Texts, about: About, control: C) =>
-  h.div.class("field").children(
-    h.label
-      .class("field-label")
-      .attr("for", about.id)
-      .children(...nameOf(h, words, about)),
-    control,
-    Note(h, about),
-  );
+  // Whoever is in it stays there when a choice has others come and go around it.
+  h.div
+    .key(about.id)
+    .class("field")
+    .children(
+      h.label
+        .class("field-label")
+        .attr("for", about.id)
+        .children(...nameOf(h, words, about)),
+      control,
+      Note(h, about),
+    );
 
 /** What a group of controls is called. */
 export const Legend = <M, C extends View.Children<M>>(h: Html.H<M>, look: string, ...children: C) =>
@@ -94,6 +98,7 @@ export const FieldSet = <M, C extends View.Children<M>>(
   ...children: C
 ) =>
   h.fieldset
+    .key(about.id)
     .class("field")
     .attrs(Struct.pick(saying(about), ["aria-describedby", "aria-invalid"]))
     .children(

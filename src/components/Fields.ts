@@ -1130,24 +1130,27 @@ export const of = <M, Whole extends object>(
       form.isRequired(cell, false),
       !cell.value,
     );
-    return h.div.class("field").children(
-      form.control(h, cell.path, (within, tell) =>
-        (isSwitch ? Switch : Check)(within, {
-          label,
-          content: content?.(within),
-          end,
-          about: isSwitch ? undefined : hint,
-          name: cell.path,
-          isChecked: cell.value,
-          isOff,
-          isRequired,
-          hasProblem: problem !== undefined,
-          noteId: problem === undefined && !(isSwitch && hint !== undefined) ? undefined : noteOf(id),
-          onToggle: (isChecked) => tell(cell.set(isChecked)),
-        }),
-      ),
-      Note(h, { id, problem, hint: isSwitch ? hint : undefined }),
-    );
+    return h.div
+      .key(id)
+      .class("field")
+      .children(
+        form.control(h, cell.path, (within, tell) =>
+          (isSwitch ? Switch : Check)(within, {
+            label,
+            content: content?.(within),
+            end,
+            about: isSwitch ? undefined : hint,
+            name: cell.path,
+            isChecked: cell.value,
+            isOff,
+            isRequired,
+            hasProblem: problem !== undefined,
+            noteId: problem === undefined && !(isSwitch && hint !== undefined) ? undefined : noteOf(id),
+            onToggle: (isChecked) => tell(cell.set(isChecked)),
+          }),
+        ),
+        Note(h, { id, problem, hint: isSwitch ? hint : undefined }),
+      );
   };
 
   /** A control that a page draws itself. It learns what each part of what it changes has to say of itself. */
@@ -1172,10 +1175,12 @@ export const of = <M, Whole extends object>(
     { start, ...options }: Labelled & { readonly start: A; readonly isSwitch?: boolean },
     needs: (cell: Form.Cell<A, Whole>) => C,
   ) =>
-    h.div.children(
-      checkbox({ path: `${path}-isOn`, value: value !== null, set: (isOn) => set(isOn ? start : null) }, options),
-      value !== null && h.div.class("switched-needs").children(needs({ path, value, set })),
-    );
+    h.div
+      .key(path)
+      .children(
+        checkbox({ path: `${path}-isOn`, value: value !== null, set: (isOn) => set(isOn ? start : null) }, options),
+        value !== null && h.div.class("switched-needs").children(needs({ path, value, set })),
+      );
 
   /** The switch of something that can be done without, in a row of a table that has its name and what it needs elsewhere. */
   const rowSwitch = <A>(

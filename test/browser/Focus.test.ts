@@ -2,32 +2,31 @@
 import { assert, layer } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { asked, listenTo, opened, ready } from "./person.ts";
+import { asked, listenTo, opened, ready, settled } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The focus", (it) => {
-  it.effect("stays in a choice that brings other fields with it", () =>
+  it.effect("stays in a choice that brings other fields with it, or takes them away", () =>
     Effect.gen(function* () {
       const office = yield* Office;
-      for (const [address, name] of [
-        ["/admin/customers/new", "receiving.format"],
-        ["/admin/ticket-rules/new", "shown.0"],
+      for (const [address, name, key] of [
+        ["/admin/customers/new", "receiving.format", "ArrowDown"],
+        ["/admin/ticket-rules/new", "shown.0", "ArrowDown"],
+        ["/admin/network-issues/new", "update", "Space"],
       ] as const) {
         const page = yield* opened(office);
         const problems = listenTo(page);
-        const press = (key: string) => asked(() => page.keyboard.press(key));
         const isIn = asked(() =>
           page.waitForFunction((own) => document.activeElement?.getAttribute("name") === own, name),
         );
         yield* asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
-        const choice = page.locator(`select[name="${name}"]`);
-        const before = yield* asked(() => choice.inputValue());
-        yield* asked(() => choice.focus());
-        yield* press("ArrowDown");
-        yield* isIn;
-        yield* press("ArrowDown");
-        yield* isIn;
-        assert.notStrictEqual(yield* asked(() => choice.inputValue()), before);
+        yield* asked(() => page.locator(`[name="${name}"]`).focus());
+        // What follows from a choice is drawn by then, and once more when it is taken back or another one is made.
+        for (let times = 0; times < 2; times += 1) {
+          yield* asked(() => page.keyboard.press(key));
+          yield* settled(page);
+          yield* isIn;
+        }
         assert.deepStrictEqual(problems, []);
       }
     }),

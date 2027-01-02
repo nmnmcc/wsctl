@@ -385,8 +385,10 @@ export const Settings = Html.component({
                       refused: companyRefused(words, address.value.country),
                     }),
                 ),
-                // Whoever has an address in Latin letters already needs no other.
-                (companyAddressAbroad !== null || (companyAddress !== null && !isInLatin(companyAddress))) &&
+                // Whoever has an address in Latin letters already needs no other, but can take back that it is left out.
+                (companyAddressAbroad !== null ||
+                  published.companyAddressAbroad !== null ||
+                  (companyAddress !== null && !isInLatin(companyAddress))) &&
                   fields.switched(
                     cell("companyAddressAbroad"),
                     {

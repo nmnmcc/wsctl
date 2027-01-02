@@ -974,6 +974,25 @@ const wordsOf = (schema: Schema.Top): ReadonlyArray<string> => {
   return words.length === ast.types.length ? words : [];
 };
 
+/** What a column says, if it is one of a few words, and neither a text or a name nor a language. */
+type Word<Said> = [Said] extends [string]
+  ? Partial<Record<Said, unknown>> extends Record<Said, unknown>
+    ? never
+    : Exclude<Said, Language>
+  : never;
+
+/** The columns of a file that have one of a few words, with what a language calls each of these. */
+type WordsOf<Row> = {
+  readonly [Column in keyof Row as [Word<NonNullable<Row[Column]>>] extends [never] ? never : Column]-?: Readonly<
+    Record<Word<NonNullable<Row[Column]>>, string>
+  >;
+};
+
+/** All words that the files know, by the file and the column in which they stand. */
+export type ImportWords = {
+  readonly [File in ImportFile as [keyof WordsOf<RowOf<File>>] extends [never] ? never : File]: WordsOf<RowOf<File>>;
+};
+
 /** What a column has one of: a few words, the countries, the languages, or what is here by its name. */
 export type ColumnChoice =
   | { readonly _tag: "Words"; readonly words: Array.NonEmptyReadonlyArray<string> }

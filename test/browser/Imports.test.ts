@@ -53,6 +53,8 @@ layer(services, {
       assert.strictEqual(yield* asked(() => source.inputValue()), "old-panel");
 
       yield* tried("Some rejected");
+      // What came of it stands far below all that is asked by then, so it is told as well.
+      yield* asked(() => page.getByText(/^Some rejected · New: \d+ · Rejected: \d+ · Problems: \d+$/u).waitFor());
       yield* choose("Balance", "Credit");
       // What a heading can mean is chosen already, and can be corrected.
       const recognized = page.getByRole("combobox", { name: "VAT number", exact: true });
