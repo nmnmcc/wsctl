@@ -194,6 +194,9 @@ export const common = {
   /** What a switch does, by its name. */
   turnOn: (name: string) => `Turn on “${name}”`,
   turnOff: (name: string) => `Turn off “${name}”`,
+  /** The same on a button below the question that names it. */
+  switchOn: "Turn on",
+  switchOff: "Turn off",
   effects: "Effects",
   moreEffects: (count: string) => `${count} more`,
   /** What was to be paid some days ago. */

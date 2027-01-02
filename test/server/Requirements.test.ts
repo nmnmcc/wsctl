@@ -3,6 +3,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, ConfigProvider, Effect, FileSystem, Path, Record, String, Struct } from "effect";
 
+import { CellKind } from "#domain/Reports";
 import * as Requirements from "#server/Requirements";
 import * as Variables from "#server/Variables";
 
@@ -32,18 +33,19 @@ const right = {
 const saidOf = (...found: Parameters<typeof Requirements.ofFound>[0]) =>
   Array.map(Requirements.ofFound(found), ({ ok, says }) => [ok, says]);
 
-/** What is found of the tables, if so much is gone or pending. */
-const ofTables = (gone: ReadonlyArray<string>, pending: ReadonlyArray<string>) =>
-  Requirements.ofProgress({ applied: 1, pending, unknown: [], gone });
+/** What is found of the tables, if that is all that there is to say of them. */
+const ofTables = (found: Partial<Parameters<typeof Requirements.ofProgress>[0]>) =>
+  Requirements.ofProgress({ applied: 1, pending: [], unknown: [], added: [], gone: [], ...found });
 
 layer(NodeServices.layer)("What wsctl needs", (it) => {
   it("tells plugins that are gone from tables that have to be brought up to date", () => {
-    const { ok, says: lost } = ofTables(["club/club-points", "club"], []);
+    const { ok, says: lost } = ofTables({ gone: ["club/club-points", "club"] });
     assert.isFalse(ok);
     assert.match(lost, /is gone: club\/club-points, club\. .*WSCTL_PLUGINS/);
     assert.notInclude(lost, "applies");
-    assert.include(ofTables([], ["club"]).says, "applies club.");
-    assert.isTrue(ofTables([], []).ok);
+    assert.include(ofTables({ pending: ["club/first"], added: ["club"] }).says, "applies club/first.");
+    assert.match(ofTables({ added: ["club"] }).says, /does not know yet .*: club\. Run `wsctl migrate`\.$/);
+    assert.isTrue(ofTables({}).ok);
   });
 
   it.effect("is what the guide of the installation says", () =>
@@ -137,6 +139,16 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
         [true, false],
         [true, true],
       ]);
+    }),
+  );
+
+  it.effect("is not asked for a kind of value that the guide does not describe", () =>
+    Effect.gen(function* () {
+      const table = below(yield* read("docs/plugin-pages.md"), "The kinds of values");
+      const described = Array.flatMap(rows(table, "`"), (cell) =>
+        Array.map(String.split(cell, ", "), String.replaceAll("`", "")),
+      );
+      assert.sameMembers(described, CellKind.literals);
     }),
   );
 });

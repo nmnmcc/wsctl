@@ -18,7 +18,7 @@ import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { AskAgain, Leave } from "#components/Leave";
 import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
-import { Ways } from "#components/Missing";
+import { Missing, Ways } from "#components/Missing";
 import type { Making } from "#components/Neighbour";
 import { titledBy } from "#components/Page";
 import { Around, Path } from "#components/Place";
@@ -354,7 +354,8 @@ const Frame = Html.component({
       ? `${session.email} · ${texts.permissions.everything}`
       : session.email;
     const lost = Offline.lostWith(texts, words, h.reads.offline.unsent.length + h.reads.offline.drafts);
-    const isOpenToThem = Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag);
+    const mayOpen = Navigation.maySee(session, route._tag);
+    const isOpenToThem = mayOpen && Navigation.isThere(site, route._tag);
     /**
      * The first page of the setup has all its places already, and what is about all of them needs the room. So does what
      * stands beside a picture of it: a mail, and the pages for customers. The first steps have a column of their own.
@@ -551,7 +552,9 @@ const Frame = Html.component({
                           hasColumn && SetupColumn(h, { props: { route } }),
                           isOpenToThem
                             ? show(h, words, route)
-                            : Forbidden(h, { key: "forbidden", props: { needs: needsOf(route._tag), path } }),
+                            : mayOpen
+                              ? Missing(h, { key: "missing" })
+                              : Forbidden(h, { key: "forbidden", props: { needs: needsOf(route._tag), path } }),
                         ),
                   }),
               }),

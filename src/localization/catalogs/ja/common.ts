@@ -183,6 +183,8 @@ export const common: Common = {
   carriedOut: (deed) => `完了：${deed}`,
   turnOn: (name) => `「${name}」をオンにする`,
   turnOff: (name) => `「${name}」をオフにする`,
+  switchOn: "オンにする",
+  switchOff: "オフにする",
   effects: "影響",
   moreEffects: (count) => `ほか ${count} 件`,
   late: (days: Count): string => `${days.text} 日延滞`,

@@ -6,6 +6,7 @@ import { TestClock } from "effect/testing";
 
 import { allRights } from "#domain/ContactRights";
 import type { AdminId, UserId } from "#domain/Ids";
+import { RecordId } from "#domain/Matter";
 import { ModuleName } from "#domain/Modules";
 import type { Permission } from "#domain/Permission";
 import { PluginContent, PluginPage, type PluginPart } from "#domain/PluginPages";
@@ -13,12 +14,15 @@ import { HostName } from "#domain/Text";
 import { problemsOf } from "#plugin/Testing";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
+import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
-import { operation } from "#server/Operation";
+import { begun } from "#server/Occasion";
+import { inquiry, operation } from "#server/Operation";
 import * as Plugins from "#server/Plugins";
 import { problems } from "#server/plugins/Loader";
 import * as Sessions from "#server/Sessions";
 import { Tallies } from "#server/Tallies";
+import * as Timeline from "#server/Timeline";
 
 import { cookieOf, jsonOf, send } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
@@ -287,6 +291,32 @@ layer(world, { buildPerTest: true })("A page of a plugin for staff", (test) => {
     }).pipe(Effect.ensuring(Ref.set(moods, "wordy"))),
   );
 
+  test.effect("is told of with its plugin, which says how often it has failed", () =>
+    Effect.gen(function* () {
+      const listed = Effect.flatMap(inquiry(Plugins.list), ({ plugins }) =>
+        Effect.fromOption(Array.findFirst(plugins, ({ name }) => name === "our-phones")),
+      );
+      const { commands, own, pages } = yield* listed;
+      const brought = Array.map(
+        pages,
+        ({ isForStaff, name, on }) => `${name} ${on} ${isForStaff ? "staff" : "customers"}`,
+      );
+      assert.includeMembers(brought, [
+        `${calls} null staff`,
+        `${recent} null customers`,
+        "our-phones:line Service staff",
+      ]);
+      assert.include(Array.map(commands, Struct.get("name")), "sweep");
+      assert.strictEqual(own.failures, 0);
+
+      const ada = yield* clerk("Ada", ["settings"]);
+      yield* Ref.set(moods, "broken");
+      assert.strictEqual(yield* ada.status("our-phones:mood"), 500);
+      yield* Tallies.use(({ write }) => write);
+      assert.strictEqual((yield* listed).own.failures, 1);
+    }).pipe(Effect.ensuring(Ref.set(moods, "wordy"))),
+  );
+
   test.effect("shows the first two hundred rows, waits ten seconds, and breaks nothing else", () =>
     Effect.gen(function* () {
       const mood = "our-phones:mood";
@@ -304,13 +334,21 @@ layer(world, { buildPerTest: true })("A page of a plugin for staff", (test) => {
       World.isWith(yield* Fiber.join(waiting), { _tag: "Refused", rule: "module_unreachable" });
 
       yield* Ref.set(moods, "broken");
-      assert.strictEqual(yield* ada.status(mood), 500);
+      assert.strictEqual(yield* begun(ada.status(mood)), 500);
       // Staff read in the log of calls that it was late. What breaks in it is a mistake, for the log of the program.
       yield* Tallies.use(({ write }) => write);
       const logged = yield* Database.use(({ read }) => read.query.moduleLogs.findMany());
       assert.deepStrictEqual(Array.map(logged, Struct.pick(["module", "action", "failed"])), [
         { module: "our-phones", action: "show our-phones:mood", failed: true },
       ]);
+      const [mistake] = (yield* inquiry(Logs.mistakes({}))).entries;
+      assert(mistake !== undefined);
+      // Whoever looks for what went wrong there finds the plugin that was asked.
+      const { related } = yield* inquiry(Timeline.view(RecordId.make(mistake.id)));
+      assert.deepStrictEqual(
+        Array.map(related, (entry) => entry._tag === "Call" && entry.action),
+        ["show our-phones:mood"],
+      );
     }).pipe(Effect.ensuring(Ref.set(moods, "wordy"))),
   );
 });

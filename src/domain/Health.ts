@@ -180,14 +180,16 @@ export type Applied = typeof Applied.Type;
 /** The same of all tables, and what they say of plugins. */
 export const Migrations = Schema.Struct({
   ...Applied.fields,
+  /** What plugins bring that the database does not know yet, such as a provider, or that one hears of what happens. */
+  added: Schema.Array(Schema.String),
   /** What plugins have brought that is not there any more, and of which nobody has decided yet what becomes of it. */
   gone: Schema.Array(Schema.String),
 });
 export type Migrations = typeof Migrations.Type;
 
 /** Whether the tables are as this version and its plugins know them. */
-export const areCurrent = ({ gone, pending, unknown }: Migrations): boolean =>
-  Array.isReadonlyArrayEmpty([...gone, ...pending, ...unknown]);
+export const areCurrent = ({ added, gone, pending, unknown }: Migrations): boolean =>
+  Array.isReadonlyArrayEmpty([...added, ...gone, ...pending, ...unknown]);
 
 const Installed = Schema.Struct({ program: Program, migrations: Migrations });
 

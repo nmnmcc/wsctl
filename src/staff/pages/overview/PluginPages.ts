@@ -30,7 +30,12 @@ export const PluginPages = Html.component({
         h.section.class("stack stack-l").children(
           Head(h, { title: page.title(h.h1) }),
           Array.isReadonlyArrayEmpty(pages)
-            ? Empty(h, { text: words.messages.pluginPages.empty })
+            ? Empty(h, {
+                text: texts.setup.plugins.noPages,
+                add: visit.sees("Plugins")
+                  ? { label: texts.titles.Plugins, href: StaffRoute.Plugins.href(), look: "side" }
+                  : null,
+              })
             : Lines(
                 h,
                 null,

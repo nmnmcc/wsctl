@@ -2,6 +2,7 @@
 import { Array, DateTime, Effect, Stream, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
+import { ownDeeds } from "#domain/Hearing";
 import { grants, type Permission } from "#domain/Permission";
 import type { PluginReportName } from "#domain/Reports";
 import type { Span } from "#domain/Spans";
@@ -10,6 +11,7 @@ import type { Database } from "./database/Database.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { BroughtReports } from "./plugins/Loader.ts";
+import type { Tallies } from "./Tallies.ts";
 
 const offered = Effect.gen(function* () {
   const all = yield* BroughtReports;
@@ -47,9 +49,10 @@ export const layoutOf = (name: PluginReportName) => Effect.map(one(name), Struct
 /** Its rows about some days. */
 export const rowsOf = Effect.fnUntraced(function* (name: PluginReportName, days: Span) {
   const { settings, today } = yield* Office;
-  const { rows } = yield* one(name);
-  const context = yield* Effect.context<Database>();
-  return rows({ ...days, today, timeZone: DateTime.zoneToString(settings.timeZone) }).pipe(
-    Stream.provideContext(context),
-  );
+  const { plugin, rows } = yield* one(name);
+  const context = yield* Effect.context<Database | Tallies>();
+  return Stream.tapCause(
+    rows({ ...days, today, timeZone: DateTime.zoneToString(settings.timeZone) }),
+    Modules.lapsed(plugin, `${ownDeeds.report} ${name}`, { customerId: null, request: "" }),
+  ).pipe(Stream.provideContext(context));
 });

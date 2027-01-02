@@ -115,7 +115,11 @@ const catalogsAt = (folder: string, { customer, staff }: LanguageKind) => {
 };
 
 /** That the migrations, typefaces and texts are where a plugin says that they are, as npm packs only what its author names. */
-export const complete = Effect.fnUntraced(function* (root: string, plugin: unknown) {
+export const complete = Effect.fnUntraced(function* (
+  root: string,
+  plugin: unknown,
+  source: Loader.Candidate["source"] = "npm",
+) {
   if (!isPlugin(plugin)) return undefined;
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -123,7 +127,11 @@ export const complete = Effect.fnUntraced(function* (root: string, plugin: unkno
     const folder = path.join(root, plugin.migrations);
     const found = yield* Effect.orElseSucceed(files.readDirectory(folder), () => []);
     if (Array.isReadonlyArrayEmpty(found)) {
-      return yield* Effect.fail(`There are no migrations in ${folder}, where it says that they are. ${missing}`);
+      return yield* Effect.fail(
+        source === "directory"
+          ? `It has no migrations in ${folder} yet. Run \`pnpm migration\` in ${root}, which writes them.`
+          : `There are no migrations in ${folder}, where it says that they are. ${missing}`,
+      );
     }
   }
   const typefaces = Array.filterMap(Record.values(plugin.provides.themes ?? {}), ({ typeface }) =>
@@ -168,7 +176,7 @@ const read = (origin: string, root: string, source: Loader.Candidate["source"]) 
           Effect.map((module: unknown): unknown =>
             Predicate.hasProperty(module, "default") ? module.default : module,
           ),
-          Effect.tap((plugin) => complete(root, plugin)),
+          Effect.tap((plugin) => complete(root, plugin, source)),
           Effect.result,
         );
     return { source, origin, version: manifest.version, directory: root, exported } satisfies Loader.Candidate;

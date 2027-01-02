@@ -285,8 +285,8 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
 
   test.effect("are seen to fail as often as they do, while they are told again", () =>
     Effect.gen(function* () {
-      const { hearing } = yield* shown("broken");
-      assert.deepStrictEqual(hearing, { failedAt: null, failures: 0 });
+      const { own } = yield* shown("broken");
+      assert.deepStrictEqual(own, { failedAt: null, failures: 0 });
       yield* World.pay(yield* billed, "payment-1");
       const job = yield* onlyFor("broken");
       const lines = yield* linesOf(
@@ -294,7 +294,7 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
       );
       assert.isEmpty(yield* failures);
       assert.include(lines, 'subject="broken InvoicePaid"');
-      const { hearing: failing } = yield* shown("broken");
+      const { own: failing } = yield* shown("broken");
       assert.strictEqual(failing.failures, 2);
       assert.isNotNull(failing.failedAt);
       const { read } = yield* Database;
@@ -350,8 +350,8 @@ layer(world, { buildPerTest: true })("A connector of a plugin", (test) => {
       assert.lengthOf(jobs, 2);
       yield* Effect.forEach(jobs, (job) => Effect.exit(World.handle(job, 1)));
       assert.deepStrictEqual(yield* Queue.takeAll(yield* Told), ["the connector"]);
-      const { hearing, modules } = yield* shown("twin");
-      assert.deepStrictEqual([hearing.failures, Array.map(modules, Struct.get("failures"))], [1, [0]]);
+      const { modules, own } = yield* shown("twin");
+      assert.deepStrictEqual([own.failures, Array.map(modules, Struct.get("failures"))], [1, [0]]);
     }),
   );
 

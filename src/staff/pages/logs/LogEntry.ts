@@ -90,11 +90,10 @@ export const LogEntry = Html.component({
         [titles.Customer, customer === null ? null : CustomerLink(h, words, visit, customer)] as const;
 
       /** Who has begun what a call came of. */
-      const starterOf = ({ by }: Pick<CallAttempt, "by">) =>
-        by === null ? words.messages.vocabulary.actorKind.system : doerOf(h.reads, by);
+      const starterOf = ({ by }: Pick<CallAttempt, "by">) => (by === null ? null : doerOf(h.reads, by));
 
       /** Who, for whom and when, as nearly every entry has it. */
-      const known = (entry: TimelineView, doer = actorOf(h.reads, entry)) =>
+      const known = (entry: TimelineView, doer: string | null = actorOf(h.reads, entry)) =>
         [
           ofCustomer(entry),
           [

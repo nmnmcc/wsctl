@@ -100,7 +100,11 @@ layer(
         says: "sweep asks for more:\n  Days (How old they are): --with days=…",
       });
       const wrong = yield* Effect.flip(sweep({ days: "thirty" }));
-      World.isWith(wrong, { _tag: "Refused", rule: "module_settings_unfit" });
+      World.isWith(wrong, {
+        _tag: "Ended",
+        code: 64,
+        says: "sweep cannot do anything with days: Expected number.\n  Days (How old they are): --with days=…",
+      });
       assert.deepStrictEqual(yield* Ref.get(told), []);
     }),
   );

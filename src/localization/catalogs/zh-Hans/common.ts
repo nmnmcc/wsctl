@@ -182,6 +182,8 @@ export const common: Common = {
   carriedOut: (deed) => `已完成：${deed}`,
   turnOn: (name) => `开启“${name}”`,
   turnOff: (name) => `关闭“${name}”`,
+  switchOn: "开启",
+  switchOff: "关闭",
   effects: "影响",
   moreEffects: (count) => `还有 ${count} 项`,
   late: (days: Count): string => `逾期 ${days.text} 天`,

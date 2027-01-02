@@ -6,6 +6,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Schema, Struct } 
 
 import { type CustomerSession, mayAccess, personIn, type StaffSession } from "#domain/Access";
 import { NotFound, Refused } from "#domain/Errors";
+import { ownDeeds } from "#domain/Hearing";
 import type { Language } from "#domain/Language";
 import { LoggedValue } from "#domain/Logged";
 import type { RecordId } from "#domain/Matter";
@@ -107,7 +108,7 @@ const look = <Needs>({ by, plugin, read, view: { name } }: Page<Needs>, viewed: 
     }),
     answering,
     Effect.tapCause(
-      Modules.lapsed(plugin, `show ${name}`, { customerId: viewed.customerId, request: viewed.id ?? "" }),
+      Modules.lapsed(plugin, `${ownDeeds.show} ${name}`, { customerId: viewed.customerId, request: viewed.id ?? "" }),
     ),
     Effect.withSpan("Plugin.show", { attributes: { plugin, page: name } }),
   );
@@ -188,7 +189,7 @@ const doneOn = <Needs>(
         orElse: () => unreachable("The plugin did not come to an end within two minutes."),
       }),
       answering,
-      Modules.logged(plugin, `do ${view.name}:${name}`, row ?? "", {
+      Modules.logged(plugin, `${ownDeeds.do} ${view.name}:${name}`, row ?? "", {
         customerId: viewed.customerId,
         matters: about === null ? [] : [about],
       }),

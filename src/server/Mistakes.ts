@@ -1,7 +1,8 @@
 /** At what wsctl itself has failed, for the staff whom somebody tells the code of it. */
 import { gt, sql } from "drizzle-orm";
-import { Array, Effect, Option, pipe, type Redacted, String } from "effect";
+import { Array, Effect, Option, pipe, type Redacted, Schema, String } from "effect";
 
+import { PluginPageName } from "#domain/PluginPages";
 import type { Device } from "#domain/Sessions";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -13,15 +14,20 @@ import * as Sessions from "./Sessions.ts";
 /** Whoever has found a way to make wsctl fail does not fill the database with it. */
 const mostInAMinute = 60;
 
+/** The name of a page that a plugin brings, as browsers write it in an address. */
+const ofPlugin = (step: string) =>
+  pipe(step, String.replace(/%3a/iu, ":"), Option.liftPredicate(Schema.is(PluginPageName)));
+
 /**
  * An address without what names a record or may be secret, which is everything
- * in it but plain words. What was asked for with it is left out as well.
+ * in it but plain words and the pages of plugins. What was asked for with it is
+ * left out as well.
  */
 export const outlineOf = (address: string): string =>
   pipe(
     String.replace(/^[a-z]+:\/\/[^/]*|[?#].*$/gu, "")(address),
     String.split("/"),
-    Array.map((step) => (/^[a-z]*(?:-[a-z]+)*$/u.test(step) ? step : "…")),
+    Array.map((step) => (/^[a-z]*(?:-[a-z]+)*$/u.test(step) ? step : Option.getOrElse(ofPlugin(step), () => "…"))),
     Array.join("/"),
   );
 

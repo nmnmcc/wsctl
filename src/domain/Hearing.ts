@@ -7,6 +7,9 @@ import { ModuleName } from "./Modules.ts";
 /** What was done, in the log of calls. So it tells a plugin from a connector of its name. */
 export const deeds = { plugin: "hear", connector: "tell" } as const;
 
+/** All that the log of calls has of a plugin itself, and not of a module of it, with what each begins with there. */
+export const ownDeeds = { hear: deeds.plugin, show: "show", do: "do", run: "run", report: "report" } as const;
+
 const Deed = Schema.TemplateLiteralParser([Schema.Literals([deeds.plugin, deeds.connector]), " ", EventName]);
 
 /** Of what somebody was told with a call, if that was what it did. */

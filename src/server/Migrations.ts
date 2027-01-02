@@ -17,8 +17,8 @@ export const run = Effect.fn("Migrations.run")(function* (forgotten: ReadonlyArr
 });
 
 /**
- * How many migrations the database has, the names of those that it still lacks and of those of other versions, and what is gone
- * of what plugins have brought.
+ * How many migrations the database has, the names of those that it still lacks and of those of other versions, and what
+ * plugins bring that is new to it or gone.
  */
 export const progress = Effect.gen(function* () {
   const own = yield* Postgres.progress;
@@ -27,11 +27,11 @@ export const progress = Effect.gen(function* () {
   // As long as wsctl lacks tables of its own, those that say what plugins bring may be among them.
   const brought = Array.isReadonlyArrayEmpty(own.pending)
     ? yield* Enrolment.progress(candidates)
-    : { pending: [], gone: [] };
+    : { added: [], gone: [] };
   return {
     applied: own.applied + others.applied,
-    pending: [...own.pending, ...others.pending, ...brought.pending],
+    pending: [...own.pending, ...others.pending],
     unknown: [...own.unknown, ...others.unknown],
-    gone: brought.gone,
+    ...brought,
   } satisfies Migrations;
 }).pipe(Effect.withSpan("Migrations.progress"));

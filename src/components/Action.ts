@@ -136,7 +136,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
             isOpen,
             // Within a line of a list, a button does not say so itself.
             isBad: isPassing(look) && doubt.isHarmless !== true,
-            label,
+            // What a switch is called is what it is for, and the question has said that.
+            label: isOn === undefined ? label : isOn ? words.messages.common.switchOff : words.messages.common.switchOn,
             onClosed: Message.Closed(),
             onConfirmed: Message.Pressed(),
           }),

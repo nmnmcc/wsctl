@@ -57,7 +57,7 @@ export const CallAttempt = Schema.Struct({
   ...Struct.pick(ModuleLogEntry.fields, ["id", "failed", "took", "createdAt"]),
   /** What was said against it, in one line. */
   problem: Schema.NullOr(Schema.String),
-  /** Who has begun what it came of. Without anybody wsctl has asked by itself. */
+  /** Who has begun what it came of, as far as that is known: what came to nothing is not in the log of activities. */
   by: Schema.NullOr(Schema.Struct(Struct.pick(ActivityEntry.fields, ["actor", "name", "program"]))),
 });
 export type CallAttempt = typeof CallAttempt.Type;

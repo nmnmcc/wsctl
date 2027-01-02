@@ -27,6 +27,7 @@ import * as Plugins from "#server/Plugins";
 import { problems } from "#server/plugins/Loader";
 import * as Reports from "#server/Reports";
 import * as Sessions from "#server/Sessions";
+import { Tallies } from "#server/Tallies";
 
 import { cookieOf, send } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
@@ -331,6 +332,11 @@ layer(
       const [failure, ...others] = yield* World.failures;
       assert.isEmpty(others);
       World.isWith(failure, { task: "deliverReports", subject: "Coins, Charges of the bank and Income" });
+      // So its page in the settings tells of them as well.
+      yield* Tallies.use(({ write }) => write);
+      const { plugins } = yield* inquiry(Plugins.list);
+      const failing = Array.filter(plugins, ({ own }) => own.failures > 0);
+      assert.deepStrictEqual(Array.map(failing, Struct.get("name")), ["our-till"]);
     }),
   );
 

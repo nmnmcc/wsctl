@@ -42,6 +42,16 @@ layer(World.layer, { buildPerTest: true })("A mistake", (test) => {
       });
       assert.deepStrictEqual(yield* pathsOf(""), ["POST /unsubscribe/…", "GET /api/staff/customers/…/late-fees"]);
       assert.deepStrictEqual(yield* pathsOf("4f2a1b3c"), ["GET /api/staff/customers/…/late-fees"]);
+      // Whoever reads it learns of which plugin it was, and pages that fail are not taken for each other.
+      yield* Mistakes.note(String.repeat(32)("1"), {
+        ...asked,
+        address: "/api/staff/plugin-pages/loyalty%3Ashop?id=1",
+      });
+      yield* Mistakes.note(String.repeat(32)("2"), { ...asked, address: "/api/staff/plugin-pages/Kim:secret" });
+      assert.deepStrictEqual(Array.take(yield* pathsOf(""), 2), [
+        "GET /api/staff/plugin-pages/…",
+        "GET /api/staff/plugin-pages/loyalty:shop",
+      ]);
     }),
   );
 

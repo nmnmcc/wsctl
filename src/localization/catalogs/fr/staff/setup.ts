@@ -31,6 +31,9 @@ const ended = {
   exporter: "Plus aucun fichier dans ce format",
   certificateSupplier: "Plus aucun nouveau certificat ni renouvellement par son intermédiaire",
   report: "Ses rapports ne seront plus disponibles",
+  page: "Ses pages ne seront plus disponibles",
+  section: "Ses sections ne seront plus disponibles",
+  command: "Ses commandes ne seront plus disponibles",
   listener: "Les événements ne déclencheront plus de réaction",
 };
 
@@ -1235,11 +1238,16 @@ export const setup: StaffTexts["setup"] = {
       exporter: "Format de fichiers comptables",
       certificateSupplier: "Fournisseur de certificats",
       report: "Rapports",
+      page: "Page",
+      section: "Section",
+      command: "Commande",
       listener: "Réaction aux événements",
     },
     offQuestion: (name: string) => `Désactiver ${name}`,
     offConsequence: (brought) =>
       Array.join([...Array.map(brought, (one) => ended[one]), "paramètres et données conservés"], " ; "),
+    noPages: "Aucune extension activée n’a de pages",
+    readers: { staff: "Équipe", customers: "Clients" },
     remains: "Données d’extensions retirées",
     forget: "Supprimer",
     forgetQuestion: (name: string) => `Supprimer les données de ${name}`,

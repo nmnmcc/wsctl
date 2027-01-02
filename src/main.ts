@@ -382,7 +382,7 @@ const plugins = Command.make("plugins", {}, () =>
     (file) => file.report,
   ),
 ).pipe(
-  Command.withDescription("Say of each plugin whether it loads, and why not"),
+  Command.withDescription("Say of each plugin whether it loads, and why not. Settings → Plugins says which are on"),
   Command.withSubcommands([
     Command.make("install", {}, () =>
       later(

@@ -116,6 +116,14 @@ layer(NodeServices.layer)("Plugins that are installed", (test) => {
       yield* set(Installed.install);
       const [problem = ""] = Array.flatMap(yield* set(loaded), ({ problems }) => problems);
       assert.match(problem, /^There are no migrations in .*drizzle, .* "files" in its package\.json names\.$/);
+
+      // In a folder that somebody works in, they only have not been made yet.
+      yield* files.remove(path.join(source, "drizzle"), { recursive: true });
+      const [unmade = ""] = Array.flatMap(yield* configured(source, data)(loaded), ({ problems }) => problems);
+      assert.strictEqual(
+        unmade,
+        `It has no migrations in ${path.join(source, "drizzle")} yet. Run \`pnpm migration\` in ${source}, which writes them.`,
+      );
     }),
   );
 

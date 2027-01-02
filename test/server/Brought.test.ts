@@ -10,6 +10,7 @@ import {
   Option,
   Redacted,
   Ref,
+  Result,
   Schema,
   Stream,
   String,
@@ -41,6 +42,7 @@ import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
 import { bundled } from "#server/plugins/Bundled";
 import * as Enrolment from "#server/plugins/Enrolment";
+import type { Candidate } from "#server/plugins/Loader";
 import * as Provisioning from "#server/Provisioning";
 import * as Servers from "#server/Servers";
 import * as Store from "#server/Store";
@@ -421,7 +423,7 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
       assert.include(yield* without(), "the registrar acme-names of acme (domains that it has or had: 1)");
       World.isWith(yield* World.domainNow(domain.id), { registrar: "acme-names", status: "transferred_away" });
       assert.strictEqual(yield* without("acme-names"), "");
-      assert.deepStrictEqual(yield* Enrolment.progress(bundled), { pending: [], gone: [] });
+      assert.deepStrictEqual(yield* Enrolment.progress(bundled), { added: [], gone: [] });
       World.isWith(yield* World.domainNow(domain.id), { registrar: null, status: "transferred_away" });
     }),
   );
@@ -533,7 +535,16 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [club]))), { bu
       Effect.gen(function* () {
         yield* Connections.save("connector", { name: "club-points", enabled: true, settings: {} });
         const progress = Enrolment.progress(bundled);
-        assert.deepStrictEqual(yield* progress, { pending: [], gone: ["club/club-points", "club"] });
+        assert.deepStrictEqual(yield* progress, { added: [], gone: ["club/club-points", "club"] });
+        // It can be that it is there and cannot be loaded, which is said of it instead.
+        const broken: Candidate = {
+          source: "directory",
+          origin: "/srv/club",
+          version: "",
+          directory: "/srv/club",
+          exported: Result.fail("Importing it failed."),
+        };
+        assert.deepStrictEqual(yield* Enrolment.progress([...bundled, broken]), { added: [], gone: [] });
         const refusal = yield* without();
         assert.include(refusal, "the connector club-points of club (it is switched on)");
         assert.include(refusal, "the plugin club (it hears of what happens)");
@@ -541,7 +552,7 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [club]))), { bu
         assert.include(yield* without("club"), "the connector club-points of club (it is switched on)");
 
         assert.strictEqual(yield* without("club", "club-points"), "");
-        assert.deepStrictEqual(yield* progress, { pending: [], gone: [] });
+        assert.deepStrictEqual(yield* progress, { added: [], gone: [] });
         // Once it is back, it asks nobody before staff have it switched on again.
         const connector = Effect.map(
           inquiry(Modules.list("connector")),

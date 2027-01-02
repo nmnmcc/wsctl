@@ -1,6 +1,7 @@
 /** The commands that plugins add to the program, for whoever runs wsctl. */
 import { Effect } from "effect";
 
+import { ownDeeds } from "#domain/Hearing";
 import type { ModuleSettings } from "#domain/Modules";
 
 import * as Modules from "./Modules.ts";
@@ -19,7 +20,7 @@ export const run = Effect.fn("PluginCommands.run")(function* (
   const told = yield* Modules.accepted({ fields, settings }, given);
   return yield* through(by, does(told)).pipe(
     answering,
-    Modules.logged(plugin, `run ${name}`, "", { customerId: null, matters: [] }),
+    Modules.logged(plugin, `${ownDeeds.run} ${name}`, "", { customerId: null, matters: [] }),
     Effect.withSpan("Plugin.run", { attributes: { plugin, command: name } }),
   );
 });

@@ -125,6 +125,8 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const concern = { customerId, matters: [{ _tag: "Server", id: serverId }] } as const;
       const ask = Modules.logged("cpanel", "create", "kim", concern);
       yield* Effect.exit(refused("The disk\nis full.").pipe(ask));
+      // Somebody wanted it, and nothing else is known of that.
+      yield* begun(Effect.exit(refused("No.").pipe(ask)));
       yield* begun(
         Effect.andThen(
           World.onAccount(customerId, auditAccount({ _tag: "ProfileChanged" })).pipe(asAdmin(admin)),
@@ -134,15 +136,16 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const { entries } = yield* inquiry(Logs.calls({}));
       assert.deepStrictEqual(
         Array.map(entries, ({ server }) => server?.name),
-        ["One", "One"],
+        ["One", "One", "One"],
       );
       const { id } = yield* known(Effect.succeed(entries[0]));
       const { entry } = yield* inquiry(Logs.callOf(id));
       assert.deepStrictEqual(
-        Array.map(entry.attempts, ({ by, failed, problem }) => [failed, by?.name, problem]),
+        Array.map(entry.attempts, ({ by, failed, problem }) => [failed, by && (by.name ?? by.actor), problem]),
         [
           [false, "Grete", null],
-          [true, undefined, "Refused: The disk is full."],
+          [true, null, "Refused: No."],
+          [true, "system", "Refused: The disk is full."],
         ],
       );
     }),

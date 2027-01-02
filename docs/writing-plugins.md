@@ -79,6 +79,21 @@ checkout needs what wsctl is [developed](contributing.md) with. Where it is stan
 and never part of the package, and `package.json` names the versions that the plugin was written with. Drizzle is there as well, for
 a plugin that has [tables](#tables).
 
+### Seeing each change
+
+wsctl reads its plugins when it starts. While you write one, have Node start it again whenever a file of the plugin is saved:
+
+```sh
+node --watch /srv/wsctl/src/main.ts serve
+```
+
+This is for your own machine alone, as whoever is on a page meanwhile waits. What `src/tables.ts` has gained is there after
+`pnpm migration` and `wsctl migrate`, and until then wsctl does not start.
+
+`pnpm check` and your editor say what does not fit. One mistake in a page can be reported twice: where it is, and in `src/index.ts`, as the
+`texts` do not fit a page that is not right. Mend the one in the file of the page first, and read a long message from its last line, which names
+the part that is meant.
+
 ### Trying it against a system on your own machine
 
 wsctl goes to addresses on the internet alone, and only with `https://`. For a system that runs beside it, such as a simulated one,

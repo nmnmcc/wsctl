@@ -31,6 +31,9 @@ const ended = {
   exporter: "Keine Dateien in diesem Format mehr",
   certificateSupplier: "Keine neuen Zertifikate und keine Verlängerungen mehr darüber",
   report: "Keine Berichte mehr daraus",
+  page: "Keine Seiten mehr daraus",
+  section: "Keine Abschnitte mehr daraus",
+  command: "Keine Befehle mehr daraus",
   listener: "Keine Reaktion auf Ereignisse mehr",
 };
 
@@ -1148,11 +1151,16 @@ export const setup: StaffTexts["setup"] = {
       exporter: "Format für Buchhaltungsdateien",
       certificateSupplier: "Zertifikatsanbieter",
       report: "Berichte",
+      page: "Seite",
+      section: "Abschnitt",
+      command: "Befehl",
       listener: "Reaktion auf Ereignisse",
     },
     offQuestion: (name: string) => `${name} ausschalten`,
     offConsequence: (brought) =>
       Array.join([...Array.map(brought, (one) => ended[one]), "Einstellungen und Daten bleiben"], "; "),
+    noPages: "Keine eingeschaltete Erweiterung hat Seiten",
+    readers: { staff: "Team", customers: "Kunden" },
     remains: "Daten entfernter Erweiterungen",
     forget: "Löschen",
     forgetQuestion: (name: string) => `Daten von ${name} löschen`,

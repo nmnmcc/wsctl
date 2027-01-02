@@ -8,7 +8,7 @@ import { titles } from "../customer/titles.ts";
 const plural = pluralOf("en");
 
 /** What a plugin can bring. */
-type Brought = ModuleKind | "listener" | "report";
+type Brought = ModuleKind | "command" | "listener" | "page" | "report" | "section";
 
 /** What ends when a plugin is switched off, by what it brings. */
 const ended: Record<Brought, string> = {
@@ -35,6 +35,9 @@ const ended: Record<Brought, string> = {
   exporter: "No more files in this format",
   certificateSupplier: "No new certificates and no renewals through it",
   report: "No more of its reports",
+  page: "No more of its pages",
+  section: "No more of its sections",
+  command: "No more of its commands",
   listener: "No more reactions to events",
 };
 
@@ -1200,11 +1203,17 @@ export const setup = {
       exporter: "Format of accounting files",
       certificateSupplier: "Certificate supplier",
       report: "Reports",
+      page: "Page",
+      section: "Section",
+      command: "Command",
       listener: "Reaction to events",
     },
     offQuestion: (name: string) => `Turn off ${name}`,
     offConsequence: (brought: ReadonlyArray<Brought>): string =>
       Array.join([...Array.map(brought, (one) => ended[one]), "settings and records stay"], "; "),
+    noPages: "No plugin that is on has pages",
+    /** For whom a page is. */
+    readers: { staff: "Staff", customers: "Customers" },
     remains: "Data of removed plugins",
     forget: "Delete",
     forgetQuestion: (name: string) => `Delete data of ${name}`,

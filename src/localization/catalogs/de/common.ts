@@ -184,6 +184,8 @@ export const common: Common = {
   carriedOut: (deed) => `Erledigt: ${deed}`,
   turnOn: (name) => `„${name}“ einschalten`,
   turnOff: (name) => `„${name}“ ausschalten`,
+  switchOn: "Einschalten",
+  switchOff: "Ausschalten",
   effects: "Auswirkungen",
   moreEffects: (count) => `${count} weitere`,
   late: (days: Count): string =>

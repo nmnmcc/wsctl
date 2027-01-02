@@ -42,6 +42,8 @@ describe("The menu of staff", () => {
     // A section stands on the page of a record, and has no place in the menu.
     assert.isFalse(found([{ ...calls, name: PluginPageName.make("our-phones:recent"), on: "Service", area: null }]));
     assert.isTrue(found([{ ...calls, name: PluginPageName.make("our-phones:calls"), on: null, area: null }]));
+    // Whoever comes to their list otherwise reads there that there are none.
+    assert.isTrue(Navigation.isThere(site, "PluginPages"));
   });
 
   it("has four areas at the end of a small window, those that one opens on the way first", () => {

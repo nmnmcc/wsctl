@@ -8,7 +8,7 @@ import * as Loader from "#server/plugins/Loader";
 import * as Scaffold from "#server/plugins/Scaffold";
 
 import { codes, Ended } from "./Ending.ts";
-import { strangeIn, writtenAs } from "./Given.ts";
+import { strangeIn, unfitIn, writtenAs } from "./Given.ts";
 
 type Read = Pick<Loader.Found, "name" | "origin" | "problems" | "source" | "version">;
 
@@ -150,6 +150,22 @@ export const run = Effect.fnUntraced(function* ({
       ),
     ),
   );
+  const unfit = unfitIn(found.value.settings, told);
+  if (Array.isReadonlyArrayNonEmpty(unfit)) {
+    return yield* new Ended({
+      code: codes.usage,
+      says: Array.join(
+        Array.flatMap(unfit, ({ expected, name }) => [
+          `${command} cannot do anything with ${name}: ${expected}.`,
+          ...Array.map(
+            Array.filter(fields, (field) => field.name === name),
+            (field) => `  ${askedFor(field)}`,
+          ),
+        ]),
+        "\n",
+      ),
+    });
+  }
   const lines = yield* PluginCommands.run(found.value, { ...blankSettings(fields), ...told });
   return yield* Effect.forEach(lines, (line) => Console.log(line), { discard: true });
 });

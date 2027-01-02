@@ -288,11 +288,18 @@ export const run = Effect.fn("Enrolment.run")(function* (
   return forgotten;
 }, Effect.orDie);
 
-/** What the tables still lack of what plugins bring, and what they have that is gone. */
+/**
+ * What the tables still lack of what plugins bring, and what they have that is gone. As long as there is a plugin that cannot
+ * be loaded, nobody knows what it brings, so that nothing is said to be gone.
+ */
 export const progress = Effect.fn("Enrolment.progress")(
   function* (candidates: ReadonlyArray<Candidate>) {
-    const { added, gone } = yield* differing(fitting(candidates));
-    return { pending: Array.map(added, written), gone: Array.map(gone, written) };
+    const there = fitting(candidates);
+    const { added, gone } = yield* differing(there);
+    return {
+      added: Array.map(added, written),
+      gone: there.length === candidates.length ? Array.map(gone, written) : [],
+    };
   },
   Effect.catchTag("SchemaError", Effect.die),
 );

@@ -62,6 +62,7 @@ import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
 import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
+import type { Tallies } from "./Tallies.ts";
 import * as Themes from "./Themes.ts";
 import { catalogFor, type Wording, wordingFor } from "./Wording.ts";
 
@@ -581,6 +582,7 @@ export class Postman extends Context.Service<
         | SecureRandom.SecureRandom
         | Site
         | Storage
+        | Tallies
         | Vault
       >();
       return Postman.of({

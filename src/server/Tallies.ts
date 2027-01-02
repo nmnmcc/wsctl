@@ -32,6 +32,7 @@ import type {
   CustomerId,
   DownloadVersionId,
   IdentityProviderId,
+  OccasionId,
   PromotionId,
 } from "#domain/Ids";
 import type { ModuleName } from "#domain/Modules";
@@ -41,6 +42,7 @@ import type { PromotionRefusal } from "#domain/Promotions";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { countryOf } from "./NetworkCountries.ts";
+import { Occasion } from "./Occasion.ts";
 import { office, onItsOwn } from "./Operation.ts";
 
 const { applicationDays, applications, blockDays, blocks, captchaDays, identityProviderDays, identityProviders } =
@@ -104,6 +106,8 @@ interface Lapse {
   readonly customerId: CustomerId | null;
   readonly request: string;
   readonly response: string;
+  /** So whoever reads of a page that could not be shown finds the plugin that was asked for it. */
+  readonly occasion: OccasionId | null;
   readonly createdAt: DateTime.Utc;
 }
 
@@ -405,7 +409,11 @@ export class Tallies extends Context.Service<
     /** Counts that somebody was asked for a solved puzzle, which has turned them away unless it is solved after all. */
     readonly puzzle: (asked: Asked, state: "asked" | "solved") => Effect.Effect<void>;
     /** Keeps what a module could not do. Of many times within a few seconds, the last one is enough. */
-    readonly lapse: (module: ModuleName, action: string, last: Omit<Lapse, "createdAt">) => Effect.Effect<void>;
+    readonly lapse: (
+      module: ModuleName,
+      action: string,
+      last: Omit<Lapse, "createdAt" | "occasion">,
+    ) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
     /** Forgets what is old on a day on which nothing is counted, which whatever is written down does otherwise. */
@@ -507,8 +515,9 @@ export class Tallies extends Context.Service<
         signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
         refuse: (promotionId, rule) => oneMore(refused, new Refused({ promotionId, rule })),
         lapse: (module, action, last) =>
-          Effect.map(DateTime.now, (createdAt) => {
-            MutableHashMap.set(lapsed, new Failed({ module, action }), { ...last, createdAt });
+          Effect.gen(function* () {
+            const kept = { ...last, occasion: yield* Occasion, createdAt: yield* DateTime.now };
+            MutableHashMap.set(lapsed, new Failed({ module, action }), kept);
           }),
         check: (place, how) =>
           another(checked, place, { asked: 0, passed: 0 }, (before) => ({ ...before, [how]: before[how] + 1 })),

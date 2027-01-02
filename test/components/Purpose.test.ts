@@ -76,6 +76,10 @@ const Everything = Component.provide(
           }),
           Button(h, { key: "line", props: { subject: null, label: "Cancel request", look: "text" } }),
           Button(h, { key: "codes", props: { subject: null, label: "Email codes", isOn: true } }),
+          Button(h, {
+            key: "switch",
+            props: { subject: null, label: "Loyalty", isOn: true, doubt: { question: "Turn off Loyalty" } },
+          }),
           ...Array.map([true, false], (isOn) =>
             Renewal(h, {
               key: `${isOn}`,
@@ -132,6 +136,10 @@ layer(services, { buildPerTest: true })("What somebody has asked for", (test) =>
       yield* play.click(button("Remove"));
       yield* play.click(Locator.inside(HtmlLocator.role("alertdialog"), button("Remove")));
       yield* play.expect(read).toHaveText("Remove Mara Weber?, null");
+      // The name of a switch does not say which way it goes.
+      yield* play.click(HtmlLocator.role("switch", { name: "Loyalty" }));
+      yield* play.click(Locator.inside(HtmlLocator.role("alertdialog"), button("Ausschalten")));
+      yield* play.expect(read).toHaveText("Turn off Loyalty, null");
       yield* play.click(button("Lock"));
       yield* play.expect(read).toHaveText("Lock, Work laptop");
       yield* play.click(button("Call page"));

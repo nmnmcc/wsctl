@@ -179,6 +179,8 @@ export const common: SharedMessages["common"] = {
   carriedOut: (deed) => `Hecho: ${deed}`,
   turnOn: (name) => `Activar “${name}”`,
   turnOff: (name) => `Desactivar “${name}”`,
+  switchOn: "Activar",
+  switchOff: "Desactivar",
   effects: "Efectos",
   moreEffects: (count) => `${count} más`,
   late: (days: Count): string =>

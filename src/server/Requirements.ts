@@ -112,7 +112,7 @@ const firstLine = (text: string): string => Array.headNonEmpty(String.split(text
 
 /** Whether the tables are as this version of wsctl and its plugins know them. */
 export const ofProgress = (progress: Progress): Check => {
-  const { applied, gone, pending, unknown } = progress;
+  const { added, applied, gone, pending, unknown } = progress;
   if (areCurrent(progress)) return met("MigrationsPending", "The tables are up to date");
   return Array.isReadonlyArrayNonEmpty(unknown)
     ? unmet(
@@ -125,7 +125,9 @@ export const ofProgress = (progress: Progress): Check => {
           ? "The database has no tables yet. Run `wsctl install`, or `wsctl migrate` and then `wsctl serve` to set wsctl up in a browser."
           : Array.isReadonlyArrayNonEmpty(pending)
             ? `The tables are not up to date. Run \`wsctl migrate\`, which applies ${Array.join(pending, ", ")}.`
-            : `What plugins have brought is gone: ${Array.join(gone, ", ")}. If that is a mistake, name them in WSCTL_PLUGINS again. If it is not, run \`wsctl migrate\`, which says what still needs them.`,
+            : Array.isReadonlyArrayNonEmpty(added)
+              ? `The database does not know yet what plugins bring: ${Array.join(added, ", ")}. Run \`wsctl migrate\`.`
+              : `What plugins have brought is gone: ${Array.join(gone, ", ")}. If that is a mistake, name them in WSCTL_PLUGINS again. If it is not, run \`wsctl migrate\`, which says what still needs them.`,
       );
 };
 

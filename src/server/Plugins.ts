@@ -4,11 +4,11 @@
  * asked for, and keeps its settings and tables.
  */
 import { and, eq, inArray, max, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Record, Schema, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { NotFound } from "#domain/Errors";
-import { deeds } from "#domain/Hearing";
+import { deeds, ownDeeds } from "#domain/Hearing";
 import { ModuleName } from "#domain/Modules";
 import { type PluginsView, Remains, schemaOf } from "#domain/Plugins";
 
@@ -19,7 +19,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation } from "./Operation.ts";
 import { newerOf, PluginReleases } from "./PluginReleases.ts";
-import { BroughtReports, Listeners, Plugins } from "./plugins/Loader.ts";
+import { BroughtReports, BroughtSurfaces, Listeners, Plugins } from "./plugins/Loader.ts";
 import { Registry } from "./plugins/Registry.ts";
 import { recordOf, recordsSchema } from "./plugins/Tables.ts";
 
@@ -52,12 +52,18 @@ export const list = Effect.gen(function* () {
   const registry = yield* Registry;
   const listeners = yield* Listeners;
   const reports = yield* BroughtReports;
+  const { commands, customer, staff } = yield* BroughtSurfaces;
+  const pages = [
+    ...Array.map(staff, ({ plugin, view }) => ({ plugin, view, isForStaff: true })),
+    ...Array.map(customer, ({ plugin, view }) => ({ plugin, view, isForStaff: false })),
+  ];
   const newest = yield* PluginReleases.use((releases) => releases.newest);
   const names = Array.flatMap(found, ({ modules, name }) => [name, ...Array.map(modules, Struct.get("name"))]);
   // A plugin and a module of it can have one name. What was done says whose call it was.
   const deed = sql<string>`split_part(${tables.moduleLogs.action}, ' ', 1)`;
-  const whose = sql<"plugin" | "connector" | "module">`case ${deed}
-    when ${deeds.plugin} then 'plugin' when ${deeds.connector} then 'connector' else 'module' end`.as("whose");
+  const whose = sql<"plugin" | "connector" | "module">`case
+    when ${inArray(deed, Record.values(ownDeeds))} then 'plugin'
+    when ${eq(deed, deeds.connector)} then 'connector' else 'module' end`.as("whose");
   const failures = yield* Effect.orDie(
     read
       .select({
@@ -89,8 +95,16 @@ export const list = Effect.gen(function* () {
         Array.filter(reports, (report) => report.plugin === plugin.name),
         ({ view }) => Struct.pick(view, ["name", "title"]),
       ),
+      pages: Array.map(
+        Array.filter(pages, (page) => page.plugin === plugin.name),
+        ({ isForStaff, view }) => ({ ...Struct.pick(view, ["name", "title", "on"]), isForStaff }),
+      ),
+      commands: Array.map(
+        Array.filter(commands, (command) => command.plugin === plugin.name),
+        Struct.pick(["name", "about"]),
+      ),
       hears: listeners.get(plugin.name)?.hears ?? [],
-      hearing: failedOf(plugin.name, "plugin"),
+      own: failedOf(plugin.name, "plugin"),
       modules: Array.map(plugin.modules, (module) => ({
         ...module,
         hears: module.kind === "connector" ? (registry.connector.get(module.name)?.nature.hears ?? []) : [],

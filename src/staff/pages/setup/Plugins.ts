@@ -35,14 +35,18 @@ const more = "plugin";
 const isAdded = ({ source }: PluginView) => source !== "bundled";
 
 /** How often it and what it brings have failed lately. */
-const failuresOf = ({ hearing, modules }: PluginView) =>
-  Array.reduce([hearing, ...modules], 0, (sum, { failures }) => sum + failures);
+const failuresOf = ({ modules, own }: PluginView) =>
+  Array.reduce([own, ...modules], 0, (sum, { failures }) => sum + failures);
+
+const kindOf = ({ on }: PluginView["pages"][number]) => (on === null ? "page" : "section");
 
 /** What ends when a plugin is switched off. */
-const broughtBy = ({ hears, modules, reports }: PluginView) =>
+const broughtBy = ({ commands: added, hears, modules, pages, reports }: PluginView) =>
   Array.dedupe([
     ...Array.map(modules, ({ kind }) => kind),
     ...(Array.isReadonlyArrayNonEmpty(reports) ? ["report" as const] : []),
+    ...Array.map(pages, kindOf),
+    ...(Array.isReadonlyArrayNonEmpty(added) ? ["command" as const] : []),
     ...(Array.isReadonlyArrayNonEmpty(hears) ? ["listener" as const] : []),
   ]);
 
@@ -113,8 +117,20 @@ export const Plugins = Html.component({
       };
 
       const About = (plugin: PluginView) => {
-        const { about, enabled, hearing, hears, modules, name, newer, origin, reports } = plugin;
-        const failedAt = Array.filterMap([{ ...hearing, name }, ...modules], ({ failedAt: at, name: module }) =>
+        const {
+          about,
+          commands: added,
+          enabled,
+          hears,
+          modules,
+          name,
+          newer,
+          origin,
+          own: itself,
+          pages,
+          reports,
+        } = plugin;
+        const failedAt = Array.filterMap([{ ...itself, name }, ...modules], ({ failedAt: at, name: module }) =>
           at === null ? Result.failVoid : Result.succeed({ at, module }),
         );
         return Part(
@@ -126,7 +142,7 @@ export const Plugins = Html.component({
             [own.packed, h.code(origin)],
             [
               own.brings,
-              Array.isReadonlyArrayEmpty(modules) && Array.isReadonlyArrayEmpty(reports)
+              Array.isReadonlyArrayEmpty([...modules, ...reports, ...pages, ...added])
                 ? null
                 : h.ul.children(
                     ...Array.map(modules, ({ kind, label, name: module }) =>
@@ -148,6 +164,30 @@ export const Plugins = Html.component({
                             : words.translate(title),
                           kindAs(own.kind.report),
                         ),
+                    ),
+                    ...Array.map(pages, (page) => {
+                      const isOpen =
+                        page.on === null && Array.some(visit.site.pluginPages, (one) => one.name === page.name);
+                      return h.li
+                        .key(page.name)
+                        .children(
+                          isOpen
+                            ? h.a
+                                .attr("href", StaffRoute.PluginPage.href({ params: { name: page.name } }))
+                                .children(words.translate(page.title))
+                            : words.translate(page.title),
+                          kindAs(
+                            format.list([
+                              own.kind[kindOf(page)],
+                              page.isForStaff ? own.readers.staff : own.readers.customers,
+                            ]),
+                          ),
+                        );
+                    }),
+                    ...Array.map(added, (command) =>
+                      h.li
+                        .key(`command ${command.name}`)
+                        .children(h.code(`${name} ${command.name}`), kindAs(own.kind.command)),
                     ),
                   ),
             ],

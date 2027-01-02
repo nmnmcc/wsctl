@@ -263,7 +263,7 @@ export const calls = Effect.fn("Logs.calls")(function* (
 const attemptsAround = 5;
 const longestProblem = 200;
 
-/** Who did the first thing that the log knows of something that was begun. */
+/** Who did the first thing that the log knows of something that was begun. What came to nothing has left nobody there. */
 const starterOf = Effect.fnUntraced(function* (occasion: OccasionId) {
   const { read } = yield* Database;
   const found = yield* read.query.activities.findFirst({
@@ -272,10 +272,11 @@ const starterOf = Effect.fnUntraced(function* (occasion: OccasionId) {
     where: { occasion },
     orderBy: { id: "asc" },
   });
-  return found === undefined || found.actor === "system"
-    ? null
-    : { actor: found.actor, program: found.program, name: nameOf(found) };
+  return found === undefined ? null : { actor: found.actor, program: found.program, name: nameOf(found) };
 });
+
+/** What nothing has led to, wsctl has done by itself. */
+const itself = { actor: "system", program: null, name: null } as const;
 
 /** One time that another system was asked, with what was said, and how the same went before and after it. */
 export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
@@ -304,7 +305,7 @@ export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
   const attempts = yield* Effect.forEach(
     [...Array.reverse(later), ...(yield* around("lte", "desc"))],
     ({ occasion: its, response, ...attempt }) =>
-      Effect.map(its === null ? Effect.succeed(null) : starterOf(its), (by): CallAttempt => ({
+      Effect.map(its === null ? Effect.succeed(itself) : starterOf(its), (by): CallAttempt => ({
         ...attempt,
         by,
         problem: attempt.failed ? lineOf(response, longestProblem) : null,

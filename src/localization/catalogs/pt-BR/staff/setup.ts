@@ -31,6 +31,9 @@ const ended = {
   exporter: "Sem mais arquivos neste formato",
   certificateSupplier: "Sem novos certificados e sem renovações por ele",
   report: "Sem os relatórios dele",
+  page: "Sem as páginas dele",
+  section: "Sem as seções dele",
+  command: "Sem os comandos dele",
   listener: "Sem reação a eventos",
 };
 
@@ -1220,11 +1223,16 @@ export const setup: StaffTexts["setup"] = {
       exporter: "Formato de arquivos contábeis",
       certificateSupplier: "Fornecedor de certificados",
       report: "Relatórios",
+      page: "Página",
+      section: "Seção",
+      command: "Comando",
       listener: "Reação a eventos",
     },
     offQuestion: (name: string) => `Desativar ${name}`,
     offConsequence: (brought) =>
       Array.join([...Array.map(brought, (one) => ended[one]), "configurações e registros permanecem"], "; "),
+    noPages: "Nenhum plugin ativado tem páginas",
+    readers: { staff: "Equipe", customers: "Clientes" },
     remains: "Dados de plugins removidos",
     forget: "Excluir",
     forgetQuestion: (name: string) => `Excluir os dados de ${name}`,

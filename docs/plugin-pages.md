@@ -73,8 +73,8 @@ names: `products`, `billing`, `support` or `account`. The [API](api.md) has them
 - **`needs`** is what somebody has to be allowed to do to see it: for staff a permission of wsctl, which [roles](security.md#roles) grant, and for
   customers one of those that an owner gives a member. Nobody else finds it. A member who gets to one website only sees no page of a plugin, as that is about the whole account.
 - **`parts`** are what it shows, from top to bottom: `Part.facts` with a name for each value, `Part.table`, `Part.notice` for a sentence or two
-  that stand out, and `Part.text`. What is in a fact or in a column has a kind, as in a [report](#a-report), and `Link` besides, for an address. The text of a part keeps its
-  lines, and nothing in it is markup.
+  that stand out, and `Part.text`. What is in a fact or in a column has one of the [kinds of values](#the-kinds-of-values). A notice is `{ look, text }`, whose `look` is
+  `info`, `good`, `warn` or `bad`. The text of a part keeps its lines, and nothing in it is markup.
 - **`read`** gives what is in each part, or `null` for one that is not there now. A text is in the language that it is told, or in each that the plugin has, as `Plugin.translated` gives it. `read` is told who looks, their language, the day and the time zone,
   and on a page for customers the `customerId`. **Read only what is of that account**: wsctl cannot know whose a row is that you have read. It
   has ten seconds, and is asked each time, as nothing of its answer is kept.
@@ -213,9 +213,7 @@ export const charges = Report.make({
 });
 ```
 
-- `columns` have a kind each, which says how a value is written: a `Day` as the reader writes days, `Money` with its currency, a
-  `Record` as a link to a customer, an invoice or anything else that has a page, a `ServiceStatus` in the words of wsctl. `Report.Cell`
-  in the [reference](writing-plugins.md#reference) has them all. Where nothing is known, the value is null.
+- `columns` have one of the [kinds of values](#the-kinds-of-values) each. Where nothing is known, the value is null.
 - `span` is the time that it is about unless somebody asks for another, such as `this_month`, and null if it is about the
   present. `rows` is told the first and the last day, today, and your time zone.
 - `totals` are the columns that are added up, `Count`, `Decimal` and `Money` alone, and money for each currency by itself. `picture`
@@ -229,6 +227,34 @@ report that reads its rows in parts is never in memory as a whole.
 
 Each report has a permission of its own, which [roles](security.md#roles) grant one by one or with all reports. So it says no more than whoever
 sees it is meant to know: what it reads is not narrowed down to what they may see elsewhere.
+
+## The kinds of values
+
+What is in a column of a report, or in a fact or a column of a page, has a kind. It says what the plugin gives, and wsctl writes
+that as the reader does: a day in their order, an amount with its currency, a status in their language. Any of them can be null.
+
+| Kind                                                                                                                                                                                                        | What the plugin gives                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Text`                                                                                                                                                                                                      | A text, or one in several languages, as `Plugin.translated` gives it                                                                                                    |
+| `Count`                                                                                                                                                                                                     | A whole number                                                                                                                                                          |
+| `Decimal`                                                                                                                                                                                                   | Any number                                                                                                                                                              |
+| `Money`                                                                                                                                                                                                     | `{ amount, currency: { code, decimals } }`. `amount` counts the smallest unit, such as cents, and is made with the module `Money`                                       |
+| `Rate`                                                                                                                                                                                                      | A share in thousandths of a percent: 19000 is 19 %                                                                                                                      |
+| `Day`, `Month`                                                                                                                                                                                              | A day such as `"2027-01-31"`. A month is given by its first day                                                                                                         |
+| `Weekday`                                                                                                                                                                                                   | From 1, which is Monday, to 7                                                                                                                                           |
+| `Moment`                                                                                                                                                                                                    | A `DateTime.Utc`, as Effect has it and as the tables give it                                                                                                            |
+| `Answer`                                                                                                                                                                                                    | `true` or `false`, written as yes or no                                                                                                                                 |
+| `Record`                                                                                                                                                                                                    | `{ name, about }`. `about` is what the name leads to, such as `{ _tag: "Customer", id }` with the same for `Service`, `Domain`, `Invoice`, `Ticket` and others, or null |
+| `Link`                                                                                                                                                                                                      | `{ name, address }`. `address` is a page of wsctl, such as `/services`, or begins with `https://`                                                                       |
+| `Domain`                                                                                                                                                                                                    | The name of a domain                                                                                                                                                    |
+| `Country`, `Language`                                                                                                                                                                                       | A code such as `JP`, and one such as `ja`                                                                                                                               |
+| `Network`                                                                                                                                                                                                   | An IP address, or a network such as `192.0.2.0/24`, as the tables give it                                                                                               |
+| `Module`, `Gateway`, `Registrar`                                                                                                                                                                            | The name of a panel, a payment provider or a registrar, such as `stripe`. wsctl writes what it is called                                                                |
+| `CustomerStatus`, `ServiceStatus`, `DomainStatus`, `InvoiceStatus`, `OrderStatus`, `QuoteStage`, `Document`, `Cycle`, `NewsChoice`, `DisputeState`, `DisputeCause`, `PursuitStep`, `Leading`, `Certificate` | One of the words that the tables and the [API](api.md) have for it, such as `active`                                                                                    |
+| `Suspension`, `CreditReason`, `Cause`                                                                                                                                                                       | Why something is suspended, was credited or ended, as the tables have it                                                                                                |
+| `Age`, `Source`, `Expiring`, `Movement`, `Awaited`, `Term`, `Origin`                                                                                                                                        | The same for what the reports of wsctl say. They are for reports alone                                                                                                  |
+
+`Report.Cell` in the [reference](writing-plugins.md#reference) has the schema of each.
 
 ## A decider
 

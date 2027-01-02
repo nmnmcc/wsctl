@@ -1,8 +1,9 @@
 /** The plugins of an installation, as staff see them, and where their tables are. */
-import { Schema, String } from "effect";
+import { Schema, String, Struct } from "effect";
 
 import { EventName } from "./Hooks.ts";
 import { AccountKind, ModuleKind, ModuleName, Words } from "./Modules.ts";
+import { PluginPage } from "./PluginPages.ts";
 import { PluginReportName } from "./Reports.ts";
 
 /**
@@ -44,10 +45,16 @@ export const PluginView = Schema.Struct({
     }),
   ),
   reports: Schema.Array(Schema.Struct({ name: PluginReportName, title: Words })),
+  /** Its pages, and its sections on the pages of records, with whom each is for. */
+  pages: Schema.Array(
+    Schema.Struct({ ...Struct.pick(PluginPage.fields, ["name", "title", "on"]), isForStaff: Schema.Boolean }),
+  ),
+  /** What it adds to the command line, where `wsctl plugins run` runs it. */
+  commands: Schema.Array(Schema.Struct({ name: ModuleName, about: Schema.String })),
   /** What it is told of when it has happened, besides what its connectors are told of. */
   hears: Schema.Array(EventName),
-  /** How it has dealt with that. */
-  hearing: Schema.Struct(Failures),
+  /** How it has dealt with that, and with all else that is asked of itself and not of one of its modules. */
+  own: Schema.Struct(Failures),
   /** Whether it is asked for anything. One that is off keeps its settings and tables. */
   enabled: Schema.Boolean,
 });

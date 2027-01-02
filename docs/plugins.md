@@ -117,7 +117,8 @@ WSCTL_PLUGINS=@acme/wsctl-pay@1.4.0,/srv/wsctl/plugins/our-bank
 
 `wsctl plugins install` installs the npm packages that it names into `plugins` in `WSCTL_DATA_DIR`, with a lockfile and
 without running any script of theirs. Then it says of each of them whether it would load, and why not. Of those that come with
-wsctl it only says how many load, and names one if it does not. `wsctl plugins` says the same without installing anything.
+wsctl it only says how many load, and names one if it does not. `wsctl plugins` says the same without installing anything. Neither
+asks the database, so that both work before there is one: whether a plugin is [on](#on-off-and-gone) stands under **Settings → Plugins**.
 `wsctl migrate` brings the [tables](writing-plugins.md#tables) of the plugins up to date after those of wsctl, and has the database know what
 the plugins bring. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
 removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
@@ -149,7 +150,7 @@ Every command that needs the plugins then names each one that cannot be loaded, 
 **Settings → Plugins** lists every plugin with what it is, where it came from, its version, and a switch. Those that have
 failed in the last 30 days come first, and say how often. What fails is a call of something that it brings, and each time that it
 heard of an event and did not come to an end with it, also while it will be told again. The name of one opens more below
-the list: its own name, its package, what it **Provides** with links to where each is set up, the events that it [hears
+the list: its own name, its package, what it **Provides**, which is its modules, reports, pages, sections and commands with links to where each is set up or seen, the events that it [hears
 of](writing-plugins.md#hearing-of-what-happens), how often it failed, and the last time, with a link to **Operations → Logs → Module calls**, where it
 stands with what it said.
 

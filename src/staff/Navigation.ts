@@ -376,7 +376,7 @@ export const maySee = ({ needsSecondStep, needsService, permissions }: Session, 
   );
 };
 
-type Installation = Pick<SiteView, "pluginPages" | "projects">;
+type Installation = Pick<SiteView, "projects">;
 
 /** The pages of projects, which nobody sees while the operator does without them. Their rules stay to be found. */
 const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
@@ -391,15 +391,18 @@ const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
 
 /** Whether the installation has a page, as the operator has set it up. */
 export const isThere = (site: Installation, tag: StaffRoute["_tag"]): boolean =>
-  tag === "PluginPages"
-    ? Array.isReadonlyArrayNonEmpty(pagesIn(site))
-    : site.projects || !Array.contains(ofProjects, tag);
+  site.projects || !Array.contains(ofProjects, tag);
 
 /** The pages that an administrator gets to. If the first of those that share a place is not among them, the next one is. */
-export const sectionsFor = (session: Session, site: Installation): ReadonlyArray<Section> => {
+export const sectionsFor = (
+  session: Session,
+  site: Installation & Pick<SiteView, "pluginPages">,
+): ReadonlyArray<Section> => {
   const isOpen = ({ tag }: Entry) =>
     (tag === "Setup" ? Array.isReadonlyArrayNonEmpty(setupFor(session, site)) : maySee(session, tag)) &&
-    isThere(site, tag);
+    isThere(site, tag) &&
+    // A list of nothing needs no place.
+    (tag !== "PluginPages" || Array.isReadonlyArrayNonEmpty(pagesIn(site)));
   return pipe(
     all,
     Array.map((section) => ({
