@@ -307,6 +307,8 @@ export const Activity = Schema.TaggedUnion({
   InvoicePaid: Invoice,
   LateFeeAdded: { ...Invoice, fee: Money },
   PaymentReceived: { ...Invoice, ...Movement, amount: Money, gateway: Text },
+  /** It was paid with credit, or a part of it was. */
+  CreditUsed: { ...Invoice, amount: Money },
   PaymentRefunded: { ...Invoice, ...Returning, amount: Money },
   /** It was taken out of the books, as it never was one. */
   PaymentStruck: { ...Invoice, ...Returning, amount: Money },

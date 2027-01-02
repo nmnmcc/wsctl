@@ -271,6 +271,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NumberAdvanced: ({ document, number }) => `次の番号を設定：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `請求書 ${number} に対する ${format.money(amount)} を受領（${gateway}、${reference}）`,
+  CreditUsed: ({ invoice: number, amount }) => `請求書 ${number} のうち ${format.money(amount)} を残高で支払い`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `請求書 ${number} の支払い ${reference} のうち ${format.money(amount)} を返金`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>

@@ -115,6 +115,7 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceCancelled: "已取消账单",
     LateFeeAdded: "已加收逾期费用",
     PaymentReceived: "已收到付款",
+    CreditUsed: "账单已使用余额支付",
     PaymentRefunded: "已退还付款",
     RefundFailed: "退款失败",
     PaymentCredited: "付款已转为余额",
