@@ -406,11 +406,26 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
   test.effect("does not let customers keep other systems busy", () =>
     Effect.gen(function* () {
       const { cookie, domain } = yield* served;
-      const ask = statusOf(`/domains/${domain.id}/information`, cookie);
-      const answers = yield* Effect.forEach(Array.range(1, 61), () => ask);
-      assert.deepStrictEqual(Array.dedupe(Array.take(answers, 60)), [200]);
+      const lock = statusOf(`/domains/${domain.id}/lock`, cookie, "PUT", { isLocked: false });
+      const answers = yield* Effect.replicateEffect(lock, 61);
+      assert.deepStrictEqual(Array.dedupe(Array.take(answers, 60)), [204]);
       assert.strictEqual(answers[60], 429);
     }),
+  );
+
+  test.effect(
+    "lets customers look at all that they have, whatever they have changed, and no program ask without end",
+    () =>
+      Effect.gen(function* () {
+        const { cookie, domain, service } = yield* served;
+        const change = statusOf(`/domains/${domain.id}/lock`, cookie, "PUT", { isLocked: false });
+        const look = statusOf(`/services/${service.id}/backups`, cookie);
+        yield* Effect.replicateEffect(change, 60);
+        const looks = yield* Effect.replicateEffect(look, 121);
+        assert.deepStrictEqual(Array.dedupe(Array.take(looks, 120)), [200]);
+        assert.strictEqual(looks[120], 429);
+        assert.strictEqual(yield* change, 429);
+      }),
   );
 
   test.effect("has staff set up, stop and end a service", () =>

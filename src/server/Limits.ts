@@ -71,6 +71,13 @@ export const mailsToAddress: Shares = { each: { limit: 10, window: "1 day" }, al
 /** Counts an order of a customer. Each raises an invoice, sends mail and may have a panel set something up. */
 export const allowOrder = (customerId: CustomerId) => allow(["order", customerId], { limit: 30, window: "1 hour" });
 
+/**
+ * Counts how many things a customer asks panels and registrars, who only looks. Pages do so by themselves, each up to five
+ * at once, so this is for everybody of an account who goes through all that it has, and not for a program that never stops.
+ */
+export const allowLooks = (customerId: CustomerId, asked = 1) =>
+  allow(["looks elsewhere", customerId], { limit: 120, window: "1 minute" }, asked);
+
 /** Counts a try for a key, and answers whether there were not too many, for what nobody has to be told of. */
 export const isWithin = (key: Key, limit: Limit) =>
   allow(key, limit).pipe(
