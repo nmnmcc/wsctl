@@ -7,7 +7,7 @@ import { work } from "#components/Proving";
 import type { ActorKind } from "#domain/Actor";
 import { type CaptchaInput, proofOf, type Puzzle } from "#domain/Captcha";
 import type { Unproven } from "#domain/Errors";
-import { UserId } from "#domain/Ids";
+import { AdminId, ApiKeyId, UserId } from "#domain/Ids";
 import { ModuleName } from "#domain/Modules";
 import * as Captcha from "#server/Captcha";
 import * as Connections from "#server/Connections";
@@ -26,6 +26,22 @@ const customer: ActorKind = {
   contactId: null,
   program: null,
   ip: "",
+};
+
+/** A program with a key that the customer has made. */
+const program: ActorKind = {
+  ...customer,
+  program: { keyId: ApiKeyId.make("01948a3e-0000-7000-8000-000000000001"), name: "Shop" },
+};
+
+/** A program with a key of somebody among the staff. */
+const staffProgram: ActorKind = {
+  _tag: "Admin",
+  id: AdminId.make("01948a3e-0000-7000-8000-000000000002"),
+  ip: "",
+  program: { keyId: ApiKeyId.make("01948a3e-0000-7000-8000-000000000003"), name: "Desk", permissions: ["all"] },
+  looksAsId: null,
+  errand: null,
 };
 
 /** What came of showing something: whether it was let through, or else what is to be solved. */
@@ -92,6 +108,25 @@ layer(World.layer, { buildPerTest: true })("Showing that a person is there", (te
 
       yield* choose({ places: [], who: "everybody" });
       assert.strictEqual(yield* outcome(Captcha.check(["domainSearch"], stranger, undefined)), "through");
+    }),
+  );
+
+  test.effect("asks a program with the key of an account where whoever comes is nobody yet", () =>
+    Effect.gen(function* () {
+      yield* choose({ places: ["signIn", "registration", "contact", "checkout", "ticket", "domainSearch"] });
+      // An account has no need to sign in, to make another one or to write as a stranger. With its key one account
+      // would free a bot of the puzzle there.
+      for (const places of [["signIn"], ["registration"], ["contact"], ["registration", "checkout"]] as const) {
+        assert.notStrictEqual(yield* outcome(Captcha.check(places, program, undefined)), "through");
+        assert.strictEqual(yield* outcome(Captcha.check(places, staffProgram, undefined)), "through");
+      }
+      // What it does for its account, it does as before, for everybody as well.
+      yield* operation(Captcha.save({ places: ["signIn", "checkout", "ticket", "domainSearch"], who: "everybody" }));
+      for (const place of ["checkout", "ticket", "domainSearch"] as const) {
+        assert.strictEqual(yield* outcome(Captcha.check([place], program, undefined)), "through");
+      }
+      assert.notStrictEqual(yield* outcome(Captcha.check(["signIn"], program, undefined)), "through");
+      assert.strictEqual(yield* outcome(Captcha.check(["signIn"], staffProgram, undefined)), "through");
     }),
   );
 

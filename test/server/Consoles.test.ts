@@ -209,6 +209,12 @@ layer(served, { buildPerTest: true })("A console that only wsctl gets to", (test
       assert.deepStrictEqual([...(yield* pull)], ["wss://typewriter.example.net/screen?ticket=one"]);
       yield* write("hello");
       assert.deepStrictEqual([...(yield* pull)], ["HELLO"]);
+      // The address lets one browser in. Whoever has read it since, in a history or a log, gets nowhere with it.
+      const { reason } = yield* Effect.flip(browser(address, { cookie, origin }));
+      assert.strictEqual(reason._tag, "SocketOpenError");
+      // So each connection to the machine has an address of its own, and those are counted.
+      const again = yield* browser(Redacted.value((yield* Consoles.open(subject)).url), { cookie, origin });
+      assert.lengthOf([...(yield* again.pull)], 1);
     }).pipe(Effect.scoped),
   );
 
@@ -244,6 +250,9 @@ layer(served, { buildPerTest: true })("A console that only wsctl gets to", (test
         const { reason } = yield* Effect.flip(browser(given, headers));
         assert.strictEqual(reason._tag, "SocketOpenError");
       }
+      // None of them has used up what is the customer's.
+      const { pull } = yield* browser(address, { cookie, origin });
+      assert.lengthOf([...(yield* pull)], 1);
     }).pipe(Effect.scoped),
   );
 });
