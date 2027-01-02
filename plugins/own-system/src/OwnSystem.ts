@@ -126,7 +126,7 @@ const known = ({ data, domain, id, username }: Panel.Held) => ({ service: id, us
 /** All that the system may need to make an account, or to make it as it is to be. */
 const wanted = (account: Panel.Account, { plan }: Settings) => {
   const { fields, options, owner, quantity, sshKey } = account;
-  const { company, country, email, isProven, language, name } = owner;
+  const { company, country, email, isConfirmed, language, name } = owner;
   return {
     ...known(account),
     plan,
@@ -134,7 +134,7 @@ const wanted = (account: Panel.Account, { plan }: Settings) => {
     options,
     fields: Record.map(fields, Redacted.value),
     sshKey,
-    customer: { name, company, email, isEmailConfirmed: isProven, language, country },
+    customer: { name, company, email, isEmailConfirmed: isConfirmed, language, country },
   };
 };
 

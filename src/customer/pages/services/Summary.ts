@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { DownloadButton, LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
+import { inFront } from "#components/Deeds";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { limitIn } from "#components/Metering";
@@ -530,10 +531,14 @@ export const Summary = Html.component({
             }),
             Front(h, {
               key: "deed",
-              props: { title: Option.isNone(asked) ? null : words.translate(asked.value.label), name: "deed" },
+              props: { title: Option.isNone(asked) ? null : words.translate(asked.value.label), name: inFront },
               slots: {
                 form:
-                  Option.isSome(asked) && DeedForm(h, { key: asked.value.name, props: { service, deed: asked.value } }),
+                  Option.isSome(asked) &&
+                  DeedForm(h, {
+                    key: asked.value.name,
+                    props: { id: service.id, deed: asked.value, back: hrefOf(service) },
+                  }),
               },
             }),
             Front(h, {

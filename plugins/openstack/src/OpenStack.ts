@@ -124,7 +124,7 @@ const Volume = Schema.Struct({
 });
 
 /** Where the cloud has a page with the screen of a machine. */
-const Screen = Schema.Struct({ remote_console: Schema.Struct({ url: Schema.URLFromString }) });
+const Screen = Schema.Struct({ remote_console: Schema.Struct({ url: Http.Link }) });
 
 /** What wsctl keeps of a machine. */
 const Id = Schema.String.check(Schema.isUUID());

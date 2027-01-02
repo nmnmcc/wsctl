@@ -1,6 +1,6 @@
 /** What a website is made of, as HestiaCP keeps it: databases, accounts for FTP, its PHP, and what cron does for it. */
 import { Failure, type Panel } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Record, Schema, String } from "effect";
+import { Array, Effect, Option, Record, Redacted, Schema, String } from "effect";
 
 import { type Commands, passwordIn } from "./Mail.ts";
 
@@ -129,9 +129,9 @@ export const toolsOf = ({ read, run }: Commands): Panel.PanelTools => {
         ),
       add: ({ username }, { command, schedule }) =>
         // HestiaCP writes it into its list of tasks as it is, which nobody can read then.
-        String.includes("\\")(command)
+        String.includes("\\")(Redacted.value(command))
           ? Failure.refused("HestiaCP keeps no command with a backslash.")
-          : Effect.asVoid(run("v-add-cron-job", username, ...String.split(schedule, " "), command)),
+          : Effect.asVoid(run("v-add-cron-job", username, ...String.split(schedule, " "), Redacted.value(command))),
       remove: ({ username }, id) => Effect.asVoid(run("v-delete-cron-job", username, id)),
     },
   };

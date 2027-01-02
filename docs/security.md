@@ -570,7 +570,7 @@ Some things are for the customer alone, and staff cannot do them there even if t
 - see or change how somebody signs in, or read the mails about that,
 - whatever a customer is [asked for again](#before-what-weighs-much), such as seeing a transfer code, or changing the records
   of a domain or where money goes,
-- go to the panel of a service, which on their own pages needs **Passwords and transfer codes**,
+- go to the panel of a service, which on their own pages needs **Passwords, transfer codes and license keys**,
 - add a way to pay that only its holder can give, such as a bank account into which they sign in.
 
 A charge of a kept way to pay that staff start there is told to the provider as one that the customer did not start.
@@ -780,8 +780,10 @@ have the secret, choose **Ends immediately** when you replace it.
 Whoever writes the application reads the same in what wsctl answers it: beside `error`, which has the word of the standard,
 `error_description` says in English what is wrong, such as a code that is over or a `redirect_uri` that is another one.
 
-Some things wsctl does not do as a provider: it tells no application that somebody has signed out at wsctl, and applications do
-not register themselves. Staff do not sign in to these applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal), or was
+That somebody has signed out at wsctl, an application hears if you [enter an address of it for that](#telling-an-application).
+
+Some things wsctl does not do as a provider: applications do not register themselves, and staff do not sign in to these
+applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal), or was
 [let in](#a-second-step-that-is-lost) without their second step, has not shown who they are, so they sign in once on their way to an application, and an application that asks with `prompt=none` gets `login_required`.
 
 wsctl changes the key with which it signs every 90 days, by itself. The new key stands beside the old one in `/oauth/keys` for a
@@ -838,8 +840,9 @@ entered nobody is sent: they are at the sign-in of wsctl then.
 
 An application keeps people signed in on its own, whatever happens here. To have it sign them out as well, enter an address
 of it under **URL for sign-out notices**, if it speaks
-[OpenID Connect Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html). The address begins with `https://`, and has to be
-on the internet, or in one of your [own networks](configuration.md#where-notifications-and-plugins-may-go) that you have opened to wsctl.
+[OpenID Connect Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html). The address begins with `https://` and is
+on the internet, or it is in one of your [own networks](configuration.md#where-notifications-and-plugins-may-go) that you have opened to wsctl, where it
+can begin with `http://` as well. So you can try it with a program on your own machine.
 
 wsctl tells the application within seconds when a sign-in ends here from which somebody had gone on to it: they sign out, end it
 in the list of their devices, sign out everywhere else or choose a new password, your staff end it, their account goes, or they
@@ -887,7 +890,7 @@ changed the role, and when:
   **Export people**, which is to take those who sign in away as a file.
 - For billing: **Refunds**, **View disputes**, **Respond to disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
-- For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to
+- For services and domains: **Passwords, transfer codes and license keys**, to see and set them and to get into panels, which is also needed to hand one to
   another customer or to have it stand for another account at a panel, and **Panel and registrar actions**, which is also
   needed to end one at once. The activity log keeps who has looked at a password.
 - For settings: **Server panels**, to get into them as the user that wsctl has there.

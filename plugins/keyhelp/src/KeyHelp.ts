@@ -24,7 +24,7 @@ const Plan = Schema.Struct({
 });
 const Plans = Schema.Array(Plan);
 
-const Entrance = Schema.Struct({ url: Schema.URLFromString });
+const Entrance = Schema.Struct({ url: Http.Link });
 
 /** The languages of which KeyHelp says by what it knows them. */
 const spoken = ["en", "de"] as const;

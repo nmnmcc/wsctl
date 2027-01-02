@@ -9,8 +9,7 @@ import { HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
 import { Signing } from "#components/domain/Signing";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { RegistrarClient } from "#components/RegistrarClient";
 import { Rights } from "#components/Rights";
 import { Undo } from "#components/Undo";
@@ -31,7 +30,7 @@ const Page = Component.provide(
     update: ($) => $.model,
     view: (h) => Telling(h, h.reads.words, null, () => h.main(Signing(h, { props: { id } }))),
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer, Undo.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing, Undo.layer],
 );
 
 /** Answers whatever it is asked with these keys. */

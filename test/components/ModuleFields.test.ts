@@ -9,8 +9,7 @@ import { Locator, TestHost } from "effect/ui/testing";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { brought, ModuleFields } from "#components/ModuleFields";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
@@ -92,7 +91,7 @@ const SettingsPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 /** The server demands what the schema of the plugin does, which the page does not have. */
