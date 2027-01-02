@@ -2891,8 +2891,9 @@ then customers find it only at a service that they have. Staff can add it to any
 - It is suspended with its service and runs again with it, and it ends when its service ends.
 - An add-on that is not paid is suspended alone. With **Suspends its service when overdue**, the service is suspended as
   well.
-- Anything can be an add-on, even if it is none of your products: **New add-on** on the page of the service notes its
-  name and its price, and invoices it at once if you want.
+- **New add-on** on the page of a service sells one of these, as a [change](#changing-a-plan) of it does. Anything else can be an
+  add-on too, even if it is none of your products: **Add existing add-on** in the menu there notes its name and its price, and
+  invoices it at once if you want.
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
 
 **Products → Options and add-ons** lists them with the products that they are sold with, their prices, how many services
@@ -3169,7 +3170,8 @@ code that is used up is as unknown to customers as one that never was. All other
 ### Adding a promotion
 
 **New promotion** has the terms on one side, and on the other what they would do to an order: what each thing costs first,
-the taxes, what the renewals cost and when, and what the promotion can take off at most if its number of orders is limited.
+the taxes, what the renewals cost and when, and what the promotion takes off that order, and off as many of them as it is
+limited to.
 Say there who orders, one of your customers or somebody new from a country, on which day, and what is in the cart. The prices
 are those of the store on that day. If they could not use the promotion, the trial says why, with the prices without it. How
 often it was used already does not count.

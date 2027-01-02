@@ -427,7 +427,7 @@ export const catalog: StaffTexts["catalog"] = {
     resume: "再開",
     /** What a promotion would do, while somebody still writes it. */
     trial: {
-      title: "試算",
+      title: "注文の例",
       newcomer: "新規顧客",
       country: "国",
       on: "注文日",
@@ -437,7 +437,7 @@ export const catalog: StaffTexts["catalog"] = {
       includes: (tax: string): string => `${tax} を含む`,
       renewals: "契約の更新",
       listed: "定価",
-      most: "割引総額の上限",
+      taken: "この例での割引額",
       perOrder: "注文ごと",
       total: "合計",
     },

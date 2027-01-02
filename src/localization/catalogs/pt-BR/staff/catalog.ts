@@ -459,7 +459,7 @@ export const catalog: StaffTexts["catalog"] = {
     resume: "Retomar",
     /** What a promotion would do, while somebody still writes it. */
     trial: {
-      title: "Teste",
+      title: "Pedido de exemplo",
       newcomer: "Novo cliente",
       country: "País",
       on: "Data do pedido",
@@ -469,7 +469,7 @@ export const catalog: StaffTexts["catalog"] = {
       includes: (tax: string): string => `Incluindo ${tax}`,
       renewals: "Renovações",
       listed: "Preço de tabela",
-      most: "Maior desconto possível",
+      taken: "Desconto neste exemplo",
       perOrder: "Por pedido",
       total: "Total",
     },

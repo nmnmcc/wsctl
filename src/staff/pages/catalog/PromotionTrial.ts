@@ -18,7 +18,7 @@ import { Cycle } from "#domain/Cycle";
 import type { ExtensionEntry } from "#domain/ExtensionPrices";
 import { CustomerId, ProductId } from "#domain/Ids";
 import { Currency, perhaps } from "#domain/Money";
-import { mostOff, PromotionTrial, type PromotionTrialResult } from "#domain/Promotions";
+import { PromotionTrial, type PromotionTrialResult, wholeOff } from "#domain/Promotions";
 import { CountryCode, Extension } from "#domain/Text";
 import { DomainKind } from "#domain/Vocabulary";
 import { countries } from "#localization/Names";
@@ -291,7 +291,7 @@ export const TriedPromotion = Html.component({
         const { currency, isEstimate, items, renewals, rule, taxes, taxInclusive, total } = result;
         const money = (amount: Amount) => format.money({ amount, currency });
         const expected = (amount: Amount) => format.money(perhaps(isEstimate, { amount, currency }));
-        const most = mostOff(result);
+        const taken = wholeOff(result);
         const prices = <Row extends Priced>() =>
           [
             { name: own.listed, isNumber: true, cell: ({ listed }: Row) => money(listed) },
@@ -359,15 +359,15 @@ export const TriedPromotion = Html.component({
                 ],
               }),
             ),
-          most !== null &&
-            most > 0 &&
+          taken !== null &&
+            taken > 0 &&
             Part(
               h,
-              { title: own.most },
+              { title: own.taken },
               Facts(h, [
-                [own.perOrder, money(most)],
+                [own.perOrder, money(taken)],
                 [promotions.maxUses, maxUses === null ? promotions.unlimited : format.number(maxUses)],
-                [own.total, maxUses === null ? null : h.strong(money(multiplied(most, maxUses)))],
+                [own.total, maxUses === null ? null : h.strong(money(multiplied(taken, maxUses)))],
               ]),
             ),
         );

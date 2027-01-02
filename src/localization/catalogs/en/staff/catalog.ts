@@ -441,7 +441,7 @@ export const catalog = {
     resume: "Resume",
     /** What a promotion would do, while somebody still writes it. */
     trial: {
-      title: "Trial",
+      title: "Example order",
       newcomer: "New customer",
       country: "Country",
       on: "Order date",
@@ -451,7 +451,7 @@ export const catalog = {
       includes: (tax: string): string => `Including ${tax}`,
       renewals: "Renewals",
       listed: "List price",
-      most: "Largest possible discount",
+      taken: "Discount in this example",
       perOrder: "Per order",
       total: "Total",
     },

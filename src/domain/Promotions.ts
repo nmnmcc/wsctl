@@ -319,8 +319,8 @@ export const PromotionTrialResult = Schema.Struct({
 });
 export type PromotionTrialResult = typeof PromotionTrialResult.Type;
 
-/** The most that a promotion takes off one such order and all its renewals. Nothing, if that has no end. */
-export const mostOff = ({ items, renewals }: PromotionTrialResult): Amount | null =>
+/** What a promotion takes off such an order and all its renewals. Nothing, if that has no end. */
+export const wholeOff = ({ items, renewals }: PromotionTrialResult): Amount | null =>
   Array.some(renewals, ({ off, times: count }) => count === null && off > 0)
     ? null
     : Array.reduce(

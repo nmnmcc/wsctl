@@ -4,7 +4,7 @@ import { Array, Effect, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { Discount } from "#domain/Discount";
-import { mostOff, PromotionCode, type PromotionInput, type PromotionTrial } from "#domain/Promotions";
+import { wholeOff, PromotionCode, type PromotionInput, type PromotionTrial } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode, Extension } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
@@ -288,8 +288,8 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
       } as const;
       assert.deepStrictEqual((yield* trial({}, order)).renewals, [usual]);
       // The first payment and three renewals, or no end at all.
-      assert.strictEqual(mostOff(first), 400);
-      assert.isNull(mostOff(yield* trial({ recurring: true }, order)));
+      assert.strictEqual(wholeOff(first), 400);
+      assert.isNull(wholeOff(yield* trial({ recurring: true }, order)));
 
       // Whatever keeps it from being used, the prices are there without it.
       const other = yield* trial({ cycles: ["annually"], recurring: true }, order);

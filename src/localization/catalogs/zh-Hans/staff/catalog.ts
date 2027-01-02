@@ -427,7 +427,7 @@ export const catalog: StaffTexts["catalog"] = {
     resume: "恢复",
     /** What a promotion would do, while somebody still writes it. */
     trial: {
-      title: "试算",
+      title: "示例订单",
       newcomer: "新客户",
       country: "国家或地区",
       on: "下单日期",
@@ -437,7 +437,7 @@ export const catalog: StaffTexts["catalog"] = {
       includes: (tax: string): string => `含 ${tax}`,
       renewals: "续费",
       listed: "原价",
-      most: "优惠总额上限",
+      taken: "此示例的优惠",
       perOrder: "每个订单",
       total: "合计",
     },
