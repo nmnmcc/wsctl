@@ -768,6 +768,7 @@ export const setup = {
         unknown: "No address found",
         refused: "Connection refused",
         silent: "No response",
+        unencrypted: "No encryption at this port",
         selfSigned: "Self-signed",
         expired: "Expired",
         otherName: "For another host name",

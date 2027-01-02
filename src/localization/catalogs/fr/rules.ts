@@ -308,19 +308,16 @@ export const rule: Messages["rule"] = {
   phone_pin_off: "Codes téléphoniques désactivés",
   customer_keys_off: "Clés d’API des clients désactivées",
   phone_pin_wrong: "Code téléphonique erroné",
-  module_refused:
-    "Refusé par le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie, le stockage ou un autre système",
+  module_refused: "Refusé par l’autre système",
   module_settings_incomplete: "Paramètre ou clé secrète manquant",
   module_settings_unfit: "Paramètre ou clé secrète non valide",
-  module_unavailable:
-    "Non pris en charge par le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage",
+  module_unavailable: "Non pris en charge par l’autre système",
   merchant_differs: "Nouvelle valeur appartenant à un autre compte",
   mail_server_without_tls: "Serveur de messagerie joint, mais sans TLS dès le début ; STARTTLS peut fonctionner",
   mail_server_without_starttls:
     "Serveur de messagerie joint, mais sans STARTTLS ; TLS ou un autre port peut fonctionner",
   mail_server_silent: "Serveur de messagerie joint, mais sans réponse ; TLS peut fonctionner",
-  module_unreachable:
-    "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
+  module_unreachable: "Autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",
   deed_declined: "Action refusée par l’extension",
   address_not_encrypted: "Adresse sans https://",
@@ -604,6 +601,7 @@ export const denial: Messages["denial"] = {
     silent: "{{host}} ne répond pas ({{code}})",
     slow: "{{host}} ne répond pas à temps ({{code}})",
     expired: "{{host}} présente un certificat expiré ({{code}})",
+    unencrypted: "{{host}} ne chiffre pas sur ce port ({{code}})",
     selfSigned: "{{host}} présente un certificat auto-signé ({{code}})",
     otherName: "{{host}} présente un certificat établi pour un autre nom ({{code}})",
     notAsked: "{{host}} n’a pas pu être interrogé ({{code}})",

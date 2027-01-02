@@ -796,6 +796,7 @@ export const setup: StaffTexts["setup"] = {
         unknown: "Nenhum endereço encontrado",
         refused: "Recusada",
         silent: "Sem resposta",
+        unencrypted: "Sem criptografia nesta porta",
         selfSigned: "Autoassinado",
         expired: "Expirado",
         otherName: "Para outro nome de host",

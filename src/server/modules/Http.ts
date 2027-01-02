@@ -100,6 +100,9 @@ const meanings = {
   UND_ERR_CONNECT_TIMEOUT: "silent",
   UND_ERR_HEADERS_TIMEOUT: "slow",
   UND_ERR_BODY_TIMEOUT: "slow",
+  // What came first was no beginning of an encrypted connection, but that of something else.
+  ERR_SSL_WRONG_VERSION_NUMBER: "unencrypted",
+  ERR_SSL_PACKET_LENGTH_TOO_LONG: "unencrypted",
   CERT_HAS_EXPIRED: "expired",
   DEPTH_ZERO_SELF_SIGNED_CERT: "selfSigned",
   ERR_TLS_CERT_ALTNAME_INVALID: "otherName",

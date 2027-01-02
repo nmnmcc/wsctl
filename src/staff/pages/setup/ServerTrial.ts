@@ -57,6 +57,8 @@ const faults: Readonly<Record<string, keyof StaffTexts["setup"]["servers"]["tria
   ECONNREFUSED: "refused",
   ETIMEDOUT: "silent",
   EHOSTUNREACH: "silent",
+  ERR_SSL_WRONG_VERSION_NUMBER: "unencrypted",
+  ERR_SSL_PACKET_LENGTH_TOO_LONG: "unencrypted",
   DEPTH_ZERO_SELF_SIGNED_CERT: "selfSigned",
   SELF_SIGNED_CERT_IN_CHAIN: "selfSigned",
   CERT_HAS_EXPIRED: "expired",
@@ -115,7 +117,9 @@ export const TrialResult = Html.component({
                       : Status(
                           h,
                           "bad",
-                          step === "certificate" ? messages.vocabulary.certificateState.invalid : own.bad,
+                          step === "certificate" && certificate !== null
+                            ? messages.vocabulary.certificateState.invalid
+                            : own.bad,
                         ),
               },
               {

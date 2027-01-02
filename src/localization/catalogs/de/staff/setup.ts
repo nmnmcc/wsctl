@@ -734,6 +734,7 @@ export const setup: StaffTexts["setup"] = {
         unknown: "Keine Adresse gefunden",
         refused: "Abgelehnt",
         silent: "Keine Antwort",
+        unencrypted: "Keine Verschlüsselung an diesem Port",
         selfSigned: "Selbst signiert",
         expired: "Abgelaufen",
         otherName: "Für einen anderen Hostnamen",

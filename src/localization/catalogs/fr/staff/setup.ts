@@ -805,6 +805,7 @@ export const setup: StaffTexts["setup"] = {
         unknown: "Aucune adresse trouvée",
         refused: "Refusée",
         silent: "Aucune réponse",
+        unencrypted: "Pas de chiffrement sur ce port",
         selfSigned: "Auto-signé",
         expired: "Expiré",
         otherName: "Pour un autre nom d’hôte",

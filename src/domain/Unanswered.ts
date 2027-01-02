@@ -27,6 +27,7 @@ export const sentences = {
   silent: "{{host}} does not answer ({{code}}).",
   slow: "{{host}} does not answer in time ({{code}}).",
   expired: "{{host}} shows a certificate that has expired ({{code}}).",
+  unencrypted: "{{host}} does not encrypt at this port ({{code}}).",
   selfSigned: "{{host}} shows a certificate that it has signed itself ({{code}}).",
   otherName: "{{host}} shows a certificate for another name ({{code}}).",
   notAsked: "{{host}} could not be asked ({{code}}).",

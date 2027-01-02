@@ -1,5 +1,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A certificate is read as Node.js reads it.
 import { X509Certificate } from "node:crypto";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer wants the server of Node.js.
+import { createServer as createPlainServer } from "node:http";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A panel speaks TLS, which Effect does not serve.
 import { createServer } from "node:https";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- What Node.js trusts is asked and changed here.
@@ -57,6 +59,16 @@ layer(clients, { excludeTestServices: true })("Requests to other systems", (test
         { reason: "Unreachable", detail: "127.0.0.1:1 refuses the connection (ECONNREFUSED)." },
       );
     }),
+  );
+
+  test.effect("say that there is no encryption where something else answers", () =>
+    Effect.gen(function* () {
+      const { verifying } = yield* Http;
+      const { address } = yield* NodeHttpServer.make(() => createPlainServer(), { host: "127.0.0.1", port: 0 });
+      const port = "port" in address ? address.port : 0;
+      const { detail } = yield* Effect.flip(exchange(verifying, HttpClientRequest.get(`https://localhost:${port}/`)));
+      assert.strictEqual(detail, `localhost:${port} does not encrypt at this port (ERR_SSL_WRONG_VERSION_NUMBER).`);
+    }).pipe(Effect.scoped),
   );
 
   test.effect("take a certificate that is not valid only where it is the one that is trusted", () =>

@@ -709,6 +709,7 @@ export const setup: StaffTexts["setup"] = {
         unknown: "アドレスが見つかりません",
         refused: "拒否",
         silent: "応答なし",
+        unencrypted: "このポートは暗号化なし",
         selfSigned: "自己署名",
         expired: "期限切れ",
         otherName: "別のホスト名の証明書",

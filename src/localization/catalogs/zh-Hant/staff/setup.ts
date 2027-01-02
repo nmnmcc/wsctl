@@ -709,6 +709,7 @@ export const setup: StaffTexts["setup"] = {
         unknown: "找不到位址",
         refused: "已拒絕",
         silent: "無回應",
+        unencrypted: "此連接埠未加密",
         selfSigned: "自我簽署",
         expired: "已過期",
         otherName: "主機名稱不符",

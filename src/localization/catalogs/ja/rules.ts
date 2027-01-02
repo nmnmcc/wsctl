@@ -306,19 +306,17 @@ export const rule: Messages["rule"] = {
   phone_pin_off: "電話用 PIN はオフになっています",
   customer_keys_off: "顧客の API キーはオフになっています",
   phone_pin_wrong: "電話用 PIN が違います",
-  module_refused:
-    "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに拒否されました",
+  module_refused: "連携先のシステムに拒否されました",
   module_settings_incomplete: "設定または秘密の値が入力されていません",
   module_settings_unfit: "設定または秘密の値が正しくありません",
-  module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージが対応していません",
+  module_unavailable: "連携先のシステムが対応していません",
   merchant_differs: "新しい値は別のアカウントのものです",
   mail_server_without_tls:
     "メールサーバーに接続できましたが、最初からの TLS ではありません。STARTTLS なら接続できる可能性があります",
   mail_server_without_starttls:
     "メールサーバーに接続できましたが、STARTTLS がありません。TLS または別のポートなら接続できる可能性があります",
   mail_server_silent: "メールサーバーに接続できましたが、応答がありません。TLS なら接続できる可能性があります",
-  module_unreachable:
-    "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
+  module_unreachable: "連携先のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",
   deed_declined: "プラグインが操作を拒否しました",
   address_not_encrypted: "アドレスが https:// で始まっていません",
@@ -598,6 +596,7 @@ export const denial: Messages["denial"] = {
     silent: "{{host}} から応答なし（{{code}}）",
     slow: "{{host}} から時間内に応答なし（{{code}}）",
     expired: "{{host}} の証明書は期限切れ（{{code}}）",
+    unencrypted: "{{host}} のこのポートは暗号化なし（{{code}}）",
     selfSigned: "{{host}} の証明書は自己署名（{{code}}）",
     otherName: "{{host}} の証明書は別の名前のもの（{{code}}）",
     notAsked: "{{host}} に問い合わせできません（{{code}}）",
