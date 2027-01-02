@@ -86,6 +86,7 @@ layer(World.layer, { buildPerTest: true })("The quotes of another system", (it) 
       );
       assert.deepEqual(problems(report), [
         ["quotes:5 currency", "Unassigned"],
+        ["quotes:6 country", "Field"],
         ["quotes:6 guestEmail", "Field"],
         ["quotes:6 guestName", "Field"],
         ["quotes:7 stage", "Field"],

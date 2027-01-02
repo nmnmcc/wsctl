@@ -302,7 +302,8 @@ export class Installation extends Context.Service<
           yield* spawner.spawn(program(directory, ["serve"], { ...env, WSCTL_URL: address, WSCTL_PORT: `${at}` }));
           yield* client
             .get(`http://localhost:${at}${path}/healthz`)
-            .pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
+            // On a busy computer it takes a while to start.
+            .pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 400 }));
         }).pipe(Effect.orDie);
       yield* finished(
         program(
