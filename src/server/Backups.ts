@@ -173,6 +173,10 @@ export const lastTest = Effect.gen(function* () {
   return found?.test == null ? null : { ...found.test, madeAt: found.startedAt };
 }).pipe(Effect.withSpan("Backups.lastTest"));
 
+/** Whether the files in stores are in a copy. */
+const hasStores = (plan: Effect.Success<typeof stored>) =>
+  Option.match(plan, { onNone: () => true, onSome: Struct.get("withStores") });
+
 export const view = Effect.gen(function* () {
   // The next time comes by itself.
   yield* beyond;
@@ -187,7 +191,7 @@ export const view = Effect.gen(function* () {
     timing: Option.match(plan, { onNone: () => Timing.cases.AfterDailyWork.make({}), onSome: timingOf }),
     keepDays: Option.match(plan, { onNone: () => usualDays, onSome: Struct.get("keepDays") }),
     seal: Option.getOrNull(Option.flatMapNullishOr(plan, sealOf)),
-    withStores: Option.match(plan, { onNone: () => true, onSome: Struct.get("withStores") }),
+    withStores: hasStores(plan),
     isTested: Option.match(plan, { onNone: () => true, onSome: Struct.get("isTested") }),
     lastTest: yield* lastTest,
     publicKey: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("publicKey"))),
@@ -419,6 +423,15 @@ export const orderOnTime = Effect.gen(function* () {
   if (isDue) yield* order;
 }).pipe(Effect.withSpan("Backups.orderOnTime"));
 
+/** The database in a file of its own, for as long as somebody has to do with it. */
+const dumped = Effect.gen(function* () {
+  const files = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const dump = path.join(yield* Effect.orDie(files.makeTempDirectoryScoped()), "database.dump");
+  yield* Dumper.use((dumper) => dumper.dump(dump));
+  return dump;
+});
+
 /** What a copy is called until it is whole. Only one is made at a time, and takes the place of one that broke off. */
 const draft = "wsctl-unfinished.tar";
 
@@ -501,7 +514,6 @@ export const make = Effect.gen(function* () {
   if (Option.isNone(plan) || Option.isNone(target)) return;
   const { isTested, sealedFor, withStores } = plan.value;
   const files = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const startedAt = yield* DateTime.now;
   const name = nameOf(startedAt, { isSealed: sealedFor !== null });
   const isDue = isTested && (yield* isTestDue(startedAt));
@@ -524,11 +536,7 @@ export const make = Effect.gen(function* () {
   const step = takes(id);
   const { place, ...written } = yield* Effect.scoped(
     Effect.gen(function* () {
-      const dump = path.join(yield* Effect.orDie(files.makeTempDirectoryScoped()), "database.dump");
-      yield* step(
-        "dump",
-        Dumper.use((dumper) => dumper.dump(dump)),
-      );
+      const dump = yield* step("dump", dumped);
       const databaseBytes = globalThis.Number((yield* Effect.orDie(files.stat(dump))).size);
       yield* note(id, { databaseBytes });
       const [where, held] = yield* step(
@@ -638,3 +646,19 @@ export const copy = Effect.fn("Backups.copy")(function* (name: CopyName) {
   yield* operation(audit({ _tag: "BackupTaken", name }));
   return place.read(name);
 });
+
+/**
+ * A copy for whoever asks and for no other place, such as before an update. Its export of the database is gone once all of
+ * it was read.
+ */
+export const taken = Effect.gen(function* () {
+  yield* beyond;
+  const plan = yield* stored;
+  const sealedFor = Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("sealedFor")));
+  const name = nameOf(yield* DateTime.now, { isSealed: sealedFor !== null });
+  const dump = yield* dumped;
+  const held = yield* Archive.held({ withStores: hasStores(plan) });
+  const content = yield* Archive.pack(dump, held, Array.fromNullishOr(sealedFor));
+  yield* operation(audit({ _tag: "BackupTaken", name }));
+  return { name, content };
+}).pipe(Effect.withSpan("Backups.taken"));

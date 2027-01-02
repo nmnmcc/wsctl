@@ -16,7 +16,7 @@ import {
 import { NotFound, Refused } from "../Errors.ts";
 import { BackupRunId } from "../Ids.ts";
 import { inParts, Page } from "../Page.ts";
-import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 
@@ -84,6 +84,16 @@ export class BackupsApi extends HttpApiGroup.make("backups")
       success: HttpApiSchema.StreamUint8Array({ contentType: "application/octet-stream" }),
       error,
     }).middleware(Confirmed),
+    /**
+     * Makes a backup that lies nowhere else, such as before an update: a tar archive like the others, which is sealed with
+     * `age` if they are. The answer begins once the database was exported. Each download is in the activity log.
+     */
+    HttpApiEndpoint.get("takeBackup", "/backups/download", {
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/octet-stream" }),
+      error,
+    })
+      .annotate(TakesAway, "itself")
+      .middleware(Confirmed),
     /**
      * Lets wsctl work by itself again after a backup was restored. Until then it sends no mails, charges nobody, and sets
      * nothing up or switches it off. What waited when the backup was made is done then, so a mail may go out a second time.

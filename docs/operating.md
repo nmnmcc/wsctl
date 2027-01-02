@@ -347,8 +347,10 @@ the arrows choose, and Enter opens. It knows
 - invoices, orders and payments by their amount, written with its decimals or its currency, such as `267.75` or `€80`,
 - payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - articles of the help by their titles and what they say in every language, drafts included,
-- and the pages of the staff, among them each report and each email template, by their names, by other words for the same, such
-  as `coupon` for the promotions, and by what is set on them.
+- the pages of the staff, among them each report and each email template, by their names, by other words for the same, such
+  as `coupon` for the promotions, and by what is set on them,
+- everything that can be made, such as a new product,
+- and the systems that plugins work with, such as cPanel, each with the place where it is set up.
 
 Parts of words are enough, and capitals and accents do not matter. _Mueller_ finds _Müller_, and the other way round. Everyone finds only what their role may see, and tickets
 only of their departments. The pages come first and then the records, always in the same order with the customers first. Only what is called just
@@ -382,8 +384,8 @@ themselves alone. Then no key does anything on its own but those that move on th
 
 What you change on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share. It
 gets there by itself once you stop typing for two seconds, and **Save** puts it there at once.
-Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. A line above every page of the settings and above **To do** says how much waits, and **Publish** there leads to the
-draft. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
+Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. A line above every page of the settings and above **To do** says how much waits, and **Draft** there leads to
+it. On the first page of the settings **Publish** says how much of it holds after one press more. What a page works out by the draft, such as the sample calculation of the taxes, says so. **Save and publish** beside
 **Save** has the rules of that page hold at once, and leaves what else waits in the draft where it is. The draft has a line for
 each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
 **Discard** all of them. Beside some rules stands how much there is of what they are about, such as how many customers have credit or a
@@ -409,8 +411,9 @@ time comes, nothing is published, and it stands under [**Failed jobs**](#work-in
 **Search settings** finds a rule by its name, wherever it is set. The first page of **Settings** then lists what was found with the
 value, what it was **Before** if the draft has another, and the page where it is set. A switch, a choice or a number can be
 changed in that list, and **Save** puts all that you changed into the draft. What takes more, such as a text in several
-languages, is changed on its page, to which the name leads. Below the rules stand the other pages and the mail templates whose name
-has what you look for.
+languages, is changed on its page, to which the name leads. Below the rules stand the pages of the settings, the systems that
+plugins work with and the mail templates, and below those the **Pages** outside the settings, each by its name or another word for
+it, as **Search everything** finds them.
 
 Each time a **Version** of all rules is kept, with its day, whoever published it, and your **Note** on what it is about. The page
 **Versions** shows for each what it changed and how it differs from what holds now. **Restore** has some or all of that as it
@@ -514,7 +517,7 @@ The page has three lists:
 - **Connected systems** has every server and panel, registrar, payment provider and mail server, and whatever else wsctl
   speaks to: how it is now, when it was heard of last and how long its answer took. The bars are the half hours of the last
   day: black if it answered, red if it did not at least once, and grey if wsctl had nothing to ask it. Servers are asked
-  every minute, and the others whenever there is something to do there. **Check again** asks all of them at once.
+  every minute, and the others whenever there is something to do there. **Check again** asks all of them at once, also the panel of each server.
 - **This installation** has what wsctl looks at in itself, what is wrong first, and then the versions of wsctl and PostgreSQL,
   how large the database and all files are, how much of the disk is free, when the daily work ended the last time, when
   wsctl made its last backup, and when it was last [updated](#updates) and from which version. wsctl cannot know of the backups
@@ -559,7 +562,8 @@ log**), what other systems were asked (**Module calls**), which mails were sent 
 [which came in](mail.md#what-became-of-a-mail) (**Received emails**), which work was given up (**Failed jobs**), and at what
 wsctl itself has failed (**Errors of wsctl**). You can search all of them at once, or only one, and leave out what went
 well or what is of other days. **Export** has what the page finds in a CSV file for a spreadsheet, the latest 10,000 entries of it,
-and never more than you may read on the page.
+and never more than you may read on the page. Its times are in the time zone of your profile, or else in that of the company, and
+the title of their column says which.
 
 **What belongs together** is on the page of each entry, below **From the same cause**. When a customer pays, wsctl books the
 payment, asks the panel for an account and sends a mail, perhaps minutes later, if the panel did not answer at first.
@@ -994,6 +998,9 @@ does the same without saving. If you make copies in another way, choose **By oth
 wsctl does not look after yours. **Back up now** makes one at once. Only administrators who may do everything see the page. Each backup there has a
 button to download it, and each download is in the activity log.
 
+As long as there is no destination, **Download backup** on that page makes one for you alone, such as before an update. It is a
+backup like the others and lies nowhere else, so wsctl goes on telling you that there are none.
+
 A backup is made in four steps: the export of the database, the connection to the place, writing, and verification.
 For the last one, wsctl reads the whole backup again from where it lies and compares it with what it has written. Only
 then does the page call it verified. A copy that differs is removed. If a step fails, the page says which one, what the
@@ -1105,7 +1112,7 @@ new one is made. If that fails, it is tried again by itself, without another bac
 #### Into a directory
 
 Name a directory of this server in [`WSCTL_BACKUP_DIR`](configuration.md#a-directory-for-backups), such as one on a second disk
-or on a NAS that is mounted here. Then **Settings** on that page offers **Directory of this server**. A copy on the disk that has the
+or on a NAS that is mounted here. Then **Settings** on that page offers **Directory of this server**; until then, it says that the variable is missing. A copy on the disk that has the
 database is gone together with it, so take another one.
 
 Make the directory while the disk is mounted, for the user that runs wsctl:

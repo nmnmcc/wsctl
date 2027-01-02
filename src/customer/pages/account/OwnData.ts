@@ -87,7 +87,7 @@ export const OwnData = Html.component({
             props: {
               label: own.pdf,
               href: addressIn(visit.site, addresses.ownData.document({ query })),
-              ...(object === undefined ? {} : { object, isPlain: true }),
+              ...(object === undefined ? {} : { object, look: "text" }),
             },
           }),
           Download(h, {
@@ -95,7 +95,7 @@ export const OwnData = Html.component({
             props: {
               label: own.download,
               href: addressIn(visit.site, addresses.ownData.file({ query })),
-              isPlain: true,
+              look: "text",
               ...(object === undefined ? {} : { object }),
             },
           }),
