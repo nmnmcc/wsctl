@@ -5,11 +5,12 @@ import { Amount, Price, zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { OptionGroupId, ProductGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
+import { ModuleName, type PanelPlan } from "#domain/Modules";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
 import { OwnAmount } from "#domain/OwnAmount";
 import type { PaidCycle } from "#domain/Prices";
 import { type ProductGroupInput, ProductGroupView } from "#domain/ProductGroups";
-import { type ProductInput, type ProductStart, ProductView } from "#domain/Products";
+import { type Delivery, type ProductInput, type ProductStart, ProductView } from "#domain/Products";
 import { PromotionCode, type PromotionInput, type PromotionState } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CountryCode, CurrencyCode, Extension, HostName, Line, Slug } from "#domain/Text";
@@ -605,6 +606,40 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       });
       assert.deepStrictEqual(third.place, { groupId: first.place.groupId, slug: Slug.make("new") });
       World.isWith(third.delivery, { _tag: "Account", serverGroup: "Tokyo" });
+    }),
+  );
+
+  test.effect("tells its panel only what that knows", () =>
+    Effect.gen(function* () {
+      const own = { name: ModuleName.make("hestiacp"), settings: { package: "small", ip: "" } };
+      const at = (settings: PanelPlan["settings"]): Delivery => ({
+        _tag: "Account",
+        plan: { ...own, settings },
+        serverGroup: "",
+      });
+      const wrong = {
+        rule: "field_unknown",
+        detail: "pakcage",
+        part: "delivery.plan.settings.pakcage",
+        known: ["package", "ip"],
+      };
+      const id = yield* World.addProduct({
+        prices: { monthly: 1000 },
+        // It was set up when the plugin had another setting.
+        values: { module: own.name, moduleSettings: { ...own.settings, shell: "bash" } },
+      });
+      const isRefused = (settings: PanelPlan["settings"]) =>
+        Effect.gen(function* () {
+          const delivery = at(settings);
+          World.isWith(yield* Effect.flip(operation(Effect.flatMap(plan({ delivery }), Products.add))), wrong);
+          World.isWith(yield* Effect.flip(operation(Products.draft(id, { delivery }))), wrong);
+        });
+      yield* isRefused({ pakcage: "small" });
+      yield* isRefused({ ...own.settings, pakcage: "small" });
+
+      const { delivery, ...rest } = yield* inquiry(Products.view(id));
+      assert.deepStrictEqual(delivery, at(own.settings));
+      yield* operation(Products.edit(id, { ...rest, delivery }));
     }),
   );
 

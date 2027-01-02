@@ -8,9 +8,8 @@ import { TestHost } from "effect/ui/testing";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
+import { framing, Telling } from "#components/Frame";
 import { Front } from "#components/Front";
-import * as GoingOn from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { SessionOver, SessionStanding } from "#components/SessionOver";
 import { Unsaved } from "#components/Unsaved";
@@ -119,7 +118,7 @@ const Page = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 /** A page with a text that the browser keeps for whoever is signed in. */
@@ -149,7 +148,7 @@ const PageOfKept = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 const textbox = (name: string) => HtmlLocator.role("textbox", { name });

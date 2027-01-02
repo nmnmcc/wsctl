@@ -9,8 +9,7 @@ import { ChoiceField, Settings, settingsOf } from "#components/Choices";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -68,7 +67,7 @@ const ChoicePage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 layer(router.pipe(Layer.provideMerge(Layer.succeed(Choose, () => Effect.void)), Layer.provideMerge(TestHost.layer())), {

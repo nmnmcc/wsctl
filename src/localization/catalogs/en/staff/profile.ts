@@ -44,7 +44,8 @@ export const profile = {
     templates: {
       accounting: "Accounting export",
       prices: "Prices for a website",
-      monitoring: "Server monitoring",
+      status: "Read server status",
+      events: "Report events",
       tickets: "Ticket statistics",
     },
   },

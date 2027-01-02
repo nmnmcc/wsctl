@@ -851,6 +851,33 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("has staff read and choose the key of a license only if they may see passwords", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const license = { prefix: "SHOP", binds: [], moves: null, trustedDays: 1 } as const;
+      const software = { kind: "other", module: null, moduleSettings: {}, needsNothing: true, license } as const;
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: software });
+      const { id } = yield* World.running(customerId, productId);
+      const clerk = yield* staffSession(yield* makeAdmin("clerk", ["services", "services.change"]));
+      const trusted = yield* staffSession(yield* makeAdmin("trusted", ["services", "services.passwords"]));
+      const read = (headers: Readonly<Record<string, string>>) =>
+        Effect.flatMap(send(`/api/staff/services/${id}/license`, { headers }), (answer) =>
+          bodyOf(answer, Schema.Struct({ key: Schema.NullOr(Schema.String) })),
+        );
+      const put = (key: string | null) =>
+        send(`/api/staff/services/${id}/license/key`, { method: "PUT", headers: clerk, body: { key } });
+      assert.match((yield* read(trusted)).key ?? "", /^SHOP-/);
+      assert.isNull((yield* read(clerk)).key);
+      // Whoever types a key in knows it. A new one that wsctl makes is known to nobody who may not read it.
+      World.isWith(yield* jsonOf(yield* put("SHOP-FROM-ANOTHER-SYSTEM")), {
+        _tag: "Forbidden",
+        needs: ["services.passwords"],
+      });
+      assert.isTrue((yield* put(null)).ok);
+      assert.isNull((yield* read(clerk)).key);
+    }),
+  );
+
   test.effect("has whoever may order withdraw from a contract, and not say to which bank account the money goes", () =>
     Effect.gen(function* () {
       const { id, ownerId } = yield* consumer;

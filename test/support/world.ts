@@ -617,7 +617,7 @@ const toolsAt = (outside: Outside["Service"]): Panel.PanelTools => {
       add: (_, { command, schedule }) =>
         told(`task ${schedule}`, (things) => ({
           ...things,
-          tasks: [...things.tasks, { id: `${things.tasks.length + 1}`, schedule, command }],
+          tasks: [...things.tasks, { id: `${things.tasks.length + 1}`, schedule, command: Redacted.value(command) }],
         })),
       remove: (_, id) =>
         told(`task ${id} removed`, (things) => ({

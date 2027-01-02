@@ -40,7 +40,7 @@ account, and press **New key**:
 - **Validity** is 30, 90 or 365 days, or until you delete it. A program that is told `expired` needs a new one.
 - **Permissions** takes [the same permissions as a role](security.md#roles), in the same table: a row for each part of wsctl, with
   boxes for **View**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Template** fills it in
-  for what keys are often made for, such as **Accounting export** or **Prices for a website**, and you can change every box after that.
+  for what keys are often made for, such as **Accounting export**, **Prices for a website** or **Report events**, and you can change every box after that.
   **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
   on a website needs **View** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Allowed networks** takes addresses or networks. Enter them if the program has a fixed place.
@@ -323,24 +323,44 @@ An error has a status, and a body in JSON that says what is wrong and what helps
 `message` is for people. It is what the pages say in the same case, in the language that the header `Accept-Language` asks for.
 Everything else is for your program, and is the same in every language.
 
-| Status | Body                                              | Meaning                                                                                    |
-| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path`  |
-| 401    | `{"_tag": "Unauthorized", "why": …}`              | There is no valid key. `why` says [what is wrong with it](#no-valid-key)                   |
-| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                         |
-| 404    | `{"_tag": "NotFound"}`                            | There is no such record. `part` names the field that is about it, if it is not the address |
-| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                      |
-| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are         |
-| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call               |
-| 412    | `{"_tag": "Outdated"}`                            | Somebody else [was faster](#change-only-what-you-have-read)                                |
-| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                               |
-| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one   |
-| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                  |
-| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                             |
-| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log    |
-| 503    | `{"title": …, "detail": …}`                       | The database is away. Nothing was done. Send it again after `Retry-After` seconds          |
+| Status | Body                                              | Meaning                                                                                                           |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path`                         |
+| 401    | `{"_tag": "Unauthorized", "why": …}`              | There is no valid key. `why` says [what is wrong with it](#no-valid-key)                                          |
+| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                                                |
+| 404    | `{"_tag": "NotFound"}`                            | There is no such record. `part` names the field that is about it, if it is not the address                        |
+| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                                             |
+| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are                                |
+| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call                                      |
+| 412    | `{"_tag": "Outdated"}`                            | Somebody else [was faster](#change-only-what-you-have-read)                                                       |
+| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                                                      |
+| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one                          |
+| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, or sign in or make an account with one, and wsctl asks for [the solution of a puzzle](#a-puzzle) |
+| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                                                    |
+| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log                           |
+| 503    | `{"title": …, "detail": …}`                       | The database is away. Nothing was done. Send it again after `Retry-After` seconds                                 |
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
+
+### A name that is not known
+
+Some fields have names that no schema can list, because a plugin, a panel or you yourself have made them: the settings of a module, those of a product at its
+panel, and the answers to custom fields. A name that is not known there is refused with the rule `field_unknown`, and nothing is saved. `part` says where it
+stands, and `known` has the names that are right:
+
+```json
+{
+  "_tag": "Refused",
+  "rule": "field_unknown",
+  "detail": "pakcage",
+  "part": "delivery.plan.settings.pakcage",
+  "known": ["package", "ip"],
+  "message": "Unknown field (pakcage)"
+}
+```
+
+You can also read the names before: `GET /api/staff/panels` has what a product tells each panel, and `GET /api/staff/gateways` the settings of each payment
+provider, both as `fields` with what each takes.
 
 ### No valid key
 

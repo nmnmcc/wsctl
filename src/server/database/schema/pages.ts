@@ -60,6 +60,8 @@ export const pageVersions = snakeCase.table(
     number: integer().notNull(),
     ...texts(),
     publishedAt: instant().notNull(),
+    /** Whether it was published as the terms of service or as the page about privacy, so that everyone can always read it. */
+    isKept: boolean().notNull(),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),

@@ -5,7 +5,7 @@
  * has for their server. There the browser connects to wsctl, which connects to that server and passes on what comes, without
  * a look at it. It does so only for as long as the customer who has opened the console is signed in and has the machine.
  */
-import { Array, DateTime, Effect, Option, Redacted, Result, Schedule, Schema } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Redacted, Schedule, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 import type { Socket } from "effect/socket/Socket";
 
@@ -41,9 +41,12 @@ const Way = Schema.fromJsonString(
   }),
 );
 
+/** For so long the address at wsctl lets a browser in. */
+const lifeOfNote = Duration.minutes(1);
+
 /** Lets a browser through wsctl to an address at the server of the machine, which nobody reads. */
 const throughHere = Effect.fnUntraced(function* ({ customerId, id }: Subject, { href }: URL) {
-  const validUntil = DateTime.add(yield* DateTime.now, { minutes: 1 });
+  const validUntil = DateTime.addDuration(yield* DateTime.now, lifeOfNote);
   const text = yield* Effect.orDie(Schema.encodeEffect(Way)({ customerId, serviceId: id, validUntil, url: href }));
   const sealed = yield* Vault.use((vault) => vault.seal("console", Redacted.make(text)));
   return yield* consolePage(Base64Url.encode(sealed));
@@ -116,10 +119,8 @@ const longest = "4 hours";
  * ends when one of both ends, and within a minute after the customer is out or the machine is not theirs any more.
  */
 export const relay = Effect.fn("Consoles.relay")(function* (note: string, comer: Comer) {
-  const sealed = Result.getSuccess(Base64Url.decode(note));
-  const opened = Option.isNone(sealed)
-    ? Option.none()
-    : yield* Vault.use((vault) => vault.tryOpen("console", sealed.value));
+  const sealed = yield* Effect.mapError(Effect.fromResult(Base64Url.decode(note)), () => new NotFound());
+  const opened = yield* Vault.use((vault) => vault.tryOpen("console", sealed));
   const way = yield* Option.flatMap(opened, (text) => Schema.decodeOption(Way)(Redacted.value(text))).pipe(
     Effect.fromOption,
     Effect.mapError(() => new NotFound()),
@@ -130,6 +131,10 @@ export const relay = Effect.fn("Consoles.relay")(function* (note: string, comer:
   const subject: Subject = { customerId, id };
   const { module, panel, serverId, service } = yield* running(subject, "look");
   if (panel.relay === undefined) return yield* refuse("module_unavailable");
+  // A note lets one browser in, so that whoever reads the address later gets nowhere, and each connection to the machine
+  // is one that `open` has counted. It is remembered for longer than it is good, as the clock of the database is another.
+  const isUnused = yield* Limits.isFirst(["console note", Base64Url.encode(sealed)], Duration.times(lifeOfNote, 2));
+  if (!isUnused) return yield* new NotFound();
   const machine = yield* panel
     .relay(heldOf(service), new URL(url))
     .pipe(logged(module, "relay", service.username, about(customerId, id, serverId)));

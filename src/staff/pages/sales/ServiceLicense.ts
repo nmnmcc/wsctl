@@ -124,7 +124,9 @@ export const ServiceLicense = Html.component({
                     view: (form) => {
                       const fields = Fields.of(h, words, form);
                       return fields.form(
-                        fields.optionalText(fields.cell("key"), { label: own.newKey, hint: own.newKeyHint }),
+                        // Whoever types a key in knows it.
+                        visit.may("services.passwords") &&
+                          fields.optionalText(fields.cell("key"), { label: own.newKey, hint: own.newKeyHint }),
                         h.p(own.consequence),
                         fields.finish(common.save, StaffRoute.Service.href({ params })),
                       );

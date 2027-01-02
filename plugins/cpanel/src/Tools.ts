@@ -191,7 +191,8 @@ export const toolsOf = (change: Change, cron: Cron): Panel.PanelTools => {
         ),
       add: ({ username }, { command, schedule }) => {
         const [minute, hour = "*", day = "*", month = "*", weekday = "*"] = String.split(schedule, " ");
-        return Effect.asVoid(cron(username, "add_line", { command, minute, hour, day, month, weekday }));
+        const line = { command: Redacted.value(command), minute, hour, day, month, weekday };
+        return Effect.asVoid(cron(username, "add_line", line));
       },
       // A line is removed by its number, which changes with every line above it that goes.
       remove: Effect.fn("CPanel.removeTask")(function* ({ username }, id) {

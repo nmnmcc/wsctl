@@ -37,7 +37,12 @@ old place first, or it asks there again and keeps the license.
 Staff see all of that on the page of the service, and below it every place from which programs have asked with the key, with their version and what they
 were told. Old entries go with [the other logs](operating.md). Staff can release a license as often as they want, and
 **Replace key**. If the customer has had a key in another system, type that one in, so that nothing changes for the program but
-the address where it asks. The search finds a service by its key.
+the address where it asks.
+
+Whoever has the key has the license, as a program shows nothing else. So among the staff only those read it, and type one in,
+who have the permission **Passwords, transfer codes and license keys**. The others see everything but the key, and can have a new one made.
+The search finds a service by its whole key, as a customer writes it to the support, and not by a part of it. A mail has the
+key only for those who get into the service, and neither **Sent emails** nor a copy of a mail has it.
 
 ## What a program is told
 
@@ -57,12 +62,17 @@ built in, so there is no way to change it.
 | `features`  | The options and what add-ons set, each by its name. What can be had with the product and was not bought is blank                                                                                                                                                                            |
 | `addons`    | The other add-ons that run, each with its ID, name and quantity                                                                                                                                                                                                                             |
 | `nonce`     | What the program has sent. If that is something else, somebody has given it an old answer                                                                                                                                                                                                   |
+| `domain`    | The website that the program has named. If that is not the one where it is, the answer is about another place: somebody has copied what the program keeps, or has changed its question on the way                                                                                           |
+| `directory` | The folder that the program has named, which it compares in the same way                                                                                                                                                                                                                    |
 
 A program that asks more than 60 times an hour with one key gets the status 429 and keeps the last answer. The two programs below
 ask when half of the time of an answer is over, and at most every 10 minutes while wsctl does not answer.
 
 Nobody can forge an answer, but whoever has your program can change it, as with every license. What has to hold is for the
 contract with your customer.
+
+Take the domain from what your program knows of itself, such as the address that it was set up with, and not from a header of
+the request, which every visitor chooses.
 
 ## PHP
 
@@ -71,7 +81,7 @@ Save this as `license.php`. It needs PHP 8.1 and the extension `sodium`, which c
 ```php
 <?php
 
-/** Opens an answer, if wsctl has signed it and it is about this key. */
+/** Opens an answer, if wsctl has signed it and it is about this key at this place. */
 function license_open(string $token, array $settings): ?array
 {
     $parts = explode('.', $token);
@@ -89,7 +99,8 @@ function license_open(string $token, array $settings): ?array
     } catch (SodiumException) {
         return null;
     }
-    return ($answer['key'] ?? null) === $settings['key'] ? $answer : null;
+    $asked = [$settings['key'], trim($settings['domain']), trim($settings['directory'] ?? '')];
+    return [$answer['key'] ?? null, $answer['domain'] ?? null, $answer['directory'] ?? null] === $asked ? $answer : null;
 }
 
 /** What holds for the license now, or nothing if nobody knows. The last answer is kept in a file. */
@@ -135,7 +146,7 @@ $license = license([
     'url' => 'https://my.example.com/api/license-checks',
     'publicKey' => 'The public key from wsctl',
     'key' => $settings['license_key'],
-    'domain' => $_SERVER['HTTP_HOST'],
+    'domain' => parse_url($settings['site_url'], PHP_URL_HOST),
     'directory' => __DIR__,
     'version' => '2.1',
     'file' => __DIR__ . '/cache/license.json',
@@ -173,6 +184,8 @@ export interface Answer {
   readonly exp: number;
   readonly nonce: string;
   readonly key: string;
+  readonly domain: string;
+  readonly directory: string;
   readonly product: { readonly id: string; readonly name: string } | null;
   readonly customer: string;
   readonly paidUntil: string | null;
@@ -184,15 +197,20 @@ export interface Answer {
 const bytes = (text: string) =>
   Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (character) => character.charCodeAt(0));
 
-/** Opens an answer, if wsctl has signed it and it is about this key. */
-const open = async (token: string, { key, publicKey }: Settings): Promise<Answer | null> => {
+/** What wsctl reads of a name: nothing around it, and each character in one form. */
+const read = (name: string) => name.trim().normalize("NFC");
+
+/** Opens an answer, if wsctl has signed it and it is about this key at this place. */
+const open = async (token: string, settings: Settings): Promise<Answer | null> => {
+  const { directory = "", domain, key, publicKey } = settings;
   const [head, body, signature] = token.split(".");
   if (!head || !body || !signature) return null;
   const signer = await crypto.subtle.importKey("raw", bytes(publicKey), "Ed25519", false, ["verify"]);
   const signed = new TextEncoder().encode(`${head}.${body}`);
   if (!(await crypto.subtle.verify("Ed25519", signer, bytes(signature), signed))) return null;
   const answer: Answer = JSON.parse(new TextDecoder().decode(bytes(body)));
-  return answer.key === key ? answer : null;
+  const isAsked = answer.key === key && answer.domain === read(domain) && answer.directory === read(directory);
+  return isAsked ? answer : null;
 };
 
 const ask = async (settings: Settings, nonce: string): Promise<string> => {

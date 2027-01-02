@@ -147,16 +147,22 @@ export const matching = (search: string | undefined, text: SQL): SQL | undefined
   );
 };
 
+/** What someone looks for, as one text. */
+const whole = (search: string) => folded(String.trim(normalized("NFKC")(search)));
+
+/** Whether a text is all of what someone looks for. */
+export const being = (search: string, text: SQL): SQL => sql`${text} = ${whole(search)}`;
+
 /**
  * How well a text fits: the same, the same at its beginning, at the beginning of a word, or only somewhere. Of people every
  * word is a beginning, as they are called by any of their names.
  */
 export const closeness = (search: string, text: SQL, isOfPeople = false): SQL => {
-  const whole = folded(String.trim(normalized("NFKC")(search)));
+  const sought = whole(search);
   return sql`case
-    when ${text} = ${whole} then 0
-    when starts_with(${text}, ${whole}) then 1
-    when position(' ' || ${whole} in ${text}) > 0 then ${sql.raw(isOfPeople ? "1" : "2")}
+    when ${text} = ${sought} then 0
+    when starts_with(${text}, ${sought}) then 1
+    when position(' ' || ${sought} in ${text}) > 0 then ${sql.raw(isOfPeople ? "1" : "2")}
     else 3 end`;
 };
 

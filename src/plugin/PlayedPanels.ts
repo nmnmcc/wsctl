@@ -42,6 +42,7 @@ export const account: Account & Mailed = {
     name: "Jo",
     company: "",
     email: Email.make("jo@example.org"),
+    isConfirmed: true,
     isProven: true,
     language: "en",
     country: null,
@@ -105,7 +106,7 @@ export const play = Effect.fnUntraced(function* (
  */
 export const unproven = (one: Account, users: Account["users"] = []): Account => ({
   ...one,
-  owner: { ...one.owner, isProven: false },
+  owner: { ...one.owner, isConfirmed: false, isProven: false },
   users,
 });
 
