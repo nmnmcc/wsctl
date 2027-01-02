@@ -337,7 +337,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       const products = [World.cartProduct(product)];
       const answers = Effect.fnUntraced(function* (name: string, values: Parameters<typeof World.addCustomer>[1]) {
         const { id } = yield* World.addCustomer(name, values);
-        const themselves = Desk.as({ ...(yield* World.ownerOf(id)), contactId: null, ip: Desk.ip });
+        const themselves = Desk.as({ ...(yield* World.ownerOf(id)), contactId: null, program: null, ip: Desk.ip });
         const quote = Store.quote({ ...empty, products }, { language: "en", customerId: id });
         const { refusal } = yield* inquiry(quote);
         return [refusal?.rule ?? null, yield* Desk.answerOf(World.order(id, { products }).pipe(themselves))];

@@ -29,7 +29,7 @@ const asCustomer =
   (customerId: CustomerId) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(World.ownerOf(customerId), ({ id }) =>
-      Effect.provideService(effect, Actor, { _tag: "User", id, contactId: null, ip: "198.51.100.7" }),
+      Effect.provideService(effect, Actor, { _tag: "User", id, contactId: null, program: null, ip: "198.51.100.7" }),
     );
 
 interface Subject<Id> {
@@ -124,7 +124,13 @@ layer(World.layer, { buildPerTest: true })("Mail that a customer forwards to som
       const kim = yield* Desk.addMember(customerId, { rights });
       const asKim = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
         effect.pipe(
-          Effect.provideService(Actor, { _tag: "User", id: kim.userId, contactId: kim.id, ip: "198.51.100.8" }),
+          Effect.provideService(Actor, {
+            _tag: "User",
+            id: kim.userId,
+            contactId: kim.id,
+            program: null,
+            ip: "198.51.100.8",
+          }),
           Effect.provideService(Reach.OnlyWebsite, { website: rights.website, contactId: kim.id }),
         );
       // The mail to this name goes nowhere yet, so nobody gets mail from there already.

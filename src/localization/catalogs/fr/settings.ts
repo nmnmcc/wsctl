@@ -263,6 +263,10 @@ export const settings: Messages["settings"] = {
       help: "Créés par l’API ou par cPanel ; leur détenteur entre sans mot de passe",
     },
     phonePin: { label: "Code téléphonique" },
+    customerKeys: {
+      label: "Autoriser les clés d’API des clients",
+      help: "Les clients créent dans leur compte des clés pour leurs propres programmes",
+    },
     staffReset: { label: "Réinitialisation du mot de passe par e-mail pour l’équipe" },
     blockStaffAfter: { label: "Connexions échouées de l’équipe avant une pause" },
     blockStaffWithin: { label: "Période de comptage des échecs (minutes)" },

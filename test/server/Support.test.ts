@@ -409,7 +409,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         copies: ["support"],
       });
       const ticket = yield* open(customer.id, desk).pipe(
-        as({ _tag: "User", id: contact.userId, contactId: contact.id, ip }),
+        as({ _tag: "User", id: contact.userId, contactId: contact.id, program: null, ip }),
       );
       assert.deepStrictEqual(yield* told, [
         "TicketOpened to Customer",
@@ -487,7 +487,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const domains = yield* addDepartment("Domains");
       const admin = yield* addAdmin("Grace");
       const owner = yield* World.ownerOf(id);
-      const asOwner = as({ ...owner, contactId: null, ip: "192.0.2.7" });
+      const asOwner = as({ ...owner, contactId: null, program: null, ip: "192.0.2.7" });
       const ticket = yield* open(id, desk).pipe(asOwner);
       const other = yield* open(id, desk).pipe(asOwner);
       const change = (values: TicketEditInput) => operation(Filing.edit(ticket.id, values)).pipe(asAdmin(admin));
@@ -672,7 +672,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const { id: ticketId, number } = yield* open(id, desk);
       const bo = Email.make("bo@example.net");
       const owner = yield* World.ownerOf(id);
-      const asOwner = as({ ...owner, contactId: null, ip: "192.0.2.7" });
+      const asOwner = as({ ...owner, contactId: null, program: null, ip: "192.0.2.7" });
       assert.deepStrictEqual(yield* telling(share(id, number, bo).pipe(asOwner)), []);
       assert.deepStrictEqual((yield* view(id, number)).copies, [{ email: bo, name: null, source: "customer" }]);
       assert.deepStrictEqual(yield* telling(answer(admin, ticketId)), [

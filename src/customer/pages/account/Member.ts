@@ -110,10 +110,10 @@ const Deeds = Html.component({
             Array.isReadonlyArrayNonEmpty(deeds.entries)
               ? Log(
                   h,
-                  Array.map(deeds.entries, ({ activity, createdAt, id: key }) => ({
+                  Array.map(deeds.entries, ({ activity, createdAt, id: key, program }) => ({
                     key,
                     when: words.format.instant(createdAt),
-                    who: name,
+                    who: program === null ? name : words.messages.byProgram(name, program),
                     what: activityText(words, activity),
                   })),
                 )

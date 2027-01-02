@@ -29,6 +29,7 @@ export const letters: LetterWords = {
     EmailReplaced: "Endereço de acesso alterado para {{email}}",
     SignInChanged: "Acesso alterado: {{change}}",
     NewSignIn: "Novo acesso: {{device}}",
+    KeyEnding: "A chave de API “{{description}}” expira em {{until}}",
     AddressChanged: "Endereço de e-mail da conta alterado para {{email}}",
     OwnerChanged: "A conta de {{customer}} tem novo titular: {{owner}}",
     AccountsMerged: "Contas de {{customer}} e {{other}} unidas",

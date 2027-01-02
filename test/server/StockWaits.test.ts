@@ -186,6 +186,7 @@ layer(World.layer, { buildPerTest: true })("A product that is sold out", (test) 
       const themselves = Effect.provideService(Actor, {
         ...(yield* World.ownerOf(eve)),
         contactId: null,
+        program: null,
         ip: "192.0.2.1",
       });
       assert.strictEqual(yield* answerOf(themselves(wait(eve, product))), "email_not_verified");

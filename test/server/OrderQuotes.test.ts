@@ -46,7 +46,7 @@ const toQuote = (cart: Partial<OrderToQuote["cart"]>, values: Partial<OrderToQuo
 
 const asOwner = Effect.fnUntraced(function* (customerId: CustomerId) {
   const { id } = yield* World.ownerOf(customerId);
-  return { _tag: "User", id, contactId: null, ip: "192.0.2.1" } satisfies ActorKind;
+  return { _tag: "User", id, contactId: null, program: null, ip: "192.0.2.1" } satisfies ActorKind;
 });
 
 /** Quotes a cart as the owner of the account does. */

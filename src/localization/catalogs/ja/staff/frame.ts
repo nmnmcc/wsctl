@@ -85,7 +85,6 @@ export const frame: StaffTexts["frame"] = {
     categories: "カテゴリーなし",
     changes: "変更なし",
     downloads: "ファイルなし",
-    keys: "API キーなし",
     networks: "ネットワークなし",
     pictures: "画像なし",
     priceChanges: "料金の変更なし",

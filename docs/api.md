@@ -7,12 +7,14 @@ order: 13
 The pages of wsctl use an HTTP API that is open to your programs too. What you may do on the pages of the staff, a
 program with your key can do as well. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) lists every
 call: what it does, who may make it, an example of what it takes and answers, and the rules that can forbid it.
+If you allow it, your customers have [keys of their own](#a-key-of-a-customer) for what they do in their accounts.
 
 Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1: every call has a name, a summary and an example
 there, and every schema the name that it has in the source of wsctl. Where one of several things can stand, each is a schema of
 its own, and the field `_tag` says which it is. Each call names the rules that can forbid it, under the status 409. A client of
 all calls is large. `/api/openapi/staff.json` has only what a program can call with a key, and `/api/openapi/customers.json` what
-customers and visitors call. What staff only do in person, such as making a key, is in neither.
+customers and visitors call. What staff only do in person, such as making a key, is in neither. What customers only do in person is
+there, as the pages of [a store of your own](own-store.md) call it, and each such call says that a program cannot.
 
 Tools make clients from it. These were tried, and `ogen` for Go cannot read alternatives:
 
@@ -316,25 +318,27 @@ Bodies with a `title` are problem details after RFC 9457, with the type `applica
 
 ### No valid key
 
-| `why`          | What is wrong                                                                             |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| `unknown`      | The header `Authorization` is missing, or the key was removed or belongs to another wsctl |
-| `malformed`    | It is no key of wsctl, or a part of it is missing or wrong. Copy it again as a whole      |
-| `expired`      | The time of the key is over. Make a new one                                               |
-| `not_for_keys` | The call is for customers, who sign in. Those for a key begin with `/api/staff`           |
+| `why`               | What is wrong                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `unknown`           | The header `Authorization` is missing, or the key was removed or belongs to another wsctl                    |
+| `malformed`         | It is no key of wsctl, or a part of it is missing or wrong. Copy it again as a whole                         |
+| `expired`           | The time of the key is over. Make a new one                                                                  |
+| `other_side`        | The key of an administrator is for calls that begin with `/api/staff`, and that of a customer for all others |
+| `customer_keys_off` | You have switched the keys of customers off                                                                  |
+| `not_for_keys`      | The call takes somebody who has signed in, and no program                                                    |
 
 ### Not allowed
 
-| `why`         | What is in the way                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| `permission`  | You do not have a permission. `needs` names it as [the roles](security.md#roles) do, such as `catalog.change` |
-| `network`     | The key works in other networks only                                                                          |
-| `read_only`   | The key may only see, and the call changes something. It takes a key with one permission that goes further    |
-| `blocked`     | [Nobody](security.md#block-list) in your network gets an answer                                               |
-| `in_person`   | Only a person can do this for themselves, never a program                                                     |
-| `owner`       | Only the owner of the account can do this                                                                     |
-| `second_step` | The person has to set up a second step for signing in first                                                   |
-| `other_site`  | The header `Origin` [is missing](#as-a-customer), or names another website                                    |
+| `why`         | What is in the way                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `permission`  | You do not have a permission. `needs` names it as [the roles](security.md#roles) do, such as `catalog.change`                                              |
+| `network`     | The key works in other networks only                                                                                                                       |
+| `read_only`   | The key may only see, and the call changes something. It takes a key with one permission that goes further, or that of a customer with **Read and change** |
+| `blocked`     | [Nobody](security.md#block-list) in your network gets an answer                                                                                            |
+| `in_person`   | Only a person can do this for themselves, never a program                                                                                                  |
+| `owner`       | Only the owner of the account can do this                                                                                                                  |
+| `second_step` | The person has to set up a second step for signing in first                                                                                                |
+| `other_site`  | The header `Origin` [is missing](#as-a-customer), or names another website                                                                                 |
 
 ### Find a call in the log
 
@@ -459,6 +463,9 @@ export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
     .pipe(Client.once(`order-${order}`));
 });
 ```
+
+A program of a customer gives `accountKey` instead of `key`, and calls what is for customers, such as `wsctl.billing.invoices`. With
+both, each part of wsctl is shown the one that is for it.
 
 `Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
 answer, it can begin from the start, and there is one invoice for the order.
@@ -598,9 +605,42 @@ The package for TypeScript does that by itself. If the operator has another serv
 
 ## As a customer
 
-Customers have no keys. What they do on their pages, such as placing an order, is another part of the API, below `/api`
-without `staff`, and needs the session of a customer. A program of the staff whose key may act as a
-customer can begin one, and is then [in the account](security.md#staff-in-the-account-of-a-customer) for as many `minutes` as it
+What customers do on their pages, such as placing an order, is another part of the API, below `/api` without `staff`. Their own
+programs make these calls with a key, and yours with the session of a customer.
+
+### A key of a customer
+
+Switch on **Allow customers API keys** under **Sign-in and security** in the settings, and publish the change. From then on
+customers find **API keys** in the menu of their account, where they make a key as you do:
+
+- **Permissions** are [those of a member](security.md#people-and-accounts), without the one for members and contacts.
+- **Access** is **Read only** or **Read and change**. With the first, a program can read the invoices and not pay them.
+- **Validity** and **Allowed networks** are those of [your keys](#a-key).
+
+```bash
+curl "$WSCTL/api/invoices?status=unpaid" --header "Authorization: Bearer $KEY"
+```
+
+`/api/account/session` tells a program whose account it is in, and what it may do. What stands here about values, lists, errors and
+[trying again](#trying-again) holds for these calls as well. What everybody can call, such as the
+store, answers a program that shows its key with the prices of its account.
+
+A key belongs to whoever made it. It never may more than they may in the account at the time, and a key of a
+member who gets to one website gets no further either. It does nothing while they do not get in themselves, and works again once they
+do. Each member sees and replaces the keys that they have made. The owner, and whoever may change the members, see those of
+everybody in the account and can delete them. Staff find them in the profile of the customer, and can delete them too. If you switch the setting off, no such key works, and
+none is lost.
+
+Some things take a person who has signed in, whatever a key may do: everything about members, contacts, keys and the owner, how
+somebody signs in, closing the account, and the password and the screen of a server. An order needs the terms of service
+that the customer accepts with it, as on the pages: `acceptedTerms` is the `id` of what `/api/store/rules` has as `terms`.
+
+The log of the account names the key with all that its program did. A week before a key ends, whoever made it gets a mail.
+
+### With the session of a customer
+
+A program of the staff whose key may act as a
+customer can begin a session, and is then [in the account](security.md#staff-in-the-account-of-a-customer) for as many `minutes` as it
 says, at most 480. With `mayChange` it needs a `reason`, which the customer reads. `as` is the ID of a member to be there as that one, or
 `null` for the owner:
 

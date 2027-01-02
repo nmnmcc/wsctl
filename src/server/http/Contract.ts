@@ -29,6 +29,7 @@ import {
   accountInAddress,
   Confirmed,
   CustomerAccess,
+  CustomerIdentity,
   CustomerInPerson,
   needOfCustomer,
   needOfStaff,
@@ -80,9 +81,19 @@ const callersOf = (method: string, annotations: Context.Context<never>): Option.
 const isBehind = ({ middlewares }: HttpApiEndpoint.Top, { key }: { readonly key: string }) =>
   Iterable.some(middlewares, (one) => one.key === key);
 
+/** What no key of a customer has, as only people decide who gets into their account and whose it is. */
+const ofPeople: ReadonlyArray<string> = ["contacts", "owner", "self"];
+
+const isForPeople = (endpoint: HttpApiEndpoint.Top, annotations: Context.Context<never>): boolean =>
+  isBehind(endpoint, CustomerIdentity) &&
+  (isBehind(endpoint, CustomerInPerson) ||
+    Option.exists(needOfCustomer(endpoint.method, annotations), (needs) => Array.contains(ofPeople, needs)));
+
 /** Whether a program can make a call with its key. Some take whoever has the key in person. */
-export const takesKey = (endpoint: HttpApiEndpoint.Top): boolean =>
-  isBehind(endpoint, StaffIdentity) && !isBehind(endpoint, StaffInPerson);
+export const takesKey = (endpoint: HttpApiEndpoint.Top, annotations: Context.Context<never>): boolean =>
+  isBehind(endpoint, StaffIdentity)
+    ? !isBehind(endpoint, StaffInPerson)
+    : isBehind(endpoint, CustomerIdentity) && !isForPeople(endpoint, annotations);
 
 /** What a call asks for besides a permission. */
 const conditions = [
@@ -100,6 +111,7 @@ export const accessOf = (endpoint: HttpApiEndpoint.Top, annotations: Context.Con
     words: Array.join(
       [
         Option.getOrElse(callers, () => "Visitors may call it."),
+        ...(isForPeople(endpoint, annotations) ? ["A program cannot."] : []),
         ...Array.map(besides, ([, sentence]) => sentence),
         ...(Context.get(annotations, OnWebsites) ? ["A website that sells may call it too."] : []),
       ],
@@ -518,7 +530,7 @@ export const contract = Effect.fnUntraced(function* (
         method,
         operation: {
           ...operation,
-          security: Array.filter(operation.security, (way) => takesKey(endpoint) || !("key" in way)),
+          security: Array.filter(operation.security, (way) => takesKey(endpoint, mergedAnnotations) || !("key" in way)),
           summary: summaryOf(words),
           description: `${words} ${accessOf(endpoint, mergedAnnotations).words}`,
           parameters: [

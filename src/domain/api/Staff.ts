@@ -8,6 +8,7 @@ import { CalendarAddress, CalendarSharing } from "../Calendar.ts";
 import { AnsweredRequest } from "../ContactRights.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { AdminId, ApiKeyId, DepartmentId, LetInId, PortraitId, RoleId, SessionId } from "../Ids.ts";
+import { ApiKeySecret } from "../Keys.ts";
 import { ColleagueLetIn, LetInAnswer, LetInVerdict } from "../LettingIn.ts";
 import { Replacement } from "../Secrets.ts";
 import { SessionView } from "../Sessions.ts";
@@ -17,7 +18,6 @@ import {
   AdminInput,
   AdminView,
   ApiKeyInput,
-  ApiKeySecret,
   ApiKeyView,
   EmergencyChoice,
   Invitations,

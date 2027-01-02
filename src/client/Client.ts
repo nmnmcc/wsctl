@@ -57,8 +57,13 @@ export type Client = { readonly [Group in Groups as HttpApiGroup.Identifier<Grou
 export interface Options {
   /** What `WSCTL_URL` says there. */
   readonly url: string | URL;
-  /** A key of the API. Without one, only what is open to everybody can be called. */
+  /** The key of an administrator, for all that is for staff. */
   readonly key?: Redacted.Redacted | undefined;
+  /**
+   * A key that a customer has made for their account, for all that customers do there. With neither, only what is open to
+   * everybody can be called.
+   */
+  readonly accountKey?: Redacted.Redacted | undefined;
 }
 
 /** What the caller itself knows a call by, if it does. */
@@ -87,11 +92,12 @@ const repeatable = "idempotency-key";
 
 const replacing = ["PUT", "PATCH", "DELETE"];
 
-/** Shows the key to the part of wsctl that knows it, and has each change done once, and on what it is based on. */
-const asStaff = (key: Redacted.Redacted, newKey: Effect.Effect<string>) =>
+/** Shows each key to the part of wsctl that knows it, and has each change done once, and on what it is based on. */
+const showing = ({ accountKey, key: staffKey }: Pick<Options, "accountKey" | "key">, newKey: Effect.Effect<string>) =>
   HttpClient.mapRequestEffect((request) =>
     Effect.gen(function* () {
-      if (!String.startsWith("/api/staff/")(request.url)) return request;
+      const key = String.startsWith("/api/staff/")(request.url) ? staffKey : accountKey;
+      if (key === undefined) return request;
       const known = HttpClientRequest.bearerToken(request, key);
       const basis = Array.contains(replacing, request.method) ? yield* Basis : null;
       if (request.method !== "POST" && basis === null) return known;
@@ -279,14 +285,12 @@ export const part = <Entry, Place>({
 ];
 
 /** A client that sends with `fetch`. */
-export const make = ({ key, url }: Options): Effect.Effect<Client> =>
+export const make = ({ url, ...keys }: Options): Effect.Effect<Client> =>
   Effect.gen(function* () {
     const { uuidV4 } = yield* SecureRandom.SecureRandom;
     const client = (yield* HttpClient.HttpClient).pipe(patiently, onlyFrom(`${url}`), solving(yield* Digest.Digest));
     const calls = yield* HttpApiClient.makeWith(Api, {
-      httpClient: (key === undefined ? client : asStaff(key, uuidV4())(client)).pipe(
-        HttpClient.mapRequest(HttpClientRequest.prependUrl(`${url}`)),
-      ),
+      httpClient: showing(keys, uuidV4())(client).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl(`${url}`))),
     });
     return lenient(calls);
   }).pipe(Effect.provide([FetchHttpClient.layer, Digest.layerWebCrypto, SecureRandom.layerWebCrypto]));

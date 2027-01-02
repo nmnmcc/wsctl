@@ -285,7 +285,7 @@ layer(World.layer, { buildPerTest: true })("What is closed to a network", (test)
       const ip = "198.51.100.1";
       const by = (actor: ActorKind) =>
         outcome(operation(Blocks.admitOrder(id)).pipe(Effect.provideService(Actor, actor)));
-      assert.strictEqual(yield* by({ _tag: "User", id: owner, contactId: null, ip }), "network_blocked");
+      assert.strictEqual(yield* by({ _tag: "User", id: owner, contactId: null, program: null, ip }), "network_blocked");
       assert.strictEqual(
         yield* by({ _tag: "Admin", id: adminId, ip, program: null, looksAsId: null, errand: null }),
         "done",

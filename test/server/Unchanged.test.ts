@@ -5,8 +5,8 @@ import { HttpServer } from "effect/http";
 import { GroupTerms } from "#domain/Terms";
 import { catalogs } from "#localization/Catalogs";
 import { Backend } from "#server/http/Backend";
+import * as Keys from "#server/Keys";
 import { operation } from "#server/Operation";
-import * as Staff from "#server/Staff";
 
 import { jsonOf, patiently, send, type Sent } from "../support/calls.ts";
 import { addAdmin } from "../support/desk.ts";
@@ -19,7 +19,7 @@ const Group = Schema.Struct({ name: Schema.String });
 /** Two programs with the key of an administrator, and a customer group that both look after. */
 const programs = Effect.gen(function* () {
   const { key } = yield* operation(
-    Staff.addKey(yield* addAdmin("Ada"), { description: "Script", permissions: ["all"], networks: [], days: null }),
+    Keys.addForStaff(yield* addAdmin("Ada"), { description: "Script", permissions: ["all"], networks: [], days: null }),
   );
   const ask = (path: string, { headers = {}, ...sent }: Sent = {}) =>
     send(path, { ...sent, isProgram: true, headers: { ...headers, authorization: `Bearer ${Redacted.value(key)}` } });

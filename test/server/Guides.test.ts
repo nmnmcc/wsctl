@@ -20,10 +20,10 @@ import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
 import { Backend } from "#server/http/Backend";
+import * as Keys from "#server/Keys";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as ServiceList from "#server/ServiceList";
-import * as Staff from "#server/Staff";
 
 import { statement } from "../support/bank.ts";
 import { patiently } from "../support/calls.ts";
@@ -110,7 +110,12 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
         }),
       );
       const { key } = yield* operation(
-        Staff.addKey(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [], days: null }),
+        Keys.addForStaff(yield* addAdmin("Ada"), {
+          description: "Shop",
+          permissions: ["all"],
+          networks: [],
+          days: null,
+        }),
       );
 
       const { answer } = yield* Backend;

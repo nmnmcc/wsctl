@@ -401,6 +401,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     askForLeaks: onOff,
     entryLinks: onOff,
     phonePin: onOff,
+    customerKeys: onOff,
     staffReset: onOff,
     blockStaffAfter: count,
     blockStaffWithin: minutes,

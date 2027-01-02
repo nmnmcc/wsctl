@@ -277,6 +277,8 @@ const safeguards = {
   askForLeaks: setting(Schema.Boolean, false),
   entryLinks: setting(Schema.Boolean, false),
   phonePin: setting(Schema.Boolean, false),
+  /** Whether customers can make keys with which programs of theirs use the API. Without that those do nothing that are there. */
+  customerKeys: setting(Schema.Boolean, false),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: setting(Schema.Boolean, true),
 
@@ -954,6 +956,7 @@ export const sectionOf = {
   askForLeaks: "security",
   entryLinks: "security",
   phonePin: "security",
+  customerKeys: "security",
   staffReset: "security",
   blockStaffAfter: "security",
   blockStaffWithin: "security",

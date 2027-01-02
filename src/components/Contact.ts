@@ -17,7 +17,7 @@ import {
 import type { CountryCode } from "#domain/Text";
 import {
   type AccountMailKind,
-  type ContactPermission,
+  ContactPermission,
   PermissionArea,
   type PermissionSet,
   PermissionSet as Sets,
@@ -75,32 +75,30 @@ export const RoleSelect = <M, Whole extends object>(
   );
 };
 
-/** Each permission for itself, in a row for each area. Whoever does not hold one cannot give it. */
-export const PermissionRows = <M, Whole extends object>(
+/** Each permission for itself, in a row for each area. What is not offered cannot be given. */
+export const PermissionBoxes = <M, Whole extends object, P extends ContactPermission>(
   h: Html.H<M>,
   words: Wording,
   fields: Fields<M, Whole>,
-  whole: Form.Cell<Rights, Whole>,
-  held: Permissions,
+  { path, set, value }: Form.Cell<ReadonlyArray<P>, Whole>,
+  { all, offered }: { readonly all: ReadonlyArray<P>; readonly offered: ReadonlyArray<P> },
 ) => {
   const { common, rights: own, vocabulary } = words.messages;
-  const { path, set, value } = Form.at(whole, "permissions");
-  const given = givenBy(value);
-  const choose = (permissions: Permissions) => set({ set: setOf(permissions), chosen: permissions });
-  // What a website is let with says nothing about the rest of the account.
-  const offered = Array.filter(held, (each) => whole.value.website === null || isOfWebsites(each));
-  const isAll = Array.isReadonlyArrayEmpty(Array.difference(offered, given));
-  const cell: Form.Cell<Permissions, Whole> = {
-    path: `${path}.chosen`,
-    value: given,
-    set: (next) => choose(Array.reduce(Array.difference(given, next), completed(next), without)),
+  const isAll = Array.isReadonlyArrayEmpty(Array.difference(offered, value));
+  const cell: Form.Cell<ReadonlyArray<P>, Whole> = {
+    path,
+    value,
+    set: (next) => {
+      const left = Array.reduce(Array.difference(value, next), completed(next), without);
+      return set(Array.filter(all, (each) => Array.contains(left, each)));
+    },
   };
   return fields.composed(
     cell,
     { label: own.permissions },
     h.div
       .class("allowed-all")
-      .children(fields.changes(isAll ? common.several.none : common.several.all, choose(isAll ? [] : offered))),
+      .children(fields.changes(isAll ? common.several.none : common.several.all, set(isAll ? [] : offered))),
     h.div.class("allowed").children(
       ...Array.map(PermissionArea.literals, (area) =>
         h.div
@@ -109,15 +107,43 @@ export const PermissionRows = <M, Whole extends object>(
           .attrs({ role: "group", "aria-label": vocabulary.permissionArea[area] })
           .children(
             h.span.class("field-label").children(vocabulary.permissionArea[area]),
-            ...Array.map(permissionsOf(area), (each) =>
-              fields.member(cell, each, {
-                label: vocabulary.permissionInArea[each],
-                isOff: !Array.contains([...offered, ...given], each),
-              }),
+            ...Array.map(
+              Array.filter(all, (each) => Array.contains(permissionsOf(area), each)),
+              (each) =>
+                fields.member(cell, each, {
+                  label: vocabulary.permissionInArea[each],
+                  isOff: !Array.contains([...offered, ...value], each),
+                }),
             ),
           ),
       ),
     ),
+  );
+};
+
+/** The same for somebody who is let into an account. Whoever does not hold a permission cannot give it. */
+export const PermissionRows = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  whole: Form.Cell<Rights, Whole>,
+  held: Permissions,
+) => {
+  const { path, set, value } = Form.at(whole, "permissions");
+  return PermissionBoxes(
+    h,
+    words,
+    fields,
+    {
+      path: `${path}.chosen`,
+      value: givenBy(value),
+      set: (permissions) => set({ set: setOf(permissions), chosen: permissions }),
+    },
+    {
+      all: ContactPermission.literals,
+      // What a website is let with says nothing about the rest of the account.
+      offered: Array.filter(held, (each) => whole.value.website === null || isOfWebsites(each)),
+    },
   );
 };
 

@@ -167,7 +167,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for again and again", (
     Effect.gen(function* () {
       const { id, service } = yield* start;
       const owner = yield* World.ownerOf(id);
-      const asOwner = Effect.provideService(Actor, { ...owner, contactId: null, ip: "" });
+      const asOwner = Effect.provideService(Actor, { ...owner, contactId: null, program: null, ip: "" });
       yield* World.onAccount(id, end(service.id));
       World.isWith(yield* only(id), { isAutomatic: false, isChangeable: true, method: null, payments: [] });
 

@@ -116,6 +116,8 @@ export type HistoryKind = typeof HistoryKind.Type;
 export const HistoryEntry = Schema.Struct({
   id: ActivityId,
   by: Doer,
+  /** What the key is called with which a program of theirs did it. Nothing if they did it themselves. */
+  program: Schema.NullOr(Schema.String),
   activity: Schema.Union(Record.values(Struct.pick(Activity.cases, HistoryKind.literals))),
   createdAt: Schema.DateTimeUtc,
 });
@@ -123,7 +125,7 @@ export type HistoryEntry = typeof HistoryEntry.Type;
 
 /** What somebody has done who was let in to an account. That they came is told as well. */
 export const MemberDeed = Schema.Struct({
-  id: ActivityId,
+  ...Struct.pick(HistoryEntry.fields, ["id", "program"]),
   activity: Schema.Union([...HistoryEntry.fields.activity.members, Activity.cases.AccountJoined]),
   createdAt: Schema.DateTimeUtc,
 });

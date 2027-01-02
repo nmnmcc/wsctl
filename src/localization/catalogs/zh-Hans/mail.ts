@@ -119,6 +119,7 @@ export const mail: Messages["mail"] = {
     identity_added: "已关联其他服务的账户",
     identity_removed: "已解除其他服务账户的关联",
     application_allowed: "已授权一个应用",
+    key_added: "新的 API 密钥",
     recovery_codes: "新的恢复码",
     recovery_code_used: "使用恢复码登录",
     second_steps_removed: "已取消两步验证",

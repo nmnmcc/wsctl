@@ -17,6 +17,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { doerOf } from "../logs/EntryTexts.ts";
 import { Days, LogLine } from "../logs/LogParts.ts";
+import { CustomerKeys } from "./CustomerKeys.ts";
 import { DataCopy } from "./DataCopy.ts";
 import { Details } from "./Details.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
@@ -68,6 +69,7 @@ export const CustomerProfile = Html.component({
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) =>
         h.div.class("stack-l stack").children(
           People(h, { props: { customer, edit: form ?? null } }),
+          CustomerKeys(h, { props: { id: customer.id } }),
           Details(h, { key: customer.id, props: { customer } }),
           mayCopy &&
             Part(

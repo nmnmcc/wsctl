@@ -29,6 +29,7 @@ export const letters: LetterWords = {
     EmailReplaced: "Sign-in address changed to {{email}}",
     SignInChanged: "Sign-in changed: {{change}}",
     NewSignIn: "New sign-in: {{device}}",
+    KeyEnding: "API key “{{description}}” expires on {{until}}",
     AddressChanged: "Email address of the account changed to {{email}}",
     OwnerChanged: "The account of {{customer}} has a new owner: {{owner}}",
     AccountsMerged: "Accounts of {{customer}} and {{other}} merged",

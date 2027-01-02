@@ -23,6 +23,7 @@ import * as Calendar from "#server/Calendar";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Keys from "#server/Keys";
 import * as Notes from "#server/Notes";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
@@ -341,7 +342,7 @@ layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideM
         publish: CalendarEventInput["publish"],
       ) {
         const { key } = yield* operation(
-          Staff.addKey(ada, { description: "Plans", permissions, networks: [], days: null }),
+          Keys.addForStaff(ada, { description: "Plans", permissions, networks: [], days: null }),
         );
         const { status } = yield* send("/api/staff/calendar-events", {
           method: "POST",

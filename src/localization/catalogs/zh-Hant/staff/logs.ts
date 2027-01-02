@@ -27,7 +27,6 @@ export const logs: StaffTexts["logs"] = {
   by: "操作者",
   person: "使用者",
   address: "IP 位址",
-  withKey: (name: string, key: string) => `${name}（API 金鑰「${key}」）`,
   kinds: {
     Activity: "活動",
     Call: "模組呼叫",

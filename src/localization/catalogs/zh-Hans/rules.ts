@@ -299,6 +299,7 @@ export const rule: Messages["rule"] = {
   no_role_there: "该工作账户所在的组均未分配角色",
   emergency_unfit: "应急账户需要拥有全部权限并启用两步验证",
   phone_pin_off: "电话 PIN 码已关闭",
+  customer_keys_off: "客户的 API 密钥已关闭",
   phone_pin_wrong: "电话 PIN 码错误",
   module_refused: "被控制面板、注册商、支付平台、邮件服务器、存储服务或其他系统拒绝",
   module_settings_incomplete: "缺少设置或密钥",
@@ -534,7 +535,9 @@ export const denial: Messages["denial"] = {
     unknown: "未登录",
     malformed: "密钥不完整或并非由本系统签发",
     expired: "密钥已过期",
-    not_for_keys: "此调用供客户使用；密钥可用的调用以 /api/staff 开头",
+    not_for_keys: "此调用仅供已登录的人使用，密钥不可用",
+    other_side: "此密钥用于 API 的另一部分；员工的密钥用于 /api/staff，客户的密钥用于其余部分",
+    customer_keys_off: "客户的 API 密钥已关闭",
   },
   forbidden: {
     permission: "缺少权限",

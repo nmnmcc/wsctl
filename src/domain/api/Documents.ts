@@ -9,6 +9,7 @@ import { ClearanceId, CorrectionId, InvoiceId, PayoutId, QuoteId, TransactionId 
 import {
   AreaOfStaff,
   CustomerAccess,
+  CustomerIdentity,
   NeedsOfCustomer,
   NeedsOfStaff,
   StaffAccess,
@@ -81,7 +82,8 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
       error,
     }).annotate(NeedsOfCustomer, "billing"),
   )
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 const link = { token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(200))) };
 

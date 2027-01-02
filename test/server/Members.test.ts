@@ -98,7 +98,7 @@ const accountsOf = (id: UserId) => inquiry(Sessions.memberships(id));
 const asMember =
   ({ id: contactId, userId: id }: { readonly id: ContactId; readonly userId: UserId }) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.provideService(effect, Actor, { _tag: "User", id, contactId, ip: "" });
+    Effect.provideService(effect, Actor, { _tag: "User", id, contactId, program: null, ip: "" });
 
 /** What a view of a service says that whoever reads it can reach at its panel. */
 const Reaches = Schema.fromJsonString(
@@ -538,7 +538,7 @@ layer(World.layer, { buildPerTest: true })("The time for which somebody is let i
 
       const longer = Contacts.editRights(member.id, { ...rights, until: day("2025-02-20") });
       yield* World.onAccount(customerId, longer).pipe(
-        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, program: null, ip: "" }),
       );
       assert.isTrue(yield* isIn(yield* enter(member.userId)));
     }),
@@ -649,7 +649,7 @@ layer(World.layer, { buildPerTest: true })("A second step that an account demand
       const rights: Rights = { ...allRights, needsSecondStep: true };
       yield* World.onAccount(customerId, Contacts.invite({ email, language: "en", rights }));
       yield* operation(Joining.accept(ownerId, own, yield* World.lastLink)).pipe(
-        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, program: null, ip: "" }),
       );
       const accounts = yield* accountsOf(ownerId);
       assert.sameDeepMembers(

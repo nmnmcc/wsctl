@@ -22,6 +22,7 @@ import {
   AreaOfCustomer,
   Confirmed,
   CustomerAccess,
+  CustomerIdentity,
   CustomerInPerson,
   NeedsOfCustomer,
   WithinWebsite,
@@ -104,4 +105,5 @@ export class SiteToolsApi extends HttpApiGroup.make("siteTools")
   .annotateEndpoints(NeedsOfCustomer, "services.access")
   .annotate(AreaOfCustomer, "services")
   .annotate(WithinWebsite, "service")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Close } from "#components/Front";
 import { Opening } from "#components/Opening";
+import { OverlapField } from "#components/Overlap";
 import { Part } from "#components/Record";
 import { Day, Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -17,14 +18,13 @@ import { Replacement, type SecretView } from "#domain/Secrets";
 import { Step } from "#entrance/Step";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { OverlapField } from "../../Overlap.ts";
 import { Texts } from "../../Texts.ts";
 
 /** Those that work now. The present one can be replaced, and the others can be ended. */
 export const SecretList = <M, C extends View.Content<M, any>>(
   h: Html.H<M>,
   words: Wording,
-  { connections: own, profile: { keys } }: StaffTexts,
+  { connections: own }: StaffTexts,
   {
     ending,
     name,
@@ -40,7 +40,10 @@ export const SecretList = <M, C extends View.Content<M, any>>(
     readonly ending: (secret: SecretView) => C;
   },
 ) => {
-  const { format } = words;
+  const {
+    format,
+    messages: { keys },
+  } = words;
   return Part(
     h,
     { title: name },
@@ -163,7 +166,7 @@ export const replacing = <Id, IdCode, R>(
               view: (form) => {
                 const fields = Fields.of(h, words, form);
                 return fields.form(
-                  OverlapField(words, texts, fields, fields.cell("days"), { label: shared.former, endsAnyway: null }),
+                  OverlapField(words, fields, fields.cell("days"), { label: shared.former, endsAnyway: null }),
                   fields.finish(replace, back),
                 );
               },

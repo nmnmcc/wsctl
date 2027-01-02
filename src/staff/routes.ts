@@ -139,6 +139,7 @@ import {
 import { ImportFile } from "#domain/Imports";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { NetworkIssueFilter } from "#domain/IssueRecords";
+import { KeyFilter } from "#domain/Keys";
 import { Language } from "#domain/Language";
 import { HistoryFilter, TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
@@ -163,7 +164,6 @@ import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, RulesPage } from "#domain/Settings";
 import { SpanFilter } from "#domain/Spans";
-import { KeyFilter } from "#domain/Staff";
 import { SupplierInvoiceFilter } from "#domain/SupplierInvoices";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";

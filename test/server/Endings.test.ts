@@ -163,7 +163,7 @@ layer(World.layer, { buildPerTest: true })("The end of a service", (test) => {
       const { customerId, id } = service;
       const owner = yield* World.ownerOf(customerId);
       const taken = World.onAccount(customerId, Endings.dismiss(id)).pipe(
-        Desk.as({ ...owner, contactId: null, ip: Desk.ip }),
+        Desk.as({ ...owner, contactId: null, program: null, ip: Desk.ip }),
         Desk.answerOf,
       );
       const switches = inquiry(ofAccount(customerId)(Outlook.view(World.contactOf(customerId, ["services"]), {}))).pipe(

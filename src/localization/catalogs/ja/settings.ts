@@ -257,6 +257,7 @@ export const settings: Messages["settings"] = {
       help: "API または cPanel が発行。リンクを持つ人はパスワードなしでログイン",
     },
     phonePin: { label: "電話用 PIN" },
+    customerKeys: { label: "顧客の API キーを許可", help: "顧客が自分のアカウントで、自分のプログラム用のキーを作成" },
     staffReset: { label: "スタッフのメールによるパスワード再設定" },
     blockStaffAfter: { label: "ブロックまでのスタッフのログイン失敗回数" },
     blockStaffWithin: { label: "失敗を数える期間（分）" },

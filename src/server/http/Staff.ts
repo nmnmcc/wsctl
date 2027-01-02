@@ -8,6 +8,7 @@ import type { AdminId } from "#domain/Ids";
 import * as AccessRequests from "../AccessRequests.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Departures from "../Departures.ts";
+import * as Keys from "../Keys.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OwnCalendar from "../OwnCalendar.ts";
 import * as Portraits from "../Portraits.ts";
@@ -44,10 +45,10 @@ export const StaffSignInLive = HttpApiBuilder.group(Api, "staffSignIn", (handler
     unshareCalendar: () => operation(OwnCalendar.unshare),
     access: ({ query }) => inquiry(AccessRequests.own(query.needs)),
     requestAccess: ({ payload }) => operation(AccessRequests.ask(payload.needs)),
-    keys: () => own((id) => inquiry(Staff.keyList(id))),
-    addKey: ({ payload }) => own((id) => operation(Staff.addKey(id, payload))),
-    replaceKey: ({ params, payload }) => own((id) => operation(Staff.replaceKey(id, params.id, payload))),
-    removeKey: ({ params }) => own((id) => operation(Staff.removeKey(params.id, id))),
+    keys: () => own((id) => inquiry(Keys.listOfStaff(id))),
+    addKey: ({ payload }) => own((id) => operation(Keys.addForStaff(id, payload))),
+    replaceKey: ({ params, payload }) => own((id) => operation(Keys.replace(Keys.ofAdmin(id), params.id, payload))),
+    removeKey: ({ params }) => own((id) => operation(Effect.asVoid(Keys.remove(Keys.ofAdmin(id), params.id)))),
     lookAs: ({ payload }) => inBrowser((here) => operation(Staff.lookAs(payload.roleId, here))),
     lookNormally: () => inBrowser((here) => operation(Sessions.lookAs(here, null))),
   }),
@@ -79,7 +80,7 @@ export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
     addRole: ({ payload }) => operation(Staff.addRole(payload)),
     editRole: ({ params, payload }) => operation(Staff.editRole(params.id, payload)),
     removeRole: ({ params }) => operation(Staff.removeRole(params.id)),
-    keys: () => inquiry(Staff.keyList()),
+    keys: () => inquiry(Keys.listOfStaff()),
     removeKey: ({ params }) => operation(Staff.removeKey(params.id)),
   }),
 );

@@ -1,0 +1,499 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "87bb56aa-6922-48ec-8752-f3e3365611fa",
+  "prevIds": [
+    "82dbe422-5e01-48b4-86ff-fa844a4fa3e2",
+    "75683438-b5da-4b5e-8476-45eb67cdf30c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.api_keys.customer_id",
+        "n|col|public.api_keys.customer_id",
+        "e|col|public.api_keys.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "user_id"
+      ],
+      "writes": [
+        "s|col|public.api_keys.user_id",
+        "n|col|public.api_keys.user_id",
+        "e|col|public.api_keys.user_id"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "rights"
+      ],
+      "writes": [
+        "s|col|public.api_keys.rights",
+        "n|col|public.api_keys.rights",
+        "e|col|public.api_keys.rights"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "admin_id"
+      ],
+      "writes": [
+        "s|colprop|public.api_keys.admin_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.admin_id"
+      ],
+      "sqlHash": "1e4586eb86e1dca5"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "api_keys",
+        "permissions"
+      ],
+      "writes": [
+        "s|colprop|public.api_keys.permissions.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.permissions"
+      ],
+      "sqlHash": "7f814aedcd4cd006"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "api_keys",
+        "api_keys_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.api_keys_admin_id_index",
+        "n|idx|public.api_keys_admin_id_index",
+        "e|idx|public.api_keys_admin_id_index",
+        "n|rel|public.api_keys_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "api_keys",
+        "api_keys_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.api_keys_customer_id_index",
+        "n|idx|public.api_keys_customer_id_index",
+        "e|idx|public.api_keys_customer_id_index",
+        "n|rel|public.api_keys_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "api_keys",
+        "api_keys_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.api_keys_user_id_index",
+        "n|idx|public.api_keys_user_id_index",
+        "e|idx|public.api_keys_user_id_index",
+        "n|rel|public.api_keys_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_keys"
+      ],
+      "writes": [
+        "s|fk|public.api_keys.api_keys_customer_id_customers_id_fkey",
+        "n|fk|public.api_keys.api_keys_customer_id_customers_id_fkey",
+        "e|fk|public.api_keys.api_keys_customer_id_customers_id_fkey",
+        "n|con|public.api_keys.api_keys_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.api_keys.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_keys"
+      ],
+      "writes": [
+        "s|fk|public.api_keys.api_keys_user_id_users_id_fkey",
+        "n|fk|public.api_keys.api_keys_user_id_users_id_fkey",
+        "e|fk|public.api_keys.api_keys_user_id_users_id_fkey",
+        "n|con|public.api_keys.api_keys_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.api_keys.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_keys"
+      ],
+      "writes": [
+        "s|ck|public.api_keys.api_keys_subject",
+        "n|ck|public.api_keys.api_keys_subject",
+        "e|ck|public.api_keys.api_keys_subject",
+        "n|con|public.api_keys.api_keys_subject"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.admin_id",
+        "n|col|public.api_keys.customer_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_keys"
+      ],
+      "writes": [
+        "s|ck|public.api_keys.api_keys_of_staff",
+        "n|ck|public.api_keys.api_keys_of_staff",
+        "e|ck|public.api_keys.api_keys_of_staff",
+        "n|con|public.api_keys.api_keys_of_staff"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.admin_id",
+        "n|col|public.api_keys.permissions"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "api_keys"
+      ],
+      "writes": [
+        "s|ck|public.api_keys.api_keys_of_customer",
+        "n|ck|public.api_keys.api_keys_of_customer",
+        "e|ck|public.api_keys.api_keys_of_customer",
+        "n|con|public.api_keys.api_keys_of_customer"
+      ],
+      "reads": [
+        "n|tbl|public.api_keys",
+        "n|sch|public",
+        "n|col|public.api_keys.customer_id",
+        "n|col|public.api_keys.user_id",
+        "n|col|public.api_keys.rights"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "activities"
+      ],
+      "writes": [
+        "s|ck|public.activities.activities_program"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.activities.program",
+        "n|col|public.activities.actor_id",
+        "e|col|public.activities.program",
+        "e|col|public.activities.actor"
+      ],
+      "sqlHash": "4eea75965a093d98"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "rights",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_subject",
+        "value": "num_nonnulls(\"admin_id\", \"customer_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_of_staff",
+        "value": "(\"admin_id\" is null) = (\"permissions\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "api_keys",
+        "name": "api_keys_of_customer",
+        "value": "num_nonnulls(\"customer_id\", \"user_id\", \"rights\") in (0, 3)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"api_keys\",\"admin_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"api_keys\",\"permissions\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"activities\",\"activities_program\"]",
+      "set": {
+        "value": "\"program\" is null or \"actor_id\" is not null"
+      }
+    }
+  ]
+}

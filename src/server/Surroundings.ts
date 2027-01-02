@@ -97,6 +97,7 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       projects: settings.projects,
       passwordLength: settings.passwordLength,
       phonePin: settings.phonePin,
+      customerKeys: settings.customerKeys,
       signInWith,
       staffReset: settings.staffReset,
       captchaNotice,

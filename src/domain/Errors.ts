@@ -380,6 +380,7 @@ export const ProgramRule = Schema.Literals([
   "debit_over",
   "note_not_yours",
   "permission_not_yours",
+  "customer_keys_off",
   "permission_lost",
   "planner_signed_out",
   "copies_not_yours",
@@ -632,8 +633,12 @@ export const Stranger = Schema.Literals([
   "malformed",
   /** The key was made for a time that is over. */
   "expired",
-  /** The call is one for customers, who sign in. What a key can call begins with `/api/staff`. */
+  /** The call takes somebody who is signed in, and no program. */
   "not_for_keys",
+  /** The key of an administrator is for calls that begin with `/api/staff`, and that of a customer for all others. */
+  "other_side",
+  /** The operator allows no keys of customers, or not any more. */
+  "customer_keys_off",
 ]);
 export type Stranger = typeof Stranger.Type;
 

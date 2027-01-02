@@ -158,7 +158,9 @@ layer(NodeServices.layer)("The description of the API", (it) => {
       assert.deepStrictEqual(namesOf(staff, Predicate.not(takesKey)), []);
       assert.deepStrictEqual(namesOf(staff, isForPeople), []);
       const all = operationsOf(yield* Schema.decodeUnknownEffect(Document)(whole));
-      assert.include(namesOf(all, isForPeople), "staffSignIn.keys");
+      assert.includeMembers(namesOf(all, isForPeople), ["staffSignIn.keys", "ownKeys.add", "account.inviteMember"]);
+      // A key of a customer opens what is not left to people.
+      assert.includeMembers(namesOf(all, takesKey), ["billing.invoices", "orders.place", "account.session"]);
       assert.deepStrictEqual(
         namesOf(all, (operation) => isForPeople(operation) && takesKey(operation)),
         [],
@@ -353,12 +355,10 @@ layer(NodeServices.layer)("The description of the API", (it) => {
           namesOf(operationsOf(document), Function.constTrue),
         );
       const [all, forPrograms, forCustomers] = yield* Effect.forEach([whole, parts.staff, parts.customers], callsIn);
-      // Whatever staff do in person is in neither.
-      const inPerson = Array.filter(operationsOf(yield* Schema.decodeUnknownEffect(Document)(whole)), isForPeople);
-      assert.sameMembers(
-        [...(forPrograms ?? []), ...(forCustomers ?? []), ...Array.map(inPerson, ({ operationId }) => operationId)],
-        [...(all ?? [])],
-      );
+      // Whatever staff do in person is in neither. What customers do is there, as the pages of a website of its own call it.
+      const inPerson = namesOf(operationsOf(yield* Schema.decodeUnknownEffect(Document)(whole)), isForPeople);
+      const ofStaff = Array.difference(inPerson, forCustomers ?? []);
+      assert.sameMembers([...(forPrograms ?? []), ...(forCustomers ?? []), ...ofStaff], [...(all ?? [])]);
       assert.isTrue(Array.every(Record.keys(parts.staff.paths), String.startsWith("/api/staff/")));
       for (const part of Record.values(parts)) {
         const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(part);

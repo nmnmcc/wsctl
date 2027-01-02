@@ -9,6 +9,7 @@ import {
   AreaOfCustomer,
   AreaOfStaff,
   CustomerAccess,
+  CustomerIdentity,
   NeedsOfCustomer,
   NeedsOfStaff,
   StaffAccess,
@@ -73,4 +74,5 @@ export class OwnFilesApi extends HttpApiGroup.make("ownFiles")
     HttpApiEndpoint.get("download", "/files/:id", { params: { id: CustomerFileId }, success: Download, error }),
   )
   .annotate(AreaOfCustomer, "mails")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

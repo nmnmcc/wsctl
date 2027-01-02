@@ -1,6 +1,7 @@
 /** What customers do with their account and their tickets. */
 import { assert, layer } from "@effect/vitest";
 import { DateTime, Effect, Number, Option, Redacted, Schema, String, Struct } from "effect";
+import { HttpClient } from "effect/http";
 import type { Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
@@ -50,6 +51,51 @@ layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The pages for customers", (it) => {
+  it.effect("make keys for programs of their own, which staff can shut out", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "de", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.goto(at("/account/keys"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: "Neuer Schlüssel" }).click());
+      yield* asked(() => main.getByLabel("Zweck").fill("Statusseite"));
+      yield* asked(() => main.getByRole("checkbox", { name: "Rechnungen, Zahlungen" }).check());
+      yield* asked(() => main.getByRole("button", { name: "Schlüssel erstellen" }).click());
+
+      const command = main.locator("code", { hasText: "curl" }).locator(".copyable > span").first();
+      const [, authorization = "", trial = ""] =
+        /^curl --header "Authorization: (.+)" (\S+)$/.exec(yield* asked(() => command.innerText())) ?? [];
+      const client = yield* HttpClient.HttpClient;
+      const statusOf = (path: string) =>
+        Effect.map(client.get(new URL(at(path), trial).href, { headers: { authorization } }), ({ status }) => status);
+      assert.strictEqual((yield* client.get(trial, { headers: { authorization } })).status, 200);
+      assert.strictEqual(yield* statusOf("/api/invoices"), 200);
+      assert.strictEqual(yield* statusOf("/api/services"), 403);
+      yield* asked(() => main.getByRole("heading", { name: "Letzter Aufruf" }).waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Fertig" }).click());
+      yield* asked(() => main.getByRole("heading", { name: "Statusseite", exact: true }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+
+      const office = yield* opened(yield* Office);
+      const session = yield* client.get(trial, { headers: { authorization } });
+      const { id } = yield* Effect.flatMap(
+        session.json,
+        Schema.decodeUnknownEffect(Schema.Struct({ id: Schema.String })),
+      );
+      yield* asked(() => office.goto(at(`/admin/customers/${id}/profile`), { waitUntil: "networkidle" }));
+      const row = office.locator("tbody tr").filter({ hasText: "Statusseite" });
+      yield* asked(() => row.getByRole("button").last().click());
+      yield* asked(() => entryIn(office, "Delete").click());
+      yield* asked(() => office.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click());
+      yield* asked(() => row.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* statusOf("/api/invoices"), 401);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("keep what customers have written until they sign out, and ask before the rest is lost", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

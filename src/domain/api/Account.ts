@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { CustomerSession } from "../Access.ts";
 import {
   AccountView,
   ContactDetails,
@@ -39,6 +40,7 @@ import {
   AreaOfCustomer,
   Confirmed,
   CustomerAccess,
+  CustomerIdentity,
   CustomerInPerson,
   NeedsOfCustomer,
   OnWebsites,
@@ -200,6 +202,10 @@ export class AccountApi extends HttpApiGroup.make("account")
       NeedsOfCustomer,
       "contacts",
     ),
+    /** Which account a call is about, who makes it, and what they may do there. A program learns with it whether its key works. */
+    HttpApiEndpoint.get("session", "/account/session", { success: CustomerSession, error })
+      .annotate(WithinWebsite, "itself")
+      .annotate(NeedsOfCustomer, "any"),
     /** Who owns the account, and what of it that whoever asks may do there ends by itself or was asked for. */
     HttpApiEndpoint.get("rights", "/account/rights", { success: OwnRights, error })
       .annotate(WithinWebsite, "itself")
@@ -228,7 +234,8 @@ export class AccountApi extends HttpApiGroup.make("account")
     ),
   )
   .annotate(AreaOfCustomer, "contacts")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 /** What the owner alone does with the account, in person. */
 export class OwnershipApi extends HttpApiGroup.make("ownership")
@@ -264,7 +271,8 @@ export class OwnershipApi extends HttpApiGroup.make("ownership")
   )
   .annotate(NeedsOfCustomer, "owner")
   .middleware(CustomerInPerson)
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 /** What is kept about the customer: a copy of it at once, and what they ask staff to do with it. */
 export class OwnDataApi extends HttpApiGroup.make("ownData")
@@ -300,4 +308,5 @@ export class OwnDataApi extends HttpApiGroup.make("ownData")
   )
   .annotate(NeedsOfCustomer, "owner")
   .middleware(CustomerInPerson)
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

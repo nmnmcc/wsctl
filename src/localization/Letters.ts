@@ -391,6 +391,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   EmailReplaced: [rows("newAddress", "takenBackUntil"), say("take_back"), link],
   SignInChanged: [say("new_password")],
   NewSignIn: [rows("at", "device", maybe("origin")), say("sign_out"), link],
+  KeyEnding: [rows("account", "key", "ending", "endsAt", maybe("lastUsed")), say("key_replaced"), link],
   AddressChanged: [rows("newAddress"), say("mails_elsewhere"), say("unknown")],
   OwnerChanged: [rows("account", "owner"), say("former_methods"), say("unknown")],
   AccountsMerged: [rows("account", "other", "email"), say("merged"), say("unknown")],

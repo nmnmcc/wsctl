@@ -216,6 +216,8 @@ export const Message = Schema.TaggedUnion({
   SignInChanged: { change: SignInChange },
   /** Somebody signed in with a browser that they have not used before. */
   NewSignIn: { realm: Realm, at: Schema.DateTimeUtc, device: Device, ip: Schema.String },
+  /** A key with which a program of the reader acts in an account ends soon. */
+  KeyEnding: { customerId: CustomerId, keyId: ApiKeyId },
   /** Goes to where everything about an account was sent before. */
   AddressChanged: { email: Schema.String },
   /** Goes to both the former owner of an account and the new one. */
@@ -680,6 +682,7 @@ const mails = {
   EmailReplaced: ["signIn", "customers"],
   SignInChanged: ["signIn", "customers"],
   NewSignIn: ["signIn", "customers"],
+  KeyEnding: ["general", "customers"],
   AddressChanged: ["general", "customers"],
   OwnerChanged: ["general", "customers"],
   AccountsMerged: ["general", "customers"],

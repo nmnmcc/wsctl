@@ -39,12 +39,15 @@ export const History = Html.component({
       const { texts, words } = h.reads;
       const { format, messages } = words;
       const told = AsyncResult.map(h.queries.history, ({ entries }) =>
-        Array.map(entries, ({ activity, by, createdAt, id }) => ({
-          key: id,
-          when: format.instant(createdAt),
-          who: by.name ?? messages.vocabulary.actorKind[by.kind],
-          what: activityText(words, activity),
-        })),
+        Array.map(entries, ({ activity, by, createdAt, id, program }) => {
+          const who = by.name ?? messages.vocabulary.actorKind[by.kind];
+          return {
+            key: id,
+            when: format.instant(createdAt),
+            who: program === null ? who : messages.byProgram(who, program),
+            what: activityText(words, activity),
+          };
+        }),
       );
       const earlier = Array.drop(Option.getOrElse(AsyncResult.value(told), Array.empty), recent);
       return Part(

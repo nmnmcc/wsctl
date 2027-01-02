@@ -1,18 +1,17 @@
 /** For how long a secret works on that another one replaces, as a form asks it. */
 import { Array, DateTime } from "effect";
 
-import type * as Fields from "#components/Fields";
-import type * as Form from "#components/Form";
-import type { Wording } from "#components/Words";
 import type { Replacement } from "#domain/Secrets";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import type * as Fields from "./Fields.ts";
+import type * as Form from "./Form.ts";
+import type { Wording } from "./Words.ts";
 
 /** The days as the form has them, which stand for them in the markup. */
 const spans = { "7": 7, "30": 30, "1": 1, "0": 0 } as const;
 
 export const OverlapField = <M, Whole extends object>(
-  { format, openedAt }: Wording,
-  { profile: { keys: own } }: StaffTexts,
+  { format, messages: { keys: own }, openedAt }: Wording,
   fields: Fields.Fields<M, Whole>,
   days: Form.Cell<Replacement["days"], Whole>,
   {

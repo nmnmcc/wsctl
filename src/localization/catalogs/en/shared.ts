@@ -4,7 +4,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
+import { activity, byProgram, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -12,6 +12,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  byProgram,
   others: {
     title: "Other services",
     provider: "Provider",
@@ -96,6 +97,59 @@ export const shared: SharedMessages = {
   rule,
   statement,
   suspension,
+  keys: {
+    manual: "API reference",
+    openapi: "OpenAPI document",
+    add: "New key",
+    description: "Purpose",
+    days: "Validity",
+    forDays: (days) => `${days} days`,
+    networks: "Allowed networks",
+    networksHint: "One address or network per line, such as 203.0.113.7 or 2001:db8::/32; empty: everywhere",
+    permissions: "Permissions",
+    create: "Create key",
+    fresh: "New key",
+    freshHint: "Shown only once",
+    trial: "Test call",
+    kept: "Done",
+    anywhere: "Everywhere",
+    createdAt: "Created",
+    expiresAt: "Valid until",
+    endless: "Unlimited",
+    ending: "Expires soon",
+    ended: "Expired",
+    lastUsedAt: "Last used",
+    never: "Never",
+    question: (name) => `Delete key “${name}”`,
+    consequence: "Programs that use it stop working",
+    none: "No API keys",
+    all: "All",
+    endingSoon: "Expires within 30 days",
+    unused: "Unused for 30 days",
+    calls: "Calls",
+    callsFor: "Calls in 14 days",
+    today: "Calls today",
+    refused: "Rejected",
+    took: "Average time",
+    lastCall: "Last call",
+    from: "Source",
+    result: "Result",
+    time: "Time",
+    firstCall: "First call",
+    waiting: "Waiting",
+    replace: "Replace",
+    replacing: (name) => `Replace key “${name}”`,
+    former: "Previous key still works",
+    atOnce: "Ends immediately",
+    lasts: (days, day) => `${days}, until ${day}`,
+    replaced: "Replaced",
+    resting: "Inactive, creator has no access",
+    valid: "Valid",
+    maker: "Created by",
+    access: "Access",
+    readOnly: "Read only",
+    mayChange: "Read and change",
+  },
   terms: {
     title: "Terms of service",
     version: (day) => `Version of ${day}`,

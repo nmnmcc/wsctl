@@ -17,7 +17,7 @@ import {
   QuoteView,
 } from "../Quotes.ts";
 import { InvoiceName } from "../Reference.ts";
-import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, WhileLooking } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, CustomerIdentity, NeedsOfCustomer, WhileLooking } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -88,4 +88,5 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
     }),
   )
   .annotate(AreaOfCustomer, "quotes")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

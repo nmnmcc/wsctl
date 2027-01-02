@@ -1765,7 +1765,7 @@ export const asCustomer =
   (customerId: CustomerId) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.flatMap(ownerOf(customerId), (owner) =>
-      Effect.provideService(effect, Actor, { ...owner, contactId: null, ip: "" }),
+      Effect.provideService(effect, Actor, { ...owner, contactId: null, program: null, ip: "" }),
     );
 
 /** What somebody is let do in all of an account, for as long as nobody says otherwise. */
@@ -1784,6 +1784,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
     name: "Grace",
   },
   errand: null,
+  program: null,
   permissions,
   website: null,
   currency: usd,

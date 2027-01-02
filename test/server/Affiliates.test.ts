@@ -148,7 +148,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       const { seller } = yield* earned;
       const { id: ownerId } = yield* World.ownerOf(seller);
       const payOut = World.onAccount(seller, Affiliates.payOut()).pipe(
-        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, program: null, ip: "" }),
       );
       World.isWith(yield* Effect.flip(payOut), { rule: "payout_below_minimum" });
       yield* World.setDay("2025-02-20");
@@ -408,7 +408,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       const { id } = yield* World.addCustomer();
       const { id: ownerId } = yield* World.ownerOf(id);
       const byThemselves = World.onAccount(id, Affiliates.join()).pipe(
-        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, program: null, ip: "" }),
       );
       World.isWith(yield* Effect.flip(byThemselves), { rule: "affiliates_invited" });
       yield* World.onAccount(id, Affiliates.join());
@@ -502,7 +502,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
         operation(Affiliates.withAffiliate(affiliateId)(Affiliates.turn(affiliateId, enabled)));
       const { id: ownerId } = yield* World.ownerOf(seller);
       const payOut = World.onAccount(seller, Affiliates.payOut()).pipe(
-        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, ip: "" }),
+        Effect.provideService(Actor, { _tag: "User", id: ownerId, contactId: null, program: null, ip: "" }),
       );
       const own = Effect.flatMap(inquiry(ofAccount(seller)(OwnAffiliate.view)), Effect.fromNullishOr);
       const buys = Effect.fnUntraced(function* (who: CustomerId, reference: string) {

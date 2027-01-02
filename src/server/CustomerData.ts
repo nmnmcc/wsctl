@@ -25,6 +25,7 @@ const {
   acceptances,
   activities,
   allocations,
+  apiKeys,
   attachments,
   bankEntries,
   bankPayers,
@@ -281,6 +282,8 @@ const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSe
       // The person who signs in as its owner. What they sign in with is sealed or named so, and stays out.
       owner: of(users, users.id, sql`select ${customers.ownerId} from ${customers} where ${customers.id} = ${id}`),
       contacts: own(contacts, contacts.customerId),
+      // What programs may there, and who has let them.
+      apiKeys: own(apiKeys, apiKeys.customerId),
       payMethods: own(payMethods, payMethods.customerId),
       taxIdChecks: own(taxIdChecks, taxIdChecks.customerId),
       // What files are called and how large they are, as with tickets.

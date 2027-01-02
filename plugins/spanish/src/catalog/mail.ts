@@ -127,6 +127,7 @@ export const mail: Messages["mail"] = {
     identity_added: "cuenta de otro servicio vinculada",
     identity_removed: "cuenta de otro servicio desvinculada",
     application_allowed: "acceso para una aplicación",
+    key_added: "nueva clave de API",
     recovery_codes: "códigos de recuperación nuevos",
     recovery_code_used: "código de recuperación usado para iniciar sesión",
     second_steps_removed: "inicio de sesión en dos pasos eliminado",

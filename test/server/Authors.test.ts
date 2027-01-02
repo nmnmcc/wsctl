@@ -92,7 +92,7 @@ const conversations = Effect.fnUntraced(function* (
         "accounts",
         "messages",
       );
-    }).pipe(Effect.provideService(Actor, { _tag: "User", id: userId, contactId, ip: "::1" })),
+    }).pipe(Effect.provideService(Actor, { _tag: "User", id: userId, contactId, program: null, ip: "::1" })),
   );
   const { read } = yield* Database;
   const said = Effect.gen(function* () {

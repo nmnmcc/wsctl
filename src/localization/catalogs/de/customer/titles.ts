@@ -31,6 +31,8 @@ export const titles: CustomerTexts["titles"] = {
   Account: "Profil",
   OwnData: "Gespeicherte Daten",
   Security: "Anmeldung und Sicherheit",
+  OwnKeys: "API-Schlüssel",
+  NewKey: "Neuer API-Schlüssel",
   Consent: "Freigabe",
   ConsentStopped: "Anmeldung nicht möglich",
   Parting: "Abmelden",

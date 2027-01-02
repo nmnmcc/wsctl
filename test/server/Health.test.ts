@@ -15,6 +15,7 @@ import * as Failures from "#server/Failures";
 import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
 import { Jobs } from "#server/Jobs";
+import * as Keys from "#server/Keys";
 import * as Look from "#server/Look";
 import * as Modules from "#server/Modules";
 import { ModuleError, refused } from "#server/modules/ModuleError";
@@ -204,8 +205,8 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
     Effect.gen(function* () {
       const adminId = yield* Desk.addAdmin("Ada");
       const key = { permissions: ["customers" as const], networks: [] };
-      const { id } = yield* operation(Staff.addKey(adminId, { ...key, description: "Shop", days: 30 }));
-      yield* operation(Staff.addKey(adminId, { ...key, description: "Accounting", days: null }));
+      const { id } = yield* operation(Keys.addForStaff(adminId, { ...key, description: "Shop", days: 30 }));
+      yield* operation(Keys.addForStaff(adminId, { ...key, description: "Accounting", days: null }));
       const expiresAt = DateTime.add(yield* DateTime.now, { days: 30 });
       const keys = Effect.map(
         findings,

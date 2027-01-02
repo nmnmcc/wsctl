@@ -17,9 +17,9 @@ import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Keys from "#server/Keys";
 import { inquiry, known, ofAccount, operation, withAccount } from "#server/Operation";
 import * as Services from "#server/Services";
-import * as Staff from "#server/Staff";
 import * as Templates from "#server/Templates";
 
 import { send } from "../support/calls.ts";
@@ -471,7 +471,7 @@ layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideM
       const office = yield* define(ada, field("tax_office"));
       const project = yield* define(ada, field("project"), ofProduct);
       const { key } = yield* operation(
-        Staff.addKey(ada, {
+        Keys.addForStaff(ada, {
           description: "Shop",
           permissions: ["catalog", "catalog.change"],
           networks: [],

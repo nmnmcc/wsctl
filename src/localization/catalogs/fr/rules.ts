@@ -304,6 +304,7 @@ export const rule: Messages["rule"] = {
   no_role_there: "Compte professionnel dans aucun groupe ayant un rôle ici",
   emergency_unfit: "Tous les droits et la connexion en deux étapes nécessaires pour un compte de secours",
   phone_pin_off: "Codes téléphoniques désactivés",
+  customer_keys_off: "Clés d’API des clients désactivées",
   phone_pin_wrong: "Code téléphonique erroné",
   module_refused:
     "Refusé par le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie, le stockage ou un autre système",
@@ -546,7 +547,10 @@ export const denial: Messages["denial"] = {
     unknown: "Non connecté",
     malformed: "Clé incomplète ou émise ailleurs",
     expired: "Clé expirée",
-    not_for_keys: "Appel destiné aux clients ; ceux des clés commencent par /api/staff",
+    not_for_keys: "Appel réservé aux personnes connectées, pas aux clés",
+    other_side:
+      "Clé destinée à l’autre partie de l’API ; celles de l’équipe valent pour /api/staff, celles des clients pour le reste",
+    customer_keys_off: "Clés d’API des clients désactivées",
   },
   forbidden: {
     permission: "Droit manquant",

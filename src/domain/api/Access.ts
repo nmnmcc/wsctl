@@ -103,6 +103,9 @@ export class WithinWebsite extends Context.Service<
   "domain" | "itself" | "project" | "service" | "ticket" | "website"
 >()("wsctl/api/WithinWebsite") {}
 
+/** With this a program shows its key. */
+export const keyOfProgram = HttpApiSecurity.bearer;
+
 /** Browsers take these cookies only over an encrypted connection, and only for this host. */
 export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-customer" });
 export const staffCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-staff" });
@@ -154,10 +157,14 @@ export class StaffCaller extends Context.Service<StaffCaller, StaffCall>()("wsct
 /** The administrator who calls, and may. */
 export class CurrentStaff extends Context.Service<CurrentStaff, StaffCall>()("wsctl/api/CurrentStaff") {}
 
-export class CurrentCustomer extends Context.Service<
-  CurrentCustomer,
-  Call & { readonly session: CustomerSession; readonly token: Redacted.Redacted }
->()("wsctl/api/CurrentCustomer") {}
+/** Somebody calls with the token of their session, or a program does for them with its key, as the session says. */
+type CustomerCall = Call & { readonly session: CustomerSession; readonly token: Redacted.Redacted | null };
+
+/** Who calls for an account, whatever they may do there. */
+export class CustomerCaller extends Context.Service<CustomerCaller, CustomerCall>()("wsctl/api/CustomerCaller") {}
+
+/** Who calls for an account, and may. */
+export class CurrentCustomer extends Context.Service<CurrentCustomer, CustomerCall>()("wsctl/api/CurrentCustomer") {}
 
 /** Someone who is signed in on the side of customers, whether or not they have chosen an account. */
 export class CurrentUser extends Context.Service<
@@ -197,7 +204,7 @@ const changing = [...repeated, Outdated];
  */
 export class StaffIdentity extends HttpApiMiddleware.Service<StaffIdentity, { provides: StaffCaller }>()(
   "wsctl/api/StaffIdentity",
-  { error: [Unauthorized, Forbidden], security: { staffSession: staffCookie, key: HttpApiSecurity.bearer } },
+  { error: [Unauthorized, Forbidden], security: { staffSession: staffCookie, key: keyOfProgram } },
 ) {}
 
 /** Lets administrators call what their role grants. */
@@ -206,16 +213,23 @@ export class StaffAccess extends HttpApiMiddleware.Service<
   { requires: StaffCaller; provides: Actor | CurrentStaff | SessionToken }
 >()("wsctl/api/StaffAccess", { error: [Forbidden, ...changing] }) {}
 
-/** Lets in who is signed in to an account, and may do it there. What is beyond the website that they are limited to is not there. */
+/**
+ * Finds out who calls for an account: somebody who is signed in to it, or a program with a key for it.
+ *
+ * @effect-expect-leaking HttpServerRequest | ParsedSearchParams | RouteContext
+ */
+export class CustomerIdentity extends HttpApiMiddleware.Service<CustomerIdentity, { provides: CustomerCaller }>()(
+  "wsctl/api/CustomerIdentity",
+  { error: [Unauthorized, Forbidden], security: { customerSession: customerCookie, key: keyOfProgram } },
+) {}
+
+/** Lets them call what they may do in the account. What is beyond the website that they are limited to is not there. */
 export class CustomerAccess extends HttpApiMiddleware.Service<
   CustomerAccess,
-  { provides: Actor | CurrentCustomer | SessionToken }
->()("wsctl/api/CustomerAccess", {
-  error: [Unauthorized, Forbidden, NotFound, ...changing],
-  security: { customerSession: customerCookie },
-}) {}
+  { requires: CustomerCaller; provides: Actor | CurrentCustomer | SessionToken }
+>()("wsctl/api/CustomerAccess", { error: [Forbidden, NotFound, ...changing] }) {}
 
-/** Lets in everyone. */
+/** Lets in everyone. Whoever is signed in to an account, or has a key for one, is known there. */
 export class VisitorAccess extends HttpApiMiddleware.Service<VisitorAccess, { provides: Actor | CurrentVisitor }>()(
   "wsctl/api/VisitorAccess",
   { error: [Forbidden, ...changing] },

@@ -233,6 +233,10 @@ export const settings: Messages["settings"] = {
       help: "Made through the API, or by cPanel; whoever has one is in without a password",
     },
     phonePin: { label: "Phone PIN" },
+    customerKeys: {
+      label: "Allow customers API keys",
+      help: "Customers make keys for their own programs in their account",
+    },
     staffReset: { label: "Password reset by email for staff" },
     blockStaffAfter: { label: "Failed staff sign-ins before a block" },
     blockStaffWithin: { label: "Period in which failed attempts count (minutes)" },

@@ -14,6 +14,7 @@ import { Cycle } from "#domain/Cycle";
 import { DataRequestKind } from "#domain/DataRequests";
 import { MemberDeeds } from "#domain/History";
 import {
+  ApiKeyId,
   AnnouncementId,
   CategoryId,
   CommissionId,
@@ -43,6 +44,7 @@ import {
   HeldId,
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
+import { KeyFilter } from "#domain/Keys";
 import { Language } from "#domain/Language";
 import { MailFilter } from "#domain/Mail";
 import { GatewayName, ModuleName } from "#domain/Modules";
@@ -324,6 +326,12 @@ export const CustomerRoute = Route.union({
     },
   }),
   Member: Route.make("/account/members/:id", { params: { id: ContactId }, search: MemberDeeds.fields }),
+  OwnKeys: Route.make("/account/keys", { search: { state: Schema.optionalKey(KeyFilter) } }),
+  NewKey: Route.make("/account/keys/new"),
+  OwnKey: Route.make("/account/keys/:id", {
+    params: { id: ApiKeyId },
+    search: { form: Schema.optionalKey(Schema.Literal("replace")) },
+  }),
   Contacts: Route.make("/account/contacts", { search: { edit: Schema.optionalKey(Schema.Union([New, ContactId])) } }),
   /** With `edit` there is in front of it how a file is sent: a new one, or this one with a signature. */
   Files: Route.make("/account/files", {

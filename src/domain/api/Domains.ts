@@ -25,6 +25,7 @@ import {
   AreaOfCustomer,
   Confirmed,
   CustomerAccess,
+  CustomerIdentity,
   CustomerInPerson,
   NeedsOfCustomer,
   WithinWebsite,
@@ -157,4 +158,5 @@ export class DomainsApi extends HttpApiGroup.make("domains")
   )
   .annotate(AreaOfCustomer, "domains")
   .annotate(WithinWebsite, "domain")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

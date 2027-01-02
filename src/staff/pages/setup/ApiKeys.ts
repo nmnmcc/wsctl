@@ -3,12 +3,13 @@ import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { KeyList } from "#components/Keys";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
-import { KeyList } from "../../Keys.ts";
+import { permissionsOfKey } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
@@ -31,7 +32,7 @@ export const ApiKeys = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { titles } = texts;
+      const { setup, titles } = texts;
       return Page(h, {
         props: { title: titles.ApiKeys },
         view: (page) =>
@@ -39,9 +40,10 @@ export const ApiKeys = Html.component({
             page.title(h.h1),
             h.p(h.a.attr("href", StaffRoute.OwnKeys.href()).children(titles.OwnKeys)),
             Loaded(h, words, h.queries.keys, (keys) =>
-              KeyList(h, words, texts, keys, {
+              KeyList(h, words, keys, {
                 label: titles.ApiKeys,
-                hasOwners: true,
+                owner: { label: setup.keys.admin, of: ({ admin }) => admin.name },
+                permissions: permissionsOfKey(h, words, texts),
                 filter: h.props.route.search.state,
                 hrefOf: (id) => StaffRoute.ApiKey.href({ params: { id } }),
                 listed: (state) => StaffRoute.ApiKeys.href({ search: state === undefined ? {} : { state } }),

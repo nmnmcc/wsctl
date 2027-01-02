@@ -33,7 +33,7 @@ import * as World from "../support/world.ts";
 const joan = Email.make("joan@example.org");
 const services = Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer));
 const asUser = (id: UserId, contactId: ContactId | null = null) =>
-  Effect.provideService(Actor, { _tag: "User", id, contactId, ip: "198.51.100.7" });
+  Effect.provideService(Actor, { _tag: "User", id, contactId, program: null, ip: "198.51.100.7" });
 
 /** Why something was refused, or how else it ended. */
 const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>

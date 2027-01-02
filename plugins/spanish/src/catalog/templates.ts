@@ -19,6 +19,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     EmailReplaced: "Dirección para iniciar sesión modificada por la propia persona",
     SignInChanged: "Inicio de sesión modificado",
     NewSignIn: "Inicio de sesión desde un navegador nuevo",
+    KeyEnding: "Clave de API a punto de caducar",
     AccountInvitation: "Invitación a la cuenta de otra persona",
     MemberInvited: "Invitación a una cuenta enviada por el personal",
     InvitationDeclined: "Invitación a una cuenta rechazada",

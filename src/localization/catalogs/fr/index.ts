@@ -5,6 +5,7 @@ import { ideas } from "./ideas.ts";
 import { mail } from "./mail.ts";
 import {
   activity,
+  byProgram,
   credit,
   device,
   event,
@@ -24,6 +25,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const messages: Messages = {
   activity,
+  byProgram,
   credit,
   denial,
   device,

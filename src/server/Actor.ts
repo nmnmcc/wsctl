@@ -43,7 +43,7 @@ export const asThemselves = (person: Person, ip: string) =>
     Actor,
     Person.match(person, {
       Admin: ({ id }): ActorKind => inPerson(id, ip),
-      User: ({ id }): ActorKind => ({ _tag: "User", id, contactId: null, ip }),
+      User: ({ id }): ActorKind => ({ _tag: "User", id, contactId: null, ip, program: null }),
     }),
   );
 
@@ -53,7 +53,7 @@ export const columns = (actor: ActorKind) =>
     System: () => ({ actor: "system", ip: "" }) as const,
     Admin: ({ errand, id, ip, program }) =>
       ({ actor: "admin", actorId: id, ip, program: program?.name ?? null, errandId: errand?.id ?? null }) as const,
-    User: ({ id, ip }) => ({ actor: "customer", actorId: id, ip }) as const,
+    User: ({ id, ip, program }) => ({ actor: "customer", actorId: id, ip, program: program?.name ?? null }) as const,
     Guest: ({ ip }) => ({ actor: "visitor", ip }) as const,
     Gateway: () => ({ actor: "gateway", ip: "" }) as const,
     Mail: () => ({ actor: "mail", ip: "" }) as const,

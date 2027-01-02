@@ -14,7 +14,7 @@ import type { Words } from "./Words.ts";
 
 /** What everything that is told of the log needs of its reader. */
 export type LogWords = Pick<
-  Words<Pick<Messages, "activity" | "document" | "invoice" | "vocabulary">>,
+  Words<Pick<Messages, "activity" | "byProgram" | "document" | "invoice" | "vocabulary">>,
   "find" | "messages"
 > & { readonly format: Format; readonly naming: Naming };
 

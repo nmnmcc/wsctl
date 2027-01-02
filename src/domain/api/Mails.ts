@@ -9,7 +9,7 @@ import { MailEntry, MailFilter, MailSummary, MailView } from "../Mail.ts";
 import { NewsInput, Subscription } from "../News.ts";
 import { Page } from "../Page.ts";
 import { PushKey } from "../Pushes.ts";
-import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, CustomerIdentity, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const issue = { id: NetworkIssueId };
@@ -36,7 +36,8 @@ export class OwnMailsApi extends HttpApiGroup.make("ownMails")
     }).annotate(NeedsOfCustomer, "mails"),
   )
   .annotate(AreaOfCustomer, "mails")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 /** Of what of the network an account hears by mail, and who of it. Only the owner says so, or staff who act for them. */
 export class FollowingApi extends HttpApiGroup.make("following")
@@ -60,7 +61,8 @@ export class FollowingApi extends HttpApiGroup.make("following")
     }),
   )
   .annotate(NeedsOfCustomer, "owner")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 const token = { token: Schema.Redacted(Schema.String.check(Schema.isMaxLength(600))) };
 

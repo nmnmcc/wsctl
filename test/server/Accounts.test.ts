@@ -25,6 +25,7 @@ import * as Departures from "#server/Departures";
 import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Installations from "#server/Installations";
+import * as Keys from "#server/Keys";
 import * as Logins from "#server/Logins";
 import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation, present } from "#server/Operation";
@@ -187,7 +188,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* answer(register({ language: "ja" })), "language_not_offered");
       yield* register({ language: "de" });
       const { id } = yield* customer;
-      const theirs = { _tag: "User", id: (yield* person).id, contactId: null, ip: here } as const;
+      const theirs = { _tag: "User", id: (yield* person).id, contactId: null, program: null, ip: here } as const;
       const choose = (language: Language) => answer(changeProfile(id, { language }).pipe(as(theirs)));
       assert.strictEqual(yield* choose("fr"), "language_not_offered");
       assert.strictEqual(yield* choose("en"), "done");
@@ -597,7 +598,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const seen = inquiry(Staff.roleBy(role.id));
       World.isWith(yield* seen, { name: "Agent", admins: [{ id: agent.id, name: "Agent" }], keys: 0 });
       yield* operation(
-        Staff.addKey(agent.id, { description: "Script", permissions: ["support"], networks: [], days: 30 }),
+        Keys.addForStaff(agent.id, { description: "Script", permissions: ["support"], networks: [], days: 30 }),
       ).pipe(acting(agent.id));
       World.isWith(yield* seen, { keys: 1 });
       // The list says the same of each.
@@ -648,27 +649,27 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const agent = yield* hire("Agent", ["customers"]);
       const token = yield* agent.signIn;
       const { key } = yield* operation(
-        Staff.addKey(agent.id, {
+        Keys.addForStaff(agent.id, {
           description: "Script",
           permissions: ["all"],
           networks: [IpNetwork.fromStringUnsafe("192.0.2.0/24")],
           days: null,
         }),
       );
-      World.isWith((yield* Staff.ofKey(key, "192.0.2.9")).session, { id: agent.id });
+      World.isWith((yield* Keys.ofStaff(key, "192.0.2.9")).session, { id: agent.id });
       for (const elsewhere of ["198.51.100.9", "unknown"]) {
-        World.isWith(yield* Effect.flip(Staff.ofKey(key, elsewhere)), { why: "network" });
+        World.isWith(yield* Effect.flip(Keys.ofStaff(key, elsewhere)), { why: "network" });
       }
       yield* operation(Departures.leave(agent.id, { at: null, heirs: nobody, removesKeys: false }));
       assert.isTrue(Option.isNone(yield* Sessions.staffOf(token, "")));
-      World.isWith(yield* Effect.flip(Staff.ofKey(key, "192.0.2.9")), { why: "unknown" });
+      World.isWith(yield* Effect.flip(Keys.ofStaff(key, "192.0.2.9")), { why: "unknown" });
       assert.strictEqual(yield* answer(agent.signIn), "account_closed");
       // The key only rests until they are back.
       yield* operation(Staff.comeBack(agent.id));
-      World.isWith((yield* Staff.ofKey(key, "192.0.2.9")).session, { id: agent.id });
+      World.isWith((yield* Keys.ofStaff(key, "192.0.2.9")).session, { id: agent.id });
       yield* operation(Departures.leave(agent.id, { at: null, heirs: nobody, removesKeys: true }));
       yield* operation(Staff.comeBack(agent.id));
-      World.isWith(yield* Effect.flip(Staff.ofKey(key, "192.0.2.9")), { why: "unknown" });
+      World.isWith(yield* Effect.flip(Keys.ofStaff(key, "192.0.2.9")), { why: "unknown" });
     }),
   );
 
@@ -677,14 +678,14 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       yield* firstAdmin;
       const chief = yield* hire("Chief", ["admins.change", "customers"]);
       const { key } = yield* operation(
-        Staff.addKey(chief.id, {
+        Keys.addForStaff(chief.id, {
           description: "Directory",
           permissions: ["admins.change", "billing"],
           networks: [],
           days: null,
         }),
       );
-      const { program, session } = yield* Staff.ofKey(key, here);
+      const { program, session } = yield* Keys.ofStaff(key, here);
       assert.deepStrictEqual(session.permissions, ["admins", "admins.change"]);
 
       const byProgram = as({ ...inPerson(chief.id, here), program });
@@ -721,9 +722,9 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
 
       // What a program began with a key is over when the key is.
       const { id: keyId, key } = yield* operation(
-        Staff.addKey(agent.id, { description: "Portal", permissions: ["customers.act"], networks: [], days: null }),
+        Keys.addForStaff(agent.id, { description: "Portal", permissions: ["customers.act"], networks: [], days: null }),
       );
-      const { program } = yield* Staff.ofKey(key, here);
+      const { program } = yield* Keys.ofStaff(key, here);
       const byProgram = as({ ...inPerson(agent.id, here), program });
       const begun = yield* Desk.goInto(customerId, agent.id, Redacted.make("")).pipe(byProgram);
       assert.isTrue(yield* isSignedIn(begun));

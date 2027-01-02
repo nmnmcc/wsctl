@@ -24,6 +24,7 @@ const customer: ActorKind = {
   _tag: "User",
   id: UserId.make("01948a3e-0000-7000-8000-000000000000"),
   contactId: null,
+  program: null,
   ip: "",
 };
 

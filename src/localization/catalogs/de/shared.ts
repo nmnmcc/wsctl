@@ -4,7 +4,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
+import { activity, byProgram, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -12,6 +12,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
   activity,
+  byProgram,
   others: {
     title: "Dienste anderer",
     provider: "Anbieter",
@@ -96,6 +97,59 @@ export const shared: SharedMessages = {
   rule,
   statement,
   suspension,
+  keys: {
+    manual: "API-Referenz",
+    openapi: "OpenAPI-Dokument",
+    add: "Neuer Schlüssel",
+    description: "Zweck",
+    days: "Gültigkeit",
+    forDays: (days) => `${days} Tage`,
+    networks: "Erlaubte Netze",
+    networksHint: "Eine Adresse oder ein Netz pro Zeile, etwa 203.0.113.7 oder 2001:db8::/32; leer: überall",
+    permissions: "Rechte",
+    create: "Schlüssel erstellen",
+    fresh: "Neuer Schlüssel",
+    freshHint: "Nur dieses eine Mal sichtbar",
+    trial: "Testaufruf",
+    kept: "Fertig",
+    anywhere: "Überall",
+    createdAt: "Erstellt",
+    expiresAt: "Gilt bis",
+    endless: "Unbegrenzt",
+    ending: "Läuft bald ab",
+    ended: "Abgelaufen",
+    lastUsedAt: "Zuletzt benutzt",
+    never: "Noch nie",
+    question: (name) => `Schlüssel „${name}“ löschen`,
+    consequence: "Programme, die ihn benutzen, funktionieren nicht mehr",
+    none: "Keine API-Schlüssel",
+    all: "Alle",
+    endingSoon: "Läuft in 30 Tagen ab",
+    unused: "30 Tage unbenutzt",
+    calls: "Aufrufe",
+    callsFor: "Aufrufe in 14 Tagen",
+    today: "Aufrufe heute",
+    refused: "Abgewiesen",
+    took: "Mittlere Dauer",
+    lastCall: "Letzter Aufruf",
+    from: "Quelle",
+    result: "Ergebnis",
+    time: "Zeit",
+    firstCall: "Erster Aufruf",
+    waiting: "Wartet",
+    replace: "Ersetzen",
+    replacing: (name) => `Schlüssel „${name}“ ersetzen`,
+    former: "Bisheriger Schlüssel gilt weiter",
+    atOnce: "Endet sofort",
+    lasts: (days, day) => `${days}, bis ${day}`,
+    replaced: "Ersetzt",
+    resting: "Ruht, erstellende Person ohne Zugang",
+    valid: "Gültig",
+    maker: "Erstellt von",
+    access: "Zugriff",
+    readOnly: "Nur lesen",
+    mayChange: "Lesen und ändern",
+  },
   terms: {
     title: "Geschäftsbedingungen",
     version: (day) => `Version vom ${day}`,

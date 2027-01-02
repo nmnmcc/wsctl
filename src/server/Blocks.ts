@@ -161,7 +161,8 @@ export const closedUntil = Effect.fn("Blocks.closedUntil")(function* (ip: string
   );
 });
 
-const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
+/** Whether somebody comes from one of these networks. If none is named, they may from anywhere. */
+export const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): boolean =>
   Array.isReadonlyArrayEmpty(networks) || isWithin(networks, ip);
 
 /** Whether staff get in from where they are, and a program with a key for some networks. If none is named, they do from anywhere. */

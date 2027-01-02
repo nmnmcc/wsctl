@@ -9,6 +9,7 @@ import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import { KeyState } from "#components/Keys";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Log } from "#components/Log";
 import * as More from "#components/More";
@@ -28,8 +29,8 @@ import type { DepartmentView } from "#domain/Support";
 import { Place, placeName } from "#entrance/Security";
 
 import { commands, queries } from "../../Client.ts";
-import { KeyState } from "../../Keys.ts";
-import { neededNames, PermissionList } from "../../Permissions.ts";
+import { permissionsOfKey } from "../../Keys.ts";
+import { neededNames } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -243,7 +244,7 @@ export const Admin = Html.component({
               { name: devices.device, cell: ({ device }) => messages.device(device) },
               { name: devices.network, cell: (session) => Place(h, words, session) },
               { name: devices.since, cell: ({ createdAt }) => Recent(h, words, createdAt) },
-              { name: profile.keys.lastUsedAt, cell: ({ seenAt }) => Recent(h, words, seenAt) },
+              { name: words.messages.keys.lastUsedAt, cell: ({ seenAt }) => Recent(h, words, seenAt) },
               {
                 name: null,
                 isShort: true,
@@ -277,19 +278,19 @@ export const Admin = Html.component({
                   h.a.attr("href", StaffRoute.ApiKey.href({ params: { id } })).children(description),
               },
               {
-                name: profile.keys.permissions,
-                cell: ({ permissions }) => PermissionList(h, words, texts, permissions, profile.keys.asOwner),
+                name: words.messages.keys.permissions,
+                cell: permissionsOfKey(h, words, texts),
               },
-              { name: setup.state, cell: (key) => KeyState(h, words, texts, key) },
+              { name: setup.state, cell: (key) => KeyState(h, words, key) },
               {
-                name: profile.keys.lastUsedAt,
+                name: words.messages.keys.lastUsedAt,
                 cell: ({ lastUse }) => (lastUse === null ? setup.never : Recent(h, words, lastUse.at)),
               },
               {
-                name: profile.keys.expiresAt,
+                name: words.messages.keys.expiresAt,
                 isShort: true,
                 cell: ({ expiresAt }) =>
-                  expiresAt === null ? profile.keys.endless : Day(h, words, format.dayOf(expiresAt)),
+                  expiresAt === null ? words.messages.keys.endless : Day(h, words, format.dayOf(expiresAt)),
               },
             ],
           }),

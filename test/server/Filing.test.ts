@@ -27,6 +27,7 @@ import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import * as Incoming from "#server/Incoming";
 import * as Invoices from "#server/Invoices";
+import * as Keys from "#server/Keys";
 import * as Mails from "#server/Mails";
 import { inquiry, known, operation, withAccount } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
@@ -124,9 +125,9 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         answerOf(operation(Filing.edit(ticket.id, { ...values, seen })).pipe(as(who)));
       const person = inPerson(admin, ip);
       const { key } = yield* operation(
-        Staff.addKey(admin, { description: "Robot", permissions: ["all"], networks: [], days: null }),
+        Keys.addForStaff(admin, { description: "Robot", permissions: ["all"], networks: [], days: null }),
       ).pipe(as(person));
-      const { program: robot } = yield* Staff.ofKey(key, ip);
+      const { program: robot } = yield* Keys.ofStaff(key, ip);
       const program = { ...person, program: robot };
 
       const opened = yield* latest;

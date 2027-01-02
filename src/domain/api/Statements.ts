@@ -9,6 +9,7 @@ import {
   AreaOfCustomer,
   AreaOfStaff,
   CustomerAccess,
+  CustomerIdentity,
   NeedsOfCustomer,
   NeedsOfStaff,
   StaffAccess,
@@ -41,7 +42,8 @@ export class StatementsApi extends HttpApiGroup.make("statements")
     ),
   )
   .annotate(AreaOfCustomer, "billing")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}
 
 /** Statements of the accounts of customers, to read, to keep as files and to send. */
 export class StaffStatementsApi extends HttpApiGroup.make("staffStatements")

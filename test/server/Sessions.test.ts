@@ -13,6 +13,7 @@ import { Actor, type ActorKind, inPerson, system } from "#server/Actor";
 import * as Arrivals from "#server/Arrivals";
 import { Database } from "#server/database/Database";
 import * as Entrance from "#server/Entrance";
+import * as Keys from "#server/Keys";
 import * as Logs from "#server/Logs";
 import { inquiry, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
@@ -31,7 +32,8 @@ const install = World.installed({ name: "Root", email: root, password });
 const firefox: Device = { browser: "Firefox", system: "Linux" };
 const as = (actor: ActorKind) => Effect.provideService(Actor, actor);
 const asAdmin = ({ id }: { readonly id: AdminId }, ip = office) => as(inPerson(id, ip));
-const asUser = ({ id }: { readonly id: UserId }) => as({ _tag: "User", id, contactId: null, ip: elsewhere });
+const asUser = ({ id }: { readonly id: UserId }) =>
+  as({ _tag: "User", id, contactId: null, program: null, ip: elsewhere });
 
 /** Signs somebody in with a browser that has kept who used it before. */
 const begin = (
@@ -283,7 +285,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       const token = yield* begin(boss);
       const acting = yield* goInto(customer.id, boss.id, token, { minutes: 480 }).pipe(asAdmin(boss));
       const { key } = yield* operation(
-        Staff.addKey(boss.id, { description: "Portal", permissions: ["all"], networks: [], days: null }),
+        Keys.addForStaff(boss.id, { description: "Portal", permissions: ["all"], networks: [], days: null }),
       ).pipe(asAdmin(boss));
       const person = yield* World.ownerOf(customer.id);
       const own = yield* begin(person, [person.id], elsewhere);
@@ -300,7 +302,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
           isStaff: isStaff(token, ip),
           isActing: Effect.map(Sessions.customerOf(acting, ip), Option.isSome),
           isCustomer: Effect.map(Sessions.customerOf(own, ip), Option.isSome),
-          program: outcome(Staff.ofKey(key, ip)),
+          program: outcome(Keys.ofStaff(key, ip)),
           signIn: signIn(ip),
         });
       assert.deepStrictEqual(yield* at(office), {

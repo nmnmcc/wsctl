@@ -22,7 +22,7 @@ import * as World from "../support/world.ts";
 
 const ip = "198.51.100.7";
 const other = Redacted.make("staple battery horse");
-const asUser = (id: UserId) => Effect.provideService(Actor, { _tag: "User", id, contactId: null, ip });
+const asUser = (id: UserId) => Effect.provideService(Actor, { _tag: "User", id, contactId: null, program: null, ip });
 
 type Holder = Extract<Person, { _tag: "User" }>;
 

@@ -784,6 +784,8 @@ export interface Messages {
   readonly activity: (format: Format, said: (value: LoggedValue) => string) => Cases<Activity>;
   /** What one of the things that staff keep in lists is called within a sentence. */
   readonly records: Readonly<Record<RecordKind, string>>;
+  /** Who did something, if it was a program of theirs, with what its key is called. */
+  readonly byProgram: (name: string, key: string) => string;
   /** With what somebody came. */
   readonly device: (device: Device) => string;
   /** What those are told besides who have hooks lead to a channel or a mail address. */
@@ -854,6 +856,7 @@ export interface Messages {
 export interface SharedMessages extends Pick<
   Messages,
   | "activity"
+  | "byProgram"
   | "credit"
   | "denial"
   | "device"
@@ -946,6 +949,64 @@ export interface SharedMessages extends Pick<
     readonly on: (state: string, days: string) => string;
   };
   readonly registry: RegistryWords;
+  /** The keys with which programs use the API. */
+  readonly keys: {
+    readonly manual: string;
+    readonly openapi: string;
+    readonly add: string;
+    readonly description: string;
+    readonly days: string;
+    readonly forDays: (days: string) => string;
+    readonly networks: string;
+    readonly networksHint: string;
+    readonly permissions: string;
+    readonly create: string;
+    readonly fresh: string;
+    readonly freshHint: string;
+    readonly trial: string;
+    readonly kept: string;
+    readonly anywhere: string;
+    readonly createdAt: string;
+    readonly expiresAt: string;
+    readonly endless: string;
+    readonly ending: string;
+    readonly ended: string;
+    readonly lastUsedAt: string;
+    readonly never: string;
+    readonly question: (name: string) => string;
+    readonly consequence: string;
+    readonly none: string;
+    /** Which of the keys are shown. */
+    readonly all: string;
+    readonly endingSoon: string;
+    readonly unused: string;
+    readonly calls: string;
+    readonly callsFor: string;
+    readonly today: string;
+    readonly refused: string;
+    readonly took: string;
+    readonly lastCall: string;
+    readonly from: string;
+    readonly result: string;
+    readonly time: string;
+    readonly firstCall: string;
+    readonly waiting: string;
+    readonly replace: string;
+    readonly replacing: (name: string) => string;
+    /** What becomes of a key that is replaced. */
+    readonly former: string;
+    readonly atOnce: string;
+    readonly lasts: (days: string, day: string) => string;
+    readonly replaced: string;
+    /** Of a key whose maker does not get in themselves. */
+    readonly resting: string;
+    readonly valid: string;
+    readonly maker: string;
+    /** Whether a program only reads with a key of a customer. */
+    readonly access: string;
+    readonly readOnly: string;
+    readonly mayChange: string;
+  };
   /** What somebody may do in an account that is not theirs, and what limits them. */
   readonly rights: {
     readonly role: string;

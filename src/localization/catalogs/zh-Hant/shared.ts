@@ -5,7 +5,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
+import { activity, byProgram, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -13,6 +13,7 @@ import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = closely({
   activity,
+  byProgram,
   others: {
     title: "第三方服務",
     provider: "提供者",
@@ -97,6 +98,59 @@ export const shared: SharedMessages = closely({
   rule,
   statement,
   suspension,
+  keys: {
+    manual: "API 參考",
+    openapi: "OpenAPI 文件",
+    add: "新增金鑰",
+    description: "用途",
+    days: "有效期",
+    forDays: (days) => `${days} 天`,
+    networks: "允許的網路",
+    networksHint: "每行一個位址或網段，例如 203.0.113.7 或 2001:db8::/32；留空不限制",
+    permissions: "權限",
+    create: "建立金鑰",
+    fresh: "新金鑰",
+    freshHint: "僅顯示這一次",
+    trial: "測試呼叫",
+    kept: "完成",
+    anywhere: "不限",
+    createdAt: "建立時間",
+    expiresAt: "有效期至",
+    endless: "無期限",
+    ending: "即將過期",
+    ended: "已過期",
+    lastUsedAt: "上次使用",
+    never: "從未",
+    question: (name) => `刪除金鑰「${name}」`,
+    consequence: "使用它的程式將停止運作",
+    none: "沒有 API 金鑰",
+    all: "全部",
+    endingSoon: "30 天內到期",
+    unused: "30 天未使用",
+    calls: "呼叫",
+    callsFor: "14 天呼叫",
+    today: "今天呼叫",
+    refused: "拒絕",
+    took: "平均用時",
+    lastCall: "最近呼叫",
+    from: "來源",
+    result: "結果",
+    time: "時間",
+    firstCall: "首次呼叫",
+    waiting: "等待",
+    replace: "更換",
+    replacing: (name) => `更換金鑰「${name}」`,
+    former: "舊金鑰繼續有效",
+    atOnce: "立即失效",
+    lasts: (days, day) => `${days}，至 ${day}`,
+    replaced: "已更換",
+    resting: "已停用，建立者無存取權",
+    valid: "有效",
+    maker: "建立者",
+    access: "存取",
+    readOnly: "唯讀",
+    mayChange: "讀取和變更",
+  },
   terms: {
     title: "服務條款",
     version: (day) => `版本（${day}）`,

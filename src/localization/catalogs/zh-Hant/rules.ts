@@ -299,6 +299,7 @@ export const rule: Messages["rule"] = {
   no_role_there: "該公司帳戶所在的群組均未指派角色",
   emergency_unfit: "緊急帳戶需要擁有全部權限並啟用兩步驟驗證",
   phone_pin_off: "電話 PIN 碼已關閉",
+  customer_keys_off: "客戶的 API 金鑰已關閉",
   phone_pin_wrong: "電話 PIN 碼錯誤",
   module_refused: "遭控制面板、註冊商、付款平台、郵件伺服器、儲存服務或其他系統拒絕",
   module_settings_incomplete: "缺少設定或金鑰",
@@ -534,7 +535,9 @@ export const denial: Messages["denial"] = {
     unknown: "未登入",
     malformed: "金鑰不完整或並非由本系統核發",
     expired: "金鑰已過期",
-    not_for_keys: "此呼叫供客戶使用；金鑰可用的呼叫以 /api/staff 開頭",
+    not_for_keys: "此呼叫僅供已登入的人使用，金鑰不可用",
+    other_side: "此金鑰用於 API 的另一部分；員工的金鑰用於 /api/staff，客戶的金鑰用於其餘部分",
+    customer_keys_off: "客戶的 API 金鑰已關閉",
   },
   forbidden: {
     permission: "缺少權限",

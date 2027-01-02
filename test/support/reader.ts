@@ -51,6 +51,7 @@ const site: SiteView = {
   projects: false,
   passwordLength: 12,
   phonePin: false,
+  customerKeys: false,
   signInWith: [],
   staffReset: false,
   modules: {},

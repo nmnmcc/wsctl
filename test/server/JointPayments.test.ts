@@ -150,7 +150,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
         Effect.gen(function* () {
           const email = Email.make(`${Array.join(permissions, "-")}@example.com`);
           const member = yield* addMember(customerId, { email, rights: World.rightsTo(...permissions), copies });
-          const actor = { _tag: "User", id: member.userId, contactId: member.id, ip: "" } as const;
+          const actor = { _tag: "User", id: member.userId, contactId: member.id, program: null, ip: "" } as const;
           return yield* Effect.provideService(receipt, Actor, actor);
         });
       assert.deepStrictEqual(yield* asMember(["billing"], []), { to: [], others: 2 });

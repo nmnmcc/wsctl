@@ -108,6 +108,7 @@ layer(World.layer, { buildPerTest: true })("A name that somebody else has", (tes
       const themselves = Effect.provideService(Actor, {
         ...(yield* World.ownerOf(id)),
         contactId: null,
+        program: null,
         ip: "192.0.2.1",
       });
       assert.strictEqual(yield* answerOf(themselves(watch(id, wanted))), "email_not_verified");

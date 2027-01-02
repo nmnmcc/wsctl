@@ -65,7 +65,15 @@ import {
 import { PayoutWish } from "../Payouts.ts";
 import { MadeTicket } from "../Support.ts";
 import { Email } from "../Text.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, OnWebsites, WhileLooking } from "./Access.ts";
+import {
+  AreaOfCustomer,
+  Confirmed,
+  CustomerAccess,
+  CustomerIdentity,
+  NeedsOfCustomer,
+  OnWebsites,
+  WhileLooking,
+} from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -342,4 +350,5 @@ export class BillingApi extends HttpApiGroup.make("billing")
     }).annotate(NeedsOfCustomer, "billing"),
   )
   .annotate(AreaOfCustomer, "billing")
-  .middleware(CustomerAccess) {}
+  .middleware(CustomerAccess)
+  .middleware(CustomerIdentity) {}

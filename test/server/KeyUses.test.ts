@@ -10,6 +10,7 @@ import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Counting from "#server/http/Counting";
 import * as Keeping from "#server/http/Keeping";
+import * as Keys from "#server/Keys";
 import { KeyUses } from "#server/KeyUses";
 import { inquiry, operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
@@ -60,14 +61,14 @@ const services = Server.layer.pipe(
 );
 
 const ask = (...given: Parameters<Server["Service"]["ask"]>) => Server.use((server) => server.ask(...given));
-const listed = KeyUses.use(({ write }) => Effect.andThen(write, inquiry(Staff.keyList())));
+const listed = KeyUses.use(({ write }) => Effect.andThen(write, inquiry(Keys.listOfStaff())));
 
 layer(services, { buildPerTest: true })("The calls of a program", (test) => {
   test.effect("are counted, whether their answers are made or kept, and the last of them is known", () =>
     Effect.gen(function* () {
       const ada = yield* addAdmin("Ada");
       const input = { description: "Shop", permissions: ["catalog"], networks: [], days: null } as const;
-      const { key } = yield* operation(Staff.addKey(ada, input));
+      const { key } = yield* operation(Keys.addForStaff(ada, input));
       const [before] = yield* listed;
       assert.isNull(before?.lastUse);
 
@@ -103,8 +104,8 @@ layer(services, { buildPerTest: true })("The calls of a program", (test) => {
     Effect.gen(function* () {
       const ada = yield* addAdmin("Ada");
       const input = { permissions: ["catalog"], networks: [], days: null } as const;
-      const gone = yield* operation(Staff.addKey(ada, { ...input, description: "Gone" }));
-      const { key } = yield* operation(Staff.addKey(ada, { ...input, description: "Shop" }));
+      const gone = yield* operation(Keys.addForStaff(ada, { ...input, description: "Gone" }));
+      const { key } = yield* operation(Keys.addForStaff(ada, { ...input, description: "Shop" }));
       yield* ask("/api/staff/products", gone.key);
       yield* ask("/api/staff/products", key);
       yield* operation(Staff.removeKey(gone.id));

@@ -31,6 +31,8 @@ export const titles: CustomerTexts["titles"] = {
   Account: "资料",
   OwnData: "存储的数据",
   Security: "登录与安全",
+  OwnKeys: "API 密钥",
+  NewKey: "新建 API 密钥",
   Consent: "授权",
   ConsentStopped: "无法登录",
   Parting: "退出登录",

@@ -692,7 +692,7 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
         written(customerId),
         written(customerId),
       ]);
-      const owner = as({ ...(yield* World.ownerOf(customerId)), contactId: null, ip: "" });
+      const owner = as({ ...(yield* World.ownerOf(customerId)), contactId: null, program: null, ip: "" });
       yield* Payments.pay({ customerId, id: byHand }, method).pipe(owner);
       yield* Payments.collect(forThem, method).pipe(asAdmin(yield* addAdmin("Grace")));
       yield* World.handle({ _tag: "Charge", invoiceId: byItself, declined: [] }, 1);

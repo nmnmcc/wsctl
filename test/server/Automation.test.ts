@@ -349,7 +349,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
         });
         const [written, changed, untouched] = [yield* planned(), yield* planned(), yield* planned()];
         const owner = yield* World.ownerOf(id);
-        yield* reply(id, written.number).pipe(as({ ...owner, contactId: null, ip }));
+        yield* reply(id, written.number).pipe(as({ ...owner, contactId: null, program: null, ip }));
         yield* answer(admin, changed.id, { message: "Only for us", internal: true });
         yield* TestClock.adjust("2 hours");
         yield* Automation.run;

@@ -374,6 +374,9 @@ export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Reda
 /** Where an administrator replaces a key of their own. */
 export const ownKeyPage = (id: ApiKeyId) => link(() => StaffRoute.OwnKey.href({ params: { id } }));
 
+/** Where somebody replaces a key of theirs for an account. */
+export const accountKeyPage = (id: ApiKeyId) => linkWithin(() => CustomerRoute.OwnKey.href({ params: { id } }));
+
 /** Where one of the staff accepts their account, or chooses a new password. */
 export const staffPasswordPage = (token: Redacted.Redacted) =>
   link(() => StaffRoute.ChoosePassword.href({ params: { token: Redacted.value(token) } }));

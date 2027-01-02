@@ -64,6 +64,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
+import * as Keys from "#server/Keys";
 import { tokenOf } from "#server/mail/Subscribers";
 import * as MailAccounts from "#server/MailAccounts";
 import { first, inquiry, known, operation } from "#server/Operation";
@@ -468,6 +469,7 @@ describe("The contract", () => {
       "setup.draftSafeguards",
       "holdings.foreseeHandover",
       "backups.makeCopy",
+      "customerKeys.remove",
       "imports.addFormerAddress",
       "imports.editFormerAddress",
       "imports.removeFormerAddress",
@@ -1282,7 +1284,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
       // A program has nobody to ask, and whoever made its key was asked then.
       const input = { description: "Shop", permissions: ["all" as const], networks: [], days: null };
-      const { key } = yield* operation(Staff.addKey(id, input));
+      const { key } = yield* operation(Keys.addForStaff(id, input));
       assert.deepStrictEqual(yield* askedAt(ofStaff, { authorization: `Bearer ${Redacted.value(key)}` }), []);
     }),
   );
@@ -1527,7 +1529,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const id = yield* makeAdmin("admin", ["customers"]);
       const statusOf = Effect.fnUntraced(function* (permissions: ReadonlyArray<Permission>) {
         const { key } = yield* operation(
-          Staff.addKey(id, { description: "Shop", permissions, networks: [], days: null }),
+          Keys.addForStaff(id, { description: "Shop", permissions, networks: [], days: null }),
         );
         return (path: string, sent: Sent = {}) =>
           Effect.map(
@@ -1872,7 +1874,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
             networks,
             days: null,
           });
-          const { key } = yield* operation(Staff.addKey(id, yield* input));
+          const { key } = yield* operation(Keys.addForStaff(id, yield* input));
           return { authorization: `Bearer ${Redacted.value(key)}` };
         });
       const products = { method: "POST", headers: session } as const;

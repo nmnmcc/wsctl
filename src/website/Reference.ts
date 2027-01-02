@@ -1,5 +1,18 @@
 /** The pages of the manual about the API, made from its contract, and about the events that wsctl sends. */
-import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Result, Schema, String } from "effect";
+import {
+  Array,
+  type Context,
+  Effect,
+  Function,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Record,
+  Result,
+  Schema,
+  String,
+} from "effect";
 import { HttpApi, type HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
 import { type Html, Markdown, type MarkdownParser } from "effect/ui/html";
 
@@ -131,7 +144,7 @@ const refusals = (known: ReadonlyArray<Rule>): ReadonlyArray<Markdown.Block> =>
       ];
 
 /** What a call looks like in a shell, and in the client for TypeScript. */
-const calledBy = (call: string, endpoint: HttpApiEndpoint.Top) => {
+const calledBy = (call: string, endpoint: HttpApiEndpoint.Top, annotations: Context.Context<never>) => {
   const { method, params, path, payload, query } = endpoint;
   const address = Array.join(
     Array.map(String.split("/")(path), (step) =>
@@ -142,7 +155,7 @@ const calledBy = (call: string, endpoint: HttpApiEndpoint.Top) => {
   const types = Array.fromIterable(payload.keys());
   const shell = [
     `curl ${method === "GET" || (method === "POST" && Array.contains(types, "application/json")) ? "" : `--request ${method} `}"$WSCTL${address}"`,
-    ...(takesKey(endpoint) ? [`--header "Authorization: Bearer $KEY"`] : []),
+    ...(takesKey(endpoint, annotations) ? [`--header "Authorization: Bearer $KEY"`] : []),
     ...(Array.contains(types, "application/json") ? ["--json @body.json"] : []),
     ...(Array.contains(types, "multipart/form-data") && !Array.contains(types, "application/json")
       ? ["--form input=@input.json"]
@@ -185,7 +198,7 @@ const endpoints = Effect.gen(function* () {
             ...description,
             island("Access", { to: isOpen ? "all" : "some" }, ...holder),
             ...condition,
-            ...calledBy(`${group.identifier}.${identifier}`, endpoint),
+            ...calledBy(`${group.identifier}.${identifier}`, endpoint, mergedAnnotations),
             ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), typeOf), "in the address"),
             ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
               Array.flatMap(Array.fromIterable(schemas), (schema) =>

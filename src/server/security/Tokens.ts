@@ -7,7 +7,7 @@ import { Array, Effect, pipe, Redacted, String } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 
-import { keyShape } from "#domain/Staff";
+import { keyShape } from "#domain/Keys";
 
 const encoder = new TextEncoder();
 

@@ -4,15 +4,16 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
+import { KeyList, Manuals } from "#components/Keys";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 
-import { KeyList } from "../../Keys.ts";
+import { keyPlaces, permissionsOfKey } from "../../Keys.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListOwnKeys, Manuals } from "./Keys.ts";
+import { ListOwnKeys } from "./Keys.ts";
 
 export const OwnKeys = Html.component({
   name: "OwnKeys",
@@ -27,18 +28,19 @@ export const OwnKeys = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { profile, titles } = texts;
-      const { keys: own } = profile;
+      const { titles } = texts;
+      const { keys: own } = words.messages;
       return Page(h, {
         props: { title: titles.OwnKeys },
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.NewKey.href() }),
-            Manuals(h, texts, visit.site),
+            Manuals(h, words, keyPlaces(visit.site)),
             Loaded(h, words, h.queries.keys, (keys) =>
-              KeyList(h, words, texts, keys, {
+              KeyList(h, words, keys, {
                 label: titles.OwnKeys,
-                hasOwners: false,
+                owner: null,
+                permissions: permissionsOfKey(h, words, texts),
                 filter: h.props.route.search.state,
                 hrefOf: (id) => StaffRoute.OwnKey.href({ params: { id } }),
                 listed: (state) => StaffRoute.OwnKeys.href({ search: state === undefined ? {} : { state } }),

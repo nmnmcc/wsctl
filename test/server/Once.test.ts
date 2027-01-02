@@ -8,6 +8,7 @@ import { catalogs } from "#localization/Catalogs";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Keys from "#server/Keys";
 import { inquiry, operation } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
@@ -39,7 +40,7 @@ const lee = {
 /** Calls as a program of an administrator does, which has a key of the API. */
 const program = Effect.gen(function* () {
   const { key } = yield* operation(
-    Staff.addKey(yield* addAdmin("Ada"), { description: "Script", permissions: ["all"], networks: [], days: null }),
+    Keys.addForStaff(yield* addAdmin("Ada"), { description: "Script", permissions: ["all"], networks: [], days: null }),
   );
   return (path: string, idempotencyKey: string, body: Schema.Json, signal: Partial<{ signal: AbortSignal }> = {}) =>
     send(path, {
