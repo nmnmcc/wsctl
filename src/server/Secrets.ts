@@ -32,15 +32,13 @@ const isOf = (holder: Holder): SQL =>
 const working = Effect.fnUntraced(function* (holder: Holder) {
   const { read } = yield* Database;
   const now = yield* DateTime.now;
-  return yield* (
-    read
-      .select({ secret: sharedSecrets, createdBy: admins.name })
-      .from(sharedSecrets)
-      .leftJoin(admins, eq(admins.id, sharedSecrets.adminId))
-      .where(and(isOf(holder), or(isNull(sharedSecrets.endsAt), gt(sharedSecrets.endsAt, now))))
-      // Nothing ends later than what has no end.
-      .orderBy(desc(sharedSecrets.endsAt), desc(sharedSecrets.id))
-  );
+  return yield* read
+    .select({ secret: sharedSecrets, createdBy: admins.name })
+    .from(sharedSecrets)
+    .leftJoin(admins, eq(admins.id, sharedSecrets.adminId))
+    .where(and(isOf(holder), or(isNull(sharedSecrets.endsAt), gt(sharedSecrets.endsAt, now))))
+    // Nothing ends later than what has no end.
+    .orderBy(desc(sharedSecrets.endsAt), desc(sharedSecrets.id));
 });
 
 /** The digests of what an application may show now. */

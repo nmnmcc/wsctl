@@ -94,16 +94,14 @@ const inPayment = Effect.fnUntraced(function* ({ customer }: Ordered, invoiceId:
       naming(activities.names, [invoiceId]),
     ),
   );
-  const [paid] = yield* (
-    read
-      .select({ card: transactions.cardCountry })
-      .from(allocations)
-      .innerJoin(transactions, eq(transactions.id, allocations.transactionId))
-      .where(and(eq(allocations.invoiceId, invoiceId), isNotNull(transactions.cardCountry)))
-      // Of several cards, one from elsewhere counts more.
-      .orderBy(...(customer.address === null ? [] : [eq(transactions.cardCountry, customer.address.country)]))
-      .limit(1)
-  );
+  const [paid] = yield* read
+    .select({ card: transactions.cardCountry })
+    .from(allocations)
+    .innerJoin(transactions, eq(transactions.id, allocations.transactionId))
+    .where(and(eq(allocations.invoiceId, invoiceId), isNotNull(transactions.cardCountry)))
+    // Of several cards, one from elsewhere counts more.
+    .orderBy(...(customer.address === null ? [] : [eq(transactions.cardCountry, customer.address.country)]))
+    .limit(1);
   return { failures, card: paid?.card ?? null };
 });
 

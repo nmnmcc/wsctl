@@ -193,31 +193,29 @@ export const ProjectProperties = Html.component({
         },
       ) => {
         const isTyped = typed?.field === field;
-        return (
-          h.form
-            .attr("method", "post")
-            // Each is no page of its own, so the key that sends a form sends what is typed.
-            .on("submit", Message.Ended())
-            .on("focusout", Message.Ended())
-            .children(
-              TextField(h, words, {
-                id: h.id(field),
-                name: field,
-                label,
-                isRequired: true,
-                value: isTyped ? typed.text : value,
-                problem:
-                  isTyped && typed.isWrong
-                    ? field === "dueOn"
-                      ? messages.rule.projects_due
-                      : own.unreadable
-                    : undefined,
-                onUpdate: (text) => Message.Typed({ field, text }),
-                ...(look.type === undefined ? { inputMode: "decimal" as const } : {}),
-                ...look,
-              }),
-            )
-        );
+        return h.form
+          .attr("method", "post")
+          // Each is no page of its own, so the key that sends a form sends what is typed.
+          .on("submit", Message.Ended())
+          .on("focusout", Message.Ended())
+          .children(
+            TextField(h, words, {
+              id: h.id(field),
+              name: field,
+              label,
+              isRequired: true,
+              value: isTyped ? typed.text : value,
+              problem:
+                isTyped && typed.isWrong
+                  ? field === "dueOn"
+                    ? messages.rule.projects_due
+                    : own.unreadable
+                  : undefined,
+              onUpdate: (text) => Message.Typed({ field, text }),
+              ...(look.type === undefined ? { inputMode: "decimal" as const } : {}),
+              ...look,
+            }),
+          );
       };
       /** Fields that are sent one by one, for whoever may change them. The others see what they say. */
       const group = (mayChange: boolean) =>

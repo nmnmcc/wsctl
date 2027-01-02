@@ -307,16 +307,14 @@ const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, brought: Brou
       ? { price, rate: commission.rate }
       : { price: null, rate: null }),
   };
-  yield* (
-    writer
-      .insert(tables.commissions)
-      .values({ ...values, affiliateId: affiliate.id, referralId: referral.id, invoiceId: invoice.id, maturesOn })
-      // An invoice that is paid for the second time earns nothing more. If the first payment was none, the waiting begins now.
-      .onConflictDoUpdate({
-        target: [tables.commissions.referralId, tables.commissions.invoiceId],
-        set: { ...values, maturesOn: sql`coalesce(${tables.commissions.maturesOn}, ${maturesOn})` },
-      })
-  );
+  yield* writer
+    .insert(tables.commissions)
+    .values({ ...values, affiliateId: affiliate.id, referralId: referral.id, invoiceId: invoice.id, maturesOn })
+    // An invoice that is paid for the second time earns nothing more. If the first payment was none, the waiting begins now.
+    .onConflictDoUpdate({
+      target: [tables.commissions.referralId, tables.commissions.invoiceId],
+      set: { ...values, maturesOn: sql`coalesce(${tables.commissions.maturesOn}, ${maturesOn})` },
+    });
 });
 
 /** The same at once, or a little later if whoever decides about it does not answer. The payment counts in any case. */

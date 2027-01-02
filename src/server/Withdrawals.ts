@@ -109,14 +109,12 @@ export const dropDomains = Effect.fn("Withdrawals.dropDomains")(function* (
 ) {
   const writer = yield* Writer;
   const { domains } = tables;
-  const unregistered = yield* (
-    writer
-      .update(domains)
-      // Whoever brings the order back pays for it or has it accepted once more, before a transfer begins again.
-      .set({ status, codeAskedAt: null, transferFailure: null })
-      .where(and(inArray(domains.id, [...ids]), eq(domains.status, "pending"), isNull(domains.orderedFrom)))
-      .returning({ id: domains.id })
-  );
+  const unregistered = yield* writer
+    .update(domains)
+    // Whoever brings the order back pays for it or has it accepted once more, before a transfer begins again.
+    .set({ status, codeAskedAt: null, transferFailure: null })
+    .where(and(inArray(domains.id, [...ids]), eq(domains.status, "pending"), isNull(domains.orderedFrom)))
+    .returning({ id: domains.id });
   yield* Effect.forEach(unregistered, ({ id }) => Domains.endExtras(id), { discard: true });
   return unregistered;
 });

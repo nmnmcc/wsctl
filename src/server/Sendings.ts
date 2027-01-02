@@ -45,14 +45,12 @@ const putBack = (
 /** Takes an answer from those that wait, with its files. There is none if it was sent or taken back in the meantime. */
 const take = Effect.fnUntraced(function* (which: Pick<Row, "adminId" | "ticketId">) {
   const writer = yield* Writer;
-  const files = yield* (
-    writer
-      .select(Struct.pick(sendingFiles, ["name", "scan", "size", "storedAs", "storeId"]))
-      .from(sendingFiles)
-      .where(and(eq(sendingFiles.ticketId, which.ticketId), eq(sendingFiles.adminId, which.adminId)))
-      // Nobody moves them to another store while they become those of the message.
-      .for("update")
-  );
+  const files = yield* writer
+    .select(Struct.pick(sendingFiles, ["name", "scan", "size", "storedAs", "storeId"]))
+    .from(sendingFiles)
+    .where(and(eq(sendingFiles.ticketId, which.ticketId), eq(sendingFiles.adminId, which.adminId)))
+    // Nobody moves them to another store while they become those of the message.
+    .for("update");
   const row = yield* first(writer.delete(ticketSendings).where(isOf(which)).returning());
   return row === undefined ? undefined : { ...row, files };
 });

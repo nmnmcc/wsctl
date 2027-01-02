@@ -67,16 +67,14 @@ export const specimens = Effect.fn("Previews.specimens")(function* (purpose: Pur
   // What let somebody in is not kept.
   if (!isTopic(purpose) && letsIn(purpose)) return [];
   const { read } = yield* Database;
-  const found = yield* (
-    read
-      .select({ id: emailLogs.id, mailId: emailLogs.mailId, customer: customers.name, subject: emailLogs.subject })
-      .from(emailLogs)
-      .innerJoin(customers, eq(customers.id, emailLogs.customerId))
-      .where(yield* sentFor(purpose))
-      .orderBy(desc(emailLogs.sentAt), desc(emailLogs.id))
-      // One mail can have gone to several people of an account.
-      .limit(3 * offered)
-  );
+  const found = yield* read
+    .select({ id: emailLogs.id, mailId: emailLogs.mailId, customer: customers.name, subject: emailLogs.subject })
+    .from(emailLogs)
+    .innerJoin(customers, eq(customers.id, emailLogs.customerId))
+    .where(yield* sentFor(purpose))
+    .orderBy(desc(emailLogs.sentAt), desc(emailLogs.id))
+    // One mail can have gone to several people of an account.
+    .limit(3 * offered);
   return Array.map(
     Array.take(
       Array.dedupeWith(found, (one, other) => one.mailId === other.mailId),

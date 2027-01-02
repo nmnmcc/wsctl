@@ -56,37 +56,35 @@ const chart =
   (look: string) =>
   <M>(h: Html.H<M>, words: Wording, title: string, all: ReadonlyArray<Bar>) => {
     const { bars, zero } = drawn(all);
-    return (
-      h.figure
-        .class("chart", look, all.length > mostNames && "chart-dense")
-        // Browsers do not call a figure by its caption.
-        .attr("aria-label", title)
-        .children(
-          h.figcaption(title),
-          ...Array.map(Option.toArray(glance(words, all)), (said) => h.p.class("unseen").children(said)),
-          h.ol
-            .style({ "--zero": `${zero}` })
-            .children(
-              ...Array.map(bars, ({ from, href, isHot = false, label, part, written }, index) =>
-                h.li
-                  .key(`${index}`)
-                  .children(
-                    href === undefined
-                      ? h.span.class("chart-name").children(label)
-                      : h.a.class("chart-name", "chart-link").attr("href", href).children(label),
-                    h.span
-                      .class("chart-plot")
-                      .children(
-                        h.span
-                          .class("chart-bar", isHot && "chart-hot")
-                          .style({ "--from": `${from}`, "--part": `${part}` }),
-                      ),
-                    h.span.class("chart-value").children(written),
-                  ),
-              ),
+    return h.figure
+      .class("chart", look, all.length > mostNames && "chart-dense")
+      // Browsers do not call a figure by its caption.
+      .attr("aria-label", title)
+      .children(
+        h.figcaption(title),
+        ...Array.map(Option.toArray(glance(words, all)), (said) => h.p.class("unseen").children(said)),
+        h.ol
+          .style({ "--zero": `${zero}` })
+          .children(
+            ...Array.map(bars, ({ from, href, isHot = false, label, part, written }, index) =>
+              h.li
+                .key(`${index}`)
+                .children(
+                  href === undefined
+                    ? h.span.class("chart-name").children(label)
+                    : h.a.class("chart-name", "chart-link").attr("href", href).children(label),
+                  h.span
+                    .class("chart-plot")
+                    .children(
+                      h.span
+                        .class("chart-bar", isHot && "chart-hot")
+                        .style({ "--from": `${from}`, "--part": `${part}` }),
+                    ),
+                  h.span.class("chart-value").children(written),
+                ),
             ),
-        )
-    );
+          ),
+      );
   };
 
 /** Bars side by side, as time goes on. Their numbers are seen at the bar that is pointed at. */

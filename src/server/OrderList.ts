@@ -132,15 +132,13 @@ export const idsOf = Effect.fn("OrderList.idsOf")(function* (filter: OrderSelect
 /** How many orders match in each part of the list. */
 export const counts = Effect.fn("OrderList.counts")(function* (filter: OrderCountsFilter) {
   const { read } = yield* Database;
-  const found = yield* (
-    read
-      .select({ state: stateNow, count: count() })
-      .from(orders)
-      .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
-      .where(yield* meant(filter))
-      // The first of what is selected, as the database takes the same expression with other parameters for another one.
-      .groupBy(sql`1`)
-  );
+  const found = yield* read
+    .select({ state: stateNow, count: count() })
+    .from(orders)
+    .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
+    .where(yield* meant(filter))
+    // The first of what is selected, as the database takes the same expression with other parameters for another one.
+    .groupBy(sql`1`);
   const inState = (state: OrderState) =>
     Number.sumAll(
       Array.map(

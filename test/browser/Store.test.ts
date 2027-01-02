@@ -655,15 +655,11 @@ layer(services, {
         page.route("**/api/store/quotes*", (route) => {
           const asks = String.includes("FR00123456789")(route.request().postData() ?? "");
           const taxId = asks ? { state: "confirmed", ...found } : null;
-          return (
-            route
-              .fetch()
-              .then((response) =>
-                response.json().then((quote) => route.fulfill({ response, json: { ...quote, taxId } })),
-              )
-              // A page that was closed meanwhile wants no answer any more.
-              .catch(Function.constVoid)
-          );
+          return route
+            .fetch()
+            .then((response) => response.json().then((quote) => route.fulfill({ response, json: { ...quote, taxId } })))
+            // A page that was closed meanwhile wants no answer any more.
+            .catch(Function.constVoid);
         }),
       );
       const field = (name: string) => page.locator(`main form [name="${name}"]`);

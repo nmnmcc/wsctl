@@ -389,13 +389,11 @@ export const edit = Effect.fn("Invoices.edit")(function* ({ id, due, notes, line
       lineId === undefined ? Result.succeed({ kind: "manual" as const, ...content }) : Result.failVoid,
     ),
   );
-  yield* (
-    writer
-      .update(tables.invoices)
-      // Whoever names another day has it charged then.
-      .set({ dueOn: due, notes, writtenAt: sql`now()`, ...(due === invoice.dueOn ? {} : { chargeOn: null }) })
-      .where(eq(tables.invoices.id, id))
-  );
+  yield* writer
+    .update(tables.invoices)
+    // Whoever names another day has it charged then.
+    .set({ dueOn: due, notes, writtenAt: sql`now()`, ...(due === invoice.dueOn ? {} : { chargeOn: null }) })
+    .where(eq(tables.invoices.id, id));
   yield* invoice.status === "draft"
     ? auditWork({ _tag: "DraftEdited", invoiceId: id }, invoice.customerId)
     : auditAccount({ _tag: "InvoiceEdited", ...Ledger.reference(invoice) });
