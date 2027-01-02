@@ -82,6 +82,38 @@ do $$ begin
 end $$;
 `;
 
+const literal = (text: string) => `'${String.replaceAll("'", "''")(text)}'`;
+const identifier = (name: string) => `"${String.replaceAll('"', '""')(name)}"`;
+
+/**
+ * The database beside another one, in which a backup of that is tested. Its name alone does not say that wsctl has made
+ * it, as others may have one that is called so. So it has a mark, and without that wsctl never drops it.
+ */
+const besideOf = (own: string) => {
+  const name = `${String.takeLeft(longestName - suffix.length)(own)}${suffix}`;
+  const mark = literal(`wsctl has made this to test a backup of ${own}, and drops it again.`);
+  const drop = `
+select format('drop database %I with (force)', datname) from pg_database
+where datname = ${literal(name)}::name and shobj_description(oid, 'pg_database') = ${mark} \\gexec
+`;
+  return {
+    name,
+    drop,
+    // One that was left behind goes first.
+    make: `${drop}
+select set_config('wsctl.beside', ${literal(name)}::name::text, false);
+do $$ begin
+  if exists (select from pg_database where datname = current_setting('wsctl.beside')) then
+    raise exception 'wsctl has not made the database %, so it stays as it is, and no backup is tested in its place. Rename it or, if nobody needs it, drop it: DROP DATABASE %;',
+      current_setting('wsctl.beside'), quote_ident(current_setting('wsctl.beside'));
+  end if;
+end $$;
+create database ${identifier(name)} encoding 'UTF8' template template0;
+comment on database ${identifier(name)} is ${mark};
+`,
+  };
+};
+
 /**
  * What the programs do with the database of an address such as `WSCTL_DATABASE_URL`. Its password goes to them in their
  * environment, where nobody else on the machine reads it, and not among the arguments, which everybody sees.
@@ -167,15 +199,9 @@ export const layerOf = (address: Redacted.Redacted) =>
         restore,
         restoreBeside: Effect.fn("Dumper.restoreBeside")(function* (file) {
           const url = new URL(Redacted.value(address));
-          const name = `${String.takeLeft(longestName - suffix.length)(decodeURIComponent(String.slice(1)(url.pathname)))}${suffix}`;
-          const quoted = `"${String.replaceAll('"', '""')(name)}"`;
-          const drop = recite(`drop database if exists ${quoted} with (force);`);
+          const { drop, make, name } = besideOf(decodeURIComponent(String.slice(1)(url.pathname)));
           yield* recite(mayMake);
-          yield* Effect.acquireRelease(
-            // One that was left behind goes first.
-            Effect.andThen(drop, recite(`create database ${quoted} encoding 'UTF8' template template0;`)),
-            () => Effect.ignore(drop),
-          );
+          yield* Effect.acquireRelease(recite(make), () => Effect.ignore(recite(drop)));
           url.pathname = `/${encodeURIComponent(name)}`;
           const other = Redacted.make(url.href);
           const beside = yield* Effect.provideContext(withDatabase(other), programs);

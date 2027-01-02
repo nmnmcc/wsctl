@@ -11,6 +11,7 @@ import {
   FileSystem,
   HashMap,
   Layer,
+  Number,
   Option,
   Order,
   Path,
@@ -34,6 +35,7 @@ import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import * as Health from "#server/Health";
+import type { Place } from "#server/modules/FileStore";
 import { inquiry, operation } from "#server/Operation";
 import * as Envelope from "#server/security/Envelope";
 import * as Directory from "#server/stores/Directory";
@@ -645,6 +647,86 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       yield* Backups.make;
       const [second = ""] = yield* names;
       assert.deepStrictEqual(yield* pathsOf(second), ["attachments/", "database.dump"]);
+    }),
+  );
+
+  test.effect("are tested beside the database in use, and never in the place of one that wsctl has not made", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const sql = yield* SqlClient.SqlClient;
+      const { dump, restoreBeside } = yield* Dumper;
+      const [current] = yield* Effect.orDie(sql<{ name: string }>`select current_database() as name`);
+      const beside = `${current?.name ?? ""}_test`;
+      const there = Effect.orDie(
+        sql<{ oid: number; mark: string | null }>`
+          select oid, shobj_description(oid, 'pg_database') as mark from pg_database where datname = ${beside}
+        `,
+      );
+      const create = Effect.orDie(sql`create database ${sql(beside)} template template0`);
+      const drop = Effect.orDie(sql`drop database if exists ${sql(beside)} with (force)`);
+      yield* Effect.addFinalizer(() => drop);
+
+      yield* create;
+      const before = yield* there;
+      yield* Backups.save({ ...inBucket(yield* addBucket), isTested: true });
+      yield* Backups.make;
+      assert.deepStrictEqual(yield* there, before, "it is somebody else's");
+      const { lastTest } = yield* inquiry(Backups.view);
+      assert.isNull(lastTest?.found ?? null);
+      assert.include(lastTest?.trouble?._tag === "Elsewhere" ? lastTest.trouble.detail : "", "wsctl has not made");
+
+      yield* drop;
+      const file = yield* files.makeTempFileScoped();
+      yield* dump(file);
+      const [made] = yield* Effect.scoped(Effect.andThen(restoreBeside(file), there));
+      assert.isDefined(made);
+      assert.isEmpty(yield* there);
+
+      // One was left behind, as the program has ended in between.
+      yield* create;
+      yield* Effect.orDie(sql`comment on database ${sql(beside)} is ${sql.literal(`'${made?.mark ?? ""}'`)}`);
+      yield* Effect.scoped(restoreBeside(file));
+      assert.isEmpty(yield* there);
+    }),
+  );
+
+  test.effect("are restored to test them only if they are still what wsctl has written", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const directory = yield* files.makeTempDirectoryScoped();
+      const copies = yield* Directory.placeOf(directory, { isOwn: false });
+      const storage = yield* Storage;
+      const writing = (place: Place) => Effect.provideService(Storage, { ...storage, copies: place });
+      const plan: BackupPlan = { ...usual, target: { _tag: "Directory" } };
+      yield* World.addCustomer("Ada Lovelace");
+      yield* writing(copies)(Effect.andThen(Backups.save(plan), Backups.make));
+      const [earlier = ""] = yield* files.readDirectory(directory);
+      const strange = yield* files.readFile(path.join(directory, earlier));
+
+      const { recipient } = yield* Envelope.keyLike("");
+      yield* Effect.forEach([null, recipient], (sealedFor) =>
+        Effect.gen(function* () {
+          yield* TestClock.adjust("8 days");
+          // Whoever can write there waits until wsctl has looked at it.
+          const readings = yield* Ref.make(0);
+          const swapping: Place = {
+            ...copies,
+            read: (name) =>
+              Stream.unwrap(
+                Effect.map(Ref.getAndUpdate(readings, Number.increment), (before) =>
+                  before === 0 ? copies.read(name) : Stream.make(strange),
+                ),
+              ),
+          };
+          yield* writing(copies)(Backups.save({ ...plan, sealedFor, isTested: true }));
+          yield* writing(swapping)(Backups.make);
+          assert.strictEqual(yield* Ref.get(readings), 2);
+          const { lastTest } = yield* inquiry(Backups.view);
+          assert.isNotNull(lastTest);
+          assert.isNull(lastTest?.found ?? null, "nothing of it has come into a database");
+        }),
+      );
     }),
   );
 

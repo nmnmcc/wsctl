@@ -1045,6 +1045,10 @@ file is missing that the database names, and removes the second database again. 
 a test that failed. An encrypted backup is tested as well: wsctl encrypts each one for a second key too, which is only in its memory
 and is gone when the test is over.
 
+PostgreSQL does whatever a backup says, so wsctl tests only what it has written itself. If the file at that place is another one by then,
+the test fails, and nothing of it gets to PostgreSQL. wsctl also marks the second database as its own. If you have a
+database of that name yourself, it stays as it is, and the test fails and says what to do.
+
 For the test, the user of the database has to be allowed to make one. If yours is not, allow it, or switch off **Weekly restore test**:
 
 ```bash
@@ -1137,6 +1141,11 @@ of wsctl that made the backup and with every later one, and only into an empty d
    ```bash
    wsctl restore wsctl-20261221T030000Z.tar.age --key backup-key.txt
    ```
+
+   With `--key`, wsctl refuses a backup that is not encrypted. Whoever can write to the place of your backups could have put
+   one of their own there, and a restore does whatever it says. So name the key for every backup that should be encrypted,
+   whatever its name ends in, and leave it out only for those from before. To make an encrypted one, somebody has to
+   know your public key, so keep that to yourself as well.
 
    Instead of a file, `-` reads the backup from the standard input, so that it never has to lie on this disk:
 

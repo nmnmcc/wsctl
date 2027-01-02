@@ -6,19 +6,25 @@ import * as Requirements from "#server/Requirements";
 import * as Restoring from "#server/Restoring";
 
 import { format } from "./Answering.ts";
+import { codes, Ended } from "./Ending.ts";
 
 /** The private keys in a file as `age-keygen` writes it. What begins with `#` there is for people. */
-const keysIn = (text: string) =>
-  Array.filterMap(String.split(text, /\r?\n/u), (line) => {
+const keysIn = Effect.fnUntraced(function* (file: string) {
+  const files = yield* FileSystem.FileSystem;
+  const keys = Array.filterMap(String.split(yield* files.readFileString(file), /\r?\n/u), (line) => {
     const key = String.trim(line);
     return key === "" || String.startsWith("#")(key) ? Result.failVoid : Result.succeed(Redacted.make(key));
   });
+  return Array.isReadonlyArrayNonEmpty(keys)
+    ? keys
+    : yield* new Ended({ code: codes.refused, says: `There is no private key in ${file}.` });
+});
 
 export const restore = (asked: { readonly backup: string; readonly key: Option.Option<string> }) =>
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const { stdin } = yield* Stdio.Stdio;
-    const identities = Option.isSome(asked.key) ? keysIn(yield* files.readFileString(asked.key.value)) : [];
+    const identities = Option.isSome(asked.key) ? yield* keysIn(asked.key.value) : [];
     const content = Stream.catchTag(
       asked.backup === "-" ? stdin : files.stream(asked.backup),
       "PlatformError",
