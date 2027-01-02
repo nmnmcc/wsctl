@@ -7,7 +7,7 @@
  * how it went where none came of it. Once a week, the copy is also restored,
  * as `RestoreTests` does. What is in a copy is for `Archive` to know.
  */
-import { and, eq, lt, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, lt, ne, sql } from "drizzle-orm";
 import {
   Array,
   DateTime,
@@ -23,11 +23,14 @@ import {
   Result,
   Schema,
   Stream,
+  String,
   Struct,
 } from "effect";
+import { Base64Url } from "effect/encoding";
 
 import {
   AtHours,
+  beginningOf,
   type RestoreTest,
   type BackupPlan,
   type BackupRun,
@@ -39,6 +42,8 @@ import {
   keeping,
   madeAtOf,
   nameOf,
+  type Seal,
+  type SealProof,
   StepTaken,
   type Target,
   Timing,
@@ -81,6 +86,9 @@ const timingOf = ({ every, hour }: Pick<typeof backupPlan.$inferSelect, "every" 
 
 const targetOf = ({ inDirectory, sftp, storeId }: typeof backupPlan.$inferSelect): Target | null =>
   storeId !== null ? { _tag: "Store", storeId } : inDirectory ? { _tag: "Directory" } : sftp;
+
+const sealOf = ({ sealedFor, sealProvenAt }: typeof backupPlan.$inferSelect): Seal | null =>
+  sealedFor === null || sealProvenAt === null ? null : { recipient: sealedFor, provenAt: sealProvenAt };
 
 /** Where the copies go, if they go anywhere. */
 const chosen = Effect.map(stored, (plan) => Option.flatMapNullishOr(plan, targetOf));
@@ -178,7 +186,7 @@ export const view = Effect.gen(function* () {
     isElsewhere: Option.exists(plan, Struct.get("isElsewhere")),
     timing: Option.match(plan, { onNone: () => Timing.cases.AfterDailyWork.make({}), onSome: timingOf }),
     keepDays: Option.match(plan, { onNone: () => usualDays, onSome: Struct.get("keepDays") }),
-    sealedFor: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("sealedFor"))),
+    seal: Option.getOrNull(Option.flatMapNullishOr(plan, sealOf)),
     withStores: Option.match(plan, { onNone: () => true, onSome: Struct.get("withStores") }),
     isTested: Option.match(plan, { onNone: () => true, onSome: Struct.get("isTested") }),
     lastTest: yield* lastTest,
@@ -223,13 +231,14 @@ export const state = Effect.gen(function* () {
   const plan = yield* stored;
   if (Option.exists(plan, Struct.get("isElsewhere"))) return null;
   const planned = Option.filter(plan, (one) => targetOf(one) !== null);
-  if (Option.isNone(planned)) return { isPlanned: false, madeAt: null, isLate: true };
-  const { savedAt } = planned.value;
+  if (Option.isNone(planned)) return { isPlanned: false, madeAt: null, keyProvenAt: null, isLate: true };
+  const { savedAt, sealProvenAt } = planned.value;
   const patience = patienceWith(timingOf(planned.value));
   const madeAt = Option.getOrNull(Option.map(yield* latest, Struct.get("madeAt")));
   return {
     isPlanned: true,
     madeAt,
+    keyProvenAt: sealProvenAt,
     isLate: DateTime.isLessThan(DateTime.max(savedAt, madeAt ?? savedAt), DateTime.subtractDuration(now, patience)),
   };
 }).pipe(Effect.withSpan("Backups.state"));
@@ -274,14 +283,10 @@ export const save = Effect.fn("Backups.save")(function* ({
   isElsewhere,
   isTested,
   keepDays,
-  sealedFor,
   target,
   timing,
   withStores,
 }: BackupPlan) {
-  if (sealedFor !== null && !(yield* Envelope.isRecipient(sealedFor))) {
-    return yield* new Refused({ rule: "recipient_unfit" });
-  }
   if (target !== null) yield* attempt(target);
   const where = yield* whereOf(target);
   yield* operation(
@@ -295,21 +300,89 @@ export const save = Effect.fn("Backups.save")(function* ({
         isElsewhere: target === null && isElsewhere,
         ...(timing._tag === "AtHours" ? Struct.pick(timing, ["every", "hour"]) : { every: null, hour: null }),
         keepDays,
-        sealedFor,
         withStores,
         isTested,
         savedAt: now,
       };
+      const isSealed = Option.exists(yield* stored, (plan) => sealOf(plan) !== null);
       yield* writer.insert(backupPlan).values(values).onConflictDoUpdate({ target: backupPlan.id, set: values });
-      yield* audit(
-        where === null
-          ? { _tag: "BackupsStopped" }
-          : { _tag: "BackupsPlanned", where, keepDays, isSealed: sealedFor !== null },
-      );
+      yield* audit(where === null ? { _tag: "BackupsStopped" } : { _tag: "BackupsPlanned", where, keepDays, isSealed });
     }),
   );
   return undefined;
 });
+
+/** So long after wsctl has asked, an answer counts. Some keep their private key far away from any browser. */
+const answersFor = Duration.days(1);
+
+/** What is marked, so that an answer is worth nothing for another key or at another time. */
+const markedFor = (recipient: string, askedAt: string) => `${recipient} ${askedAt}`;
+
+/**
+ * Asks whether somebody has the private key for a public one: only with that they can read the answer in what this gives.
+ * Nothing is kept of it, as wsctl knows its own marks again.
+ */
+export const challenge = Effect.fn("Backups.challenge")(function* ({ recipient }: Pick<SealProof, "recipient">) {
+  const askedAt = `${DateTime.toEpochMillis(yield* DateTime.now)}`;
+  const mark = yield* Vault.use((vault) => vault.mark("sealing", markedFor(recipient, askedAt)));
+  // In a terminal it stands in a line of its own.
+  const sealed = yield* Effect.mapError(
+    Envelope.closeText(recipient, `${askedAt}.${Base64Url.encode(mark)}\n`),
+    () => new Refused({ rule: "recipient_unfit" }),
+  );
+  return { sealed };
+});
+
+/** When wsctl asked for what somebody answers, if it did so lately. They had the key at some time after that. */
+const provenAt = Effect.fnUntraced(function* ({ answer, recipient }: SealProof) {
+  const [askedAt, mark = ""] = String.split(".")(answer);
+  const shown = Result.getSuccess(Base64Url.decode(mark));
+  const isOurs =
+    Option.isSome(shown) &&
+    (yield* Vault.use((vault) => vault.isMark("sealing", markedFor(recipient, askedAt), shown.value)));
+  const now = yield* DateTime.now;
+  return yield* Option.match(
+    Option.filter(
+      DateTime.make(globalThis.Number(askedAt)),
+      (then) => isOurs && DateTime.isGreaterThan(DateTime.addDuration(then, answersFor), now),
+    ),
+    { onNone: () => new Refused({ rule: "seal_unproven" }), onSome: Effect.succeed },
+  );
+});
+
+/** Has copies sealed for a key from now on, or notes that somebody still has it. Only who can open them gets that far. */
+export const seal = Effect.fn("Backups.seal")(function* (proof: SealProof) {
+  const { recipient } = proof;
+  const sealed = { sealedFor: recipient, sealProvenAt: yield* provenAt(proof) };
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const isKnown = Option.exists(yield* stored, ({ sealedFor }) => sealedFor === recipient);
+      yield* writer
+        .insert(backupPlan)
+        .values({ keepDays: usualDays, ...sealed })
+        .onConflictDoUpdate({ target: backupPlan.id, set: sealed });
+      yield* audit({ _tag: isKnown ? "BackupSealProven" : "BackupsSealed", recipient: beginningOf(recipient) });
+    }),
+  );
+});
+
+/** Leaves copies open from now on. */
+export const unseal = operation(
+  Effect.gen(function* () {
+    const writer = yield* Writer;
+    yield* asked(
+      first(
+        writer
+          .update(backupPlan)
+          .set({ sealedFor: null, sealProvenAt: null })
+          .where(isNotNull(backupPlan.sealedFor))
+          .returning({ id: backupPlan.id }),
+      ),
+    );
+    yield* audit({ _tag: "BackupsUnsealed" });
+  }),
+).pipe(Effect.withSpan("Backups.unseal"));
 
 /** Makes a new key for SFTP, and answers the line that the server needs to know. The old key stops working there. */
 export const makeKey = Effect.fn("Backups.makeKey")(function* () {

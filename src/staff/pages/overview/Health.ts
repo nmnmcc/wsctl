@@ -137,6 +137,17 @@ export const Health = Html.component({
           ...(backups === null && !Array.some(findings, ({ _tag }) => _tag === "BackupLate")
             ? [told(own.check.BackupLate, own.noBackup, { place: visit.sees("Backups") ? toBackups : null })]
             : []),
+          // No check can tell whether somebody has it, so this only says when they last did.
+          ...(backups === null || backups.keyProvenAt === null
+            ? []
+            : [
+                told(own.backupKey, null, {
+                  at: backups.keyProvenAt,
+                  place: visit.sees("Backups")
+                    ? { href: StaffRoute.Backups.href({ search: { do: "encryption" } }), label: titles.Backups }
+                    : null,
+                }),
+              ]),
           told("PostgreSQL", own.sized(program.database, format.fileSize(vitals.databaseBytes))),
           told(own.allFiles, own.files(format.count(vitals.files), format.fileSize(vitals.fileBytes))),
           told(

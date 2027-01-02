@@ -3,13 +3,14 @@
  * learns nothing of it. Whoever closes it cannot open it again with what they know.
  */
 import {
+  armor,
   Decrypter,
   Encrypter,
   generateHybridIdentity,
   generateX25519Identity,
   identityToRecipient,
 } from "age-encryption";
-import { type Array, Effect, Redacted, Result, Stream, String } from "effect";
+import { type Array, Effect, Redacted, Stream, String } from "effect";
 
 import { isModuleError, ModuleError } from "../modules/ModuleError.ts";
 
@@ -27,16 +28,6 @@ const troubleOf = (error: unknown): ModuleError =>
   isModuleError(error)
     ? error
     : new ModuleError({ reason: "Refused", detail: error instanceof Error ? error.message : "The seal is not whole." });
-
-/** Whether something can be closed for a recipient, as a letter of it may be wrong. */
-export const isRecipient = (recipient: string): Effect.Effect<boolean> =>
-  Effect.sync(() =>
-    Result.isSuccess(
-      Result.try(() => {
-        new Encrypter().addRecipient(recipient);
-      }),
-    ),
-  );
 
 /** Makes a key of the same kind as a recipient. The kinds do not go together for one file. */
 export const keyLike = Effect.fnUntraced(function* (recipient: string) {
@@ -68,6 +59,10 @@ export const close =
       for (const recipient of recipients) encrypter.addRecipient(recipient);
       return encrypter.encrypt(from);
     });
+
+/** Closes a short text for a recipient, and writes that in letters that people can copy. A letter of the recipient may be wrong. */
+export const closeText = (recipient: string, text: string) =>
+  Stream.make(new TextEncoder().encode(text)).pipe(close([recipient]), Stream.mkUint8Array, Effect.map(armor.encode));
 
 /** Opens what was closed for one of these keys. */
 export const open =

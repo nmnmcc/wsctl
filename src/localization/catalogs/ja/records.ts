@@ -902,6 +902,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `暗号化バックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`
       : `バックアップの保存先：${where}（暗号化なし、保管期間 ${format.number(keepDays)} 日）`,
   BackupsStopped: () => "バックアップを無効化",
+  BackupsSealed: ({ recipient }) => `公開鍵 ${recipient} でのバックアップの暗号化を設定`,
+  BackupSealProven: ({ recipient }) => `${recipient} の秘密鍵を確認`,
+  BackupsUnsealed: () => "バックアップの暗号化を無効化",
   BackupKeyMade: () => "バックアップサーバー用の新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップ ${name} を作成（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップ ${name} をダウンロード`,
