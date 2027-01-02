@@ -1813,7 +1813,7 @@ a domain with a generic extension stays where it is, which is for 60 days after 
 **Send transfer code** mails somebody of the account a link that is good for as many days as you say, with which they see the
 code without signing in. The mail itself never has the code. The link shows it as often as it is asked for, up to 20 times a day,
 and the log says from which address. It ends with **Revoke link**, with the next link, and as soon as another customer has the
-domain. Sending it needs the permission **Passwords and transfer codes**.
+domain. Sending it needs the permission **Passwords, transfer codes and license keys**.
 
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
 the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.

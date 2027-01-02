@@ -40,7 +40,7 @@ were told. Old entries go with [the other logs](operating.md). Staff can release
 the address where it asks.
 
 Whoever has the key has the license, as a program shows nothing else. So among the staff only those read it, and type one in,
-who have the permission **Passwords and transfer codes**. The others see everything but the key, and can have a new one made.
+who have the permission **Passwords, transfer codes and license keys**. The others see everything but the key, and can have a new one made.
 The search finds a service by its whole key, as a customer writes it to the support, and not by a part of it. A mail has the
 key only for those who get into the service, and neither **Sent emails** nor a copy of a mail has it.
 
