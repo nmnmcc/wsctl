@@ -4,6 +4,7 @@ import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { FieldSet } from "#components/Control";
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
 import { Chosen, Worked } from "#components/Several";
@@ -153,19 +154,23 @@ export const ProductChecks = <M, Whole extends object>(
     shelves.products,
     ({ id, status }) => status !== "retired" || Array.contains(cell.value, id),
   );
-  return fields.group(
-    `${cell.path}.all`,
+  return fields.composed(
+    cell,
     { label: legend, hint },
-    h.div.class("columns").children(
-      ...Array.map(filledShelves({ ...shelves, products }, words, texts), ({ key, name: label, products: own }) =>
-        fields
-          .checks(cell, {
-            label,
-            options: Array.map(own, ({ id, name }) => ({ value: id, label: words.translate(name) })),
-          })
-          .key(key),
+    h.div
+      .class("columns")
+      .children(
+        ...Array.map(filledShelves({ ...shelves, products }, words, texts), ({ key: id, name: label, products: own }) =>
+          FieldSet(
+            h,
+            words,
+            { id, label, isRequired: true },
+            ...Array.map(own, ({ id: product, name }) =>
+              fields.member(cell, product, { label: words.translate(name) }),
+            ),
+          ),
+        ),
       ),
-    ),
   );
 };
 
