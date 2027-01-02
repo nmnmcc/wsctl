@@ -69,8 +69,14 @@ const isVacant = Effect.gen(function* () {
   return begun !== undefined;
 });
 
-/** A copy is made while its own run is the newest one that the database knows. */
-const marking = "insert into public.restorations (made_at) select max(started_at) from public.backup_runs;";
+/**
+ * A copy is made while its own run is the newest one that the database knows. Nobody stays signed in, as whoever has
+ * signed out since then, or was signed out, would be in again.
+ */
+const marking = `
+insert into public.restorations (made_at) select max(started_at) from public.backup_runs;
+delete from public.sessions;
+`;
 
 /** What came of it. */
 export interface Brought {
