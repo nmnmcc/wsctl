@@ -23,9 +23,12 @@ import { ListRoles } from "./Parts.ts";
 /** A row is about an area, or about one of the permissions that go beyond its steps. */
 type Row = { readonly rights: AreaRights; readonly single: Permission | null };
 
+/** The steps that there are in an area. One in which nobody can look or change anything has none. */
+const stepsIn = (rights: AreaRights) => Array.filter(steps, (step) => Array.isReadonlyArrayNonEmpty(rights[step]));
+
 const rowsOf = (permissions: ReadonlyArray<Permission>): ReadonlyArray<Row> =>
   Array.flatMap(areasOf(permissions), (rights): ReadonlyArray<Row> => [
-    { rights, single: null },
+    ...(Array.isReadonlyArrayEmpty(stepsIn(rights)) ? [] : [{ rights, single: null }]),
     // Each report would have a row, and their number says enough.
     ...(rights.area === "reports" ? [] : Array.map(rights.single, (single) => ({ rights, single }))),
   ]);
@@ -66,7 +69,7 @@ export const Roles = Html.component({
             ? h.span.attrs({ role: "img", "aria-label": on }).children(Icon(h, "check"))
             : h.span.class("faint").attrs({ role: "img", "aria-label": off }).children("–");
         }
-        const there = Array.filter(steps, (step) => Array.isReadonlyArrayNonEmpty(rights[step]));
+        const there = stepsIn(rights);
         const taken = Array.filter(there, (step) => Array.isReadonlyArrayNonEmpty(heldOf(held, rights[step])));
         const furthest = Option.getOrElse(Array.last(taken), () => "none" as const);
         return h.span.class("steps", furthest === "none" && "faint").children(
@@ -137,7 +140,11 @@ export const Roles = Html.component({
                             ...Array.map(shown, (row) =>
                               h.tr
                                 .key(row.single ?? row.rights.area)
-                                .class(row.single !== null && "matrix-single")
+                                .class(
+                                  row.single !== null &&
+                                    Array.isReadonlyArrayNonEmpty(stepsIn(row.rights)) &&
+                                    "matrix-single",
+                                )
                                 .children(
                                   h.th.attr("scope", "row").children(named(row)),
                                   ...Array.map(compared, (role) => h.td.key(role.id).children(reached(role, row))),
