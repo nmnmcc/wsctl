@@ -20,7 +20,7 @@ import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import type { SettingsForm } from "#domain/Settings";
-import { RuleName, type SettingsVersion, SettingsVersionView } from "#domain/SettingsVersions";
+import { needOfRule, RuleName, type SettingsVersion, SettingsVersionView } from "#domain/SettingsVersions";
 import { VersionNumber } from "#domain/Versions";
 
 import { commands, queries } from "../../Client.ts";
@@ -31,7 +31,7 @@ import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { GetSettings, GetSetupState } from "./Parts.ts";
-import { isLook, needOf, publish, publishedAs } from "./Publishing.ts";
+import { isLook, publish, publishedAs } from "./Publishing.ts";
 import { Restoring } from "./Restoring.ts";
 import { comparisonIn } from "./RuleValues.ts";
 import { filled, SaveSafeguards, SaveSettings } from "./SectionForm.ts";
@@ -108,7 +108,7 @@ const Version = Html.component({
         const { admin, before, note, publishedAt, rules, until, values } = version;
         const compare = comparisonIn(words, texts, { currencies: visit.site.currencies, departments });
         const others = differing(now, values);
-        const isOff = (rule: RuleName) => !visit.may(needOf(rule));
+        const isOff = (rule: RuleName) => !visit.may(needOfRule(rule));
         const ready = Array.filter(Array.isReadonlyArrayEmpty(chosen) ? others : chosen, (rule) => !isOff(rule));
         const restoring = Struct.pick(values, ready);
         const end = until ?? words.openedAt;

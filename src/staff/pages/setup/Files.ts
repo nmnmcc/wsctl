@@ -39,6 +39,7 @@ import { commands, queries } from "../../Client.ts";
 import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ToManual } from "./ConnectionParts.ts";
 
 const group = "stores";
 
@@ -145,10 +146,11 @@ const homesOf = ({ kinds }: FilesView) =>
 const NewStoreInputs = <M>(
   h: Html.H<M>,
   words: Wording,
-  { setup }: StaffTexts,
+  texts: StaffTexts,
   services: ReadonlyArray<FileStoreView>,
   form: Fields.Parts<typeof StoreInput.Encoded>,
 ) => {
+  const { setup } = texts;
   const fields = Fields.of(h, words, form);
   const own = setup.files;
   const { value } = form.whole;
@@ -177,7 +179,11 @@ const NewStoreInputs = <M>(
       (service) =>
         h.div
           .key(service.name)
-          .children(ModuleFields(h, fields, fields.cell("settings"), { inputs: brought(words, service.fields) })),
+          .class("stack")
+          .children(
+            ToManual(h, texts, service.manual),
+            ModuleFields(h, fields, fields.cell("settings"), { inputs: brought(words, service.fields) }),
+          ),
     ),
     fields.finish(words.messages.common.save, StaffRoute.Files.href()),
   );

@@ -12,12 +12,17 @@ export const SetupState = Schema.Struct({
   /** The version of the rules that holds, and how many rules wait in the draft. */
   version: SettingsVersion,
   drafts: Schema.Int,
+  /** How many of them whoever asks can publish at once. */
+  publishable: Schema.Int,
 
-  /** The payment providers, registrars, tax authorities and access points that are in use. */
+  /** The payment providers, registrars, tax authorities, access points and plugins that decide that are in use. */
   gateways: Names,
+  /** The same providers in the order in which customers see them as ways to pay. */
+  ways: Names,
   registrars: Names,
   authorities: Names,
   accessPoints: Names,
+  deciders: Names,
   /** How customers find the pages. */
   pages: PagesState,
   /** How many mailboxes are read, and how many accounts send. */
@@ -26,7 +31,8 @@ export const SetupState = Schema.Struct({
   signIns: Schema.Array(Schema.String),
   /** How many programs and channels are told of what happens. */
   hooks: Schema.Int,
-  /** How many connections do not work, or wait for somebody's consent. */
+  /** How many connections there are, and how many of them do not work, or wait for somebody's consent. */
+  connections: Schema.Int,
   broken: Schema.Int,
 
   customFields: Schema.Int,
@@ -44,12 +50,18 @@ export const SetupState = Schema.Struct({
   blocks: Schema.Int,
   /** Whether anybody is asked to show that they are a person, and the service whose widget does it. */
   captcha: Schema.Struct({ isAsked: Schema.Boolean, service: Schema.NullOr(ModuleName) }),
-  /** How many plugins are on, and how many there are. */
+  /** How many plugins are on and in use, and how many there are. */
   plugins: Schema.Struct({ on: Schema.Int, all: Schema.Int }),
   departments: Schema.Int,
   ticketStatuses: Schema.Int,
   ticketRules: Schema.Int,
   mailFilters: Schema.Int,
+  /** Within how many minutes of working time staff answer, the shortest first, each time once. */
+  replyTargets: Schema.Array(Schema.Int),
+  /** The domains from which mails come. */
+  mailDomains: Schema.Array(Schema.String),
+  /** How many times something was brought from another system. */
+  imports: Schema.Int,
   /** Whether mails are sent at all. Otherwise they are only written down. */
   sendsMails: Schema.Boolean,
   /** How many messages of wsctl have words of the operator, and how many the operator has written besides. */

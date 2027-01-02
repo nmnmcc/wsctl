@@ -1445,6 +1445,11 @@ div.empty {
     max-inline-size: 7rem;
     margin-inline-start: auto;
     white-space: normal;
+
+    /* An old price and how much less the new one is stand beside each other. */
+    &.before {
+      max-inline-size: 9rem;
+    }
   }
   /* A number ends where the next column begins. */
   & .number:has(+ :not(.number)) {
@@ -2374,7 +2379,6 @@ a > :has(> .breaking) {
   padding: 0 0.375rem;
   border: 0;
   background: none;
-  font: 400 var(--size-14) var(--mono);
   cursor: pointer;
 
   &:hover:enabled {
@@ -3412,6 +3416,8 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
     flex: 1;
     min-inline-size: 0;
     overflow-wrap: anywhere;
+    /* Why something does not work stands below what does not. */
+    white-space: pre-line;
   }
   & > .icon-button {
     inline-size: 1.5rem;
