@@ -1233,6 +1233,8 @@ export const setup: StaffTexts["setup"] = {
     returnAddresses: "リダイレクト先アドレス",
     returnAddressesHint: "1 行に 1 件",
     signOutAddresses: "ログアウト後の戻り先アドレス",
+    noticeAddress: "ログアウト通知先アドレス",
+    noticeAddressHint: "Back-Channel Logout：ここでのログアウトを通知",
     runs: "実行場所",
     places: { server: "サーバー", device: "ブラウザーまたは端末" },
     withoutSecret: "クライアントシークレットなし、PKCE が必須",

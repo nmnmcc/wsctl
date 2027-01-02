@@ -181,6 +181,7 @@ export const Application = Html.component({
                       [own.clientId, Copyable(h, { key: "client", props: { text: id } })],
                       [own.returnAddresses, listed(h, application.returnAddresses)],
                       [own.signOutAddresses, listed(h, application.signOutAddresses)],
+                      [own.noticeAddress, application.noticeAddress?.href ?? "–"],
                       [own.runs, own.places[application.keepsSecret ? "server" : "device"]],
                       [own.groups, listed(h, Array.map(application.groups, Struct.get("name")))],
                     ]),

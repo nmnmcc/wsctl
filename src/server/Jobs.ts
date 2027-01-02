@@ -23,6 +23,7 @@ import { SqlClient } from "effect/sql";
 
 import type { Brought } from "#domain/Affiliates";
 import {
+  type ApplicationId,
   type ActivityId,
   type AdminId,
   type ArrivalId,
@@ -73,6 +74,7 @@ const laneOf = Job.match({
   Forget: (): Lane => "work",
   Mail: (): Lane => "mail",
   Tell: (): Lane => "news",
+  TellApplication: (): Lane => "news",
   Hear: (): Lane => "plugins",
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
@@ -416,6 +418,12 @@ const telling = (deliveryId: HookDeliveryId) => `tell:${deliveryId}`;
 
 export const tell = (deliveryId: HookDeliveryId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Tell", deliveryId }, { id: telling(deliveryId) }));
+
+/** Has an application told whose sign-ins have ended. */
+export const tellApplication = (applicationId: ApplicationId) =>
+  Jobs.use((jobs) =>
+    jobs.offer({ _tag: "TellApplication", applicationId }, { id: `tellApplication:${applicationId}` }),
+  );
 
 /** Sends some events now, one after the other, also those that wait for their next try. */
 export const tellNow = Effect.fnUntraced(function* (deliveries: ReadonlyArray<HookDeliveryId>) {

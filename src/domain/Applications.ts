@@ -10,7 +10,7 @@ import { ApplicationId, CustomerGroupId, ProductId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import { SecretView } from "./Secrets.ts";
-import { Email, Line, WebAddress } from "./Text.ts";
+import { Email, Line, SecureAddress, WebAddress } from "./Text.ts";
 
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -76,6 +76,11 @@ export const ApplicationInput = Schema.Struct({
   returnAddresses: Schema.Array(ReturnAddress).check(Schema.isMinLength(1), Schema.isMaxLength(10)),
   /** Where people may go on after the program has had them sign out here as well. */
   signOutAddresses: Schema.Array(ReturnAddress).check(Schema.isMaxLength(10)),
+  /**
+   * Where wsctl tells the program that somebody has signed out here, or was signed out, so that it signs them out as well
+   * (OpenID Connect Back-Channel Logout 1.0). Nothing if it is not told.
+   */
+  noticeAddress: Schema.NullOr(SecureAddress),
   /**
    * Whether it runs where nobody else can read a secret, such as on a server. One that runs in a browser, on a phone or on
    * a computer cannot keep any, and shows with PKCE that it is itself.

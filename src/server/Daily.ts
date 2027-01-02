@@ -67,6 +67,7 @@ import * as Acceptance from "./Acceptance.ts";
 import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Ahead from "./Ahead.ts";
+import * as ApplicationVisits from "./ApplicationVisits.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
 import * as Closure from "./Closure.ts";
@@ -1353,7 +1354,7 @@ const deleted = Effect.fnUntraced(function* (table: PgTable, condition: SQL) {
 const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, today } = yield* Office;
-  const { accessTokens, assignments, authorizations, blocks, carts, changes, tickets } = tables;
+  const { accessTokens, applicationVisits, assignments, authorizations, blocks, carts, changes, tickets } = tables;
   const {
     digestEntries,
     domainFindings: findings,
@@ -1400,6 +1401,8 @@ const outdated = Effect.gen(function* () {
     [passwordLinks, lt(passwordLinks.expiresAt, now)],
     [blocks, lt(blocks.until, now)],
     [sessions, lt(sessions.expiresAt, now)],
+    // Somebody who signs out everywhere is signed out there as well for so long.
+    [applicationVisits, lt(applicationVisits.ranOutAt, ago(90))],
     [signIns, lt(signIns.expiresAt, now)],
     [wrongTries, lt(wrongTries.until, now)],
     [authorizations, lt(authorizations.expiresAt, now)],
@@ -1458,6 +1461,7 @@ const leftovers = atOnce({
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { missed, unmissed } = yield* outdated;
+      yield* ApplicationVisits.noteRunOut;
       yield* Effect.forEach(unmissed, ([table, condition]) => writer.delete(table).where(condition), { discard: true });
       yield* Users.removeIdle;
       yield* Settings.forgetFiles;

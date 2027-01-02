@@ -42,6 +42,7 @@ const blank: Values = {
   address: "",
   returnAddresses: [],
   signOutAddresses: [],
+  noticeAddress: null,
   keepsSecret: true,
   groups: [],
 };

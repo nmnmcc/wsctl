@@ -638,7 +638,15 @@ export const consentOf = Effect.fn("consentOf")(function* (
   const added = yield* asked(() =>
     staff.request.post(at("/api/staff/applications"), {
       headers: { "sec-fetch-site": "same-origin" },
-      data: { name, address, returnAddresses: [back], signOutAddresses: [], keepsSecret: true, groups: [] },
+      data: {
+        name,
+        address,
+        returnAddresses: [back],
+        signOutAddresses: [],
+        noticeAddress: null,
+        keepsSecret: true,
+        groups: [],
+      },
     }),
   );
   const { clientId } = yield* Schema.decodeUnknownEffect(Added)(yield* asked(() => added.json()));

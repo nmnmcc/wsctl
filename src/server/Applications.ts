@@ -35,6 +35,7 @@ import { grants } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { Replacement } from "#domain/Secrets";
 
+import * as ApplicationVisits from "./ApplicationVisits.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -44,11 +45,13 @@ import { asked, audit, auditPerson, first, inquiry, known, Office, operation } f
 import * as OwnAccounts from "./OwnAccounts.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Secrets from "./Secrets.ts";
+import { Reach } from "./security/Reach.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
+import type { Shown } from "./Sessions.ts";
 import * as SigningKeys from "./SigningKeys.ts";
-import { consentPage, obstaclePage, signOutPage, Site } from "./Site.ts";
+import { consentPage, issuer, obstaclePage, signOutPage, Site } from "./Site.ts";
 import { self } from "./Staff.ts";
 import { Tallies } from "./Tallies.ts";
 
@@ -70,9 +73,6 @@ const lifeOfQuestion = Duration.minutes(30);
 const lifeOfHint = Duration.days(90);
 
 // Who wsctl is to programs, and where they find it.
-
-/** The address of the installation, without the slash at its end. */
-export const issuer = Effect.map(Site, ({ url }) => String.replace(/\/$/, "")(url.href));
 
 /** Where programs find the parts of wsctl that they speak to, below the address of the installation. */
 export const paths = {
@@ -97,6 +97,8 @@ export const discovery = Effect.gen(function* () {
     userinfo_endpoint: yield* endpoint(paths.userinfo),
     revocation_endpoint: yield* endpoint(paths.revoke),
     end_session_endpoint: yield* endpoint(paths.signOut),
+    backchannel_logout_supported: true,
+    backchannel_logout_session_supported: true,
     jwks_uri: yield* endpoint(paths.keys),
     scopes_supported: Scope.literals,
     response_types_supported: ["code"],
@@ -116,6 +118,7 @@ export const discovery = Effect.gen(function* () {
       "iat",
       "auth_time",
       "nonce",
+      "sid",
       "name",
       "locale",
       "email",
@@ -142,6 +145,7 @@ const views = Effect.fnUntraced(function* (id?: ApplicationId) {
   return Array.map(found, ({ application, people }): ApplicationView => ({
     ...application,
     address: new URL(application.address),
+    noticeAddress: application.noticeAddress === null ? null : new URL(application.noticeAddress),
     people,
   }));
 });
@@ -206,13 +210,16 @@ export const signIns = Effect.fn("Applications.signIns")(function* (id: Applicat
 });
 
 /**
- * Looks whether the addresses to which people are sent back can be reached, and show a certificate that is valid.
+ * Looks whether the addresses to which people are sent back, and the one for notices, can be reached, and show a certificate that is valid.
  * What they answer without a code says nothing. Answers whether there was any to look at.
  */
 export const check = Effect.fn("Applications.check")(function* (id: ApplicationId) {
-  const { returnAddresses } = yield* asked(applicationOf(id));
+  const { noticeAddress, returnAddresses } = yield* asked(applicationOf(id));
   const { ask } = yield* Links;
-  const addresses = Array.map(returnAddresses, (address) => new URL(address));
+  const addresses = Array.map(
+    [...returnAddresses, ...Array.fromNullishOr(noticeAddress)],
+    (address) => new URL(address),
+  );
   // Without encryption it is on the computer of the browser, where only that can go.
   const away = Array.filter(addresses, ({ protocol }) => protocol === "https:");
   yield* Effect.forEach(away, ask, { discard: true });
@@ -222,13 +229,24 @@ export const check = Effect.fn("Applications.check")(function* (id: ApplicationI
 /** Counts how it ended that a program sent somebody here. */
 const ended = (id: ApplicationId, end: SignInEnd) => Tallies.use(({ signIn }) => signIn(id, end));
 
-const stored = (input: ApplicationInput) => ({ ...input, address: input.address.href });
+/** Whoever enters an address to which nothing would ever go learns it now, and not once nobody is signed out there. */
+const stored = Effect.fnUntraced(function* (input: ApplicationInput) {
+  const { address, noticeAddress } = input;
+  const hindrance = noticeAddress === null ? null : yield* Reach.use(({ hindranceOf }) => hindranceOf(noticeAddress));
+  if (hindrance !== null) return yield* refuse(hindrance);
+  return { ...input, address: address.href, noticeAddress: noticeAddress?.href ?? null };
+});
 
 export const add = Effect.fn("Applications.add")(function* (input: ApplicationInput) {
   const writer = yield* Writer;
   yield* SigningKeys.prepare;
   const { id } = yield* known(
-    first(writer.insert(applications).values(stored(input)).returning({ id: applications.id })),
+    first(
+      writer
+        .insert(applications)
+        .values(yield* stored(input))
+        .returning({ id: applications.id }),
+    ),
   );
   yield* audit({ _tag: "RecordSaved", record: "application", name: input.name });
   if (!input.keepsSecret) return { clientId: id, secret: null };
@@ -239,7 +257,15 @@ export const add = Effect.fn("Applications.add")(function* (input: ApplicationIn
 
 export const edit = Effect.fn("Applications.edit")(function* (id: ApplicationId, input: ApplicationInput) {
   const writer = yield* Writer;
-  yield* asked(first(writer.update(applications).set(stored(input)).where(eq(applications.id, id)).returning()));
+  yield* asked(
+    first(
+      writer
+        .update(applications)
+        .set(yield* stored(input))
+        .where(eq(applications.id, id))
+        .returning(),
+    ),
+  );
   if (!input.keepsSecret) yield* Secrets.endAll({ applicationId: id });
   yield* audit({ _tag: "RecordSaved", record: "application", name: input.name });
 });
@@ -355,8 +381,8 @@ const consentOf = (applicationId: ApplicationId, userId: UserId) =>
  * Whether they have shown who they are, and lately enough for the program. Whoever was only let in here, or has made an
  * account with an order, would be somebody whole there.
  */
-const isShownFor = ({ shownSince }: Pending, shownAt: DateTime.Utc | null): shownAt is DateTime.Utc =>
-  shownAt !== null && shownAt.epochMilliseconds >= shownSince;
+const isShownFor = ({ shownSince }: Pending, shown: Shown | null): shown is Shown =>
+  shown !== null && shown.at.epochMilliseconds >= shownSince;
 
 /** Whether someone has allowed a program what it asks for now. */
 const isAllowed = Effect.fnUntraced(function* (pending: Pending, userId: UserId) {
@@ -376,7 +402,7 @@ const seal = Effect.fnUntraced(function* (pending: Pending) {
 });
 
 /** Gives a program a code for someone, and sends them back with it. */
-const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId, signedInAt: DateTime.Utc) {
+const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId, shown: Shown) {
   const writer = yield* Writer;
   const now = yield* DateTime.now;
   const { digest, token } = yield* Tokens.make;
@@ -385,15 +411,17 @@ const grant = Effect.fnUntraced(function* (pending: Pending, userId: UserId, sig
     .update(consents)
     .set({ lastUsedAt: now })
     .where(and(eq(consents.applicationId, applicationId), eq(consents.userId, userId)));
+  const { noticeAddress } = yield* known(applicationOf(applicationId));
   yield* writer.insert(authorizations).values({
     code: digest,
     applicationId,
     userId,
+    visitId: noticeAddress === null ? null : yield* ApplicationVisits.note(applicationId, userId, shown.sessionId),
     scopes,
     returnAddress,
     nonce,
     challenge,
-    signedInAt,
+    signedInAt: shown.at,
     expiresAt: DateTime.addDuration(now, lifeOfCode),
   });
   return yield* backTo(returnAddress, { code: Redacted.value(token), state: pending.state });
@@ -410,7 +438,7 @@ const stopped = (why: Obstacle) => Effect.map(obstaclePage(why), (url): Authoriz
 export const authorize = Effect.fn("Applications.authorize")(function* (
   parameters: Readonly<Record<string, string>>,
   person: UserSession | null,
-  shownAt: DateTime.Utc | null,
+  shown: Shown | null,
 ) {
   // A program that is not known gets nobody back.
   const asking = Option.getOrUndefined(Schema.decodeUnknownOption(Asked)(parameters));
@@ -476,13 +504,13 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
     until: DateTime.addDuration(now, lifeOfQuestion).epochMilliseconds,
   };
   // Who still has to set up a second step does that first, on the way.
-  if (person === null || person.needsSecondStep || !isShownFor(pending, shownAt)) {
+  if (person === null || person.needsSecondStep || !isShownFor(pending, shown)) {
     return isSilent
       ? yield* back("login_required", "Nobody is signed in here as this asks for.")
       : yield* seal(pending);
   }
   if (yield* isAllowed(pending, person.id)) {
-    return { _tag: "Back", url: yield* operation(grant(pending, person.id, shownAt)) } satisfies Authorization;
+    return { _tag: "Back", url: yield* operation(grant(pending, person.id, shown)) } satisfies Authorization;
   }
   return isSilent
     ? yield* back("consent_required", "Whoever is signed in has not allowed this yet.")
@@ -555,7 +583,7 @@ export const arrival = Effect.fn("Applications.arrival")(function* (request: str
 export const question = Effect.fn("Applications.question")(function* (
   request: string,
   userId: UserId,
-  shownAt: DateTime.Utc | null,
+  shown: Shown | null,
 ) {
   const { application, pending } = yield* opened(request);
   const { address, name } = application;
@@ -566,16 +594,12 @@ export const question = Effect.fn("Applications.question")(function* (
     claims: yield* claimsOf(application, user, pending.scopes),
     isLasting: Array.contains(pending.scopes, "offline_access"),
     isAllowed: yield* isAllowed(pending, userId),
-    isShown: isShownFor(pending, shownAt),
+    isShown: isShownFor(pending, shown),
   } satisfies ConsentView;
 });
 
 /** Lets the program learn what it asked for, and sends them back to it. */
-export const allow = Effect.fn("Applications.allow")(function* (
-  request: string,
-  userId: UserId,
-  shownAt: DateTime.Utc | null,
-) {
+export const allow = Effect.fn("Applications.allow")(function* (request: string, userId: UserId, shown: Shown | null) {
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id: userId };
   const login = yield* Logins.holdProven(person);
@@ -583,7 +607,7 @@ export const allow = Effect.fn("Applications.allow")(function* (
   // Who still has to set up a second step does that first, here as on the way.
   if (settings.customerSecondStep && !Logins.isTwoStep(login)) return yield* refuse("second_step_missing");
   const { application, pending } = yield* opened(request);
-  if (!isShownFor(pending, shownAt)) return yield* refuse("sign_in_expired");
+  if (!isShownFor(pending, shown)) return yield* refuse("sign_in_expired");
   const { applicationId } = pending;
   const { name } = application;
   const before = yield* consentOf(applicationId, userId);
@@ -596,7 +620,7 @@ export const allow = Effect.fn("Applications.allow")(function* (
     yield* auditPerson(person, { _tag: "ApplicationAllowed", name });
     yield* SecondSteps.tell(person, "application_allowed");
   }
-  return { url: (yield* grant(pending, userId, shownAt)).href };
+  return { url: (yield* grant(pending, userId, shown)).href };
 });
 
 /** Sends someone back to the program, which learns that they did not want it. */
@@ -619,6 +643,8 @@ const IdToken = Schema.Struct({
   iat: Schema.Int,
   auth_time: Schema.Int,
   nonce: Schema.optionalKey(Schema.String),
+  /** Under which it is told that somebody is not signed in any more. */
+  sid: Schema.optionalKey(Schema.String),
 });
 
 /**
@@ -745,7 +771,7 @@ const drop = ({ id }: Pick<SignIn, "id">) =>
 const issue = Effect.fnUntraced(function* (application: Application, signIn: SignIn, nonce: string | null) {
   const writer = yield* Writer;
   const now = yield* DateTime.now;
-  const { id, redeemedAt, scopes, signedInAt, userId } = signIn;
+  const { id, redeemedAt, scopes, signedInAt, userId, visitId } = signIn;
   const user = yield* known(first(writer.select().from(users).where(eq(users.id, userId))));
   const access = yield* Tokens.make;
   const renewal = Array.contains(scopes, "offline_access") ? yield* Tokens.make : null;
@@ -774,6 +800,7 @@ const issue = Effect.fnUntraced(function* (application: Application, signIn: Sig
         exp: seconds + Duration.toSeconds(lifeOfToken),
         auth_time: Math.floor(signedInAt.epochMilliseconds / 1000),
         ...(nonce === null ? {} : { nonce }),
+        ...(visitId === null ? {} : { sid: visitId }),
       },
       yield* SigningKeys.signing,
     ),
@@ -1040,6 +1067,7 @@ export const withdraw = Effect.fn("Applications.withdraw")(function* (userId: Us
         .returning(),
     ),
   );
+  yield* ApplicationVisits.endAt(id, userId);
   const { name } = yield* known(applicationOf(id));
   yield* auditPerson({ _tag: "User", id: userId }, { _tag: "ApplicationWithdrawn", name });
 });

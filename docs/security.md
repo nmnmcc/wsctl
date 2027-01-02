@@ -748,7 +748,8 @@ tells them that they allowed it, like any other change of their sign-in. They go
 its secret, for an ID token signed with RS256 and a token with which it asks for more for an hour. Next time they go
 back at once, unless the application asks for more than they have allowed. Under **Sign-in and security** they see the applications that they have allowed and withdraw them; the
 tokens then stop working, and the application has to ask again. The tokens end as well when somebody signs out everywhere else or
-chooses a new password. How long the application itself keeps them signed in is up to the application.
+chooses a new password. How long the application itself keeps them signed in is up to the application, unless it wants
+[to be told](#telling-an-application) when they sign out.
 
 wsctl sends nobody to an address that the application has not named, or names no more when they answer. They read on a page of
 wsctl then that this address is not registered, or that the application is not set up here. PKCE with `S256` is used if the
@@ -832,6 +833,26 @@ which they go back under **URLs after signing out**. It has to be the same lette
 If the application sends the ID token along that it has got for whoever is there (`id_token_hint`), they are signed out and go back at
 once. Otherwise wsctl asks them first, because anybody can put a link to that address somewhere. To an address that is not
 entered nobody is sent: they are at the sign-in of wsctl then.
+
+#### Telling an application
+
+An application keeps people signed in on its own, whatever happens here. To have it sign them out as well, enter an address
+of it under **URL for sign-out notices**, if it speaks
+[OpenID Connect Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html). The address begins with `https://`, and has to be
+on the internet, or in one of your [own networks](configuration.md#where-notifications-and-plugins-may-go) that you have opened to wsctl.
+
+wsctl tells the application within seconds when a sign-in ends here from which somebody had gone on to it: they sign out, end it
+in the list of their devices, sign out everywhere else or choose a new password, your staff end it, their account goes, or they
+withdraw what they allowed. It sends a `logout_token`, signed like the ID token and good for two minutes. That says who it is (`sub`)
+and which sign-in has ended (`sid`), which is in the ID token from then on as well. So only the sessions are over that began in that browser, and another one stays.
+Sign-ins from before you entered the address are not told.
+
+A sign-in that only ran out is not told, as the application has rules of its own for how long somebody stays. Once they sign
+out everywhere, or choose a new password, it learns of those of the last 90 days too.
+
+If the application does not answer, wsctl tries again for about three hours, and then tells your staff once, like of any other [work in the
+background](operating.md#work-in-the-background). If it refuses a notice with a status from 400 to 499, that one is not sent again. What it
+was not told of by then it has to end on its own.
 
 ### On the phone
 

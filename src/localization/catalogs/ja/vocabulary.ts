@@ -771,6 +771,7 @@ export const vocabulary: Messages["vocabulary"] = {
     adopt: "決済サービスに登録済みのお支払い方法の引き継ぎ",
     forget: "決済サービスでのお支払い方法の削除",
     tell: "通知の送信",
+    tellApplication: "アプリケーションからのログアウト",
     hear: "プラグインへの通知",
     taxId: "納税者番号の確認",
     taxIds: "納税者番号の再確認",

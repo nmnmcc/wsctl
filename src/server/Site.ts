@@ -100,6 +100,9 @@ type Subjects = Pick<Event, "customer" | "domain" | "invoice" | "order" | "quote
 const link = (path: () => string) => Effect.map(Site, ({ url }) => new URL(path(), url));
 
 /** The address of a part of the API. */
+/** The address of the installation, without the slash at its end, as which it names itself to other programs. */
+export const issuer = Effect.map(Site, ({ url }) => String.replace(/\/$/, "")(url.href));
+
 const call = (path: string) => Effect.map(Site, ({ url }) => new URL(addressIn({ url: url.href }, path)));
 
 /** Where a browser gets to the screen of a machine through wsctl. */

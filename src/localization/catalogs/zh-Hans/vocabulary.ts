@@ -765,6 +765,7 @@ export const vocabulary: Messages["vocabulary"] = {
     adopt: "导入已保存在支付平台的付款方式",
     forget: "在支付平台删除付款方式",
     tell: "发送通知",
+    tellApplication: "从应用中退出",
     hear: "通知插件",
     taxId: "核验税号",
     taxIds: "重新核验税号",

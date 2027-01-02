@@ -1,19 +1,6 @@
 /** A store on a website of the operator, whose pages order for whoever is there through the API. */
 import { assert, layer } from "@effect/vitest";
-import {
-  Array,
-  Context,
-  DateTime,
-  Effect,
-  Layer,
-  Option,
-  Record,
-  Redacted,
-  Ref,
-  Schema,
-  type Scope,
-  String,
-} from "effect";
+import { Array, Context, Effect, Layer, Option, Record, Redacted, Ref, Schema, type Scope, String } from "effect";
 import { HttpEffect, HttpRouter, HttpServer, type HttpServerRequest } from "effect/http";
 
 import { customerCookie } from "#domain/api/Access";
@@ -340,7 +327,7 @@ layer(services, { buildPerTest: true })("A store of one's own", (test) => {
   test.effect("gets nobody into another program, whatever the address says", () =>
     Effect.gen(function* () {
       yield* World.setRules({ websites });
-      const { headers, person } = yield* signedInAt(shop);
+      const { headers, person, token } = yield* signedInAt(shop);
       const back = "https://forum.example/back";
       const { clientId } = yield* operation(
         Applications.add({
@@ -348,6 +335,7 @@ layer(services, { buildPerTest: true })("A store of one's own", (test) => {
           address: new URL("https://forum.example"),
           returnAddresses: [back],
           signOutAddresses: [],
+          noticeAddress: null,
           keepsSecret: true,
           groups: [],
         }),
@@ -362,7 +350,7 @@ layer(services, { buildPerTest: true })("A store of one's own", (test) => {
         );
       const { to: question } = yield* authorize("");
       const request = question.searchParams.get("request") ?? "";
-      yield* operation(Applications.allow(request, person.id, yield* DateTime.now));
+      yield* operation(Applications.allow(request, person.id, yield* Sessions.shown(token)));
       for (const more of ["", "&x=/api/"]) {
         const { answer, to } = yield* authorize(more);
         assert.isNull(to.searchParams.get("code"), more);

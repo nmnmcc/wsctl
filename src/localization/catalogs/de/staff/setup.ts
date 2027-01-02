@@ -1266,6 +1266,8 @@ export const setup: StaffTexts["setup"] = {
     returnAddresses: "Rücksprungadressen",
     returnAddressesHint: "Eine pro Zeile",
     signOutAddresses: "Adressen nach dem Abmelden",
+    noticeAddress: "Adresse für Abmeldungen",
+    noticeAddressHint: "Back-Channel Logout: erfährt, wenn hier eine Anmeldung endet",
     runs: "Läuft",
     places: { server: "Auf einem Server", device: "Im Browser oder auf einem Gerät" },
     withoutSecret: "Kein Client-Geheimnis; PKCE ist Pflicht",

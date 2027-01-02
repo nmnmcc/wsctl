@@ -14,6 +14,8 @@ import type { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
+import * as Applications from "./Applications.ts";
+import * as ApplicationVisits from "./ApplicationVisits.ts";
 import * as Attempts from "./Attempts.ts";
 import * as Automation from "./Automation.ts";
 import * as Backups from "./Backups.ts";
@@ -143,6 +145,7 @@ const perform = Job.match({
   Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
+  TellApplication: ({ applicationId }) => ApplicationVisits.tell(applicationId),
   Hear: ({ activityId, listener }) => Listening.hear(listener, activityId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
@@ -252,6 +255,7 @@ const subjectOf = Job.match({
   Forget: ({ gateway }) => Modules.nameOf(gateway),
   Mail: ({ message }) => Effect.succeed(message._tag),
   Tell: ({ deliveryId }) => Effect.map(inquiry(Courier.find(deliveryId)), ({ hook }) => hook.name),
+  TellApplication: ({ applicationId }) => Effect.map(inquiry(Applications.view(applicationId)), ({ name }) => name),
   Hear: ({ event, listener }) => Effect.succeed(hearing(listener.name, event)),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Modules.nameOf(authority),
@@ -306,6 +310,7 @@ const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
       // The mail about the same has gone out, so that nobody has to do anything about it.
       if (job._tag === "Push") return null;
       const id = yield* Failures.record(job, subject, trouble, { took, earlier });
+      if (job._tag === "TellApplication") yield* ApplicationVisits.giveUp(job.applicationId);
       if (job._tag === "Submit") yield* Bookkeeping.giveUp(job.submissionId);
       if (job._tag === "RecordTax") yield* TaxReporting.giveUp(job.taxRecordId);
       if (job._tag === "Clear") yield* Clearing.giveUp(job.system);
@@ -439,6 +444,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(MailingLists.run, "No mailing list was compared with the customers");
     yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");
+    yield* everyMoment(ApplicationVisits.orderDue, "No application was told whose sign-ins have ended");
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMoment(Support.askOpinions, "Nobody was asked for an opinion");
     yield* everyMinute(SiteCertificates.orderDue, "No certificate was looked after");

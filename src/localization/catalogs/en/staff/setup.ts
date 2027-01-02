@@ -1323,6 +1323,8 @@ export const setup = {
     returnAddresses: "Redirect URLs",
     returnAddressesHint: "One per line",
     signOutAddresses: "URLs after signing out",
+    noticeAddress: "URL for sign-out notices",
+    noticeAddressHint: "Back-channel logout: told when a sign-in ends here",
     runs: "Runs",
     places: { server: "On a server", device: "In a browser or on a device" },
     withoutSecret: "No client secret; PKCE is required",

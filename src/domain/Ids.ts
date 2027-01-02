@@ -88,6 +88,8 @@ export const ApplicationId = id().pipe(Schema.brand("ApplicationId"));
 export type ApplicationId = typeof ApplicationId.Type;
 export const AuthorizationId = id().pipe(Schema.brand("AuthorizationId"));
 export type AuthorizationId = typeof AuthorizationId.Type;
+export const ApplicationVisitId = id().pipe(Schema.brand("ApplicationVisitId"));
+export type ApplicationVisitId = typeof ApplicationVisitId.Type;
 
 export const CancelRequestId = id().pipe(Schema.brand("CancelRequestId"));
 export type CancelRequestId = typeof CancelRequestId.Type;

@@ -490,6 +490,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       address: "https://community.example/",
       returnAddresses: ["http://localhost:4000/session/callback"],
       signOutAddresses: ["http://localhost:4000/"],
+      noticeAddress: null,
       keepsSecret: true,
       groups: [],
     }),

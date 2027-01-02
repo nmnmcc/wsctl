@@ -63,7 +63,7 @@ const authorize = Effect.gen(function* () {
   const parameters = yield* sentAlong;
   const session = yield* HttpApiBuilder.securityDecode(customerCookie);
   const person = Option.getOrNull(yield* Sessions.userOf(session));
-  const { url } = yield* Applications.authorize(parameters, person, yield* Sessions.shownAt(session));
+  const { url } = yield* Applications.authorize(parameters, person, yield* Sessions.shown(session));
   return onward(url);
 });
 

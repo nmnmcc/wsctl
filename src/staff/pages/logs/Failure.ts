@@ -125,6 +125,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   takeIn: connected("accessPoint"),
   mail: connected("mail"),
   tell: connected("hook"),
+  tellApplication: connected("signIn"),
   taxId: connected("authority"),
   taxIds: connected("authority"),
   certify: connected("certificateSupplier"),

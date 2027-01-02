@@ -6,6 +6,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
   AdminId,
+  ApplicationId,
   ArrivalId,
   ContactId,
   ContractRefundId,
@@ -192,6 +193,8 @@ export const Job = Schema.TaggedUnion({
   Mail: { id: MailId, recipient: Recipient, message: Message },
   /** Sends what happened to where a hook leads. */
   Tell: { deliveryId: HookDeliveryId },
+  /** Tells an application whose sign-ins have ended here. */
+  TellApplication: { applicationId: ApplicationId },
   /** Tells a plugin of an activity that it listens for, or its connector, and whom that concerns. Both can have one name. */
   Hear: {
     listener: Listener,
@@ -297,6 +300,7 @@ export const Task = Schema.Literals([
   "forget",
   "mail",
   "tell",
+  "tellApplication",
   "hear",
   "taxId",
   "taxIds",
@@ -347,6 +351,7 @@ export const taskOf = Job.match({
   Forget: (): Task => "forget",
   Mail: (): Task => "mail",
   Tell: (): Task => "tell",
+  TellApplication: (): Task => "tellApplication",
   Hear: (): Task => "hear",
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
@@ -399,6 +404,7 @@ export const matterOf = Job.match({
     recipient._tag === "Customer" ? { _tag: "Customer", id: recipient.id } : null,
   // The hook is named, and its page has the attempts.
   Tell: () => null,
+  TellApplication: () => null,
   Hear: ({ customerId: id }): Matter | null => (id === null ? null : { _tag: "Customer", id }),
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,

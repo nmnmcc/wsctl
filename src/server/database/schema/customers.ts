@@ -35,6 +35,7 @@ import type {
   AdminId,
   ApiKeyId,
   ApplicationId,
+  ApplicationVisitId,
   AuthorizationId,
   ContactId,
   CustomerGroupId,
@@ -742,6 +743,8 @@ export const applications = snakeCase.table("applications", {
   returnAddresses: json(Schema.Array(Schema.String)).notNull(),
   /** Where they may go on, letter by letter, once it has had them sign out here. */
   signOutAddresses: json(Schema.Array(Schema.String)).notNull(),
+  /** Where it is told that somebody is not signed in here any more, if it wants to know. */
+  noticeAddress: text(),
   /** Whether it runs where nobody else reads a secret. If not, it has none. */
   keepsSecret: boolean().notNull(),
   /** The groups that it learns of. A product or a group that is gone has nobody in it. */
@@ -773,6 +776,38 @@ export const consents = snakeCase.table(
 );
 
 /**
+ * That somebody has gone on to a program from a sign-in here, for as long as the program is to learn when that ends. Whom it
+ * was about may be forgotten here before the program knows that they are not signed in any more.
+ */
+export const applicationVisits = snakeCase.table(
+  "application_visits",
+  {
+    /** By this one the program knows which of its sessions began with it. */
+    id: id<ApplicationVisitId>(),
+    applicationId: uuid()
+      .$type<ApplicationId>()
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    userId: uuid().$type<UserId>().notNull(),
+    /** Nothing once the sign-in has ended, whatever has ended it. */
+    sessionId: uuid()
+      .$type<SessionId>()
+      .references((): AnyPgColumn => sessions.id, { onDelete: "set null" }),
+    /** When the sign-in ran out without anybody ending it, which is for the program itself to judge. */
+    ranOutAt: instant(),
+  },
+  (t) => [
+    unique().on(t.applicationId, t.sessionId),
+    index().on(t.sessionId),
+    index().on(t.userId),
+    index("application_visits_over")
+      .on(t.applicationId)
+      .where(sql`${t.sessionId} is null and ${t.ranOutAt} is null`),
+    check("application_visits_end", sql`${t.sessionId} is null or ${t.ranOutAt} is null`),
+  ],
+);
+
+/**
  * One time that someone was sent back to a program, with all that it has from
  * that: the code, which it changes once for tokens, and what it renews these
  * with. Whatever ends it ends all of that, such as a consent that is withdrawn.
@@ -785,6 +820,10 @@ export const authorizations = snakeCase.table(
     code: bytes().notNull().unique(),
     applicationId: uuid().$type<ApplicationId>().notNull(),
     userId: uuid().$type<UserId>().notNull(),
+    /** Under what the program is told when the sign-in ends from which they came, if it is. */
+    visitId: uuid()
+      .$type<ApplicationVisitId>()
+      .references(() => applicationVisits.id, { onDelete: "set null" }),
     scopes: json(Schema.Array(Scope)).notNull(),
     returnAddress: text().notNull(),
     nonce: text(),
@@ -806,6 +845,7 @@ export const authorizations = snakeCase.table(
       foreignColumns: [consents.applicationId, consents.userId],
     }).onDelete("cascade"),
     index().on(t.applicationId, t.userId),
+    index().on(t.visitId),
     index().on(t.expiresAt),
     check("authorizations_renewal", sql`${t.renewal} is null or ${t.redeemedAt} is not null`),
   ],

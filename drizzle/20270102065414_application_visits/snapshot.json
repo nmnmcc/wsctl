@@ -1,0 +1,529 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6d598068-5b79-4839-a298-c80f59dcd722",
+  "prevIds": [
+    "c62395e5-d6c5-46f1-be1b-71e946eb3625"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_visits"
+      ],
+      "writes": [
+        "s|tbl|public.application_visits",
+        "n|tbl|public.application_visits",
+        "e|tbl|public.application_visits",
+        "n|rel|public.application_visits",
+        "n|type|public.application_visits",
+        "n|rel|public.application_visits_pkey",
+        "n|rel|public.application_visits_application_id_session_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "applications",
+        "notice_address"
+      ],
+      "writes": [
+        "s|col|public.applications.notice_address",
+        "n|col|public.applications.notice_address",
+        "e|col|public.applications.notice_address"
+      ],
+      "reads": [
+        "n|tbl|public.applications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "authorizations",
+        "visit_id"
+      ],
+      "writes": [
+        "s|col|public.authorizations.visit_id",
+        "n|col|public.authorizations.visit_id",
+        "e|col|public.authorizations.visit_id"
+      ],
+      "reads": [
+        "n|tbl|public.authorizations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "application_visits",
+        "application_visits_session_id_index"
+      ],
+      "writes": [
+        "s|idx|public.application_visits_session_id_index",
+        "n|idx|public.application_visits_session_id_index",
+        "e|idx|public.application_visits_session_id_index",
+        "n|rel|public.application_visits_session_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.application_visits",
+        "n|sch|public",
+        "n|col|public.application_visits.session_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "application_visits",
+        "application_visits_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.application_visits_user_id_index",
+        "n|idx|public.application_visits_user_id_index",
+        "e|idx|public.application_visits_user_id_index",
+        "n|rel|public.application_visits_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.application_visits",
+        "n|sch|public",
+        "n|col|public.application_visits.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "application_visits",
+        "application_visits_over"
+      ],
+      "writes": [
+        "s|idx|public.application_visits_over",
+        "n|idx|public.application_visits_over",
+        "e|idx|public.application_visits_over",
+        "n|rel|public.application_visits_over"
+      ],
+      "reads": [
+        "n|tbl|public.application_visits",
+        "n|sch|public",
+        "n|col|public.application_visits.application_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "authorizations",
+        "authorizations_visit_id_index"
+      ],
+      "writes": [
+        "s|idx|public.authorizations_visit_id_index",
+        "n|idx|public.authorizations_visit_id_index",
+        "e|idx|public.authorizations_visit_id_index",
+        "n|rel|public.authorizations_visit_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.authorizations",
+        "n|sch|public",
+        "n|col|public.authorizations.visit_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_visits"
+      ],
+      "writes": [
+        "s|fk|public.application_visits.application_visits_application_id_applications_id_fkey",
+        "n|fk|public.application_visits.application_visits_application_id_applications_id_fkey",
+        "e|fk|public.application_visits.application_visits_application_id_applications_id_fkey",
+        "n|con|public.application_visits.application_visits_application_id_applications_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.application_visits",
+        "n|sch|public",
+        "n|tbl|public.applications",
+        "n|sch|public",
+        "n|col|public.application_visits.application_id",
+        "n|col|public.applications.id",
+        "e|uniqueness|public.applications.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_visits"
+      ],
+      "writes": [
+        "s|fk|public.application_visits.application_visits_session_id_sessions_id_fkey",
+        "n|fk|public.application_visits.application_visits_session_id_sessions_id_fkey",
+        "e|fk|public.application_visits.application_visits_session_id_sessions_id_fkey",
+        "n|con|public.application_visits.application_visits_session_id_sessions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.application_visits",
+        "n|sch|public",
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|col|public.application_visits.session_id",
+        "n|col|public.sessions.id",
+        "e|uniqueness|public.sessions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "authorizations"
+      ],
+      "writes": [
+        "s|fk|public.authorizations.authorizations_visit_id_application_visits_id_fkey",
+        "n|fk|public.authorizations.authorizations_visit_id_application_visits_id_fkey",
+        "e|fk|public.authorizations.authorizations_visit_id_application_visits_id_fkey",
+        "n|con|public.authorizations.authorizations_visit_id_application_visits_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.authorizations",
+        "n|sch|public",
+        "n|tbl|public.application_visits",
+        "n|sch|public",
+        "n|col|public.authorizations.visit_id",
+        "n|col|public.application_visits.id",
+        "e|uniqueness|public.application_visits.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "application_visits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "ran_out_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "applications",
+        "name": "notice_address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authorizations",
+        "name": "visit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_session_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_over",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"session_id\" is null and \"ran_out_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authorizations",
+        "name": "authorizations_visit_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "visit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_application_id_applications_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "applications",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_session_id_sessions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "authorizations",
+        "name": "authorizations_visit_id_application_visits_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "visit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "application_visits",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_application_id_session_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "application_id",
+          "session_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_visits",
+        "name": "application_visits_end",
+        "value": "\"session_id\" is null or \"ran_out_at\" is null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -57,6 +57,7 @@ import type { Membership } from "#domain/Users";
 import { ContactPermission, type SignInWay } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import * as ApplicationVisits from "./ApplicationVisits.ts";
 import { Arrival, hasSeen } from "./Arrivals.ts";
 import { AtWebsite, isFrom as isBegunAt } from "./AtWebsite.ts";
 import * as Blocks from "./Blocks.ts";
@@ -554,12 +555,20 @@ export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacte
       : Option.map(Option.fromNullOr(found.userId), (id): Person => ({ _tag: "User", id }));
 });
 
-/** When whoever has the token last showed there all that says who they are. Nobody has who was only let in. */
-export const shownAt = Effect.fn("Sessions.shownAt")(function* (token: Redacted.Redacted) {
+/** In which session somebody has shown all that says who they are, and when they last did. */
+export interface Shown {
+  readonly sessionId: SessionId;
+  readonly at: DateTime.Utc;
+}
+
+/** What whoever has the token has shown there. Nobody has who was only let in. */
+export const shown = Effect.fn("Sessions.shown")(function* (token: Redacted.Redacted) {
   const { read } = yield* Database;
   const its = eq(sessions.digest, yield* Tokens.digestOf(token));
-  const found = yield* first(read.select({ at: sessions.confirmedAt }).from(sessions).where(its));
-  return found?.at ?? null;
+  const found = yield* first(
+    read.select({ sessionId: sessions.id, at: sessions.confirmedAt }).from(sessions).where(its),
+  );
+  return found === undefined || found.at === null ? null : ({ ...found, at: found.at } satisfies Shown);
 });
 
 /** Where somebody has shown who they are and is still signed in, the place used last first. */
@@ -613,6 +622,7 @@ export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, he
     .delete(sessions)
     .where(and(isOf(person), kept))
     .returning({ id: sessions.id });
+  if (person._tag === "User") yield* ApplicationVisits.endFormer([person.id]);
   return ended.length;
 });
 

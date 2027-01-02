@@ -140,7 +140,7 @@ export const answer = Effect.fn("LettingIn.answer")(function* (person: Person, i
 
 /** The same for whoever is signed in. Where they came in without the second step themselves, they let nobody in. */
 export const listOwn = Effect.fn("LettingIn.listOwn")(function* (person: Person, here: Redacted.Redacted) {
-  return (yield* Sessions.shownAt(here)) === null ? [] : yield* list(person);
+  return (yield* Sessions.shown(here)) === null ? [] : yield* list(person);
 });
 
 /** Lets another browser of theirs in, or refuses it. Answers whether it was let in. */
@@ -150,5 +150,5 @@ export const answerOwn = Effect.fn("LettingIn.answerOwn")(function* (
   id: LetInId,
   number: number | null,
 ) {
-  return yield* (yield* Sessions.shownAt(here)) === null ? new NotFound() : answer(person, id, number);
+  return yield* (yield* Sessions.shown(here)) === null ? new NotFound() : answer(person, id, number);
 });

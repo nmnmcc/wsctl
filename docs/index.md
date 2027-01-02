@@ -92,8 +92,6 @@ If you come from another billing system, look here first.
   service](security.md#with-other-services), and staff with [the account of your
   company](security.md#staff-with-the-account-of-your-company). It learns of a colleague who has left when they sign in the
   next time, as it does not speak SCIM.
-- **It does not tell applications that somebody has signed out.** Your [other applications](security.md#in-your-other-applications)
-  can let customers sign in with OpenID Connect and have them sign out here, but whoever signs out here stays signed in there.
 - **It installs WordPress at DirectAdmin and Enhance only.** cPanel and Plesk do not document what their WP Toolkit answers to other
   programs. [What else a website is made of](integrations.md#what-a-website-is-made-of) differs from panel to panel, and
   there is no installer for other programs.

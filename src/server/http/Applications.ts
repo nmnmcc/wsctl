@@ -18,11 +18,15 @@ export const ConsentsLive = HttpApiBuilder.group(Api, "consents", (handlers) =>
       Effect.flatMap(CurrentUser, ({ session }) => operation(Applications.withdraw(session.id, params.id))),
     question: ({ query }) =>
       Effect.flatMap(CurrentUser, ({ session, token }) =>
-        inquiry(Effect.flatMap(Sessions.shownAt(token), (at) => Applications.question(query.request, session.id, at))),
+        inquiry(
+          Effect.flatMap(Sessions.shown(token), (shown) => Applications.question(query.request, session.id, shown)),
+        ),
       ),
     allow: ({ payload }) =>
       Effect.flatMap(CurrentUser, ({ session, token }) =>
-        operation(Effect.flatMap(Sessions.shownAt(token), (at) => Applications.allow(payload.request, session.id, at))),
+        operation(
+          Effect.flatMap(Sessions.shown(token), (shown) => Applications.allow(payload.request, session.id, shown)),
+        ),
       ),
     deny: ({ payload }) => inquiry(Applications.deny(payload.request)),
   }),

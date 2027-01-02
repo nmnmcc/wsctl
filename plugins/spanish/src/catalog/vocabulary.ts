@@ -777,6 +777,7 @@ export const vocabulary: Messages["vocabulary"] = {
     adopt: "Traer un método de pago guardado en el proveedor",
     forget: "Eliminar un método de pago en el proveedor",
     tell: "Enviar una notificación",
+    tellApplication: "Cerrar sesiones en una aplicación",
     hear: "Avisar a un plugin",
     taxId: "Comprobar un número de identificación fiscal",
     taxIds: "Comprobar de nuevo los números de identificación fiscal",

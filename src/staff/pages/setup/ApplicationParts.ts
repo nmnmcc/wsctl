@@ -74,6 +74,11 @@ export const ApplicationInputs = <M>(
       hint: own.returnAddressesHint,
       rows: 2,
     }),
+    fields.optionalText(fields.cell("noticeAddress"), {
+      label: own.noticeAddress,
+      hint: own.noticeAddressHint,
+      type: "url",
+    }),
     Option.isSome(members) &&
       fields.entries(fields.cell("groups"), {
         label: own.groups,

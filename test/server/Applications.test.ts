@@ -1,8 +1,29 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Exit, Layer, Record, Redacted, Ref, Schema, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Exit,
+  Layer,
+  Number,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { Base64, Base64Url } from "effect/encoding";
-import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import {
+  HttpClient,
+  HttpClientResponse,
+  HttpRouter,
+  HttpServer,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
 import { Jwks, Jwt } from "effect/jose";
 import { TestClock } from "effect/testing";
 
@@ -16,15 +37,20 @@ import { Email } from "#domain/Text";
 import type { SignInChange, SignInWay } from "#domain/Vocabulary";
 import { asThemselves } from "#server/Actor";
 import * as Applications from "#server/Applications";
+import * as ApplicationVisits from "#server/ApplicationVisits";
 import * as Connections from "#server/Connections";
+import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Provider from "#server/http/Provider";
+import { Http } from "#server/modules/Http";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Secrets from "#server/Secrets";
 import * as Sessions from "#server/Sessions";
 import * as SigningKeys from "#server/SigningKeys";
 import { Tallies } from "#server/Tallies";
+import * as Users from "#server/Users";
 
 import { addAdmin, addColleague, addMember, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -89,12 +115,22 @@ const told = Effect.gen(function* () {
 const signedIn = (person: Person, ways: ReadonlyArray<SignInWay>) =>
   Effect.map(operation(Sessions.begin(person, ways)), (token) => `${customerCookie.key}=${Redacted.value(token)}`);
 
+/** What somebody has shown in a browser in which they have signed in now. */
+const showing = (person: Person) =>
+  known(
+    Effect.map(
+      Effect.flatMap(operation(Sessions.begin(person, ["password"])), Sessions.shown),
+      (shown) => shown ?? undefined,
+    ),
+  );
+
 const goodbye = "https://forum.example/bye";
 const terms: ApplicationInput = {
   name: "Forum",
   address: new URL("https://forum.example"),
   returnAddresses: [home],
   signOutAddresses: [goodbye],
+  noticeAddress: null,
   keepsSecret: true,
   groups: [],
 };
@@ -133,8 +169,9 @@ const allowing = Effect.fnUntraced(function* (
   shownAt?: DateTime.Utc | null,
 ) {
   const request = where(response).searchParams.get("request") ?? "";
-  const at = shownAt === undefined ? yield* DateTime.now : shownAt;
-  return yield* operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id, at)));
+  const now = yield* showing(person);
+  const shown = shownAt === null ? null : { ...now, at: shownAt ?? now.at };
+  return yield* operation(asThemselves(person, "198.51.100.7")(Applications.allow(request, person.id, shown)));
 });
 
 const codeIn = (url: URL) => url.searchParams.get("code") ?? "";
@@ -192,6 +229,41 @@ const staying = Effect.gen(function* () {
   };
 });
 
+const notices = "https://forum.example/signed-out";
+
+/** A forum that wants to know who has signed out, and somebody who has allowed it already what it asks for. */
+const listening = Effect.gen(function* () {
+  const all = yield* forum;
+  const { asked, clientId, person } = all;
+  yield* allowed(person, yield* asked());
+  yield* operation(Applications.edit(clientId, { ...terms, noticeAddress: new URL(notices) }));
+  const { told: letters } = yield* World.Outside;
+  return {
+    ...all,
+    /** Another browser in which they sign in. */
+    browser: Effect.gen(function* () {
+      const token = yield* operation(Sessions.begin(person, ["password"]));
+      return { token, headers: { cookie: `${customerCookie.key}=${Redacted.value(token)}` } };
+    }),
+    /** What it is told now, in the words of the standard. */
+    heard: Effect.gen(function* () {
+      yield* Ref.set(letters, []);
+      yield* ApplicationVisits.orderDue;
+      yield* World.work;
+      const { keys } = yield* SigningKeys.published;
+      return yield* Effect.forEach(
+        Array.filter(yield* Ref.get(letters), ({ url }) => url === notices),
+        ({ body }) =>
+          Jwt.verifyWithKeySet(Schema.JsonObject, new URLSearchParams(body).get("logout_token") ?? "", {
+            algorithms: ["RS256"],
+            issuer,
+            audience: clientId,
+          }).pipe(Effect.provideServiceEffect(Jwks.Jwks, Jwks.makeLocal({ keys }))),
+      );
+    }),
+  };
+});
+
 /** The account that somebody owns. */
 const accountOf = ({ id }: Extract<Person, { _tag: "User" }>) =>
   Database.use(({ read }) => known(read.query.customers.findFirst({ where: { ownerId: id } }))).pipe(
@@ -209,7 +281,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.strictEqual(where(first).pathname, "/consent");
         const request = where(first).searchParams.get("request") ?? "";
         const { claims: shown, ...question } = yield* inquiry(
-          Applications.question(request, person.id, yield* DateTime.now),
+          Applications.question(request, person.id, yield* showing(person)),
         );
         World.isWith(question, { name: "Forum", isAllowed: false, isShown: true });
         // The page for signing in says it to a stranger.
@@ -453,8 +525,8 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         );
         assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing(person, question))));
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.deny(request)))));
-        const now = yield* DateTime.now;
-        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.question(request, person.id, now)))));
+        const shown = yield* showing(person);
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.question(request, person.id, shown)))));
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.arrival(request)))));
       }),
     );
@@ -476,8 +548,9 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           const question = yield* asked(more);
           assert.strictEqual(where(question).pathname, "/consent");
           const request = where(question).searchParams.get("request") ?? "";
-          const shown = Effect.map(inquiry(Applications.question(request, person.id, began)), ({ isShown }) => isShown);
-          assert.isFalse(yield* shown);
+          const before = { ...(yield* showing(person)), at: began };
+          const { isShown } = yield* inquiry(Applications.question(request, person.id, before));
+          assert.isFalse(isShown);
           assert.isTrue(Exit.isFailure(yield* Effect.exit(allowing(person, question, began))));
           yield* TestClock.adjust(Duration.minutes(1));
           const now = yield* DateTime.now;
@@ -716,7 +789,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           const cookie = yield* signedIn(who, ["password"]);
           const response = yield* asked({ scope: "openid groups", prompt: "consent" }, { cookie });
           const request = where(response).searchParams.get("request") ?? "";
-          const { claims } = yield* inquiry(Applications.question(request, who.id, yield* DateTime.now));
+          const { claims } = yield* inquiry(Applications.question(request, who.id, yield* showing(who)));
           const tokens = yield* Effect.flatMap(exchange(redeemed(yield* allowed(who, response))), tokensIn);
           const { claims: signed } = yield* Jwt.decodeUnverified(tokens.id_token);
           assert.deepStrictEqual(signed["groups"], claims.groups);
@@ -794,6 +867,119 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
       }),
     );
 
+    test.effect("is told who has signed out, and which of its sessions that was", () =>
+      Effect.gen(function* () {
+        const { asked, browser, clientId, exchange, heard, person } = yield* listening;
+        const [laptop, phone] = [yield* browser, yield* browser];
+        const sidOf = Effect.fnUntraced(function* (headers: Readonly<Record<string, string>>) {
+          const code = codeIn(where(yield* asked({}, headers)));
+          const { id_token } = yield* Effect.flatMap(exchange(redeemed(code)), tokensIn);
+          const { claims } = yield* Jwt.decodeUnverified(id_token);
+          return (yield* Schema.decodeUnknownEffect(Schema.Struct({ sid: Schema.String }))(claims)).sid;
+        });
+        const there = yield* sidOf(laptop.headers);
+        // However often they go there, it is the same visit, and another browser is another one.
+        assert.strictEqual(yield* sidOf(laptop.headers), there);
+        assert.notStrictEqual(yield* sidOf(phone.headers), there);
+        assert.deepStrictEqual(yield* heard, []);
+
+        yield* operation(Sessions.end(laptop.token));
+        const began = seconds(yield* DateTime.now);
+        const [notice, ...others] = yield* heard;
+        assert.isEmpty(others);
+        World.isWith(notice?.protectedHeader, { alg: "RS256", typ: "logout+jwt" });
+        assert.deepStrictEqual(notice?.claims, {
+          iss: issuer,
+          sub: person.id,
+          aud: clientId,
+          iat: began,
+          exp: began + 120,
+          jti: `${there}.${began}`,
+          sid: there,
+          events: { "http://schemas.openid.net/event/backchannel-logout": {} },
+        });
+        // It knows by now.
+        assert.deepStrictEqual(yield* heard, []);
+      }),
+    );
+
+    test.effect("is told whatever has ended a sign-in, but not that it ran out", () =>
+      Effect.gen(function* () {
+        const { asked, browser, clientId, heard, person } = yield* listening;
+        /** Has them go there from another browser, and answers how often it is told something after that. */
+        const after = <A, E, R>(ending: Effect.Effect<A, E, R>) =>
+          Effect.gen(function* () {
+            yield* asked({}, (yield* browser).headers);
+            yield* ending;
+            return (yield* heard).length;
+          });
+        assert.strictEqual(yield* after(operation(Sessions.endAll(person))), 1);
+        assert.strictEqual(yield* after(Effect.void), 0);
+        // By then that one has run out, and they want to be signed out everywhere.
+        yield* TestClock.adjust(Duration.days(80));
+        yield* World.dailyWork;
+        assert.lengthOf(yield* heard, 0);
+        yield* operation(Sessions.endAll(person));
+        assert.lengthOf(yield* heard, 1);
+        assert.strictEqual(
+          yield* after(operation(asThemselves(person, "")(Applications.withdraw(person.id, clientId)))),
+          1,
+        );
+
+        const { customer } = yield* accountOf(person);
+        const { id: contactId, userId } = yield* addMember(customer, {
+          email: Email.make("member@example.org"),
+          rights: World.rightsTo("support"),
+        });
+        const member = { _tag: "User", id: userId } as const;
+        yield* allowed(member, yield* asked({ prompt: "consent" }));
+        yield* World.onAccount(customer, Contacts.remove(contactId));
+        yield* operation(Users.remove(userId));
+        const [notice] = yield* heard;
+        assert.strictEqual(notice?.claims["sub"], userId);
+      }),
+    );
+
+    test.effect("is told again once it answers, and not of somebody whom it does not know", () =>
+      Effect.gen(function* () {
+        const { asked, browser, clientId, heard, person } = yield* listening;
+        const { trouble } = yield* World.Outside;
+        const gone = Effect.gen(function* () {
+          const { headers, token } = yield* browser;
+          yield* asked({}, headers);
+          yield* operation(Sessions.end(token));
+        });
+        yield* gone;
+        yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "" }));
+        assert.lengthOf(yield* heard, 1);
+        yield* Ref.set(trouble, undefined);
+        assert.lengthOf(yield* heard, 1);
+        assert.lengthOf(yield* heard, 0);
+
+        yield* Effect.replicateEffect(gone, 3);
+        const asks = yield* Ref.make(0);
+        const refusing = HttpClient.make((request) =>
+          Effect.map(Ref.updateAndGet(asks, Number.increment), (many) =>
+            HttpClientResponse.fromWeb(request, new Response("", { status: many === 1 ? 400 : 200 })),
+          ),
+        );
+        const refusal = yield* Effect.flip(
+          Effect.provideService(ApplicationVisits.tell(clientId), Http, { ...(yield* Http), outward: refusing }),
+        );
+        World.isWith(refusal, { _tag: "ModuleError", reason: "Refused", detail: "400" });
+        assert.strictEqual(yield* Ref.get(asks), 3);
+        assert.lengthOf(yield* heard, 0);
+
+        // Whoever takes the address away wants nothing to be told.
+        yield* gone;
+        yield* operation(Applications.edit(clientId, terms));
+        assert.lengthOf(yield* heard, 0);
+        assert.lengthOf(yield* inquiry(Applications.allowed(person.id)), 1);
+        const inside = { ...terms, noticeAddress: new URL("https://10.0.0.8/logout") };
+        World.isWith(yield* Effect.flip(operation(Applications.edit(clientId, inside))), { _tag: "Refused" });
+      }),
+    );
+
     test.effect("changes its key after a while, which programs can learn of before anything is signed with it", () =>
       Effect.gen(function* () {
         const { asked, exchange, person } = yield* forum;
@@ -835,6 +1021,8 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
     test.effect("says where everything is", () =>
       Effect.gen(function* () {
         const Discovery = Schema.Struct({
+          backchannel_logout_supported: Schema.Boolean,
+          backchannel_logout_session_supported: Schema.Boolean,
           issuer: Schema.String,
           token_endpoint: Schema.String,
           revocation_endpoint: Schema.String,
@@ -843,6 +1031,8 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         });
         const described = yield* Effect.flatMap(ask("/.well-known/openid-configuration"), bodyOf(Discovery));
         assert.deepStrictEqual(described, {
+          backchannel_logout_supported: true,
+          backchannel_logout_session_supported: true,
           issuer,
           token_endpoint: `${issuer}/oauth/token`,
           revocation_endpoint: `${issuer}/oauth/revoke`,

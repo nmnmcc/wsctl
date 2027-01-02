@@ -1344,6 +1344,8 @@ export const setup: StaffTexts["setup"] = {
     returnAddresses: "Endereços de retorno",
     returnAddressesHint: "Um por linha",
     signOutAddresses: "Endereços após sair",
+    noticeAddress: "Endereço para avisos de saída",
+    noticeAddressHint: "Back-channel logout: avisado quando uma sessão termina aqui",
     runs: "Execução",
     places: { server: "Em um servidor", device: "No navegador ou em um dispositivo" },
     withoutSecret: "Sem segredo do cliente; PKCE obrigatório",

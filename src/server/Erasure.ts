@@ -31,6 +31,7 @@ import type { CustomerId, UserId } from "#domain/Ids";
 import type { Email } from "#domain/Text";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 
+import * as ApplicationVisits from "./ApplicationVisits.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Finality from "./Finality.ts";
@@ -139,6 +140,7 @@ export const forgetUsers = Effect.fn("Erasure.forgetUsers")(function* (ids: Read
   yield* Finality.finishOf(ids);
   const gone = yield* read.query.users.findMany({ ...proof, where: { id: { in: [...ids] } } });
   yield* writer.delete(users).where(inArray(users.id, [...ids]));
+  yield* ApplicationVisits.endFormer(ids);
   yield* forgetCopies([
     ...Array.map(gone, Struct.get("id")),
     // Whoever signed up with the address of somebody else has nothing of theirs deleted.

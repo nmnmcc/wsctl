@@ -1233,6 +1233,8 @@ export const setup: StaffTexts["setup"] = {
     returnAddresses: "回呼位址",
     returnAddressesHint: "每行一個",
     signOutAddresses: "登出後的位址",
+    noticeAddress: "登出通知位址",
+    noticeAddressHint: "Back-Channel Logout：在此登出時收到通知",
     runs: "執行位置",
     places: { server: "伺服器", device: "瀏覽器或裝置" },
     withoutSecret: "無用戶端密鑰；必須使用 PKCE",
