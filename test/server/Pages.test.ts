@@ -375,7 +375,7 @@ layer(services)("A page", (test) => {
       yield* operation(
         Writer.use((writer) =>
           writer.insert(backupRuns).values({
-            name: nameOf(madeAt),
+            name: nameOf(madeAt, { isSealed: false }),
             version: "0.1.0",
             startedAt: madeAt,
             steps: Array.map(BackupStep.literals, (step) => ({ step, took: 1, trouble: null })),

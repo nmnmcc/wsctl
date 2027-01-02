@@ -15,6 +15,7 @@ import {
   Duration,
   Effect,
   Equivalence,
+  HashMap,
   HashSet,
   Number,
   Option,
@@ -425,6 +426,36 @@ export const saveHomes = Effect.fn("Stores.saveHomes")(function* (homes: Homes) 
   );
 });
 
+/** Every file that a record names, once, with the store in which it lies. */
+export const recorded = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const found = yield* Effect.forEach(Array.flatten(Record.values(records)), (table: Table) =>
+    read
+      .selectDistinct({ storedAs: table.storedAs, storeId: table.storeId })
+      .from(table)
+      .where(isNotNull(table.storedAs))
+      .pipe(Effect.orDie),
+  );
+  const files = Array.filterMap(Array.flatten(found), ({ storeId, storedAs }) =>
+    storedAs === null ? Result.failVoid : Result.succeed([`${storeId} ${storedAs}`, { storeId, storedAs }] as const),
+  );
+  return Array.fromIterable(HashMap.values(HashMap.fromIterable<string, Kept>(files)));
+}).pipe(Effect.withSpan("Stores.recorded"));
+
+/** Has the records of some files of a store say that they lie on the machine itself, where somebody has put them. */
+export const takenHome = (storeId: StoreId, names: ReadonlyArray<string>) =>
+  Writer.use((writer) =>
+    Effect.forEach(
+      Array.flatten(Record.values(records)),
+      (table: Table) =>
+        writer
+          .update(table)
+          .set({ storeId: null })
+          .where(and(eq(table.storeId, storeId), inArray(table.storedAs, [...names]))),
+      { discard: true },
+    ),
+  );
+
 /** The kinds of which some files lie elsewhere, as after a move that was given up. */
 export const astrayKinds = Effect.map(view, ({ kinds }) => Array.filter(kinds, ({ elsewhere }) => elsewhere > 0));
 
@@ -530,8 +561,8 @@ export const move = Effect.fn("Stores.move")(function* (kind: FileKind) {
   });
 });
 
-/** In what the sweep looks for: names that wsctl gives to files. */
-const isOwnName = (name: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(name);
+/** Whether wsctl gives files such names. */
+export const isOwnName = (name: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(name);
 
 /** The names among some that a record refers to, in whichever store. */
 const referred = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {

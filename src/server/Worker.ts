@@ -63,6 +63,7 @@ import * as Receiving from "./Receiving.ts";
 import * as Registration from "./Registration.ts";
 import * as Relocations from "./Relocations.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
+import * as Restorations from "./Restorations.ts";
 import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
@@ -416,9 +417,10 @@ const everyMinute = every(Duration.minutes(1));
 /** Somebody waits for this to happen. */
 const everyMoment = every(Duration.seconds(5));
 
-/** Does jobs as long as the program runs. */
+/** Does jobs as long as the program runs, or as soon as somebody lets it after a backup was restored. */
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
+    yield* Restorations.awaited;
     yield* Effect.forEach(
       Array.flatMap(workers, ([lane, count]) => Array.replicate(lane, count)),
       (lane) => Effect.forkScoped(work(lane)),
@@ -456,5 +458,5 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Keys.tellOfEnds, "Nobody was told of a key that ends soon");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
-  }),
+  }).pipe(Effect.forkScoped),
 );

@@ -1008,15 +1008,23 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         ? `Datei ${name} durch die Virenprüfung gesperrt`
         : `Datei ${name} durch die Virenprüfung gesperrt: ${scan.what}`,
   FileReleased: ({ name }) => `Gesperrte Datei ${name} freigegeben`,
-  BackupsPlanned: ({ keepDays, where }) =>
-    where === null
-      ? "Tägliche Sicherungen ausgeschaltet"
-      : `Tägliche Sicherungen nach ${where}, aufbewahrt für ${plural(format.count(keepDays), { one: `${format.number(keepDays)} Tag`, other: `${format.number(keepDays)} Tage` })}`,
+  BackupsPlanned: ({ isSealed, keepDays, where }) => {
+    const kept = plural(format.count(keepDays), {
+      one: `${format.number(keepDays)} Tag`,
+      other: `${format.number(keepDays)} Tage`,
+    });
+    return where === null
+      ? "Sicherungen ausgeschaltet"
+      : isSealed
+        ? `Verschlüsselte Sicherungen nach ${where}, aufbewahrt für ${kept}`
+        : `Sicherungen nach ${where} ohne Verschlüsselung, aufbewahrt für ${kept}`;
+  },
   BackupKeyMade: () => "Neuen Schlüssel für den Sicherungsserver erstellt",
   BackupMade: ({ name, size }) => `Sicherung ${name} erstellt (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sicherung ${name} heruntergeladen`,
   ImportDone: ({ added, source }) =>
     `${plural(format.count(added), { one: `${format.number(added)} Datensatz`, other: `${format.number(added)} Datensätze` })} aus ${source} übernommen`,
+  WorkResumed: ({ madeAt }) => `Arbeit nach Wiederherstellung der Sicherung vom ${format.instant(madeAt)} fortgesetzt`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Erweiterungen von wsctl ${to} aktualisiert; Sicherung davor: ${backup}`

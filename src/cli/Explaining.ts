@@ -10,6 +10,7 @@ import { ModuleError } from "#server/modules/ModuleError";
 import { NotEnrolled } from "#server/plugins/Enrolment";
 import { NotInstalled } from "#server/plugins/Installed";
 import { Unready } from "#server/Requirements";
+import { Occupied, Unrestored } from "#server/Restorations";
 import { NoWayBack, Unchanged } from "#server/Versions";
 
 import { codeOf, codes, Ended } from "./Ending.ts";
@@ -81,6 +82,31 @@ const knownEnd = (error: unknown): Option.Option<Ended> => {
           error.backup === null
             ? "There was no version before this one, so there is no way back."
             : `The backup ${error.backup} is not in WSCTL_DATA_DIR any more, so there is no way back but another backup.`,
+      }),
+    );
+  }
+  if (error instanceof Occupied) {
+    return Option.some(
+      new Ended({
+        code: codes.refused,
+        says: "The database has something in it already. Nothing was changed. Make an empty one, and name it in WSCTL_DATABASE_URL.",
+      }),
+    );
+  }
+  if (error instanceof Unrestored) {
+    const { cause, isBegun } = error;
+    const why = Option.match(knownEnd(Cause.squash(cause)), {
+      onNone: () => reasonOf(cause),
+      onSome: ({ says = "" }) => says,
+    });
+    return Option.some(
+      new Ended({
+        code: codes.refused,
+        says: `The backup could not be restored: ${why}\n${
+          isBegun
+            ? "Its database is there, but not all of its files. Run the command again once that is mended, and it begins anew."
+            : "The database is as it was."
+        }`,
       }),
     );
   }

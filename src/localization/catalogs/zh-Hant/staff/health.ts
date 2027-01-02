@@ -8,6 +8,8 @@ export const health: StaffTexts["health"] = {
     well: "全部正常",
     fine: "正常",
     check: {
+      WorkPaused: "背景工作",
+      RestoreFailed: "還原測試",
       BackupDirectoryClosed: "備份目錄",
       SecretsLost: "已儲存機密的金鑰",
       KeyReplaced: "已儲存機密的舊金鑰",
@@ -78,8 +80,8 @@ export const health: StaffTexts["health"] = {
     TestMode: (name: string) => `${name} 處於測試模式`,
     BackupLate: {
       none: "未設定備份；所有帳單和客戶資料都在同一顆磁碟上",
-      never: "尚無備份；計畫每天一次",
-      since: (moment: string) => `上次備份於 ${moment}；計畫每天一次`,
+      never: "已到備份時間，但尚無備份",
+      since: (moment: string) => `上次備份於 ${moment}；下一次已逾期`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}：${count} 項，超過單次上限 ${limit} 項，等待確認`,
@@ -100,6 +102,14 @@ export const health: StaffTexts["health"] = {
     FundsShort: (registrar: string) => `${registrar} 的餘額不足以支付未來 30 天的續費`,
     ProxyUnknown: "WSCTL_TRUSTED_PROXIES 中缺少 wsctl 前面的 Web 伺服器；所有造訪顯示為同一位址",
     ClocksApart: (seconds: Count) => plural(seconds, { other: `wsctl 與其資料庫的時鐘相差 ${seconds.text} 秒` }),
+    WorkPaused: (moment: string) => `自還原 ${moment} 的備份後已暫停；繼續之前不寄送郵件、不扣款、不變更伺服器`,
+    resume: "繼續工作",
+    resumeConsequence: "等待中的工作會立即開始；備份之前的郵件可能會再次寄出",
+    resumed: "工作已繼續",
+    RestoreFailed: {
+      trouble: (moment: string, why: string) => `測試時未能還原 ${moment} 的備份（${why}）`,
+      lost: (files: Count, moment: string) => `${moment} 的備份缺少 ${files.text} 個檔案`,
+    },
     copy: "複製為 JSON",
     download: "下載（JSON）",
     checkAgain: "重新檢查",

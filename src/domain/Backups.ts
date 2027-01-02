@@ -1,10 +1,10 @@
 /**
- * Copies of everything that wsctl keeps, made once a day and kept for some
+ * Copies of everything that wsctl keeps, made once a day or more often, and kept for some
  * days on a server that takes files by SFTP, in a bucket of an object store, or in a directory such as a mounted disk.
  */
-import { Array, DateTime, Option, Schema, String } from "effect";
+import { Array, DateTime, Number, Option, Schema, String } from "effect";
 
-import { CalendarDate } from "./CalendarDate.ts";
+import * as CalendarDate from "./CalendarDate.ts";
 import { BackupRunId, StoreId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine } from "./Text.ts";
@@ -35,19 +35,71 @@ export type Target = typeof Target.Type;
 export const SftpTarget = Target.cases.Sftp;
 export type SftpTarget = typeof SftpTarget.Type;
 
+const hoursOfDay = Array.makeBy(24, (hour) => hour);
+
+/** When copies are made by themselves. */
+export const Timing = Schema.TaggedUnion({
+  /** Once a day, as soon as the daily work is done. */
+  AfterDailyWork: {},
+  /** At a full hour of the operator's day, and again and again so many hours later. */
+  AtHours: {
+    hour: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })),
+    every: Schema.Literals([24, 12, 8, 6, 4, 3, 2, 1]),
+  },
+});
+export type Timing = typeof Timing.Type;
+export const AtHours = Timing.cases.AtHours;
+export type AtHours = typeof AtHours.Type;
+
+/** The hours of a day at which a copy is made, the earliest first. */
+export const hoursOf = ({ every, hour }: Omit<AtHours, "_tag">): ReadonlyArray<number> =>
+  Array.filter(hoursOfDay, (one) => one % every === hour % every);
+
+/** The public half of a key of `age`, with which a copy is sealed. Only whoever has the other half can read it then. */
+export const Recipient = Line.check(Schema.isPattern(/^age1(?:pq1)?[02-9ac-hj-np-z]{58,}$/u, expects("recipient")));
+
 export const BackupPlan = Schema.Struct({
   /** Where the copies go, or nowhere, and then none is made. */
   target: Schema.NullOr(Target),
   /** Whether the operator makes copies in another way. Then nobody is told that wsctl makes none. */
   isElsewhere: Schema.Boolean,
-  /** At which full hour of the operator's day a copy is made, or nothing if that is done after the daily work. */
-  hour: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 }))),
-  /** For how many days a copy is kept. The newest is kept anyway. */
+  timing: Timing,
+  /**
+   * For how many days a copy is kept. The newest is kept anyway, and of each day that ended more than a day ago only the last
+   * one.
+   */
   keepDays: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
-  /** The day on which staff last tried whether a copy can be restored, as they have written it down. */
-  restoredOn: Schema.NullOr(CalendarDate),
+  /**
+   * The public key for which copies are sealed, as the program `age` writes it, or nothing to leave them readable for whoever
+   * gets to the place. wsctl never learns the private key that opens them.
+   */
+  sealedFor: Schema.NullOr(Recipient),
+  /** Whether the files in file stores are in the copies, and not only those on the machine of wsctl. */
+  withStores: Schema.Boolean,
+  /** Whether a copy is restored into a database of its own once a week, and removed from there again, to see that it can be. */
+  isTested: Schema.Boolean,
 });
 export type BackupPlan = typeof BackupPlan.Type;
+
+/** What was in a copy that was restored to test it. */
+export const Restored = Schema.Struct({
+  customers: Schema.Int,
+  invoices: Schema.Int,
+  files: Schema.Int,
+  /** Files that the database names and that are not in the copy. Those of stores are only counted if the copy is to have them. */
+  lost: Schema.Int,
+});
+export type Restored = typeof Restored.Type;
+
+/** How it went when a copy was read from its place and restored into a database of its own. */
+export const RestoreTest = Schema.Struct({
+  /** In milliseconds. */
+  took: Schema.Int,
+  found: Schema.NullOr(Restored),
+  /** Why it could not be restored. */
+  trouble: Schema.NullOr(Trouble),
+});
+export type RestoreTest = typeof RestoreTest.Type;
 
 export const BackupView = Schema.Struct({
   ...BackupPlan.fields,
@@ -63,23 +115,25 @@ export const BackupView = Schema.Struct({
   nextAt: Schema.NullOr(Schema.DateTimeUtc),
   /** How often it was tried in vain since the last copy. */
   failures: Schema.Int,
+  /** What came of the last copy that was restored to test it, and when that copy was made. */
+  lastTest: Schema.NullOr(Schema.Struct({ madeAt: Schema.DateTimeUtc, ...RestoreTest.fields })),
 });
 export type BackupView = typeof BackupView.Type;
 
-/** The name of a copy, such as `wsctl-20261221T030000Z.tar`, which says when it was made. */
+/** The name of a copy, such as `wsctl-20261221T030000Z.tar`, which says when it was made. That of a sealed one ends with `.age`. */
 export const CopyName = Schema.String.check(
-  Schema.isPattern(/^wsctl-\d{8}T\d{6}Z\.tar$/u, { expected: "the name of a copy" }),
+  Schema.isPattern(/^wsctl-\d{8}T\d{6}Z\.tar(?:\.age)?$/u, { expected: "the name of a copy" }),
 );
 export type CopyName = typeof CopyName.Type;
 
-/** To the second, as copies are made once a day, and seldom more than once a minute. */
-export const nameOf = (madeAt: DateTime.Utc): CopyName =>
-  `wsctl-${String.replaceAll(/[-:]|\.\d{3}/gu, "")(DateTime.formatIso(madeAt))}.tar`;
+/** To the second, as copies are seldom made more than once a minute. */
+export const nameOf = (madeAt: DateTime.Utc, { isSealed }: { readonly isSealed: boolean }): CopyName =>
+  `wsctl-${String.replaceAll(/[-:]|\.\d{3}/gu, "")(DateTime.formatIso(madeAt))}.tar${isSealed ? ".age" : ""}`;
 
 /** When a copy was made, if the name is one of a copy. */
 export const madeAtOf = (name: string): Option.Option<DateTime.Utc> =>
   Option.flatMap(
-    String.match(/^wsctl-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.tar$/u)(name),
+    String.match(/^wsctl-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.tar(?:\.age)?$/u)(name),
     ([, year, month, day, hours, minutes, seconds]) =>
       DateTime.make(`${year}-${month}-${day}T${hours}:${minutes}:${seconds}Z`),
   );
@@ -88,8 +142,29 @@ export const CopyView = Schema.Struct({
   name: CopyName,
   size: Schema.Int,
   madeAt: Schema.DateTimeUtc,
+  /** From when on it is removed, unless it is still the newest. It can come earlier if a later one is made on the same day. */
+  keptUntil: Schema.DateTimeUtc,
 });
 export type CopyView = typeof CopyView.Type;
+
+/** For so many days every copy is kept. After that, the last one of a day tells of it. */
+const daysWithAll = 2;
+
+/** Says until when each of some copies is kept, which are given from the newest to the oldest. */
+export const keeping = <Copy extends { readonly madeAt: DateTime.Utc }>(
+  copies: ReadonlyArray<Copy>,
+  { keepDays, zone }: { readonly keepDays: number; readonly zone: DateTime.TimeZone },
+): ReadonlyArray<Copy & { readonly keptUntil: DateTime.Utc }> => {
+  const dayOf = ({ madeAt }: Copy) => CalendarDate.ofInstant(DateTime.setZone(madeAt, zone));
+  return Array.map(copies, (copy, index) => {
+    const later = copies[index - 1];
+    const isLast = later === undefined || dayOf(later) !== dayOf(copy);
+    return {
+      ...copy,
+      keptUntil: DateTime.add(copy.madeAt, { days: isLast ? keepDays : Number.min(keepDays, daysWithAll) }),
+    };
+  });
+};
 
 /**
  * What is done for a copy, one after the other: the database is written into a file, the place answers, the copy is
@@ -122,6 +197,8 @@ export const BackupRun = Schema.Struct({
   /** How much of it has got to the place, once that has ended. */
   writtenBytes: Schema.NullOr(Schema.Int),
   steps: Schema.Array(StepTaken),
+  /** What came of it when the copy was restored to test it, as one of each week is. */
+  test: Schema.NullOr(RestoreTest),
   /** Whether it is being made now. */
   isGoingOn: Schema.Boolean,
 });

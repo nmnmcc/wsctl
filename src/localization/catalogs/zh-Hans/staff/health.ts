@@ -8,6 +8,8 @@ export const health: StaffTexts["health"] = {
     well: "全部正常",
     fine: "正常",
     check: {
+      WorkPaused: "后台工作",
+      RestoreFailed: "恢复测试",
       BackupDirectoryClosed: "备份目录",
       SecretsLost: "已保存机密的密钥",
       KeyReplaced: "已保存机密的旧密钥",
@@ -78,8 +80,8 @@ export const health: StaffTexts["health"] = {
     TestMode: (name: string) => `${name} 处于测试模式`,
     BackupLate: {
       none: "未设置备份；所有账单和客户数据都在同一块磁盘上",
-      never: "尚无备份；计划每天一次",
-      since: (moment: string) => `上次备份于 ${moment}；计划每天一次`,
+      never: "已到备份时间，但尚无备份",
+      since: (moment: string) => `上次备份于 ${moment}；下一次已逾期`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}：${count} 项，超过单次上限 ${limit} 项，等待确认`,
@@ -100,6 +102,14 @@ export const health: StaffTexts["health"] = {
     FundsShort: (registrar: string) => `${registrar} 的余额不足以支付未来 30 天的续费`,
     ProxyUnknown: "WSCTL_TRUSTED_PROXIES 中缺少 wsctl 前面的 Web 服务器；所有访问显示为同一地址",
     ClocksApart: (seconds: Count) => plural(seconds, { other: `wsctl 与其数据库的时钟相差 ${seconds.text} 秒` }),
+    WorkPaused: (moment: string) => `自恢复 ${moment} 的备份后已暂停；继续之前不发送邮件、不扣款、不更改服务器`,
+    resume: "继续工作",
+    resumeConsequence: "等待中的任务会立即开始；备份之前的邮件可能会再次发出",
+    resumed: "工作已继续",
+    RestoreFailed: {
+      trouble: (moment: string, why: string) => `测试时未能恢复 ${moment} 的备份（${why}）`,
+      lost: (files: Count, moment: string) => `${moment} 的备份缺少 ${files.text} 个文件`,
+    },
     copy: "复制为 JSON",
     download: "下载（JSON）",
     checkAgain: "重新检查",

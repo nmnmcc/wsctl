@@ -1,5 +1,5 @@
 /** The pages for staff, with what stands around each of them. */
-import { Array, Layer, Number, Option, Record, Schema, Struct } from "effect";
+import { Array, Layer, Number, Option, Predicate, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
@@ -369,13 +369,19 @@ const Frame = Html.component({
       route._tag !== "SitePages" &&
       route._tag !== "OwnTemplate";
 
-    /** Why customers do not see the pages now, and where that is changed. */
-    const closing = {
-      open: null,
-      closed: { text: frame.closed, page: "SiteClosing" as const },
-      // Whoever is at the first steps reads it there.
-      unopened: route._tag === "FirstSteps" ? null : { text: frame.unopened, page: "FirstSteps" as const },
-    }[site.pages];
+    /** What is not as on other days: nothing happens by itself, or customers do not see the pages. Each says where that is changed. */
+    const notices = Array.filter(
+      [
+        site.isPaused ? { text: frame.paused, page: "Health" as const } : null,
+        {
+          open: null,
+          closed: { text: frame.closed, page: "SiteClosing" as const },
+          // Whoever is at the first steps reads it there.
+          unopened: route._tag === "FirstSteps" ? null : { text: frame.unopened, page: "FirstSteps" as const },
+        }[site.pages],
+      ],
+      Predicate.isNotNull,
+    );
     const frameOf = () => (session.singleKeys ? h.div.class("office") : h.div.class("office").onMount(Quiet()));
     const office = () =>
       frameOf().children(
@@ -510,16 +516,17 @@ const Frame = Html.component({
                   onEmit: { Done: () => Message.LookedNormally() },
                 }),
               ),
-          closing !== null &&
+          ...Array.map(notices, ({ page, text }) =>
             h.aside
               .class("notice notice-warn")
-              .attr("aria-label", closing.text)
+              .attr("aria-label", text)
               .children(
                 Icon(h, "warning"),
-                h.p(closing.text),
-                Navigation.maySee(session, closing.page) &&
-                  h.a.attr("href", StaffRoute[closing.page].href()).children(texts.titles[closing.page]),
+                h.p(text),
+                Navigation.maySee(session, page) &&
+                  h.a.attr("href", StaffRoute[page].href()).children(texts.titles[page]),
               ),
+          ),
           here?.area === "setup" &&
             route._tag !== "SettingsDraft" &&
             Navigation.maySee(session, "Settings") &&

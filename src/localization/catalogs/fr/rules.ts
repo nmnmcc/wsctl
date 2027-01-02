@@ -153,6 +153,8 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "Trop de fichiers à la fois",
   backup_directory_missing: "WSCTL_BACKUP_DIR non défini sur le serveur",
   sftp_key_missing: "Clé de wsctl manquante",
+  recipient_unfit: "Clé publique non valide",
+  work_paused: "Travail suspendu depuis une restauration",
   delivery_server_missing: "Aucun serveur SFTP pour les rapports",
   canned_reply_in_use: "Une règle ou une action planifiée envoie cette réponse type",
   delivery_server_in_use: "Des rapports réguliers vont à ce serveur",

@@ -1036,15 +1036,24 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         ? `Fichier ${name} bloqué par l’analyse antivirus`
         : `Fichier ${name} bloqué par l’analyse antivirus : ${scan.what}`,
   FileReleased: ({ name }) => `Fichier bloqué ${name} autorisé`,
-  BackupsPlanned: ({ keepDays, where }) =>
-    where === null
-      ? "Sauvegardes quotidiennes désactivées"
-      : `Sauvegardes quotidiennes vers ${where}, conservées ${plural(format.count(keepDays), { one: `${format.number(keepDays)} jour`, many: `${format.number(keepDays)} de jours`, other: `${format.number(keepDays)} jours` })}`,
+  BackupsPlanned: ({ isSealed, keepDays, where }) => {
+    const kept = plural(format.count(keepDays), {
+      one: `${format.number(keepDays)} jour`,
+      many: `${format.number(keepDays)} de jours`,
+      other: `${format.number(keepDays)} jours`,
+    });
+    return where === null
+      ? "Sauvegardes désactivées"
+      : isSealed
+        ? `Sauvegardes chiffrées vers ${where}, conservées ${kept}`
+        : `Sauvegardes vers ${where} sans chiffrement, conservées ${kept}`;
+  },
   BackupKeyMade: () => "Création d’une nouvelle clé pour le serveur de sauvegarde",
   BackupMade: ({ name, size }) => `Création de la sauvegarde ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Téléchargement de la sauvegarde ${name}`,
   ImportDone: ({ added, source }) =>
     `${plural(format.count(added), { one: `${format.number(added)} enregistrement repris`, many: `${format.number(added)} d’enregistrements repris`, other: `${format.number(added)} enregistrements repris` })} de ${source}`,
+  WorkResumed: ({ madeAt }) => `Travail repris après la restauration de la sauvegarde du ${format.instant(madeAt)}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Extensions de wsctl ${to} mises à jour ; sauvegarde préalable : ${backup}`

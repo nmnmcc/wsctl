@@ -253,6 +253,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   isHeld: [true, false],
   isTaxed: [true, false],
   isOpen: [true, false],
+  isSealed: [true, false],
   todo: ["store.example"],
   left: [{ work: "renew", domain: "store.example" }],
   tool: SiteTool.literals,

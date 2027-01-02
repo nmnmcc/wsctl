@@ -56,6 +56,7 @@ const site: SiteView = {
   staffReset: false,
   modules: {},
   reports: [],
+  isPaused: false,
   einvoices: { usual: "pdf", offered: ["pdf"], national: null },
 };
 

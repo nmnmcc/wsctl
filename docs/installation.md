@@ -147,12 +147,13 @@ wsctl needs nothing else: no Redis and no cron job. The programs that do the dai
 From here on, all of this is for a machine without Docker.
 
 Make a user of the system, a directory for the data and a database. PostgreSQL lets a user of the system in over its socket
-without a password if its own user has the same name.
+without a password if its own user has the same name. It may make databases, as wsctl
+[restores a backup](operating.md#tested-every-week) into one beside its own every week to test it.
 
 ```bash
 useradd --system --home-dir /var/lib/wsctl --shell /usr/sbin/nologin wsctl
 install -d -o wsctl -g wsctl -m 0700 /var/lib/wsctl
-sudo -u postgres createuser wsctl
+sudo -u postgres createuser --createdb wsctl
 sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
 ```
 

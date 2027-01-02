@@ -1,15 +1,11 @@
 /**
- * Copies of everything that wsctl keeps, made once a day where the operator
+ * Copies of everything that wsctl keeps, made once a day or more often where the operator
  * says, and kept there for as many days as they choose.
  *
  * Each copy is read again as soon as it is written, and is only one if that is
  * what was written. How it went is kept for as long as the copy is, and so is
- * how it went where none came of it.
- *
- * A copy is one tar archive. `database.dump` holds the database as `pg_dump`
- * writes it in its custom format, with everything in it, also the secrets
- * that are sealed with `WSCTL_SECRET_KEY`, but not that key. `attachments/` holds
- * the files that lie on the machine. Those in buckets are not in it.
+ * how it went where none came of it. Once a week, the copy is also restored,
+ * as `RestoreTests` does. What is in a copy is for `Archive` to know.
  */
 import { and, eq, lt, ne, sql } from "drizzle-orm";
 import {
@@ -23,29 +19,37 @@ import {
   Option,
   Order,
   Path,
+  Predicate,
+  type Redacted,
+  Result,
   Schema,
   Stream,
   Struct,
 } from "effect";
-import { Tar } from "effect/encoding";
 
 import {
+  AtHours,
+  type RestoreTest,
   type BackupPlan,
   type BackupRun,
   BackupStep,
   type BackupView,
   type CopyName,
   type CopyView,
+  hoursOf,
+  keeping,
   madeAtOf,
   nameOf,
   StepTaken,
   type Target,
+  Timing,
 } from "#domain/Backups";
 import { NotFound, Refused } from "#domain/Errors";
 import type { BackupRunId, StoreId } from "#domain/Ids";
 import { type InParts, oneMore, pageOf } from "#domain/Page";
 
 import packageJson from "../../package.json" with { type: "json" };
+import * as Archive from "./Archive.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -57,7 +61,9 @@ import { Jobs } from "./Jobs.ts";
 import { isTaken, throughout } from "./Lease.ts";
 import type { Place } from "./modules/FileStore.ts";
 import { isModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
-import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
+import * as RestoreTests from "./RestoreTests.ts";
+import * as Envelope from "./security/Envelope.ts";
 import { Vault } from "./security/Vault.ts";
 import { Sftp } from "./stores/Sftp.ts";
 import { Storage } from "./stores/Storage.ts";
@@ -70,6 +76,9 @@ const usualDays = 14;
 
 /** The plan as it is stored, if there is one. */
 const stored = Database.use(({ read }) => read.select().from(backupPlan)).pipe(Effect.orDie, Effect.map(Array.head));
+
+const timingOf = ({ every, hour }: Pick<typeof backupPlan.$inferSelect, "every" | "hour">): Timing =>
+  hour === null || every === null ? { _tag: "AfterDailyWork" } : AtHours.make({ hour, every });
 
 const targetOf = ({ inDirectory, sftp, storeId }: typeof backupPlan.$inferSelect): Target | null =>
   storeId !== null ? { _tag: "Store", storeId } : inDirectory ? { _tag: "Directory" } : sftp;
@@ -114,25 +123,48 @@ const latest = Database.use(({ read }) =>
 
 /** When a copy is made by itself the next time. It is in the past if that is about to happen. */
 const nextAt = Effect.fnUntraced(function* ({
-  hour,
   savedAt,
-}: Pick<typeof backupPlan.$inferSelect, "hour" | "savedAt">) {
-  if (hour === null) {
+  ...times
+}: Pick<typeof backupPlan.$inferSelect, "every" | "hour" | "savedAt">) {
+  const timing = timingOf(times);
+  if (timing._tag === "AfterDailyWork") {
     const [next] = yield* DailyHistory.times(1);
     return next?.now ?? null;
   }
   const { now, settings } = yield* Office;
   const midnight = DateTime.startOf(DateTime.setZone(now, settings.timeZone), "day");
-  const at = DateTime.setParts(midnight, { hour });
+  const [ahead, past] = Array.partition(
+    Array.flatMap([-1, 0, 1], (days) =>
+      Array.map(hoursOf(timing), (hour) =>
+        DateTime.toUtc(DateTime.setParts(DateTime.add(midnight, { days }), { hour })),
+      ),
+    ),
+    (time) => (DateTime.isGreaterThan(time, now) ? Result.succeed(time) : Result.fail(time)),
+  );
+  const last = Option.getOrNull(Array.last(past));
+  const next = Option.getOrNull(Array.head(ahead));
+  // Whoever chooses an hour that has passed today means the next one.
+  if (last === null || DateTime.isLessThan(last, savedAt)) return next;
   const { read } = yield* Database;
   const made = yield* read.query.backupRuns.findFirst({
-    where: { startedAt: { gte: DateTime.toUtc(at) } },
+    where: { startedAt: { gte: last } },
     columns: { id: true },
   });
-  // Whoever chooses an hour that has passed today means the next one.
-  const isOver = made !== undefined || DateTime.isLessThan(at, savedAt);
-  return DateTime.toUtc(isOver ? DateTime.add(at, { days: 1 }) : at);
+  return made === undefined ? last : next;
 });
+
+/** What came of the last copy that was restored to test it, if one was and that is still wanted. */
+export const lastTest = Effect.gen(function* () {
+  const plan = yield* stored;
+  if (!Option.exists(plan, (one) => one.isTested && targetOf(one) !== null)) return null;
+  const { read } = yield* Database;
+  const found = yield* read.query.backupRuns.findFirst({
+    where: { test: { isNotNull: true } },
+    columns: { test: true, startedAt: true },
+    orderBy: { id: "desc" },
+  });
+  return found?.test == null ? null : { ...found.test, madeAt: found.startedAt };
+}).pipe(Effect.withSpan("Backups.lastTest"));
 
 export const view = Effect.gen(function* () {
   // The next time comes by itself.
@@ -145,9 +177,12 @@ export const view = Effect.gen(function* () {
   return {
     target: Option.getOrNull(target),
     isElsewhere: Option.exists(plan, Struct.get("isElsewhere")),
-    hour: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("hour"))),
+    timing: Option.match(plan, { onNone: () => Timing.cases.AfterDailyWork.make({}), onSome: timingOf }),
     keepDays: Option.match(plan, { onNone: () => usualDays, onSome: Struct.get("keepDays") }),
-    restoredOn: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("restoredOn"))),
+    sealedFor: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("sealedFor"))),
+    withStores: Option.match(plan, { onNone: () => true, onSome: Struct.get("withStores") }),
+    isTested: Option.match(plan, { onNone: () => true, onSome: Struct.get("isTested") }),
+    lastTest: yield* lastTest,
     publicKey: Option.getOrNull(Option.flatMapNullishOr(plan, Struct.get("publicKey"))),
     place: Option.isNone(target) ? null : yield* wordOf(target.value),
     directory: (yield* Storage).copies?.title ?? null,
@@ -177,8 +212,8 @@ export const runs = Effect.fn("Backups.runs")(function* ({ before, limit }: InPa
   return pageOf<BackupRun>(found, { limit });
 });
 
-/** A copy is asked for once a day, which takes longer on some days than on others. */
-const patience = Duration.hours(26);
+/** How long it takes from one copy to the next, which takes longer at some times than at others. */
+const patienceWith = (timing: Timing) => Duration.hours((timing._tag === "AtHours" ? timing.every : 24) + 2);
 
 /**
  * When the last copy was made, and whether there should have been one since, as there should as long as nobody has said
@@ -191,6 +226,7 @@ export const state = Effect.gen(function* () {
   const planned = Option.filter(plan, (one) => targetOf(one) !== null);
   if (Option.isNone(planned)) return { isPlanned: false, madeAt: null, isLate: true };
   const { savedAt } = planned.value;
+  const patience = patienceWith(timingOf(planned.value));
   const madeAt = Option.getOrNull(Option.map(yield* latest, Struct.get("madeAt")));
   return {
     isPlanned: true,
@@ -236,12 +272,17 @@ export const attempt = Effect.fn("Backups.attempt")(function* (target: Target) {
 
 /** Says where the copies go and for how long they stay, once wsctl has tried that place. */
 export const save = Effect.fn("Backups.save")(function* ({
-  hour,
   isElsewhere,
+  isTested,
   keepDays,
-  restoredOn,
+  sealedFor,
   target,
+  timing,
+  withStores,
 }: BackupPlan) {
+  if (sealedFor !== null && !(yield* Envelope.isRecipient(sealedFor))) {
+    return yield* new Refused({ rule: "recipient_unfit" });
+  }
   if (target !== null) yield* attempt(target);
   const where = yield* whereOf(target);
   yield* operation(
@@ -253,15 +294,18 @@ export const save = Effect.fn("Backups.save")(function* ({
         sftp: target?._tag === "Sftp" ? target : null,
         inDirectory: target?._tag === "Directory",
         isElsewhere: target === null && isElsewhere,
-        hour,
+        ...(timing._tag === "AtHours" ? Struct.pick(timing, ["every", "hour"]) : { every: null, hour: null }),
         keepDays,
-        restoredOn,
+        sealedFor,
+        withStores,
+        isTested,
         savedAt: now,
       };
       yield* writer.insert(backupPlan).values(values).onConflictDoUpdate({ target: backupPlan.id, set: values });
-      yield* audit({ _tag: "BackupsPlanned", where, keepDays });
+      yield* audit({ _tag: "BackupsPlanned", where, keepDays, isSealed: sealedFor !== null });
     }),
   );
+  return undefined;
 });
 
 /** Makes a new key for SFTP, and answers the line that the server needs to know. The old key stops working there. */
@@ -286,7 +330,7 @@ export const order = Effect.gen(function* () {
   if (Option.isSome(yield* chosen)) yield* Jobs.use((jobs) => jobs.offer({ _tag: "Backup" }, { id: "backup" }));
 }).pipe(Effect.withSpan("Backups.order"));
 
-/** Asks for one when its hour has come, where the plan has an hour of its own. */
+/** Asks for one when its hour has come, where the plan has hours of its own. */
 export const orderOnTime = Effect.gen(function* () {
   const isDue = yield* inquiry(
     Effect.gen(function* () {
@@ -299,13 +343,12 @@ export const orderOnTime = Effect.gen(function* () {
   if (isDue) yield* order;
 }).pipe(Effect.withSpan("Backups.orderOnTime"));
 
-/** Whoever unpacks a copy is the only one on that machine who can read it. */
-const ownersOnly = { mode: 0o600 };
-
 /** What a copy is called until it is whole. Only one is made at a time, and takes the place of one that broke off. */
 const draft = "wsctl-unfinished.tar";
 
-type Noted = Partial<Pick<typeof backupRuns.$inferInsert, "attachmentBytes" | "databaseBytes" | "writtenBytes">>;
+type Noted = Partial<
+  Pick<typeof backupRuns.$inferInsert, "attachmentBytes" | "databaseBytes" | "test" | "writtenBytes">
+>;
 
 /** Writes down of a copy that is being made what is known of it by now. */
 const note = (id: BackupRunId, noted: Noted) =>
@@ -352,18 +395,50 @@ const verify = Effect.fnUntraced(
   (checking, place, name) => Effect.onError(checking, () => Effect.ignore(place.remove(name))),
 );
 
+/** So often a copy is restored to test it. It is not put off for a day if one of them was made a little late. */
+const testsApart = Duration.hours(6 * 24 + 12);
+
+const isTestDue = Effect.fnUntraced(function* (now: DateTime.Utc) {
+  const { read } = yield* Database;
+  const tested = yield* read.query.backupRuns.findFirst({
+    where: { test: { isNotNull: true }, startedAt: { gt: DateTime.subtractDuration(now, testsApart) } },
+    columns: { id: true },
+  });
+  return tested === undefined;
+}, Effect.orDie);
+
+/** Restores a copy from where it lies, and writes down what came of it. Whatever that is, the copy is there. */
+const test = Effect.fnUntraced(function* (
+  id: BackupRunId,
+  content: ReturnType<Place["read"]>,
+  { identities, withStores }: { readonly identities: ReadonlyArray<Redacted.Redacted>; readonly withStores: boolean },
+) {
+  const [took, exit] = yield* Effect.timed(Effect.exit(RestoreTests.restored(content, { identities, withStores })));
+  const came: RestoreTest = {
+    took: Math.round(Duration.toMillis(took)),
+    found: Exit.isSuccess(exit) ? exit.value : null,
+    trouble: Exit.isSuccess(exit) ? null : troubleOf(exit.cause),
+  };
+  if (Exit.isFailure(exit)) yield* Effect.logError("A backup could not be restored", exit.cause);
+  yield* note(id, { test: came });
+});
+
 /**
  * Makes a copy of everything. It is noted as soon as it is there: whatever becomes of the old ones, which are removed
  * after it, is no reason to make another.
  */
 export const make = Effect.gen(function* () {
-  const target = yield* chosen;
-  if (Option.isNone(target)) return;
-  const { disk } = yield* Storage;
+  const plan = yield* stored;
+  const target = Option.flatMapNullishOr(plan, targetOf);
+  if (Option.isNone(plan) || Option.isNone(target)) return;
+  const { isTested, sealedFor, withStores } = plan.value;
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const startedAt = yield* DateTime.now;
-  const name = nameOf(startedAt);
+  const name = nameOf(startedAt, { isSealed: sealedFor !== null });
+  const isDue = isTested && (yield* isTestDue(startedAt));
+  // Nobody here can open what is sealed for somebody else. This key does as well, and is gone with this work.
+  const testKey = isDue && sealedFor !== null ? yield* Envelope.keyLike(sealedFor) : null;
   const { id } = yield* known(
     first(
       Database.use(({ transaction }) =>
@@ -379,7 +454,7 @@ export const make = Effect.gen(function* () {
     ),
   );
   const step = takes(id);
-  const { size } = yield* Effect.scoped(
+  const { place, size } = yield* Effect.scoped(
     Effect.gen(function* () {
       const dump = path.join(yield* Effect.orDie(files.makeTempDirectoryScoped()), "database.dump");
       yield* step(
@@ -387,35 +462,26 @@ export const make = Effect.gen(function* () {
         Dumper.use((dumper) => dumper.dump(dump)),
       );
       const databaseBytes = globalThis.Number((yield* Effect.orDie(files.stat(dump))).size);
-      // Files that come later are in the next copy, and those that are gone by then are left out.
-      const onDisk = yield* Stream.runCollect(disk.list);
-      yield* note(id, { databaseBytes, attachmentBytes: Number.sumAll(Array.map(onDisk, (file) => file.size)) });
-      const entries = Stream.concat(
-        Stream.make(
-          Tar.fileStream("database.dump", databaseBytes, Stream.orDie(files.stream(dump)), ownersOnly),
-          // Whoever restores it finds the directory also if there is no file yet.
-          Tar.directory("attachments", { mode: 0o700 }),
-        ),
-        Stream.map(Stream.fromIterable(onDisk), (file) =>
-          Tar.fileStream(`attachments/${file.name}`, file.size, disk.read(file.name), ownersOnly),
-        ),
-      );
-      const place = yield* step(
+      yield* note(id, { databaseBytes });
+      const [where, held] = yield* step(
         "connect",
-        Effect.tap(placeOf(target.value), ({ look }) => look),
+        Effect.all([Effect.tap(placeOf(target.value), ({ look }) => look), Archive.held({ withStores })]),
       );
+      const attachmentBytes = Number.sumAll(Array.flatMap(held, (one) => Array.map(one.files, (file) => file.size)));
+      yield* note(id, { attachmentBytes });
       const written = yield* Tally.make;
-      const content = written.through(Stream.orDie(Stream.pipeThroughChannel(entries, Tar.encode())));
+      const recipients = Array.filter([sealedFor, testKey?.recipient], Predicate.isNotNullish);
+      const content = written.through(yield* Archive.pack(dump, held, recipients));
       yield* step(
         "write",
         Effect.ensuring(
-          place.write(name, content, draft),
+          where.write(name, content, draft),
           Effect.flatMap(written.size, (writtenBytes) => note(id, { writtenBytes })),
         ),
       );
       const total = yield* written.total;
-      yield* step("verify", verify(place, name, total));
-      return total;
+      yield* step("verify", verify(where, name, total));
+      return { ...total, place: where };
     }),
   );
   yield* operation(
@@ -426,20 +492,21 @@ export const make = Effect.gen(function* () {
     }),
   );
   yield* Effect.annotateLogs(Effect.logInfo("A backup was made"), { name, size });
+  const identities = testKey === null ? [] : [testKey.identity];
+  if (isDue) yield* test(id, place.read(name), { identities, withStores });
 }).pipe(throughout("backup"), Effect.withSpan("Backups.make"));
 
 /** The copies in a place, the newest first. */
-const copiesIn = (place: Place) =>
-  Effect.map(Stream.runCollect(place.list), (listed) =>
-    Array.sort(
-      Array.getSomes(
-        Array.map(listed, ({ name, size }) =>
-          Option.map(madeAtOf(name), (madeAt): CopyView => ({ name, size, madeAt })),
-        ),
-      ),
-      Order.flip(Order.mapInput(DateTime.Order, ({ madeAt }: CopyView) => madeAt)),
+const copiesIn = Effect.fnUntraced(function* (place: Place, { keepDays }: Pick<BackupPlan, "keepDays">) {
+  const { settings } = yield* office;
+  const listed = Array.getSomes(
+    Array.map(yield* Stream.runCollect(place.list), ({ name, size }) =>
+      Option.map(madeAtOf(name), (madeAt) => ({ name, size, madeAt })),
     ),
   );
+  const sorted = Array.sortWith(listed, Struct.get("madeAt"), Order.flip(DateTime.Order));
+  return keeping(sorted, { keepDays, zone: settings.timeZone }) satisfies ReadonlyArray<CopyView>;
+});
 
 /** For how many days a copy is kept, or nothing if none are made. */
 export const keptDays = Effect.map(stored, (plan) =>
@@ -451,15 +518,18 @@ export const keptDays = Effect.map(stored, (plan) =>
   ),
 );
 
-/** Removes the copies that are older than the plan keeps them, and what is known of them. The newest stays in any case. */
+/** Removes the copies that are kept no longer, and what is known of those of that time. The newest stays in any case. */
 export const prune = Effect.gen(function* () {
   const plan = Option.filter(yield* stored, (one) => targetOf(one) !== null);
   const target = yield* chosen;
   if (Option.isNone(plan) || Option.isNone(target)) return;
   const place = yield* placeOf(target.value);
-  const until = DateTime.subtractDuration(yield* DateTime.now, Duration.days(plan.value.keepDays));
+  const now = yield* DateTime.now;
+  const until = DateTime.subtractDuration(now, Duration.days(plan.value.keepDays));
   yield* Effect.forEach(
-    Array.filter(Array.drop(yield* copiesIn(place), 1), ({ madeAt }) => DateTime.isLessThan(madeAt, until)),
+    Array.filter(Array.drop(yield* copiesIn(place, plan.value), 1), ({ keptUntil }) =>
+      DateTime.isLessThan(keptUntil, now),
+    ),
     ({ name }) => place.remove(name),
     { discard: true },
   );
@@ -482,8 +552,11 @@ export const prune = Effect.gen(function* () {
 /** The copies where they go now. They are asked for each time, as they lie elsewhere. */
 export const copies = Effect.gen(function* () {
   yield* beyond;
-  const target = yield* chosen;
-  return Option.isNone(target) ? [] : yield* at(target.value)(copiesIn(yield* placeOf(target.value)));
+  const plan = yield* stored;
+  const target = Option.flatMapNullishOr(plan, targetOf);
+  return Option.isNone(plan) || Option.isNone(target)
+    ? []
+    : yield* at(target.value)(copiesIn(yield* placeOf(target.value), plan.value));
 }).pipe(Effect.withSpan("Backups.copies"));
 
 /** A copy to download. Whoever takes one is written down, as it holds everything. */
@@ -492,7 +565,8 @@ export const copy = Effect.fn("Backups.copy")(function* (name: CopyName) {
   const target = yield* chosen;
   if (Option.isNone(target)) return yield* new NotFound();
   const place = yield* placeOf(target.value);
-  if (!Array.some(yield* copiesIn(place), (there) => there.name === name)) return yield* new NotFound();
+  const there = yield* Stream.runHead(Stream.filter(place.list, (one) => one.name === name));
+  if (Option.isNone(there)) return yield* new NotFound();
   yield* operation(audit({ _tag: "BackupTaken", name }));
   return place.read(name);
 });

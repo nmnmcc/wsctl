@@ -878,15 +878,23 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         ? `Virus check blocked the file ${name}`
         : `Virus check blocked the file ${name}: ${scan.what}`,
   FileReleased: ({ name }) => `Released the blocked file ${name}`,
-  BackupsPlanned: ({ keepDays, where }) =>
-    where === null
-      ? "Turned off daily backups"
-      : `Daily backups to ${where}, kept for ${plural(format.count(keepDays), { one: `${format.number(keepDays)} day`, other: `${format.number(keepDays)} days` })}`,
+  BackupsPlanned: ({ isSealed, keepDays, where }) => {
+    const kept = plural(format.count(keepDays), {
+      one: `${format.number(keepDays)} day`,
+      other: `${format.number(keepDays)} days`,
+    });
+    return where === null
+      ? "Turned off backups"
+      : isSealed
+        ? `Encrypted backups to ${where}, kept for ${kept}`
+        : `Backups to ${where} without encryption, kept for ${kept}`;
+  },
   BackupKeyMade: () => "Created a new key for the backup server",
   BackupMade: ({ name, size }) => `Created the backup ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded the backup ${name}`,
   ImportDone: ({ added, source }) =>
     `Imported ${plural(format.count(added), { one: `${format.number(added)} record`, other: `${format.number(added)} records` })} from ${source}`,
+  WorkResumed: ({ madeAt }) => `Resumed the work after restoring the backup of ${format.instant(madeAt)}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Updated the plugins of wsctl ${to}; backup before: ${backup}`

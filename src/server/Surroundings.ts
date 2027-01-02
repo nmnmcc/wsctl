@@ -1,5 +1,5 @@
 /** What every page shows of the installation. */
-import { Array, DateTime, Effect, Option, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Struct } from "effect";
 
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
@@ -18,6 +18,7 @@ import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as PluginReports from "./PluginReports.ts";
+import * as Restorations from "./Restorations.ts";
 import { Site } from "./Site.ts";
 import * as SiteClosings from "./SiteClosings.ts";
 import * as TaxClasses from "./TaxClasses.ts";
@@ -32,12 +33,20 @@ const logoOf = ({ darkLogo, logo }: Settings, url: URL): SiteView["logo"] =>
       };
 
 /** What plugins bring that pages name, as far as whoever looks may know of it. */
-export type Named = Pick<SiteView, "modules" | "reports">;
+export type Named = Pick<SiteView, "isPaused" | "modules" | "reports">;
 
-export const namedForCustomers = Effect.map(Modules.namedOpenly, (modules): Named => ({ modules, reports: [] }));
+export const namedForCustomers = Effect.map(Modules.namedOpenly, (modules): Named => ({
+  modules,
+  reports: [],
+  isPaused: false,
+}));
 
 export const namedForStaff = ({ permissions }: StaffSession) =>
-  Effect.all({ modules: Modules.named, reports: PluginReports.knownTo(permissions) });
+  Effect.all({
+    modules: Modules.named,
+    reports: PluginReports.knownTo(permissions),
+    isPaused: Effect.map(Restorations.standing, Predicate.isNotNull),
+  });
 
 export const siteView = (settings: Settings, named: Named, standing: SiteClosings.Standing) =>
   Effect.map(

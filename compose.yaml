@@ -97,8 +97,9 @@ services:
 configs:
   database:
     content: |
-      printf 'local wsctl wsctl trust\nlocal all postgres peer\n' > "$$PGDATA/pg_hba.conf"
-      psql --command 'create role wsctl login' --command 'create database wsctl owner wsctl'
+      # It restores a backup into a second database, to test it.
+      printf 'local wsctl,wsctl_test wsctl trust\nlocal all postgres peer\n' > "$$PGDATA/pg_hba.conf"
+      psql --command 'create role wsctl login createdb' --command 'create database wsctl owner wsctl'
   caddy:
     content: |
       ${WSCTL_URL:-https://localhost} {

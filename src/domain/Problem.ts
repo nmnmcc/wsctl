@@ -47,6 +47,7 @@ const shapes = {
   address_needed: "an address, as the account is outside the European Economic Area",
   needs_consent: "news or an offer, which only those get who want it",
   idn_language: "a language only for a new name in other letters than a to z",
+  recipient: "a public key of age, which begins with age1",
   host_key: "a fingerprint such as SHA256: followed by 43 characters of Base64",
   certificate_request: "a request for a certificate in PEM, which begins with -----BEGIN CERTIFICATE REQUEST-----",
   approver: "one of the mailboxes admin, administrator, hostmaster, postmaster and webmaster at a domain of every name",

@@ -150,6 +150,8 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "一次傳送的檔案過多",
   backup_directory_missing: "伺服器上未設定 WSCTL_BACKUP_DIR",
   sftp_key_missing: "缺少 wsctl 的金鑰",
+  recipient_unfit: "公開金鑰無效",
+  work_paused: "還原備份後工作已暫停",
   delivery_server_missing: "沒有用於報表的 SFTP 伺服器",
   canned_reply_in_use: "有規則或計畫操作會傳送此預設回覆",
   delivery_server_in_use: "定期報表正傳送到此伺服器",

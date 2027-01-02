@@ -126,6 +126,7 @@ import * as Premiums from "./Premiums.ts";
 import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Restorations from "./Restorations.ts";
 import * as Retention from "./Retention.ts";
 import * as Services from "./Services.ts";
 import * as Settings from "./Settings.ts";
@@ -1472,7 +1473,9 @@ const strayFiles = atOnce({
   act: operation(Stores.resume),
 });
 
-const backupDue = Effect.map(Backups.view, ({ hour, target }) => onlyCounted(target === null || hour !== null ? 0 : 1));
+const backupDue = Effect.map(Backups.view, ({ target, timing }) =>
+  onlyCounted(target === null || timing._tag === "AtHours" ? 0 : 1),
+);
 
 const backups = atOnce({
   due: backupDue,
@@ -1769,6 +1772,7 @@ export const order = Effect.fn("Daily.order")(function* ({ tasks }: DailyOrder) 
 export const work = Effect.fn("Daily.work")(function* ({ tasks }: DailyOrder) {
   return yield* alone(
     Effect.gen(function* () {
+      yield* inquiry(Restorations.expectNone);
       const id = yield* operation(demand({ cause: "command" }, tasks));
       yield* follow(id);
       return id;

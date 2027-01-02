@@ -1010,15 +1010,24 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         ? `Arquivo ${name} bloqueado pela verificação de vírus`
         : `Arquivo ${name} bloqueado pela verificação de vírus: ${scan.what}`,
   FileReleased: ({ name }) => `Arquivo bloqueado ${name} liberado`,
-  BackupsPlanned: ({ keepDays, where }) =>
-    where === null
-      ? "Backups diários desativados"
-      : `Backups diários para ${where}, guardados por ${plural(format.count(keepDays), { one: `${format.number(keepDays)} dia`, many: `${format.number(keepDays)} de dias`, other: `${format.number(keepDays)} dias` })}`,
+  BackupsPlanned: ({ isSealed, keepDays, where }) => {
+    const kept = plural(format.count(keepDays), {
+      one: `${format.number(keepDays)} dia`,
+      many: `${format.number(keepDays)} de dias`,
+      other: `${format.number(keepDays)} dias`,
+    });
+    return where === null
+      ? "Backups desativados"
+      : isSealed
+        ? `Backups criptografados para ${where}, guardados por ${kept}`
+        : `Backups para ${where} sem criptografia, guardados por ${kept}`;
+  },
   BackupKeyMade: () => "Nova chave criada para o servidor de backup",
   BackupMade: ({ name, size }) => `Backup ${name} feito (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Backup ${name} baixado`,
   ImportDone: ({ added, source }) =>
     `${plural(format.count(added), { one: `${format.number(added)} registro trazido`, many: `${format.number(added)} de registros trazidos`, other: `${format.number(added)} registros trazidos` })} de ${source}`,
+  WorkResumed: ({ madeAt }) => `Trabalho retomado após a restauração do backup de ${format.instant(madeAt)}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Plugins do wsctl ${to} atualizados; backup anterior: ${backup}`

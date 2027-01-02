@@ -1,5 +1,5 @@
 /** The backups of everything: how each was made, those that can be taken, and where they go. */
-import { Array, DateTime, Duration, Match, Number, Option, Schema, Struct } from "effect";
+import { Array, Duration, Match, Number, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -18,14 +18,16 @@ import { Day, type Mood, Moment, Status, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import {
+  AtHours,
   BackupPlan,
   type BackupRun,
   type BackupState,
   BackupStep,
-  type BackupView,
   type CopyView,
+  type RestoreTest,
   stateOf,
   Target,
+  Timing,
   tookOf,
   troubleIn,
 } from "#domain/Backups";
@@ -40,6 +42,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { often } from "../logs/Daily.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
+import { SealKey } from "./SealKey.ts";
 
 const group = "backups";
 
@@ -103,8 +106,22 @@ const planOf = Form.filled(BackupPlan);
 const targetIn = Schema.decodeOption(Target);
 
 const hours = Array.makeBy(24, (hour) => hour);
+const intervals = AtHours.fields.every.literals;
 /** An hour as something to choose, or that there is none. */
-const hourChoice = (hour: number | null): `${number}` | "daily" => (hour === null ? "daily" : `${hour}`);
+const hourChoice = (timing: Values["timing"]): `${number}` | "daily" =>
+  timing._tag === "AtHours" ? `${timing.hour}` : "daily";
+/** The interval that a choice stands for. */
+const intervalOf = (choice: string): (typeof intervals)[number] =>
+  Option.getOrElse(
+    Array.findFirst(intervals, (every) => `${every}` === choice),
+    () => 24 as const,
+  );
+/** Another hour leaves the interval as it was. */
+const atHour = (timing: Values["timing"], hour: number): Values["timing"] => ({
+  _tag: "AtHours",
+  hour,
+  every: timing._tag === "AtHours" ? timing.every : 24,
+});
 
 /** What each kind of place starts with when somebody chooses it. */
 const blank = (kind: Kind, storeId: string): Values["target"] =>
@@ -197,6 +214,9 @@ const PlanInFront = Html.component({
               const paired = (...short: ReadonlyArray<Form.Drawn<typeof Message.Type>>) =>
                 h.div.class("form-pairs").children(h.div.class("stack").children(short));
               const target = fields.cell("target");
+              const timing = fields.cell("timing");
+              const sealedFor = fields.cell("sealedFor");
+              const isDaily = timing.value._tag !== "AtHours" || timing.value.every === 24;
               const chosen = Option.getOrNull(Option.flatMap(Option.fromNullOr(target.value), targetIn));
               return fields.form(
                 fields.radios(
@@ -251,25 +271,72 @@ const PlanInFront = Html.component({
                       ],
                     })),
                 paired(
-                  fields.integer(fields.cell("keepDays"), { label: own.keepDays }),
                   fields.select(
                     {
-                      path: "hour",
-                      value: hourChoice(form.whole.value.hour),
-                      set: (choice) => fields.cell("hour").set(Option.getOrNull(Number.parse(choice))),
+                      path: "timing.hour",
+                      value: hourChoice(timing.value),
+                      set: (choice) =>
+                        timing.set(
+                          Option.match(Number.parse(choice), {
+                            onNone: (): Values["timing"] => ({ _tag: "AfterDailyWork" }),
+                            onSome: (hour) => atHour(timing.value, hour),
+                          }),
+                        ),
                     },
                     {
                       label: own.hour,
-                      options: Array.map([null, ...hours], (hour) => ({
-                        value: hourChoice(hour),
-                        label: hour === null ? own.afterDaily : words.format.hour(hour),
-                      })),
+                      options: [
+                        { value: "daily", label: own.afterDaily },
+                        ...Array.map(hours, (hour) => ({
+                          value: `${hour}` as const,
+                          label: words.format.hour(hour),
+                        })),
+                      ],
                     },
                   ),
-                  fields.optionalDay(fields.cell("restoredOn"), { label: own.restoredOn }),
+                  ...(timing.value._tag === "AtHours"
+                    ? [
+                        fields.select(
+                          {
+                            path: "timing.every",
+                            value: `${timing.value.every}`,
+                            set: (choice) =>
+                              timing.set(
+                                Timing.match(timing.value, {
+                                  AfterDailyWork: (one) => one,
+                                  AtHours: (one) => ({ ...one, every: intervalOf(choice) }),
+                                }),
+                              ),
+                          },
+                          {
+                            label: own.interval,
+                            options: Array.map(intervals, (every) => ({
+                              value: `${every}`,
+                              label: every === 24 ? own.daily : own.every(words.format.count(every)),
+                            })),
+                          },
+                        ),
+                      ]
+                    : []),
+                  fields.integer(fields.cell("keepDays"), {
+                    label: own.keepDays,
+                    hint: isDaily ? undefined : own.thinned,
+                  }),
                 ),
                 target.value?._tag === "Sftp" && ServerKey(h, { props: { publicKey: plan.publicKey } }),
                 chosen !== null && trialPart(chosen),
+                h.section.class("stack").children(
+                  h.h3(own.sealing),
+                  fields.optionalText(sealedFor, { label: own.publicKey, hint: own.sealHint }),
+                  fields.drawn(sealedFor, (within, tell) =>
+                    SealKey(within, {
+                      props: Struct.pick(own, ["makeSeal", "privateKey", "privateOnce"]),
+                      onEmit: { Made: ({ recipient }) => tell(sealedFor.set(recipient)) },
+                    }),
+                  ),
+                ),
+                fields.checkbox(fields.cell("withStores"), { label: own.withStores }),
+                fields.checkbox(fields.cell("isTested"), { label: own.isTested, hint: own.testHint }),
                 h.p.class("faint small").children(own.holds),
                 fields.finish(words.messages.common.save, StaffRoute.Backups.href()),
               );
@@ -345,8 +412,12 @@ export const Backups = Html.component({
       const lasted = (took: number) => format.duration(Duration.millis(took));
       const sized = (bytes: number | null | undefined) =>
         bytes === null || bytes === undefined ? null : format.fileSize(bytes);
-      const keptUntil = ({ keepDays }: BackupView, { madeAt }: Line) =>
-        Day(h, words, format.dayOf(DateTime.add(madeAt, { days: keepDays })));
+      const became = ({ found, trouble }: RestoreTest) =>
+        trouble !== null || found === null
+          ? Status(h, "bad", own.state.failed)
+          : found.lost > 0
+            ? Status(h, "bad", own.lost(format.count(found.lost)))
+            : Status(h, "good", own.restored);
 
       /** The steps of one that failed, up to the one that did, and what was answered then. */
       const broken = (run: BackupRun) => {
@@ -456,9 +527,21 @@ export const Backups = Html.component({
                           ? format.fileSize(Array.reduce(copies, 0, (sum, { size }) => sum + size))
                           : null,
                       ],
-                      [own.restoredOn, plan.restoredOn === null ? null : Day(h, words, plan.restoredOn)],
+                      [
+                        own.restoredOn,
+                        plan.lastTest === null
+                          ? null
+                          : h.span.children(Moment(h, words, plan.lastTest.madeAt), " ", became(plan.lastTest)),
+                      ],
                     ]),
                   failed !== null && broken(failed),
+                  plan.lastTest !== null &&
+                    plan.lastTest.trouble !== null &&
+                    Part(
+                      h,
+                      { title: own.restoredOn },
+                      h.div.class("card").children(TroubleText(h, { texts, words }, plan.lastTest.trouble)),
+                    ),
                   // The place itself may not answer, while what is known of the copies is here. A copy that failed has said why.
                   failed === null &&
                     AsyncResult.isFailure(h.queries.copies) &&
@@ -477,8 +560,8 @@ export const Backups = Html.component({
                         isShort: true,
                         cell: ({ run }) => {
                           if (run === null) return null;
-                          const became = stateOf(run);
-                          return Status(h, moods[became], own.state[became]);
+                          const ended = stateOf(run);
+                          return Status(h, moods[ended], own.state[ended]);
                         },
                       },
                       { name: own.version, cell: ({ run }) => run?.version ?? null },
@@ -490,7 +573,19 @@ export const Backups = Html.component({
                         isNumber: true,
                         cell: ({ run }) => (run === null || run.isGoingOn ? null : lasted(tookOf(run.steps))),
                       },
-                      { name: own.keptUntil, cell: (line) => (line.copy === null ? null : keptUntil(plan, line)) },
+                      ...(Array.some(lines, ({ run }) => run !== null && run.test !== null)
+                        ? [
+                            {
+                              name: own.tested,
+                              isShort: true,
+                              cell: ({ run }: Line) => (run === null || run.test === null ? null : became(run.test)),
+                            },
+                          ]
+                        : []),
+                      {
+                        name: own.keptUntil,
+                        cell: ({ copy }) => (copy === null ? null : Day(h, words, format.dayOf(copy.keptUntil))),
+                      },
                       {
                         name: null,
                         cell: ({ copy }) =>

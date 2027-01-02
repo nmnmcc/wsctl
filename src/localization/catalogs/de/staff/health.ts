@@ -8,6 +8,8 @@ export const health: StaffTexts["health"] = {
     well: "Alles in Ordnung",
     fine: "In Ordnung",
     check: {
+      WorkPaused: "Arbeit im Hintergrund",
+      RestoreFailed: "Tests der Wiederherstellung",
       BackupDirectoryClosed: "Verzeichnis für Backups",
       SecretsLost: "Schlüssel der hinterlegten Geheimnisse",
       KeyReplaced: "Alter Schlüssel der hinterlegten Geheimnisse",
@@ -108,8 +110,8 @@ export const health: StaffTexts["health"] = {
     TestMode: (name: string) => `${name} im Testmodus`,
     BackupLate: {
       none: "Keine Sicherung eingerichtet; alle Rechnungen und Kundendaten liegen auf einem Datenträger",
-      never: "Noch keine Sicherung; täglich eine geplant",
-      since: (moment: string) => `Letzte Sicherung am ${moment}; täglich eine geplant`,
+      never: "Noch keine Sicherung, obwohl eine fällig ist",
+      since: (moment: string) => `Letzte Sicherung am ${moment}; die nächste ist überfällig`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}: ${count} Einträge, Obergrenze ${limit}; wartet auf Freigabe`,
@@ -142,6 +144,20 @@ export const health: StaffTexts["health"] = {
         one: `Uhren von wsctl und seiner Datenbank weichen um ${seconds.text} Sekunde ab`,
         other: `Uhren von wsctl und seiner Datenbank weichen um ${seconds.text} Sekunden ab`,
       }),
+    WorkPaused: (moment: string) =>
+      `Angehalten, seit die Sicherung vom ${moment} wiederhergestellt wurde; bis zur Fortsetzung keine E-Mails, Abbuchungen oder Änderungen an Servern`,
+    resume: "Arbeit fortsetzen",
+    resumeConsequence:
+      "Wartende Aufgaben beginnen sofort; E-Mails aus der Zeit vor der Sicherung gehen eventuell ein zweites Mal hinaus",
+    resumed: "Arbeit fortgesetzt",
+    RestoreFailed: {
+      trouble: (moment: string, why: string) => `Sicherung vom ${moment} im Test nicht wiederhergestellt (${why})`,
+      lost: (files: Count, moment: string) =>
+        plural(files, {
+          one: `${files.text} Datei fehlt in der Sicherung vom ${moment}`,
+          other: `${files.text} Dateien fehlen in der Sicherung vom ${moment}`,
+        }),
+    },
     copy: "Als JSON kopieren",
     download: "Herunterladen (JSON)",
     checkAgain: "Erneut prüfen",

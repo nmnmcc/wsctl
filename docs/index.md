@@ -86,8 +86,8 @@ If you come from another billing system, look here first.
   one per quarter, and who follows the network status without an account, is not on it. What somebody has opened or clicked
   there does not come here. None of the four programs was ever tried for real.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
-- **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
-  [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.
+- **Its backups are no restore by button.** [One command](operating.md#restore) brings everything back, into an empty database. wsctl does
+  not bring back a single customer or invoice, and has no recovery to any point in time.
 - **It speaks OpenID Connect, and neither SAML nor LDAP.** With that customers sign in with Google, Microsoft, GitHub or [another
   service](security.md#with-other-services), and staff with [the account of your
   company](security.md#staff-with-the-account-of-your-company). It learns of a colleague who has left when they sign in the

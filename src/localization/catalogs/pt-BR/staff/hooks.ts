@@ -560,6 +560,7 @@ export const hooks: StaffTexts["hooks"] = {
     BackupMade: "Backup feito",
     BackupTaken: "Backup baixado",
     ImportDone: "Dados trazidos de outro sistema",
+    WorkResumed: "Trabalho retomado após uma restauração",
     VersionChanged: "wsctl atualizado",
   },
 };

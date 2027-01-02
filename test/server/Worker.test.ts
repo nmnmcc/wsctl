@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Layer, Logger, Redacted, Ref } from "effect";
+import { Array, DateTime, Effect, Exit, Layer, Logger, Redacted, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
@@ -7,15 +7,19 @@ import { type FailureId, MailId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
-import { Database } from "#server/database/Database";
+import * as Daily from "#server/Daily";
+import { Database, Writer } from "#server/database/Database";
+import { restorations } from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
-import { maxAttempts, Unsettled } from "#server/Jobs";
+import * as Health from "#server/Health";
+import { Jobs, type Lane, maxAttempts, Unsettled } from "#server/Jobs";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
 import { Postman } from "#server/Postman";
 import * as Provisioning from "#server/Provisioning";
+import * as Restorations from "#server/Restorations";
 import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
@@ -326,6 +330,36 @@ layer(World.layer, { buildPerTest: true })("What is done by time", (test) => {
       yield* TestClock.withLive(Effect.sleep("2 seconds"));
       const { read } = yield* Database;
       assert.lengthOf(yield* read.query.dailyRuns.findMany(), 0);
+    }),
+  );
+
+  test.effect("is left after a backup was restored, until somebody lets it go on", () =>
+    Effect.gen(function* () {
+      const { transaction } = yield* Database;
+      const madeAt = yield* DateTime.now;
+      yield* transaction(Writer.use((writer) => writer.insert(restorations).values({ madeAt })));
+      const jobs = yield* Jobs;
+      const begun = yield* Ref.make(Array.empty<Lane>());
+      const take: (typeof jobs)["take"] = (lane) => () =>
+        Effect.andThen(Ref.update(begun, Array.append(lane)), Effect.never);
+      yield* Effect.provideService(Layer.build(Worker.layer), Jobs, { ...jobs, take });
+      const pause = Effect.andThen(TestClock.adjust("5 seconds"), TestClock.withLive(Effect.sleep("300 millis")));
+      yield* pause;
+      assert.isEmpty(yield* Ref.get(begun));
+      World.isWith(yield* Effect.flip(Daily.work({ tasks: null })), { rule: "work_paused" });
+      World.isWith((yield* inquiry(Health.state)).findings[0], { _tag: "WorkPaused", madeAt });
+
+      yield* Restorations.resume;
+      World.isWith(yield* Effect.flip(Restorations.resume), { _tag: "NotFound" });
+      yield* Effect.repeat(pause, {
+        until: () => Effect.map(Ref.get(begun), Array.isReadonlyArrayNonEmpty),
+        times: 20,
+      });
+      assert.includeMembers(yield* Ref.get(begun), ["mail", "work"]);
+      assert.notInclude(
+        Array.map((yield* inquiry(Health.state)).findings, ({ _tag }) => _tag),
+        "WorkPaused",
+      );
     }),
   );
 });

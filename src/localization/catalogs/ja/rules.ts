@@ -151,6 +151,8 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "一度に送信できるファイルの数を超えています",
   backup_directory_missing: "サーバーで WSCTL_BACKUP_DIR が設定されていません",
   sftp_key_missing: "wsctl の鍵がありません",
+  recipient_unfit: "公開鍵が正しくありません",
+  work_paused: "復元後のため、処理を停止しています",
   delivery_server_missing: "レポート用の SFTP サーバーがありません",
   canned_reply_in_use: "ルールまたは予定された操作でこの定型文を送信します",
   delivery_server_in_use: "定期レポートの送信先になっています",

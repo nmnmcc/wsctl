@@ -100,6 +100,7 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `En attente : ${count}`,
   closed: "Pages des clients fermées",
+  paused: "Travail en arrière-plan suspendu après une restauration",
   unopened: "Pages des clients pas encore ouvertes",
   looking: {
     as: (role) => `Rôle ${role}, lecture seule`,

@@ -8,6 +8,8 @@ export const health = {
     well: "Everything OK",
     fine: "OK",
     check: {
+      WorkPaused: "Background work",
+      RestoreFailed: "Restore tests",
       BackupDirectoryClosed: "Directory for backups",
       SecretsLost: "Key of the stored secrets",
       KeyReplaced: "Old key of the stored secrets",
@@ -104,8 +106,8 @@ export const health = {
     TestMode: (name: string) => `${name} in test mode`,
     BackupLate: {
       none: "No backup is set up; all invoices and customers are on one disk",
-      never: "No backup yet; one scheduled every day",
-      since: (moment: string) => `Last backup on ${moment}; one scheduled every day`,
+      never: "No backup yet, although one is due",
+      since: (moment: string) => `Last backup on ${moment}; the next one is overdue`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}: ${count} entries, limit ${limit}; waiting for approval`,
@@ -134,6 +136,19 @@ export const health = {
         one: `Clocks of wsctl and its database ${seconds.text} second apart`,
         other: `Clocks of wsctl and its database ${seconds.text} seconds apart`,
       }),
+    WorkPaused: (moment: string) =>
+      `Paused since the backup of ${moment} was restored; no emails, charges or changes at servers until work resumes`,
+    resume: "Resume work",
+    resumeConsequence: "Waiting jobs start immediately; emails from before the backup may go out a second time",
+    resumed: "Work resumed",
+    RestoreFailed: {
+      trouble: (moment: string, why: string) => `Backup of ${moment} not restored in its test (${why})`,
+      lost: (files: Count, moment: string) =>
+        plural(files, {
+          one: `${files.text} file missing in the backup of ${moment}`,
+          other: `${files.text} files missing in the backup of ${moment}`,
+        }),
+    },
     copy: "Copy as JSON",
     download: "Download (JSON)",
     checkAgain: "Check again",

@@ -44,6 +44,8 @@ export const SessionId = id().pipe(Schema.brand("SessionId"));
 export type SessionId = typeof SessionId.Type;
 export const BlockId = id().pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
+export const RestorationId = id().pipe(Schema.brand("RestorationId"));
+export type RestorationId = typeof RestorationId.Type;
 export const SiteClosingId = id().pipe(Schema.brand("SiteClosingId"));
 export type SiteClosingId = typeof SiteClosingId.Type;
 /** A range of IP addresses that services get theirs of. */

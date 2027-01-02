@@ -896,14 +896,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         ? `ウイルス検査でファイル ${name} をブロック`
         : `ウイルス検査でファイル ${name} をブロック：${scan.what}`,
   FileReleased: ({ name }) => `ブロックされたファイル ${name} を許可`,
-  BackupsPlanned: ({ keepDays, where }) =>
+  BackupsPlanned: ({ isSealed, keepDays, where }) =>
     where === null
-      ? "毎日のバックアップを無効化"
-      : `毎日のバックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`,
+      ? "バックアップを無効化"
+      : isSealed
+        ? `暗号化バックアップの保存先：${where}（保管期間 ${format.number(keepDays)} 日）`
+        : `バックアップの保存先：${where}（暗号化なし、保管期間 ${format.number(keepDays)} 日）`,
   BackupKeyMade: () => "バックアップサーバー用の新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップ ${name} を作成（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップ ${name} をダウンロード`,
   ImportDone: ({ added, source }) => `${source} から ${format.number(added)} 件のデータを引き継ぎ`,
+  WorkResumed: ({ madeAt }) => `${format.instant(madeAt)} のバックアップの復元後に処理を再開`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `wsctl ${to} のプラグインを更新（直前のバックアップ：${backup}）`

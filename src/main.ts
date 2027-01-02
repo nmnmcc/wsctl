@@ -94,6 +94,32 @@ const rollback = Command.make(
   ),
 );
 
+const restore = Command.make(
+  "restore",
+  {
+    backup: Argument.String("backup").pipe(
+      Argument.withDescription("The file of the backup, or - for one that is piped in"),
+    ),
+    key: Flag.File("key", { mustExist: true }).pipe(
+      Flag.withDescription("The file with the private key of age, if the backup is sealed"),
+      Flag.optional,
+    ),
+  },
+  (asked) =>
+    later(
+      () => import("#cli/Restoring"),
+      (file) => file.restore(asked),
+    ),
+).pipe(
+  Command.withDescription("Bring back everything from a backup that wsctl made, into an empty database"),
+  Command.provide(
+    equipped(
+      () => import("#cli/Equipping"),
+      (file) => file.returning,
+    ),
+  ),
+);
+
 /** What is asked for if it is not given. */
 const answerable = (name: string, description: string) =>
   Flag.String(name).pipe(Flag.withDescription(description), Flag.optional);
@@ -387,6 +413,7 @@ Command.make("wsctl").pipe(
     serve,
     migrate,
     rollback,
+    restore,
     install,
     doctor,
     status,

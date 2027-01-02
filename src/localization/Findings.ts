@@ -2,6 +2,7 @@
 import { Array } from "effect";
 
 import { Finding, type SecretCount } from "#domain/Health";
+import { Trouble } from "#domain/Trouble";
 
 import type { StaffTexts } from "./catalogs/en/staff/index.ts";
 import { moduleName, type Naming } from "./Cells.ts";
@@ -17,14 +18,25 @@ export const secretsText = (
 ) => format.list(Array.map(secrets, ({ count, of }) => own.SecretsLost[of](format.count(count))));
 
 export const findingText = (
-  texts: Pick<StaffTexts, "health">,
-  messages: Pick<Messages, "denial" | "vocabulary">,
+  texts: Pick<StaffTexts, "health" | "logs">,
+  messages: Pick<Messages, "denial" | "rule" | "vocabulary">,
   format: Format,
   naming: Naming,
 ) => {
   const own = texts.health.health;
   const { vocabulary } = messages;
+  /** In a line, as it stands within a sentence. */
+  const whyOf = Trouble.match({
+    Rule: ({ detail, rule }) => (detail === null ? messages.rule[rule] : answerText(messages, detail)),
+    Elsewhere: ({ detail }) => answerText(messages, detail),
+    Fault: () => texts.logs.failures.fault,
+  });
   return Finding.match({
+    WorkPaused: ({ madeAt }) => own.WorkPaused(format.instant(madeAt)),
+    RestoreFailed: ({ lost, madeAt, trouble }) =>
+      trouble === null
+        ? own.RestoreFailed.lost(format.count(lost), format.instant(madeAt))
+        : own.RestoreFailed.trouble(format.instant(madeAt), whyOf(trouble)),
     ServerSilent: ({ checks, name, since }) =>
       own.ServerSilent(
         name,

@@ -76,6 +76,8 @@ export const SiteView = Schema.Struct({
   domains: Schema.Boolean,
   /** Whether anybody but staff sees the pages for customers at the moment. */
   pages: PagesState,
+  /** Whether wsctl does nothing by itself since a backup was restored. Customers do not hear of it. */
+  isPaused: Schema.Boolean,
   /** Which files are accepted, by what they are for. */
   files: Schema.Struct({ messages: FileLimits, downloads: FileLimits, pictures: FileLimits }),
   /** Who sees the state of the network. */

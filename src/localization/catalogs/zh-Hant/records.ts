@@ -862,12 +862,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         ? `病毒掃描封鎖檔案 ${name}`
         : `病毒掃描封鎖檔案 ${name}：${scan.what}`,
   FileReleased: ({ name }) => `放行被封鎖的檔案 ${name}`,
-  BackupsPlanned: ({ keepDays, where }) =>
-    where === null ? "關閉每日備份" : `每日備份保存到 ${where}，保留 ${format.number(keepDays)} 天`,
+  BackupsPlanned: ({ isSealed, keepDays, where }) =>
+    where === null
+      ? "關閉備份"
+      : isSealed
+        ? `加密備份保存到 ${where}，保留 ${format.number(keepDays)} 天`
+        : `備份未加密保存到 ${where}，保留 ${format.number(keepDays)} 天`,
   BackupKeyMade: () => "建立備份伺服器的新金鑰",
   BackupMade: ({ name, size }) => `建立備份 ${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下載備份 ${name}`,
   ImportDone: ({ added, source }) => `從 ${source} 匯入了 ${format.number(added)} 筆紀錄`,
+  WorkResumed: ({ madeAt }) => `還原 ${format.instant(madeAt)} 的備份後繼續工作`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `更新 wsctl ${to} 的擴充功能；更新前的備份：${backup}`

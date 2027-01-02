@@ -7,6 +7,7 @@ import { Api } from "#domain/api/Api";
 import { dispositionOf } from "../Attachments.ts";
 import * as Backups from "../Backups.ts";
 import { inquiry } from "../Operation.ts";
+import * as Restorations from "../Restorations.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const BackupsLive = HttpApiBuilder.group(Api, "backups", (handlers) =>
@@ -18,10 +19,11 @@ export const BackupsLive = HttpApiBuilder.group(Api, "backups", (handlers) =>
     makeBackupKey: () => explained(Backups.makeKey()),
     copies: () => explained(inquiry(Backups.copies)),
     makeCopy: () => Backups.order,
+    resume: () => Restorations.resume,
     copy: ({ params }) =>
       Effect.map(explained(Backups.copy(params.name)), (content) =>
         HttpServerResponse.stream(content, {
-          contentType: "application/x-tar",
+          contentType: "application/octet-stream",
           headers: {
             "cache-control": "private, no-store",
             "content-disposition": dispositionOf(params.name),

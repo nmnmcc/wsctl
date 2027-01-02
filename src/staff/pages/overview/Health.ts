@@ -36,6 +36,14 @@ const CheckButton = Action.make("CheckButton", Schema.Null, {
   args: () => ({}),
 });
 
+class Resume extends UiHttpApi.CommandService<Resume>()("staff/Resume", {
+  ...commands,
+  group: "backups",
+  endpoint: "resume",
+}) {}
+
+const ResumeButton = Action.make("ResumeButton", Schema.Null, { command: Resume, needs: "all", args: () => ({}) });
+
 /** The same as the file has, for whoever asks somebody else what is wrong. */
 const written = Schema.encodeOption(Schema.fromJsonString(Schema.toCodecJson(State), { space: 2 }));
 
@@ -74,7 +82,7 @@ export const Health = Html.component({
       const { format } = words;
       const { titles } = texts;
       const { health: own } = texts.health;
-      const { search } = h.props.route;
+      const { route } = h.props;
       const said = findingsIn(texts, words);
 
       const linesOf = ({ findings, fine, program, vitals }: State): ReadonlyArray<Line> => {
@@ -91,7 +99,10 @@ export const Health = Html.component({
           const { place, text } = said(finding);
           return {
             text,
-            place: place === null || !visit.sees(place.tag) ? null : { href: place.href, label: titles[place.tag] },
+            place:
+              place === null || place.tag === route._tag || !visit.sees(place.tag)
+                ? null
+                : { href: place.href, label: titles[place.tag] },
           };
         };
         const looked = Array.flatMap(checks, (check): ReadonlyArray<Line> => {
@@ -152,6 +163,16 @@ export const Health = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
+                visit.site.isPaused &&
+                  ResumeButton(h, {
+                    props: {
+                      subject: null,
+                      label: own.resume,
+                      look: "main",
+                      success: own.resumed,
+                      doubt: { question: own.resume, consequence: own.resumeConsequence },
+                    },
+                  }),
                 CheckButton(h, { props: { subject: null, label: own.checkAgain, success: own.checked } }),
                 LinkIconButton(h, {
                   label: own.download,
@@ -161,7 +182,7 @@ export const Health = Html.component({
               ],
             }),
             NewRelease(h, { props: {} }),
-            FailedWork(h, { props: Struct.pick(search, ["before"]) }),
+            FailedWork(h, { props: Struct.pick(route.search, ["before"]) }),
             Systems(h, { props: {} }),
             Loaded(h, words, h.queries.health, (health) =>
               Part(
@@ -195,4 +216,4 @@ export const Health = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetHealth.layer, CheckSystems.layer]));
+  .pipe(Component.provide([GetHealth.layer, CheckSystems.layer, Resume.layer]));

@@ -8,6 +8,8 @@ export const health: StaffTexts["health"] = {
     well: "Tudo em ordem",
     fine: "Em ordem",
     check: {
+      WorkPaused: "Trabalho em segundo plano",
+      RestoreFailed: "Testes de restauração",
       BackupDirectoryClosed: "Diretório de backups",
       SecretsLost: "Chave dos segredos guardados",
       KeyReplaced: "Chave antiga dos segredos guardados",
@@ -132,8 +134,8 @@ export const health: StaffTexts["health"] = {
     TestMode: (name: string) => `${name} em modo de teste`,
     BackupLate: {
       none: "Nenhum backup configurado; todas as faturas e clientes estão em um só disco",
-      never: "Nenhum backup ainda; um previsto por dia",
-      since: (moment: string) => `Último backup em ${moment}; um previsto por dia`,
+      never: "Nenhum backup ainda, embora um esteja previsto",
+      since: (moment: string) => `Último backup em ${moment}; o próximo está atrasado`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}: ${count} itens, limite ${limit}; aguardando aprovação`,
@@ -165,6 +167,21 @@ export const health: StaffTexts["health"] = {
         many: `Relógios do wsctl e do seu banco de dados com ${seconds.text} segundos de diferença`,
         other: `Relógios do wsctl e do seu banco de dados com ${seconds.text} segundos de diferença`,
       }),
+    WorkPaused: (moment: string) =>
+      `Pausado desde a restauração do backup de ${moment}; sem e-mails, cobranças ou mudanças nos servidores até a retomada`,
+    resume: "Retomar o trabalho",
+    resumeConsequence:
+      "As tarefas em espera começam imediatamente; e-mails anteriores ao backup podem sair uma segunda vez",
+    resumed: "Trabalho retomado",
+    RestoreFailed: {
+      trouble: (moment: string, why: string) => `Backup de ${moment} não restaurado em seu teste (${why})`,
+      lost: (files: Count, moment: string) =>
+        plural(files, {
+          one: `${files.text} arquivo ausente no backup de ${moment}`,
+          many: `${files.text} de arquivos ausentes no backup de ${moment}`,
+          other: `${files.text} arquivos ausentes no backup de ${moment}`,
+        }),
+    },
     copy: "Copiar como JSON",
     download: "Baixar (JSON)",
     checkAgain: "Verificar de novo",

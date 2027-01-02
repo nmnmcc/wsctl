@@ -532,6 +532,7 @@ export const needsOfEvent = {
   BackupMade: "settings",
   BackupTaken: "settings",
   ImportDone: "settings",
+  WorkResumed: "settings",
   VersionChanged: "settings",
 } as const satisfies Record<Exclude<Activity["_tag"], "HookTested">, Permission>;
 

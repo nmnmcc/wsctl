@@ -44,6 +44,7 @@ import * as MailDomains from "./MailDomains.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
+import * as Restorations from "./Restorations.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
 import { Vault } from "./security/Vault.ts";
 import * as SiteClosings from "./SiteClosings.ts";
@@ -215,7 +216,10 @@ const looked = Effect.gen(function* () {
   const { names } = yield* Vault;
   const { lost, old } = yield* SealedSecrets.hanging;
   const funds = yield* Funds.short;
+  const paused = yield* Restorations.standing;
+  const tested = yield* Backups.lastTest;
   const found: Looked = {
+    WorkPaused: paused === null ? null : [{ _tag: "WorkPaused", madeAt: paused.madeAt }],
     SecretsLost: Array.isReadonlyArrayNonEmpty(lost) ? [{ _tag: "SecretsLost", secrets: lost }] : [],
     KeyReplaced: Array.isReadonlyArrayNonEmpty(old)
       ? [{ _tag: "KeyReplaced", secrets: old }]
@@ -231,6 +235,12 @@ const looked = Effect.gen(function* () {
             ? null
             : [],
     BackupDirectoryClosed: yield* backupDirectory,
+    RestoreFailed:
+      tested === null
+        ? null
+        : tested.found?.lost === 0
+          ? []
+          : [{ _tag: "RestoreFailed", ...Struct.pick(tested, ["madeAt", "trouble"]), lost: tested.found?.lost ?? 0 }],
     ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,

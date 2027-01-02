@@ -8,6 +8,8 @@ export const health: StaffTexts["health"] = {
     well: "すべて正常",
     fine: "正常",
     check: {
+      WorkPaused: "バックグラウンド処理",
+      RestoreFailed: "復元テスト",
       BackupDirectoryClosed: "バックアップ用ディレクトリ",
       SecretsLost: "保存された秘密情報の鍵",
       KeyReplaced: "保存された秘密情報の古い鍵",
@@ -85,8 +87,8 @@ export const health: StaffTexts["health"] = {
     TestMode: (name: string) => `${name} はテストモードです`,
     BackupLate: {
       none: "バックアップが未設定です。請求書と顧客データはすべて 1 台のディスク上にあります",
-      never: "バックアップがまだありません（毎日の予定）",
-      since: (moment: string) => `最後のバックアップは ${moment} です（毎日の予定）`,
+      never: "バックアップの予定時刻を過ぎていますが、まだありません",
+      since: (moment: string) => `最後のバックアップは ${moment} で、次の予定時刻を過ぎています`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task}：${count} 件が承認待ちです（上限 ${limit} 件）`,
@@ -112,6 +114,15 @@ export const health: StaffTexts["health"] = {
       "前段の Web サーバーが WSCTL_TRUSTED_PROXIES にありません。すべてのアクセスが同じアドレスになっています",
     ClocksApart: (seconds: Count) =>
       plural(seconds, { other: `wsctl とデータベースの時計が ${seconds.text} 秒ずれています` }),
+    WorkPaused: (moment: string) =>
+      `${moment} のバックアップの復元後、停止中です。再開するまで、メール、請求、サーバーの変更は行われません`,
+    resume: "処理を再開",
+    resumeConsequence: "待機中のジョブがすぐに始まり、バックアップ以前のメールが再送される場合があります",
+    resumed: "処理を再開しました",
+    RestoreFailed: {
+      trouble: (moment: string, why: string) => `${moment} のバックアップはテストで復元できませんでした（${why}）`,
+      lost: (files: Count, moment: string) => `${moment} のバックアップに不足しているファイル：${files.text}`,
+    },
     copy: "JSON としてコピー",
     download: "ダウンロード（JSON）",
     checkAgain: "再確認",

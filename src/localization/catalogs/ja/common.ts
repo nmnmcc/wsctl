@@ -43,6 +43,7 @@ const shape: Readonly<Record<Shape, string>> = {
   pattern: "RE2 構文の正規表現（後方参照と先読み・後読みは不可）",
   seen_by_customers: "必須にできるのは顧客に表示する項目のみ",
   shown_not_secret: "パスワードは請求書への印字もレポートでの集計も不可",
+  recipient: "形式：age1…（age-keygen の表示どおり）",
   host_key: "形式：SHA256:…（ssh-keygen -l の表示どおり）",
   certificate_fingerprint: "SHA-256：0～9 と A～F の 2 桁 32 組をコロンで区切る",
   key_digest: "0～9 と A～F の 40～128 文字",

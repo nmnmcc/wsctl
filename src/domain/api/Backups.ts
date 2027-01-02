@@ -1,4 +1,4 @@
-/** Copies of everything, made once a day. They hold all that wsctl keeps, so only who may do everything gets to them. */
+/** Copies of everything, made once a day or more often. They hold all that wsctl keeps, so only who may do everything gets to them. */
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
@@ -45,12 +45,19 @@ export class BackupsApi extends HttpApiGroup.make("backups")
     HttpApiEndpoint.get("copies", "/backups/copies", { success: Schema.Array(CopyView), error }),
     /** Has a copy made now, besides the one of each day. */
     HttpApiEndpoint.post("makeCopy", "/backups/copies", { error }).annotate(NeedsOfStaff, "all"),
-    /** A copy as a tar archive. Each download is in the activity log. */
+    /** A copy as a tar archive, which is sealed with `age` if its name ends with `.age`. Each download is in the activity log. */
     HttpApiEndpoint.get("copy", "/backups/copies/:name", {
       params: { name: CopyName },
-      success: HttpApiSchema.StreamUint8Array({ contentType: "application/x-tar" }),
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/octet-stream" }),
       error,
     }).middleware(Confirmed),
+    /**
+     * Lets wsctl work by itself again after a backup was restored. Until then it sends no mails, charges nobody, and sets
+     * nothing up or switches it off. What waited when the backup was made is done then, so a mail may go out a second time.
+     */
+    HttpApiEndpoint.post("resume", "/backups/resumption", { error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
   )
   .annotate(AreaOfStaff, "all")
   .middleware(StaffAccess)

@@ -10,6 +10,7 @@ import { SenderProof } from "./MailAccounts.ts";
 import { ModuleName, RegistrarName } from "./Modules.ts";
 import { PagesState } from "./SiteClosings.ts";
 import { Email } from "./Text.ts";
+import { Trouble } from "./Trouble.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** What was sealed: accounts at other systems, passwords of services, what people sign in with, and all else. */
@@ -29,15 +30,19 @@ export type Resealing = typeof Resealing.Type;
 
 /** Something that the staff should look at. */
 export const Finding = Schema.TaggedUnion({
+  /** A backup was restored that was made then. Until somebody lets it, wsctl sends no mails and does nothing by itself. */
+  WorkPaused: { madeAt: Schema.DateTimeUtc },
   /** What cannot be read any more, as the key that has sealed it is not in `WSCTL_SECRET_KEY`. */
   SecretsLost: { secrets: Schema.NonEmptyArray(SecretCount) },
   /** What an old key in `WSCTL_SECRET_KEY` has sealed, which has to stay there until the first one seals it anew. */
   KeyReplaced: { secrets: Schema.NonEmptyArray(SecretCount) },
   /**
-   * There is no backup of the last day, on which all invoices and customers hang. Either wsctl was to make one, or nobody
+   * There is no backup of late, on which all invoices and customers hang. Either wsctl was to make one, or nobody
    * has said where they go.
    */
   BackupLate: { isPlanned: Schema.Boolean, madeAt: Schema.NullOr(Schema.DateTimeUtc) },
+  /** The last backup that was restored to test it, and why that did not work, or how many of its files were missing. */
+  RestoreFailed: { madeAt: Schema.DateTimeUtc, trouble: Schema.NullOr(Trouble), lost: Schema.Int },
   /** A server that does not take connections where wsctl looks at it every minute, and since when. */
   ServerSilent: {
     id: ServerId,

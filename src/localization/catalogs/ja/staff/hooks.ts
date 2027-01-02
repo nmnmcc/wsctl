@@ -544,6 +544,7 @@ export const hooks: StaffTexts["hooks"] = {
     BackupMade: "バックアップの作成",
     BackupTaken: "バックアップのダウンロード",
     ImportDone: "他のシステムからのデータの引き継ぎ",
+    WorkResumed: "復元後の処理の再開",
     VersionChanged: "wsctl の更新",
   },
 };

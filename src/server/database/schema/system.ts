@@ -20,7 +20,7 @@ import {
 import { Schema } from "effect";
 import { Jwk } from "effect/jose";
 
-import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
+import { type AtHours, type CopyName, RestoreTest, SftpTarget, StepTaken } from "#domain/Backups";
 import { BlockedArea, type Defence } from "#domain/Blocks";
 import type { CaptchaPlace } from "#domain/Captcha";
 import { type Period, Rhythm } from "#domain/Dispatches";
@@ -43,6 +43,7 @@ import {
   type MailId,
   type PictureId,
   type PortraitId,
+  type RestorationId,
   type RoleId,
   type SettingsPlanId,
   type StoreId,
@@ -702,9 +703,14 @@ export const backupPlan = snakeCase.table(
     inDirectory: boolean().notNull().default(false),
     /** The operator makes copies in another way, and wsctl none. */
     isElsewhere: boolean().notNull().default(false),
-    /** The hour of the day at which one is made, unless that is done after the daily work. */
+    /** The hour of the day at which one is made and after how many others the next, unless that is done after the daily work. */
     hour: integer(),
+    every: integer().$type<AtHours["every"]>(),
     keepDays: integer().notNull(),
+    /** The public key for which copies are sealed. Whoever has the other half is the only one who can open them. */
+    sealedFor: text(),
+    withStores: boolean().notNull().default(true),
+    isTested: boolean().notNull().default(true),
     /** With it, wsctl signs in to an SFTP server. */
     privateKey: sealed("backup"),
     publicKey: text(),
@@ -712,8 +718,6 @@ export const backupPlan = snakeCase.table(
     savedAt: instant()
       .notNull()
       .default(sql`now()`),
-    /** When staff last tried a restore, as they have written it down. */
-    restoredOn: day(),
   },
   (t) => [
     check("backup_plan_one", sql`${t.id}`),
@@ -723,6 +727,8 @@ export const backupPlan = snakeCase.table(
       sql`num_nonnulls(${t.storeId}, ${t.sftp}) + ${t.inDirectory}::int + ${t.isElsewhere}::int <= 1`,
     ),
     check("backup_plan_hour", sql`${t.hour} BETWEEN 0 AND 23`),
+    check("backup_plan_every", sql`24 % ${t.every} = 0`),
+    check("backup_plan_hours", sql`(${t.hour} IS NULL) = (${t.every} IS NULL)`),
     check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
   ],
 );
@@ -740,9 +746,27 @@ export const backupRuns = snakeCase.table(
     attachmentBytes: bigint({ mode: "number" }),
     writtenBytes: bigint({ mode: "number" }),
     steps: json(Schema.Array(StepTaken)).notNull().default([]),
+    test: json(RestoreTest),
   },
   (t) => [index().on(t.startedAt)],
 );
+
+/**
+ * The backups that took the place of everything, one after the other. Until somebody lets it go on, wsctl does nothing by
+ * itself after that, as only people know what has happened since.
+ */
+export const restorations = snakeCase.table("restorations", {
+  id: id<RestorationId>(),
+  /** When the backup was made. Whoever restores it writes this and nothing else, in tables of whatever version they are. */
+  madeAt: instant().notNull(),
+  at: instant()
+    .notNull()
+    .default(sql`now()`),
+  /** When the files were there as well. If that never came, all of it can be restored once more. */
+  filesAt: instant(),
+  /** When somebody let wsctl go on. */
+  endedAt: instant(),
+});
 
 /**
  * The versions of wsctl for which the tables were brought up to date, one after the other. The last one works with them

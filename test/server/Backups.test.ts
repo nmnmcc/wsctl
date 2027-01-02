@@ -6,6 +6,7 @@ import {
   Config,
   Context,
   DateTime,
+  Duration,
   Effect,
   FileSystem,
   HashMap,
@@ -25,7 +26,6 @@ import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { type BackupPlan, type SftpTarget, stateOf } from "#domain/Backups";
-import { CalendarDate } from "#domain/CalendarDate";
 import type { StoreId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import * as Backups from "#server/Backups";
@@ -35,6 +35,7 @@ import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
 import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
+import * as Envelope from "#server/security/Envelope";
 import * as Directory from "#server/stores/Directory";
 import { Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
@@ -42,6 +43,7 @@ import * as Support from "#server/Support";
 
 import * as TestDatabase from "../support/database.ts";
 import { addDepartment, answerOf, upload } from "../support/desk.ts";
+import { addBucketForPictures, addPicture } from "../support/files.ts";
 import * as S3 from "../support/s3.ts";
 import { SftpServer, type Trouble, user } from "../support/sftp.ts";
 import * as World from "../support/world.ts";
@@ -59,13 +61,18 @@ const addBucket = Stores.add({
   },
 });
 
-const inBucket = (storeId: StoreId): BackupPlan => ({
-  target: { _tag: "Store", storeId },
-  hour: null,
-  keepDays: 2,
-  restoredOn: null,
+/** What nobody has said otherwise, and nowhere to go yet. */
+const usual: BackupPlan = {
+  target: null,
   isElsewhere: false,
-});
+  timing: { _tag: "AfterDailyWork" },
+  keepDays: 7,
+  sealedFor: null,
+  withStores: true,
+  isTested: false,
+};
+
+const inBucket = (storeId: StoreId): BackupPlan => ({ ...usual, target: { _tag: "Store", storeId }, keepDays: 2 });
 
 /** How each was made, the latest first: what became of it, and its steps with what stood against them. */
 const course = Effect.map(inquiry(Backups.runs()), ({ entries }) =>
@@ -84,6 +91,7 @@ const atServer = Effect.gen(function* () {
   const server = yield* SftpServer;
   yield* server.authorize(yield* Backups.makeKey());
   yield* Backups.save({
+    ...usual,
     target: {
       _tag: "Sftp",
       host: HostName.make("127.0.0.1"),
@@ -92,10 +100,6 @@ const atServer = Effect.gen(function* () {
       directory: "backups",
       hostKey: server.hostKey,
     },
-    hour: null,
-    keepDays: 7,
-    restoredOn: null,
-    isElsewhere: false,
   });
   return {
     ...server,
@@ -120,6 +124,15 @@ const unpacked = <E>(content: Stream.Stream<Uint8Array, E>) =>
     Stream.runCollect,
     Effect.map(HashMap.fromIterable),
   );
+
+/** The paths of all that is in a copy. */
+const pathsOf = (name: string) =>
+  Effect.map(Effect.flatMap(Backups.copy(name), unpacked), (entries) =>
+    Array.sort(Array.fromIterable(HashMap.keys(entries)), Order.String),
+  );
+
+/** What the last test has found in a copy that it has restored. */
+const lastFound = Effect.map(inquiry(Backups.view), ({ lastTest }) => lastTest?.found ?? undefined);
 
 const tags = Effect.map(
   inquiry(Database.use(({ read }) => read.query.activities.findMany({ columns: { activity: true } }))),
@@ -262,10 +275,9 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
           missed: [{ _tag: "BackupLate", isPlanned: true, madeAt }],
         });
 
-        const none = { target: null, hour: null, keepDays: 2, restoredOn: null };
-        yield* Backups.save({ ...none, isElsewhere: false });
+        yield* Backups.save(usual);
         assert.deepStrictEqual(yield* told, { backups: null, missed: [nowhere] });
-        yield* Backups.save({ ...none, isElsewhere: true });
+        yield* Backups.save({ ...usual, isElsewhere: true });
         assert.deepStrictEqual(yield* told, { backups: null, missed: [] });
       }),
   );
@@ -274,6 +286,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
     Effect.gen(function* () {
       const server = yield* SftpServer;
       const sftp = (values: Partial<SftpTarget> = {}): BackupPlan => ({
+        ...usual,
         target: {
           _tag: "Sftp",
           host: HostName.make("127.0.0.1"),
@@ -283,10 +296,6 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
           hostKey: server.hostKey,
           ...values,
         },
-        hour: null,
-        keepDays: 7,
-        restoredOn: null,
-        isElsewhere: false,
       });
       // Without a key of its own, and with one that the server does not know yet.
       assert.strictEqual(yield* answerOf(Backups.save(sftp())), "sftp_key_missing");
@@ -316,13 +325,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
 
   test.effect("go into the directory that whoever runs wsctl has named, and into none that a page names", () =>
     Effect.gen(function* () {
-      const plan: BackupPlan = {
-        target: { _tag: "Directory" },
-        hour: null,
-        keepDays: 7,
-        restoredOn: null,
-        isElsewhere: false,
-      };
+      const plan: BackupPlan = { ...usual, target: { _tag: "Directory" } };
       assert.strictEqual(yield* answerOf(Backups.save(plan)), "backup_directory_missing");
       assert.isNull((yield* inquiry(Backups.view)).directory);
 
@@ -507,7 +510,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
         Array.filter((task) => task === "backup"),
       );
       yield* at("2025-03-28T10:00:00Z");
-      yield* Backups.save({ ...inBucket(yield* addBucket), hour: 5 });
+      yield* Backups.save({ ...inBucket(yield* addBucket), timing: { _tag: "AtHours", hour: 5, every: 24 } });
       assert.strictEqual(yield* World.dailyWork, 0);
       // The hour has passed when it is chosen, and the clocks are set to summer time in the night after the next.
       yield* Backups.orderOnTime;
@@ -539,16 +542,138 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       World.isWith(failed, { reason: "Unreachable", system: "Backups" });
       World.isWith(yield* inquiry(Backups.view), { target: null, place: null, nextAt: null });
       yield* Ref.set(isDown, false);
-      const restoredOn = CalendarDate.make("2025-01-10");
-      yield* Backups.save({ target, isElsewhere: false, hour: null, keepDays: 30, restoredOn });
+      yield* Backups.save({ ...usual, target, keepDays: 30 });
       World.isWith(yield* inquiry(Backups.view), {
-        hour: null,
+        timing: { _tag: "AfterDailyWork" },
         keepDays: 30,
-        restoredOn,
         place: "Backups",
         // The daily work begins at 3 o'clock.
         nextAt: DateTime.makeUnsafe("2025-01-15T03:00:00Z"),
       });
+    }),
+  );
+
+  test.effect("are made every few hours, and after two days only the last of each day stays", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ timeZone: "Europe/Berlin" });
+      const next = Effect.map(inquiry(Backups.view), ({ nextAt }) =>
+        nextAt === null ? null : DateTime.formatIso(nextAt),
+      );
+      yield* at("2025-01-15T12:30:00Z");
+      const plan: BackupPlan = { ...inBucket(yield* addBucket), timing: { _tag: "AtHours", hour: 20, every: 6 } };
+      yield* Backups.save({ ...plan, keepDays: 4 });
+      // At 2, 8, 14 and 20 o'clock in Berlin.
+      assert.strictEqual(yield* next, "2025-01-15T13:00:00.000Z");
+      const isLate = Effect.map(inquiry(Backups.state), (state) => state?.isLate);
+      for (const hour of Array.range(13, 13 + 60)) {
+        yield* at("2025-01-15T00:00:00Z");
+        yield* TestClock.adjust(Duration.hours(hour));
+        yield* Backups.orderOnTime;
+        yield* World.work;
+      }
+      // It is 1 o'clock on the 18th.
+      assert.strictEqual(yield* next, "2025-01-18T07:00:00.000Z");
+      assert.deepStrictEqual(yield* names, [
+        "wsctl-20250118T010000Z.tar",
+        "wsctl-20250117T190000Z.tar",
+        "wsctl-20250117T130000Z.tar",
+        "wsctl-20250117T070000Z.tar",
+        "wsctl-20250117T010000Z.tar",
+        "wsctl-20250116T190000Z.tar",
+        "wsctl-20250116T130000Z.tar",
+        "wsctl-20250116T070000Z.tar",
+        "wsctl-20250116T010000Z.tar",
+        "wsctl-20250115T190000Z.tar",
+      ]);
+      const [newest, , , , , last, sixth] = yield* inquiry(Backups.copies);
+      assert.deepStrictEqual(
+        Array.map([newest, last, sixth], (copy) => copy && DateTime.formatIso(copy.keptUntil)),
+        ["2025-01-22T01:00:00.000Z", "2025-01-20T19:00:00.000Z", "2025-01-18T13:00:00.000Z"],
+      );
+      assert.isFalse(yield* isLate);
+      yield* TestClock.adjust("9 hours");
+      assert.isTrue(yield* isLate, "the next one should have come after six hours");
+    }),
+  );
+
+  test.effect("can be sealed for a key that wsctl does not have", () =>
+    Effect.gen(function* () {
+      const target = { _tag: "Store", storeId: yield* addBucket } as const;
+      const { identity, recipient } = yield* Envelope.keyLike("");
+      const misspelt = `${String.slice(0, -1)(recipient)}${String.endsWith("q")(recipient) ? "p" : "q"}`;
+      assert.strictEqual(yield* answerOf(Backups.save({ ...usual, target, sealedFor: misspelt })), "recipient_unfit");
+      yield* Backups.save({ ...usual, target, sealedFor: recipient, isTested: true });
+      yield* Backups.make;
+      const [name = ""] = yield* names;
+      assert.strictEqual(name, "wsctl-20250115T120000Z.tar.age");
+      const content = yield* Stream.mkUint8Array(yield* Backups.copy(name));
+      assert.isTrue(Envelope.isClosed(content));
+      const entries = yield* unpacked(Envelope.open([identity])(Stream.make(content)));
+      assert.isTrue(HashMap.has(entries, "database.dump"));
+      const another = yield* Envelope.keyLike(recipient);
+      World.isWith(yield* Effect.flip(Stream.runDrain(Envelope.open([another.identity])(Stream.make(content)))), {
+        reason: "Refused",
+      });
+      // It could be tested all the same.
+      World.isWith(yield* lastFound, { files: 0, lost: 0 });
+      assert.include(yield* tags, "BackupsPlanned");
+    }),
+  );
+
+  test.effect("have the files of stores as well, as far as wsctl knows of them, unless the plan leaves them out", () =>
+    Effect.gen(function* () {
+      const storeId = yield* addBucketForPictures;
+      const { storedAs } = yield* addPicture("in the bucket");
+      // Somebody else keeps something in the same place.
+      yield* (yield* Stores.placeOf(storeId)).write("strange.txt", Stream.make(new Uint8Array([1])));
+      yield* Backups.save({ ...inBucket(storeId), isTested: true });
+      yield* Backups.make;
+      const [first = ""] = yield* names;
+      assert.deepStrictEqual(yield* pathsOf(first), [
+        "attachments/",
+        "database.dump",
+        `stores/${storeId}/`,
+        `stores/${storeId}/${storedAs}`,
+      ]);
+      World.isWith(yield* lastFound, { files: 1, lost: 0 });
+
+      yield* TestClock.adjust("1 day");
+      yield* Backups.save({ ...inBucket(storeId), withStores: false });
+      yield* Backups.make;
+      const [second = ""] = yield* names;
+      assert.deepStrictEqual(yield* pathsOf(second), ["attachments/", "database.dump"]);
+    }),
+  );
+
+  test.effect("are restored once a week to test them, and staff hear of it if that fails", () =>
+    Effect.gen(function* () {
+      yield* World.addCustomer("Ada Lovelace");
+      yield* Backups.save({ ...inBucket(yield* addBucket), isTested: true });
+      const failures = Effect.map(inquiry(Health.state), ({ findings }) =>
+        Array.filter(findings, ({ _tag }) => _tag === "RestoreFailed"),
+      );
+      const tested = Effect.map(inquiry(Backups.runs()), ({ entries }) =>
+        Array.map(entries, ({ test: came }) => (came === null ? null : (came.found ?? "failed"))),
+      );
+      const well = { customers: 1, invoices: 0, files: 0, lost: 0 };
+      yield* Backups.make;
+      assert.deepStrictEqual(yield* tested, [well]);
+      assert.isEmpty(yield* failures);
+      assert.include((yield* inquiry(Health.state)).fine, "RestoreFailed");
+
+      yield* TestClock.adjust("1 day");
+      yield* Backups.make;
+      assert.deepStrictEqual(yield* tested, [null, well], "it was tested yesterday");
+
+      // A record names a file that somebody has removed behind the back of wsctl.
+      const { storedAs } = yield* addPicture("a picture");
+      yield* (yield* Storage).disk.remove(storedAs);
+      yield* TestClock.adjust("6 days");
+      yield* Backups.make;
+      assert.deepStrictEqual((yield* tested)[0], { ...well, lost: 1 });
+      World.isWith((yield* failures)[0], { lost: 1, trouble: null });
+      // The copy is there, whatever its test says.
+      World.isWith(yield* inquiry(Backups.view), { failures: 0, madeAt: yield* DateTime.now });
     }),
   );
 });

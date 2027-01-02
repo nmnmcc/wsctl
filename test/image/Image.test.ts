@@ -1,6 +1,6 @@
 /**
  * The image with compose.yaml, as whoever follows the guide has them: from two files to a site that is set up, to the next
- * version, and back. That needs Docker, and only happens if `WSCTL_TEST_IMAGE` names an image.
+ * version, and back, and from a backup to the same site. That needs Docker, and only happens if `WSCTL_TEST_IMAGE` names an image.
  */
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
 import { assert, layer, type TestContext } from "@effect/vitest";
@@ -70,13 +70,16 @@ const installation = Effect.fnUntraced(function* (given: string) {
   const image = `wsctl-trial-${port}`;
   const directory = yield* files.makeTempDirectoryScoped();
   const compose = (...args: ReadonlyArray<string>) => docker(["compose", ...args], { cwd: directory });
+  /** The same with a file of this directory as the standard input. */
+  const composeWith = (file: string, ...args: ReadonlyArray<string>) =>
+    does(["compose", ...args], { cwd: directory, stdin: Stream.orDie(files.stream(path.join(directory, file))) });
   const composes = (...args: ReadonlyArray<string>) => does(["compose", ...args], { cwd: directory });
   const url = `https://localhost:${port}`;
   /** What whoever runs it writes into `.env`. */
   const want = (version: string) =>
     files.writeFileString(
       path.join(directory, ".env"),
-      `COMPOSE_PROJECT_NAME=${image}\nWSCTL_URL=${url}\nWSCTL_VERSION=${version}\n`,
+      `COMPOSE_PROJECT_NAME=${image}\nWSCTL_URL=${url}\nWSCTL_VERSION=${version}\nWSCTL_BACKUP_DIR=/tmp\n`,
     );
 
   yield* files.copyFile("compose.yaml", path.join(directory, "compose.yaml"));
@@ -113,7 +116,7 @@ const installation = Effect.fnUntraced(function* (given: string) {
   yield* Effect.addFinalizer(() =>
     Effect.orDie(composes("--profile=updates", "down", "--volumes", "--remove-orphans")),
   );
-  return { compose, composes, url, want };
+  return { compose, composes, composeWith, url, want };
 });
 
 const password = "correct horse battery";
@@ -123,7 +126,7 @@ const eventually = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.retry(effect, { schedule: Schedule.spaced("500 millis"), times: 240 });
 
 const tried = Effect.fnUntraced(function* (image: string) {
-  const { compose, composes, url, want } = yield* installation(image);
+  const { compose, composes, composeWith, url, want } = yield* installation(image);
   yield* composes("up", "--detach");
 
   const link = yield* eventually(
@@ -220,6 +223,36 @@ const tried = Effect.fnUntraced(function* (image: string) {
   assert("vitals" in back);
   assert.isNull(back.vitals.lastUpdate);
   assert.strictEqual(yield* name, "Ada");
+
+  // A backup was due at the last full hour, so that one is made at once.
+  yield* sql(
+    "insert into backup_plan (in_directory, hour, every, keep_days, saved_at) values (true, 0, 1, 7, now() - interval '1 day')",
+  );
+  const test = sql("select test ->> 'trouble', test -> 'found' ->> 'lost' from backup_runs where test is not null");
+  const came = yield* eventually(
+    Effect.map(test, String.trim).pipe(
+      Effect.filterOrFail(
+        (said) => said !== "",
+        () => "No backup was tested yet.",
+      ),
+    ),
+  );
+  assert.strictEqual(came, "| 0");
+  const copies = yield* composes("exec", "wsctl", "ls", "/tmp");
+  const copy = yield* Effect.fromOption(
+    Array.findFirst(String.split(copies, "\n"), (file) => /^wsctl-.+Z\.tar$/u.test(file)),
+  );
+  yield* composes("cp", `wsctl:/tmp/${copy}`, "backup.tar");
+  yield* composes("stop", "wsctl");
+  const anew = "dropdb --force wsctl && createdb --owner=wsctl wsctl";
+  yield* composes("exec", "--user=postgres", "database", "sh", "-c", anew);
+  yield* composeWith("backup.tar", "run", "--rm", "--no-deps", "--no-TTY", "wsctl", "restore", "-");
+  yield* composes("up", "--detach");
+  yield* eventually(isServing);
+  assert.strictEqual(yield* name, "Ada");
+  const restored = yield* status;
+  assert("findings" in restored);
+  assert.include(Array.map(restored.findings, Struct.get("_tag")), "WorkPaused");
 });
 
 /** Names what Node.js compiles for commands that end soon, as they know of no database. */
@@ -258,5 +291,9 @@ layer(NodeServices.layer, { excludeTestServices: true })("The image", (it) => {
 
   it.effect("names what others have made, with their licenses", withImage(named));
 
-  it.effect("is set up by a link in its log, goes to the next version, and comes back", withImage(tried), 900_000);
+  it.effect(
+    "is set up by a link in its log, goes to the next version and back, and comes back from a backup",
+    withImage(tried),
+    900_000,
+  );
 });

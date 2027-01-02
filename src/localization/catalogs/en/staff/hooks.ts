@@ -551,6 +551,7 @@ export const hooks = {
     BackupMade: "Backup created",
     BackupTaken: "Backup downloaded",
     ImportDone: "Records imported from another system",
+    WorkResumed: "Work resumed after a restore",
     VersionChanged: "wsctl updated",
   },
 };

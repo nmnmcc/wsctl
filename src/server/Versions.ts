@@ -78,7 +78,7 @@ const linkAll = Effect.fnUntraced(function* (from: string, to: string) {
 const backUp = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const name = String.replace(/\.tar$/, "")(archiveOf(yield* DateTime.now));
+  const name = String.replace(/\.tar$/, "")(archiveOf(yield* DateTime.now, { isSealed: false }));
   const place = path.join(yield* backups, name);
   yield* Effect.acquireRelease(
     files.makeDirectory(path.join(place, "attachments"), { recursive: true, mode: 0o700 }),

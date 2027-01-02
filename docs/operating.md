@@ -489,7 +489,8 @@ payment provider does not answer, nobody has told for two days [what a service
 uses](integrations.md#what-services-use) that is paid for by that, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
 ended, a [key or password](integrations.md#a-key-that-ends) at another service ends within two weeks or has ended, less is
 left [at a registrar](integrations.md#what-is-left-at-a-registrar) than the next renewals cost, something is in test mode, a task of the daily work has more to do than its
-[limit](#limits), wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours or nobody has set where they go, or
+[limit](#limits), a [backup](#how-often) that was planned is two hours late, nobody has set where they go, one could not be [restored to test
+it](#tested-every-week), work is [paused after a restore](#restore), or
 somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:
 
@@ -647,8 +648,8 @@ remind: Send reminders and overdue notices (2)
 
 With [Docker](installation.md#with-docker), that is `docker compose exec wsctl wsctl work remind --dry-run`.
 
-`work --help` has the names of all tasks. While wsctl does the daily work by itself, the command is refused with the
-code 65. Mails, and calls to panels and registrars, are only ordered by it as they are by the page, so wsctl has to run
+`work --help` has the names of all tasks. While wsctl does the daily work by itself, and until somebody lets work go on after a
+[restore](#restore), the command is refused with the code 65. Mails, and calls to panels and registrars, are only ordered by it as they are by the page, so wsctl has to run
 for them to happen. What the command has done is in **Operations → Automatic tasks → Runs** as well.
 
 With `--json` it answers in JSON on the standard output. `work --json` has `run`, with how much was `done` and how much has
@@ -669,7 +670,7 @@ A command that cannot do its work says why in a line, or in one line for each th
 | 0    | It was done. For `status` and `doctor`: all is well                                                                      |
 | 1    | wsctl runs, but there is something to look at. For `work`: something has failed. For `import`: something is refused      |
 | 64   | The command was typed wrong                                                                                              |
-| 65   | It is not possible, such as `rollback` without an update before, or `recover` with an unknown address                    |
+| 65   | It is not possible, such as `rollback` without an update before, or `restore` into a database that is not empty          |
 | 69   | The database does not answer, or something else listens on the port. It may help to try again later                      |
 | 70   | wsctl has made a mistake, or an update failed. `--log-level debug` shows where. `serve` writes it into the log by itself |
 | 78   | Something is missing or set up wrong. For `status`: the tables are not up to date                                        |
@@ -979,19 +980,17 @@ what it knows, and files wait for so long.
 Three things belong together:
 
 1. **The database.** It has everything but the files.
-2. **The directory `attachments` in `WSCTL_DATA_DIR`**, with the files of tickets and projects, attachments of mails, the files that customers
-   can download, pictures, and the logos and fonts of the look. Files in [file stores](#where-files-are-kept) are not there:
-   keep copies of them as the service allows, many keep versions of what is changed or deleted.
+2. **The files** of tickets and projects, attachments of mails, the files that customers can download, pictures, and the logos and
+   fonts of the look. They lie in the directory `attachments` in `WSCTL_DATA_DIR`, and in your [file stores](#where-files-are-kept).
 3. **The secret key.** Keep it somewhere else than the other two, since with all three one can read the passwords of your
    panels.
 
 ### Backups by wsctl
 
-On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work or at an hour that you choose, and sends
+On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day or [more often](#how-often), and sends
 it to a server by SFTP, into a [file store](#where-files-are-kept) or [into a directory](#into-a-directory). **Settings** on that page says
 where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
-does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any
-case. If you make copies in another way, choose **By other means** there: then nobody is told any more that there are none, and
+does the same without saving. If you make copies in another way, choose **By other means** there: then nobody is told any more that there are none, and
 wsctl does not look after yours. **Back up now** makes one at once. Only administrators who may do everything see the page. Each backup there has a
 button to download it, and each download is in the activity log.
 
@@ -1006,12 +1005,56 @@ A backup is one tar archive, named after the moment at which it was made, such a
 - `database.dump` is the whole database as `pg_dump --format=custom --no-owner` writes it. It holds everything: customers,
   invoices, tickets, the hashes of passwords, and the secrets that wsctl keeps sealed, such as the passwords of panels and
   the keys of payment providers and file stores.
-- `attachments/` holds the files that lie on this server. Files in file stores are not in it.
+- `attachments/` holds the files that lie on this server.
+- `stores/` holds the files that lie in file stores, in a folder for each store. wsctl has to load them for that every time. If that is
+  too much, or the service keeps copies itself, switch off **Include the files in file stores** in the settings. Then these files are not in the backup.
 
 It does not hold the [secret key](configuration.md#the-secret-key). Without the key, the sealed secrets in a backup cannot be read; with the key and a backup,
-anybody can read them. So keep the key elsewhere, and guard the backups as you guard the server.
+anybody can read them. So keep the key elsewhere, and guard the backups as you guard the server, or [encrypt](#encrypted) them.
 
 wsctl has [`pg_dump`](installation.md#what-you-need) make the dump. It gets the password of the database in its environment, where other users of the machine cannot see it.
+
+#### How often
+
+A backup is made after the daily work, or from an hour that you choose every 24, 12, 8, 6, 4, 3, 2 hours or every hour. What happened since
+the last one is lost if the server is. If wsctl did not run at the time, it makes the backup as soon as it does. **Operations →
+Status → Health** says so if none has come for two hours longer than you chose.
+
+All backups of the last two days stay. Of the days before, the last one of each stays, for as many days as you choose, and the newest stays in any case.
+The list says until when each one is kept.
+
+#### Encrypted
+
+Whoever gets to the place of your backups can read everything in them but the sealed secrets. To prevent that, have wsctl
+encrypt each backup for a public key of [age](https://age-encryption.org). Nobody can read one without the private key then, not even
+wsctl. **Create key pair** in the settings makes both in your browser and shows the private key once. wsctl never gets it. Or make them with the
+program yourself, and enter the public key:
+
+```bash
+age-keygen --output backup-key.txt
+```
+
+Keep the private key where neither a fire nor a thief takes it together with the server, and better in two places. **Without it, all encrypted
+backups are worthless**, and nobody can help. The names of these backups end in `.tar.age`. What you change holds from the next backup on.
+
+#### Tested every week
+
+Once a week, wsctl reads a backup that it has just made from its place, as you would after an accident, and restores it into a
+second database beside its own, which has the same name with `_test` at the end. It counts customers, invoices and files, looks whether a
+file is missing that the database names, and removes the second database again. The page shows what came of it, and **Operations → Status → Health** reports
+a test that failed. An encrypted backup is tested as well: wsctl encrypts each one for a second key too, which is only in its memory
+and is gone when the test is over.
+
+For the test, the user of the database has to be allowed to make one. If yours is not, allow it, or switch off **Weekly restore test**:
+
+```bash
+sudo -u postgres psql --command 'alter role wsctl createdb'
+```
+
+The test shows that the archive is whole and that PostgreSQL takes it. It does not show that you have the secret key and the
+private key of the backups. For that, [try it yourself](#try-it).
+
+#### The place
 
 For SFTP, wsctl signs in with a key of its own. **Create key** shows the line that goes into `~/.ssh/authorized_keys` of
 the user on that server. Enter the fingerprint of the server as `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows
@@ -1047,7 +1090,7 @@ ReadWritePaths=-/mnt/backups/wsctl
 
 ### Backups by hand
 
-Without wsctl, or more often than once a day, as root. With `umask 077` nobody else on the machine can read them:
+Without wsctl, as root. With `umask 077` nobody else on the machine can read them. Files in file stores are not in them:
 
 ```bash
 umask 077
@@ -1069,55 +1112,111 @@ recovery to a point in time.
 
 ### Restore
 
-1. Stop wsctl, so that it does not work on an old state.
-2. Restore the database into an empty one, and the files. From a backup that wsctl made:
+`wsctl restore` brings back everything from a backup that wsctl made: the database and the files. It works with the version
+of wsctl that made the backup and with every later one, and only into an empty database, so that nothing is overwritten by accident.
 
-   ```bash
-   umask 077
-   restore=$(mktemp --directory)
-   tar --extract --file=wsctl-20261221T030000Z.tar --directory="$restore"
-   sudo -u postgres createdb --owner=wsctl wsctl
-   sudo -u postgres pg_restore --no-owner --role=wsctl --dbname=wsctl < "$restore/database.dump"
-   cp --recursive "$restore/attachments" /var/lib/wsctl/
-   chown --recursive wsctl: /var/lib/wsctl/attachments
-   rm --recursive "$restore"
-   ```
-
-   From a backup by hand:
+1. Stop wsctl if it still runs, and [install it](installation.md) if the server is a new one. Give it the
+   [secret key](configuration.md#the-secret-key) that it had when the backup was made, in `/etc/wsctl/wsctl.env`. With Docker, that is `.env`, unless it is
+   the one in `secret-key` already. With another key wsctl does not start. If the key is lost, go on
+   [as described there](configuration.md#the-secret-key).
+2. Make an empty database, under another name if the old one is still there, and name it in `WSCTL_DATABASE_URL`:
 
    ```bash
    sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
-   sudo -u postgres pg_restore --dbname=wsctl < /var/backups/wsctl.dump
-   tar --extract --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl
    ```
 
-   With Docker, from a backup that wsctl made. The third line empties the database:
+3. Restore the backup, as the user that runs wsctl and with its environment, as for [other
+   commands](#on-the-command-line):
 
    ```bash
-   docker compose stop wsctl
-   docker compose up --detach --wait database
-   docker compose exec --user postgres database sh -c 'dropdb --force wsctl && createdb --owner=wsctl wsctl'
-   backup=wsctl-20261221T030000Z.tar
-   tar --extract --to-stdout --file="$backup" database.dump |
-     docker compose exec --no-TTY database pg_restore --no-owner --username=wsctl --dbname=wsctl
-   docker compose run --rm --no-deps --no-TTY --entrypoint tar wsctl --extract attachments < "$backup"
+   wsctl restore wsctl-20261221T030000Z.tar
    ```
 
-3. Put the secret key into `/etc/wsctl/wsctl.env` as it was when the backup was made. With Docker, that is `.env`, unless it is
-   the one in `secret-key` already. With another key wsctl does not start. If the key is lost, go on
-   [as described there](configuration.md#the-secret-key).
-4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
+   For an [encrypted](#encrypted) one, name the file with the private key:
+
+   ```bash
+   wsctl restore wsctl-20261221T030000Z.tar.age --key backup-key.txt
+   ```
+
+   Instead of a file, `-` reads the backup from the standard input, so that it never has to lie on this disk:
+
+   ```bash
+   ssh backups@nas.example.com cat backups/wsctl-20261221T030000Z.tar | wsctl restore -
+   ```
+
+4. Start wsctl. Everybody can sign in again, but **wsctl does not work by itself yet**: it sends no mails, calls no panel,
+   charges nobody and does no daily work. All pages for staff say so.
+5. Think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on
-     **Settings → Document numbers** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
+     **Settings → Document numbers**. PayPal refuses numbers that it has seen before anyway.
    - Payments that the payment providers took since then are missing. Enter them by hand, with the same provider and its
      reference: if the provider tells wsctl as well, the payment is booked only once.
    - Accounts and domains that were made since then exist at the panel and the registrar, but not in wsctl.
-5. Start wsctl. Jobs that were waiting when the backup was made are done now, so a mail may go out a second time.
+   - Jobs that waited when the backup was made are done once work goes on, so a mail may go out a second time. Look through
+     [what waits](#work-in-the-background) and delete what was done.
+6. Choose **Resume work** on **Operations → Status → Health**. Only administrators who may do everything can, and the activity log keeps who did.
 
-**Try a restore** before you need one, on another machine. Give that copy no way to the world: it would send mails, call your
-panels, registrars and payment providers, and take the messages out of your mailboxes. Cut it off from the network, or only
-look at the database. The tests of wsctl restore a backup that it made, but only yours shows that yours can be restored.
-Enter the day of it in the settings of **Operations → Status → Backups**, and the page shows when you did it the last time.
+With [Docker](installation.md#with-docker), the database of a new installation is empty until wsctl starts for the first time. So start
+only the database, restore, and then start everything:
+
+```bash
+docker compose up --detach --wait database
+docker compose run --rm --no-deps --no-TTY wsctl restore - < wsctl-20261221T030000Z.tar
+docker compose up --detach
+```
+
+If wsctl ran there before, this empties the database first. **It removes all that is in it:**
+
+```bash
+docker compose stop wsctl
+docker compose exec --user postgres database sh -c 'dropdb --force wsctl && createdb --owner=wsctl wsctl'
+```
+
+For an encrypted backup, lend the file with the private key to the container:
+
+```bash
+docker compose run --rm --no-deps --no-TTY --volume "$PWD/backup-key.txt:/backup-key.txt:ro" \
+  wsctl restore - --key /backup-key.txt < wsctl-20261221T030000Z.tar.age
+```
+
+What the command says:
+
+- It names the moment to which everything is back, and what this machine lacks, as `wsctl doctor` does.
+- Files that lay in a file store stay there if the store still has them. Those that it no longer has, and those of a store that does
+  not answer, are put on this machine. You can [move them](#where-files-are-kept) again later.
+- If the backup is from an earlier version, the tables are brought to the current one.
+- If the database is not restored to its end, it is as empty as before. If only files are missing after a disturbance, run the same command again.
+
+#### By hand
+
+A backup that wsctl made is an ordinary archive. So it can be restored without wsctl too:
+
+```bash
+umask 077
+restore=$(mktemp --directory)
+tar --extract --file=wsctl-20261221T030000Z.tar --directory="$restore"
+sudo -u postgres createdb --owner=wsctl wsctl
+sudo -u postgres pg_restore --no-owner --role=wsctl --dbname=wsctl < "$restore/database.dump"
+cp --recursive "$restore/attachments" /var/lib/wsctl/
+chown --recursive wsctl: /var/lib/wsctl/attachments
+rm --recursive "$restore"
+```
+
+`age --decrypt --identity backup-key.txt` opens an encrypted one first. From a [backup by hand](#backups-by-hand):
+
+```bash
+sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
+sudo -u postgres pg_restore --dbname=wsctl < /var/backups/wsctl.dump
+tar --extract --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl
+```
+
+After that **wsctl works as soon as it starts**, and does not wait for anybody. So see to the fifth step above before.
+
+#### Try it
+
+Restore a backup yourself before you need to, on another machine: only that shows that you have both keys, and how long it takes. wsctl
+does nothing there until somebody chooses **Resume work**, so leave that alone. But whoever opens pages and presses buttons there can still reach your panels,
+registrars and payment providers, so cut that copy off from the network, or only look at it.
 
 ## Updates
 

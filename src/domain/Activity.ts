@@ -1022,7 +1022,7 @@ export const Activity = Schema.TaggedUnion({
   /** Staff have let a file through that the scanner had kept from everyone. */
   FileReleased: { name: Schema.String },
   /** Copies go somewhere else from then on, or nowhere, and stay there for so many days. */
-  BackupsPlanned: { where: Schema.NullOr(Text), keepDays: Schema.Int },
+  BackupsPlanned: { where: Schema.NullOr(Text), keepDays: Schema.Int, isSealed: Schema.Boolean },
   /** wsctl signs in to SFTP servers with a new key from then on. */
   BackupKeyMade: {},
   BackupMade: { name: Text, size: Schema.Int },
@@ -1031,6 +1031,8 @@ export const Activity = Schema.TaggedUnion({
   /** Records of another system were taken over: so many that are new. */
   ImportDone: { source: Text, added: Schema.Int },
   /** Another version of wsctl has taken over, or others of its plugins. The backup was made before, and is the way back. */
+  /** A backup was restored, and wsctl works again by itself. */
+  WorkResumed: { madeAt: Schema.DateTimeUtc },
   VersionChanged: { from: Schema.NullOr(Text), to: Text, backup: Text },
 });
 export type Activity = typeof Activity.Type;

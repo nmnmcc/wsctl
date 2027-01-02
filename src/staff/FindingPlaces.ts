@@ -56,6 +56,8 @@ export const placeOf = Finding.match({
   ProxyUnknown: () => null,
   ClocksApart: () => null,
   TestMode: () => ({ tag: "Connections" as const, href: StaffRoute.Connections.href() }),
+  WorkPaused: () => ({ tag: "Health" as const, href: StaffRoute.Health.href() }),
+  RestoreFailed: () => ({ tag: "Backups" as const, href: StaffRoute.Backups.href() }),
   BackupLate: ({ isPlanned }) => ({
     tag: "Backups" as const,
     href: StaffRoute.Backups.href({ search: isPlanned ? {} : { do: "settings" } }),

@@ -151,6 +151,8 @@ export const rule: Messages["rule"] = {
   attachments_too_many: "Zu viele Dateien auf einmal",
   backup_directory_missing: "WSCTL_BACKUP_DIR auf dem Server nicht gesetzt",
   sftp_key_missing: "Schlüssel von wsctl fehlt",
+  recipient_unfit: "Öffentlicher Schlüssel ungültig",
+  work_paused: "Arbeit seit einer Wiederherstellung angehalten",
   delivery_server_missing: "Kein SFTP-Server für Berichte",
   canned_reply_in_use: "Eine Regel oder geplante Aktion sendet diesen Textbaustein",
   delivery_server_in_use: "Regelmäßige Berichte gehen an diesen Server",

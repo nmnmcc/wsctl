@@ -8,6 +8,8 @@ export const health: StaffTexts["health"] = {
     well: "Tout est en ordre",
     fine: "En ordre",
     check: {
+      WorkPaused: "Travail en arrière-plan",
+      RestoreFailed: "Tests de restauration",
       BackupDirectoryClosed: "Répertoire des sauvegardes",
       SecretsLost: "Clé des secrets enregistrés",
       KeyReplaced: "Ancienne clé des secrets enregistrés",
@@ -133,8 +135,8 @@ export const health: StaffTexts["health"] = {
     TestMode: (name: string) => `${name} en mode test`,
     BackupLate: {
       none: "Aucune sauvegarde configurée ; toutes les factures et tous les clients sont sur un seul disque",
-      never: "Aucune sauvegarde ; une prévue chaque jour",
-      since: (moment: string) => `Dernière sauvegarde le ${moment} ; une prévue chaque jour`,
+      never: "Aucune sauvegarde, alors qu’une est attendue",
+      since: (moment: string) => `Dernière sauvegarde le ${moment} ; la suivante est en retard`,
     },
     TaskHeldBack: (task: string, count: string, limit: string) =>
       `${task} : ${count} éléments, limite ${limit} ; en attente de validation`,
@@ -167,6 +169,21 @@ export const health: StaffTexts["health"] = {
         many: `Écart de ${seconds.text} secondes entre les horloges de wsctl et de sa base de données`,
         other: `Écart de ${seconds.text} secondes entre les horloges de wsctl et de sa base de données`,
       }),
+    WorkPaused: (moment: string) =>
+      `Suspendu depuis la restauration de la sauvegarde du ${moment} ; aucun e-mail, prélèvement ni changement sur les serveurs avant la reprise`,
+    resume: "Reprendre le travail",
+    resumeConsequence:
+      "Les tâches en attente commencent aussitôt ; des e-mails antérieurs à la sauvegarde peuvent partir une seconde fois",
+    resumed: "Travail repris",
+    RestoreFailed: {
+      trouble: (moment: string, why: string) => `Sauvegarde du ${moment} non restaurée lors de son test (${why})`,
+      lost: (files: Count, moment: string) =>
+        plural(files, {
+          one: `${files.text} fichier manquant dans la sauvegarde du ${moment}`,
+          many: `${files.text} de fichiers manquants dans la sauvegarde du ${moment}`,
+          other: `${files.text} fichiers manquants dans la sauvegarde du ${moment}`,
+        }),
+    },
     copy: "Copier en JSON",
     download: "Télécharger (JSON)",
     checkAgain: "Vérifier à nouveau",

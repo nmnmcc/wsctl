@@ -211,8 +211,8 @@ export interface Change<Whole> {
 /** Makes such a change. */
 export type Tell<Whole> = (values: Whole, draft?: Readonly<Record<string, string>>) => Change<Whole>;
 
-/** What controls need besides the form: the words for the reader, what they may do, and to live as long as they are there. */
-type Needs = Component.Shared.Of<typeof Rights | typeof Words> | Scope.Scope;
+/** What controls need besides the form: the words for the reader, what they may do, where to tell of something, and to live as long as they are there. */
+type Needs = Component.Shared.Of<typeof Rights | typeof ToastProvider | typeof Words> | Scope.Scope;
 
 /** What fields draw within a form. */
 export type Drawn<M> = View.Content<M, Needs | Component.Shared<string>>;

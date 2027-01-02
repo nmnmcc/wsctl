@@ -455,7 +455,8 @@ This is so for
   [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
   or have wsctl forget what they left, who publish changes of **Sign-in and security**, **Search, statistics,
-  scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a customer.
+  scripts** and **Data retention**, who take a copy of the database or of all that is kept about a customer, and who
+  let work go on after a [restore](operating.md#restore).
 
 Whoever leads the mail of a domain elsewhere reads the links in it, and gets with them into every account that has an address
 there. That is why its records are among these. Going to the panel of a service is not, as customers do that all the time:
@@ -1180,7 +1181,7 @@ ERROR:  credit is the sum of the credit entries
 - Install only [plugins](plugins.md) whose source you have read, or whose authors you trust as you trust wsctl. A plugin
   runs with all the rights of wsctl.
 - Give each colleague an account and a role of their own.
-- Make [backups](operating.md#backups), and try to restore one.
+- Make [backups](operating.md#backups), [encrypt](operating.md#encrypted) them, and try to restore one.
 - If you take in [tickets by mail](mail.md#tickets-by-mail), let the mail server check who a message is from.
   Administrators can [answer by mail](mail.md#staff-answer-by-mail), which takes their address and what stands in the
   mail that wsctl sent to them. Ask your colleagues not to forward such mails to others.

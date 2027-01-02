@@ -544,6 +544,7 @@ export const hooks: StaffTexts["hooks"] = {
     BackupMade: "已完成備份",
     BackupTaken: "已下載備份",
     ImportDone: "已從其他系統匯入資料",
+    WorkResumed: "還原備份後繼續工作",
     VersionChanged: "已更新 wsctl",
   },
 };
