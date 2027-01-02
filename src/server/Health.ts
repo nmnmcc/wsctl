@@ -13,6 +13,7 @@ import {
   type Health,
   type Holding,
   type Lacking,
+  problemsIn,
   type Program,
   Step,
   type StepState,
@@ -31,7 +32,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as Backups from "./Backups.ts";
 import * as Connections from "./Connections.ts";
 import * as DailyHistory from "./DailyHistory.ts";
-import { beyond } from "./database/Changes.ts";
+import { beyond, lately } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DownloadVersions from "./DownloadVersions.ts";
@@ -283,6 +284,14 @@ const looked = Effect.gen(function* () {
   return found;
 });
 
+const findingsOf = (found: Looked): ReadonlyArray<Finding> =>
+  Array.flatMap(checks, (check): ReadonlyArray<Finding> => found[check] ?? []);
+
+/** How much there is to look after. Every page for staff asks for it, so it is not looked at anew for each of them. */
+export const problems = lately(Effect.map(looked, (found) => problemsIn(findingsOf(found)))).pipe(
+  Effect.withSpan("Health.problems"),
+);
+
 /** What the database says of itself, in one row. */
 const told = <A>(schema: Schema.Codec<A, unknown>, question: SQL) =>
   Database.use(({ stream }) =>
@@ -317,11 +326,11 @@ export const state = Effect.gen(function* () {
   const { bytes: fileBytes, files } = yield* Stores.total;
   const backups = yield* Backups.state;
   const daily = yield* DailyHistory.state;
-  const kinds = yield* looked;
+  const found = yield* looked;
   return {
     program: yield* program,
-    findings: Array.flatMap(checks, (check): ReadonlyArray<Finding> => kinds[check] ?? []),
-    fine: Array.filter(checks, (check) => kinds[check]?.length === 0),
+    findings: findingsOf(found),
+    fine: Array.filter(checks, (check) => found[check]?.length === 0),
     vitals: {
       databaseBytes,
       disk: yield* footing.disk,

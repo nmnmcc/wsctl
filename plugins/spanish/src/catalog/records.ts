@@ -5,6 +5,7 @@ import {
   endonymOf,
   firstWay,
   type Format,
+  type KeyReplaced,
   listed,
   type Messages,
   outlineOf,
@@ -139,6 +140,7 @@ export const records: Messages["records"] = {
   affiliate: "cuenta de afiliado",
   announcement: "anuncio",
   apiKey: "clave de API",
+  accountKey: "clave de API de la cuenta",
   article: "artículo",
   block: "regla de bloqueo",
   trustedNetwork: "red permitida",
@@ -240,6 +242,10 @@ const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string
 
 const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
   format.list(permissions.map((each) => vocabulary.contactPermission[each]));
+
+/** The same for the key of an administrator and that of an account. */
+const keyReplaced = ({ day }: Format, what: string, { name, until }: KeyReplaced): string =>
+  `${what} ${name} sustituida; la anterior funciona hasta el ${day(until)}`;
 
 export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCreated: ({ total }) => `Borrador de factura de ${format.money(total)} creado`,
@@ -845,8 +851,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ApplicationAllowed: ({ name }) => `Aplicación ${name} permitida`,
   ApplicationWithdrawn: ({ name }) => `Acceso de ${name} retirado`,
   ApplicationSecretRenewed: ({ name }) => `Secreto de ${name} renovado`,
-  ApiKeyReplaced: ({ name, until }) =>
-    `Clave de API ${name} sustituida; la anterior funciona hasta el ${format.day(until)}`,
+  ApiKeyReplaced: (replaced) => keyReplaced(format, "Clave de API", replaced),
+  AccountKeyReplaced: (replaced) => keyReplaced(format, "Clave de API de la cuenta", replaced),
   SecretReplaced: ({ name, secret }) => `Dato secreto “${secret}” de ${name} sustituido`,
   SigningKeyReplaced: () => "Clave de firma para aplicaciones sustituida",
   CalendarShared: () => "Dirección iCal del calendario creada",
@@ -910,6 +916,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoRemoved: ({ todo }) => `Tarea “${todo}” eliminada`,
   RecordSaved: ({ record, name }) => `Registro guardado: ${records[record]} “${name}”`,
   IssueTold: ({ name, status }) => `Incidente de red “${name}”: ${vocabulary.issueStatus[status]}`,
+  PageAdded: ({ name }) => `Página “${name}” creada`,
+  PagePublished: ({ name, number }) => `Versión ${number} de la página “${name}” publicada`,
+  PageWithdrawn: ({ name }) => `Página “${name}” retirada`,
   VersionReleased: ({ name, number }) =>
     number === null ? `Nueva versión de “${name}” publicada` : `Versión ${number} de “${name}” publicada`,
   VersionWithdrawn: ({ name, number }) =>

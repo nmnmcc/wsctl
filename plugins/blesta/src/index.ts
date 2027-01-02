@@ -7,6 +7,7 @@ import { texts } from "./texts.ts";
 
 export default Plugin.make({
   name: "blesta",
+  manual: "https://nmnmcc.github.io/wsctl/docs/moving-in/#from-a-blesta",
   texts,
   provides: { importers: { blesta: Importer.make({ settings, read }) } },
 });

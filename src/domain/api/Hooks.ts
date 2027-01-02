@@ -95,8 +95,6 @@ export class HooksApi extends HttpApiGroup.make("hooks")
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Sends the event `HookTested`, even if the hook is off. */
-    HttpApiEndpoint.post("test", "/hooks/:id/tests", { params: hook, error }).annotate(NeedsOfStaff, "settings.change"),
     /**
      * Makes a new secret, which is not shown again. For as many days as you say, events are signed with the one before
      * as well.

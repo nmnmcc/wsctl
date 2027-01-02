@@ -8,7 +8,7 @@ import { Failure } from "#components/Failure";
 import { Files } from "#components/Files";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
-import { acceptedTypes, addressOf, LookFile, LookFileKind, type LookFileType } from "#domain/Look";
+import { acceptedTypes, addressOf, isPicture, LookFile, LookFileKind, type LookFileType } from "#domain/Look";
 import { addressIn } from "#domain/Site";
 
 import { commands } from "../../Client.ts";
@@ -100,6 +100,8 @@ const LookFileRow = Html.component({
     /** What visitors see, and what they would see if the draft held. */
     published: Named,
     wanted: Named,
+    /** What stands there without a file of its own, if there is a logo. */
+    otherwise: Schema.NullOr(Schema.Literals(["logo", "name"])),
   }),
   model: Schema.Struct({ submission: Submission }),
   message: Message,
@@ -132,10 +134,10 @@ const LookFileRow = Html.component({
   },
   view: (h, { submission }) => {
     const { texts, visit, words } = h.reads;
-    const { kind, published, wanted } = h.props;
+    const { kind, otherwise, published, wanted } = h.props;
     const { common } = words.messages;
     const { help, label } = texts.settings.setting[kind];
-    const { choose, replace } = texts.setup.look;
+    const { choose, otherwise: instead, replace } = texts.setup.look;
     const about = `look-${kind}-about`;
     const isWaiting = !Equal.equals(published, wanted);
     const isBusy = submission._tag === "Pending";
@@ -149,7 +151,9 @@ const LookFileRow = Html.component({
           .id(about)
           .children(
             wanted === null
-              ? help
+              ? otherwise === null
+                ? help
+                : `${instead[otherwise]} · ${help}`
               : h.a.attrs({ href: addressIn(visit.site, addressOf(wanted)), target: "_blank" }).children(wanted.name),
           ),
         Outcome(h, words, submission),
@@ -178,6 +182,13 @@ const LookFileRow = Html.component({
 /** The file of each kind, if there is one. */
 const Each = Schema.Struct({ logo: Named, darkLogo: Named, paperLogo: Named, icon: Named, typeface: Named });
 
+/** What stands where a logo has no file of its own. */
+const otherwiseOf = (kind: LookFileKind, { logo }: typeof Each.Type) => {
+  if (logo === null) return null;
+  if (kind === "darkLogo") return "logo";
+  return kind === "paperLogo" ? (isPicture(logo) ? "logo" : "name") : null;
+};
+
 export const LookFiles = Html.component({
   name: "LookFiles",
   props: Schema.Struct({ published: Each, wanted: Each }),
@@ -192,13 +203,14 @@ export const LookFiles = Html.component({
       const { published, wanted } = h.props;
       return h.section.children(
         h.h2(h.reads.texts.setup.settings.groups.files),
-        h.ul
-          .class("lines")
-          .children(
-            ...Array.map(LookFileKind.literals, (kind) =>
-              LookFileRow(h, { key: kind, props: { kind, published: published[kind], wanted: wanted[kind] } }),
-            ),
+        h.ul.class("lines").children(
+          ...Array.map(LookFileKind.literals, (kind) =>
+            LookFileRow(h, {
+              key: kind,
+              props: { kind, published: published[kind], wanted: wanted[kind], otherwise: otherwiseOf(kind, wanted) },
+            }),
           ),
+        ),
       );
     },
   })

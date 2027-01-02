@@ -11,12 +11,15 @@ import * as Setting from "#plugin/Setting";
 import * as Connections from "#server/Connections";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
+import * as Stores from "#server/stores/Stores";
 
+import * as S3 from "../support/s3.ts";
 import * as World from "../support/world.ts";
 
 const pluginNamed = (name: string) =>
@@ -86,7 +89,7 @@ const ownBank = Plugin.make({
           label: "Our bank by card",
           about: "The same bank, which takes cards.",
           pay: "Pay by card",
-          settings: { shop: { label: "Shop" }, fees: { label: "Fees" } },
+          settings: { shop: { label: "Shop" }, taxes: { label: "Taxes" } },
         },
       },
     },
@@ -109,7 +112,7 @@ const ownBank = Plugin.make({
       "card-bank": Gateway.make({
         settings: Schema.Struct({
           shop: Setting.Line.check(Schema.isPattern(/^[A-Z]{2}-\d+$/u, Setting.like("MI-1234567"))),
-          fees: Setting.Percentages,
+          taxes: Setting.TaxNames,
         }),
         means: "online",
         open: () => Effect.succeed({ checkout: () => Failure.unsupported("Nobody pays here.") }),
@@ -196,14 +199,14 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), {
 
     test.effect("are told apart by what is wrong with each", () =>
       Effect.gen(function* () {
-        const settings = { shop: "1234567", fees: "10 5\nabc" };
+        const settings = { shop: "1234567", taxes: "20 VAT on Income\nabc" };
         const save = operation(Payments.saveGateway({ name: "card-bank", enabled: true, settings }));
         World.isWith(yield* Effect.flip(save), {
           rule: "module_settings_unfit",
-          detail: "Shop and Fees",
+          detail: "Shop and Taxes",
           problems: {
             "settings.shop": { _tag: "NotLike", like: "MI-1234567" },
-            "settings.fees": { _tag: "WrongLine", line: 2, text: "abc", shape: "percentages" },
+            "settings.taxes": { _tag: "WrongLine", line: 2, text: "abc", shape: "tax_names" },
           },
         });
       }),
@@ -261,6 +264,38 @@ layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
       yield* Plugins.switchTo("vies", false);
       World.isWith(yield* pluginNamed("vies"), { enabled: false });
       World.isWith(yield* Effect.flip(Plugins.switchTo("worldpay", false)), { _tag: "NotFound" });
+    }),
+  );
+
+  test.effect("say of what they bring whether the operator uses it", () =>
+    Effect.gen(function* () {
+      const used = Effect.map(inquiry(Plugins.list), ({ plugins }) =>
+        Array.flatMap(plugins, ({ modules }) =>
+          Array.filterMap(modules, ({ isInUse, kind, name }) =>
+            isInUse === true ? Result.succeed(`${kind}:${name}`) : Result.failVoid,
+          ),
+        ),
+      );
+      const before = yield* used;
+      assert.notInclude(before, "taxService:taxjar");
+      assert.notInclude(before, "fileStore:s3");
+
+      const taxjar = { name: "taxjar", settings: { token: "one", taxCode: "", sandbox: false } };
+      yield* Modules.save("taxService", { ...taxjar, enabled: true });
+      yield* Stores.add({
+        name: "Files",
+        service: "s3",
+        settings: { ...S3.keys, endpoint: "https://s3.eu-west-1.example", region: "eu-west-1", bucket: "files" },
+      });
+      assert.sameMembers(yield* used, [...before, "taxService:taxjar", "fileStore:s3"]);
+
+      // An account that is switched off is set up, and yet nobody uses it.
+      yield* Modules.save("taxService", { ...taxjar, enabled: false });
+      assert.sameMembers(yield* used, [...before, "fileStore:s3"]);
+
+      // A language is there as soon as its plugin is.
+      const spanish = yield* pluginNamed("spanish");
+      assert.deepStrictEqual(Array.map(spanish?.modules ?? [], Struct.get("isInUse")), [null]);
     }),
   );
 

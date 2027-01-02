@@ -30,6 +30,10 @@
     gap: var(--sections);
   }
 }
+/* The end of a page for staff has the buttons of its form, which no message at the bottom may cover. */
+.office-page > .content {
+  padding-block-end: 6.5rem;
+}
 @media (width < 37.5rem) {
   .content {
     padding-block: 1.25rem 2rem;

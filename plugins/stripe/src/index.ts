@@ -10,6 +10,7 @@ import { texts } from "./texts.ts";
 
 export default Plugin.make({
   name: "stripe",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#stripe",
   texts,
   provides: { gateways: { stripe }, taxServices: { "stripe-tax": taxes } },
 });

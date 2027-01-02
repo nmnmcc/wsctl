@@ -129,6 +129,7 @@ export const titles = {
   NetworkIssue: "Network issue",
   Products: "Products",
   ImportPackages: "Import packages",
+  NewProduct: "New product",
   Product: "Product",
   ProductContent: "Content of a product",
   ProductPrices: "Prices of a product",

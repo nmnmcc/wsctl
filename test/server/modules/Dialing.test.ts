@@ -46,7 +46,10 @@ layer(Layer.empty, { excludeTestServices: true, timeout: "30 seconds" })("Asking
       assert.strictEqual(certificate?.problem, "DEPTH_ZERO_SELF_SIGNED_CERT");
 
       const nobody = yield* knock(here, 1);
-      assert.deepStrictEqual(nobody.trouble, { step: "connect", detail: "ECONNREFUSED" });
+      assert.deepStrictEqual(nobody.trouble, {
+        step: "connect",
+        detail: "127.0.0.1 refuses the connection (ECONNREFUSED).",
+      });
       const nowhere = yield* knock(HostName.make("nowhere.invalid"), 443);
       assert.strictEqual(nowhere.trouble?.step, "resolve");
       assert.isNull(nowhere.address);

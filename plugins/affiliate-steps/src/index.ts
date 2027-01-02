@@ -36,6 +36,7 @@ export const steps = Decider.make({
 
 export default Plugin.make({
   name: "affiliate-steps",
+  manual: "https://nmnmcc.github.io/wsctl/docs/billing/#rules-of-your-own",
   texts,
   provides: { deciders: { "affiliate-steps": steps } },
 });

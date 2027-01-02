@@ -15,13 +15,13 @@ export const noticesFile = (
     reader,
     `notices ${name}`,
     Stream.fromIterable(Array.flatMap(notices, proofsOf)),
-    ({ texts: { logs, sales, titles }, timeOf, words }) => [
+    ({ texts: { logs, sales, titles }, timed, words }) => [
       [titles.Domain, () => words.format.host(name)],
       [sales.domain.notices.message, ({ message }) => sales.domain.notices.about[message]],
       [sales.domains.expiresOn, ({ expiresOn }) => expiresOn],
       [sales.domain.notices.days, ({ days }) => days],
       [logs.mails.to, ({ mail }) => mail.recipient],
-      [logs.when, ({ createdAt, mail }) => timeOf(mail.sentAt ?? createdAt)],
+      timed(logs.when, ({ createdAt, mail }) => mail.sentAt ?? createdAt),
       [logs.calls.result, ({ mail }) => logs.mails.states[mailStateOf(mail)]],
     ],
   );

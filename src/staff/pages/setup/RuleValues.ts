@@ -306,7 +306,13 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
             {
               address: contact.address,
               names: Array.filter(
-                [contact.givenName, contact.familyName, contact.organization, contact.email, contact.phone],
+                [
+                  contact.givenName,
+                  contact.familyName,
+                  contact.organization,
+                  contact.email,
+                  format.phone(contact.phone),
+                ],
                 String.isNonEmpty,
               ),
             },

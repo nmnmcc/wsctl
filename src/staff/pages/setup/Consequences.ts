@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import { WrittenAddress } from "#components/Address";
 import { reached } from "#components/Show";
 import { Address } from "#domain/Address";
+import * as Phone from "#domain/Phone";
 import type { SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -34,7 +35,12 @@ export const Letterhead = <M>(
           .children(
             ...Array.map(
               Array.filter(
-                [companyEmail ?? "", companyPhone ?? "", companyTaxId, companyRegistration],
+                [
+                  companyEmail ?? "",
+                  Phone.formatIn(companyAddress?.country, companyPhone ?? ""),
+                  companyTaxId,
+                  companyRegistration,
+                ],
                 String.isNonEmpty,
               ),
               (line, index) => h.div.key(`${index}`).children(line),

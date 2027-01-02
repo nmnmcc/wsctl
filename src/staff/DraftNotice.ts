@@ -8,24 +8,23 @@ import { LinkButton } from "#components/Button";
 import { Icon } from "#components/Icon";
 import { Words } from "#components/Words";
 
-import { draftLabel, GetSetupState } from "./pages/setup/Parts.ts";
+import { GetSetupState } from "./pages/setup/Parts.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
-import { Visit } from "./Visit.ts";
 
 export const DraftNotice = Html.component({
   name: "DraftNotice",
   props: Schema.Struct({}),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { texts: Texts, visit: Visit, words: Words },
+  reads: { texts: Texts, words: Words },
   queries: { state: { query: GetSetupState, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { versions } = texts.setup;
       const { drafts } = Option.getOrElse(AsyncResult.value(h.queries.state), () => ({ drafts: 0 }));
       const count = words.format.count(drafts);
@@ -37,7 +36,7 @@ export const DraftNotice = Html.component({
             .children(
               Icon(h, "edit"),
               h.p(versions.unused(count)),
-              LinkButton(h, { label: draftLabel(texts, visit.may, count), href: StaffRoute.SettingsDraft.href() }),
+              LinkButton(h, { label: texts.titles.SettingsDraft, href: StaffRoute.SettingsDraft.href() }),
             ),
       );
     },

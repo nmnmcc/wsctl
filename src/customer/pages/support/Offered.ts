@@ -14,7 +14,8 @@ import { Words } from "#components/Words";
 import { KeptDomain } from "#domain/Cart";
 import { WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { linksOf } from "#domain/Markdown";
-import type { SiteView } from "#domain/Site";
+import { addressIn, type SiteView } from "#domain/Site";
+import { isPageHere } from "#domain/Text";
 
 import { Basket, Change, changing } from "../../Basket.ts";
 import { toCart } from "../../CartSheet.ts";
@@ -42,7 +43,9 @@ const nameIn = (place: Place) =>
 export const placesIn = (site: Pick<SiteView, "url">, message: string): ReadonlyArray<Place> =>
   Array.filter(
     Array.flatMap(linksOf(message), (link) =>
-      Option.toArray(Option.filter(pageAt(link, new URL(site.url)), Schema.is(Place))),
+      Option.toArray(
+        Option.filter(pageAt(isPageHere(link) ? addressIn(site, link) : link, new URL(site.url)), Schema.is(Place)),
+      ),
     ),
     (place) => place._tag === "Product" || Option.isSome(nameIn(place)),
   );

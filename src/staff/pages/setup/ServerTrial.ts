@@ -1,5 +1,5 @@
 /** How the test of a server that is not added yet went, and what to do about its certificate. */
-import { Array, Duration, Option, Record, Schema } from "effect";
+import { Array, Duration, Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -49,21 +49,6 @@ export const TrialState = <M>(
   return trouble === null
     ? Status(h, "good", took === null ? own.good : own.works(format.duration(Duration.millis(took))))
     : Status(h, "bad", own.bad);
-};
-
-/** What the usual codes of a failed connection mean. All others are shown as they are. */
-const faults: Readonly<Record<string, keyof StaffTexts["setup"]["servers"]["trial"]["faults"]>> = {
-  ENOTFOUND: "unknown",
-  ECONNREFUSED: "refused",
-  ETIMEDOUT: "silent",
-  EHOSTUNREACH: "silent",
-  DEPTH_ZERO_SELF_SIGNED_CERT: "selfSigned",
-  SELF_SIGNED_CERT_IN_CHAIN: "selfSigned",
-  CERT_HAS_EXPIRED: "expired",
-  ERR_TLS_CERT_ALTNAME_INVALID: "otherName",
-  UNABLE_TO_GET_ISSUER_CERT: "otherIssuer",
-  UNABLE_TO_GET_ISSUER_CERT_LOCALLY: "otherIssuer",
-  UNABLE_TO_VERIFY_LEAF_SIGNATURE: "otherIssuer",
 };
 
 const Message = UiSchema.TaggedEnum({ Sent: { trial: ServerTrial } });
@@ -121,12 +106,7 @@ export const TrialResult = Html.component({
               {
                 name: own.value,
                 cell: ({ index, step }) =>
-                  trouble === null || index !== stopped
-                    ? (known[step] ?? "–")
-                    : Option.match(Record.get(faults, trouble.detail), {
-                        onNone: () => answerText(messages, trouble.detail),
-                        onSome: (fault) => own.faults[fault],
-                      }),
+                  trouble === null || index !== stopped ? (known[step] ?? "–") : answerText(messages, trouble.detail),
               },
             ],
           }),

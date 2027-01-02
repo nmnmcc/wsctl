@@ -54,7 +54,13 @@ layer(services, {
 
       // It is tried before anybody saves it.
       yield* press("Try");
-      yield* asked(() => page.getByText("Emails", { exact: true }).waitFor());
+      const hits = page.getByRole("term").filter({ hasText: /^Emails$/u });
+      yield* asked(() => hits.waitFor());
+      // What it hits is said of the rule that was tried, and of no other.
+      yield* asked(() => page.getByLabel("Value", { exact: true }).first().fill("3"));
+      yield* asked(() => hits.waitFor({ state: "hidden" }));
+      yield* asked(() => page.getByLabel("Value", { exact: true }).first().fill("2"));
+      yield* asked(() => hits.waitFor());
       assert.lengthOf(yield* rules, 1);
 
       yield* press("Save");

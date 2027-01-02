@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { hetzner } from "./Hetzner.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "hetzner", texts, provides: { panels: { hetzner } } });
+export default Plugin.make({
+  name: "hetzner",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#hetzner-cloud",
+  texts,
+  provides: { panels: { hetzner } },
+});

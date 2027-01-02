@@ -64,7 +64,7 @@ export const ServiceAddresses = Html.component({
   props: Schema.Struct({
     id: ServiceId,
     serverId: Schema.NullOr(ServerId),
-    /** Whether it can get one, as long as it has not ended. */
+    /** Whether it can get one, as long as it has not ended and is on a server. */
     isOpen: Schema.Boolean,
     /** Whether the form for that is open. */
     isGiving: Schema.Boolean,
@@ -99,7 +99,8 @@ export const ServiceAddresses = Html.component({
         Order.Boolean,
       );
       const [likely] = ranges;
-      if (Array.isReadonlyArrayEmpty(entries) && likely === undefined) return h.div();
+      // What is on no server may still have one from when it was something else.
+      if (Array.isReadonlyArrayEmpty(entries) && (likely === undefined || !isOpen)) return h.div();
       const back = StaffRoute.Service.href({ params: { id } });
       return h.div.class("as-is").children(
         Part(

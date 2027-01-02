@@ -51,7 +51,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A server",
       yield* asked(() => field(/^Username/u).fill("root"));
       yield* asked(() => main.getByLabel("API token", { exact: true }).fill("token"));
       yield* press(page, "Test connection");
-      yield* seen(page, "Self-signed");
+      yield* seen(page, /^127\.0\.0\.1 shows a self-signed certificate/u);
       assert.include(yield* asked(() => row("Sign-in").innerText()), "Not run");
       yield* looksRight;
 
@@ -125,7 +125,16 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A server",
       yield* press(page, "Test connection");
       yield* seen(page, "Not run");
       yield* looks(page, problems);
+
+      // What was found out about one server says nothing of another one, which can be added only once it was tried itself.
+      const anyway = page.getByRole("button", { name: "Add without connection" });
+      yield* asked(() => field(/^Host name/u).fill("127.0.0.2"));
+      yield* asked(() => anyway.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => main.getByText("Not run", { exact: true }).count()), 0);
+      yield* press(page, "Test connection");
+      yield* seen(page, "Not run");
       yield* press(page, "Add without connection");
+      yield* seen(page, "127.0.0.2");
       yield* asked(() => field(/^Name$/u).fill("Yokohama 1"));
       assert.isFalse(yield* asked(() => page.getByLabel("Accept new services").isChecked()));
       yield* looks(page, problems);

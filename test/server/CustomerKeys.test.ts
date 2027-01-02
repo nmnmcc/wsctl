@@ -10,6 +10,7 @@ import { TestClock } from "effect/testing";
 import { CustomerAccess, CustomerInPerson, WhileLooking } from "#domain/api/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import { Forbidden, Unauthorized } from "#domain/Errors";
+import type { EventArea } from "#domain/Hooks";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { CustomerKeyInput } from "#domain/Keys";
 import { Placement } from "#domain/Orders";
@@ -20,6 +21,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Keys from "#server/Keys";
+import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
 
@@ -68,6 +70,12 @@ const bodyOf = <A, I>(answer: Response, schema: Schema.Codec<A, I>) =>
   Effect.flatMap(
     Effect.promise(() => answer.json()),
     Schema.decodeUnknownEffect(schema),
+  );
+
+/** What the log has of a part of wsctl. */
+const loggedIn = (area: EventArea) =>
+  Effect.map(inquiry(Logs.activities({ area })), ({ entries }) =>
+    Array.flatMap(entries, ({ activity }) => ("name" in activity ? [`${activity._tag} ${activity.name}`] : [])),
   );
 
 /** What a program is told whose key does not work. */
@@ -229,6 +237,18 @@ layer(services, { buildPerTest: true })("The key of a customer", (test) => {
       const history = yield* show(key, `/api/account/history?about=${orderId}`);
       const { entries } = yield* bodyOf(history, Schema.Struct({ entries: Schema.Array(Entry) }));
       assert.deepStrictEqual(entries, [{ by: { name: "Ada Lovelace" }, program: "Shop" }]);
+    }),
+  );
+
+  test.effect("stands in the log with the customers, and that of an administrator with the administrators", () =>
+    Effect.gen(function* () {
+      const { id } = yield* account;
+      const made = yield* makeFor(id);
+      yield* World.onAccount(id, Keys.replaceOfAccount((yield* World.ownerOf(id)).id, made.id, { days: 7 }));
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* operation(Keys.addForStaff(ada, { description: "Books", permissions: [], networks: [], days: null }));
+      assert.deepStrictEqual(yield* loggedIn("admins"), ["RecordSaved Books"]);
+      assert.deepStrictEqual(yield* loggedIn("customers"), ["AccountKeyReplaced Shop", "RecordSaved Shop"]);
     }),
   );
 

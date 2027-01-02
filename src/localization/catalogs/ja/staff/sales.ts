@@ -264,7 +264,7 @@ export const sales: StaffTexts["sales"] = {
       network: (country: string) => `IP アドレス：${country}`,
       hosted: "ほかの顧客のホスティング",
       heldFor: "次のルールによりスタッフの確認待ち",
-      weighed: (signal: string, points: string) => `${signal}：${points} 点`,
+      weighed: (signal, points) => `${signal}：${points.text} 点`,
       /** What may make an order suspicious. */
       signals: {
         card_country: "カードの国が異なる",

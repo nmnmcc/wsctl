@@ -52,6 +52,7 @@ export const catalog: StaffTexts["catalog"] = {
     price: "價格",
     setupFee: "開通費",
     factor: "倍數",
+    factorOf: (cycle) => `倍數（× ${cycle}）`,
     fill: "依匯率補上缺少的價格",
     source: "來源",
     byHand: "手動",
@@ -134,7 +135,6 @@ export const catalog: StaffTexts["catalog"] = {
     none: "尚未試開通",
   },
   products: {
-    add: "新增產品",
     tabs: {
       Product: "概況",
       ProductContent: "內容",

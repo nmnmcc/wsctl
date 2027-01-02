@@ -100,7 +100,6 @@ export const connections: StaffTexts["connections"] = {
   testAll: "全部测试",
   works: (name) => `${name} 连接正常`,
   fails: (name) => `${name} 连接失败`,
-  sent: "测试已发送",
   untried: (name) => `${name} 没有可用的测试`,
   tested: (count) => plural(count, { other: `已测试 ${count.text} 个连接` }),
   none: "没有连接",

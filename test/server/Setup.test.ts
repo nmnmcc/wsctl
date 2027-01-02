@@ -196,7 +196,8 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       const problem = "DEPTH_ZERO_SELF_SIGNED_CERT";
       const certificate = { ...validCertificate, issuer: "two.example.net", problem };
       yield* Ref.update(knocked, (before) => ({ ...before, certificate }));
-      const untrusted: ServerTrial = { ...found, certificate, trouble: { step: "certificate", detail: problem } };
+      const detail = `two.example.net shows a certificate that it has signed itself (${problem}).`;
+      const untrusted: ServerTrial = { ...found, certificate, trouble: { step: "certificate", detail } };
       const asked = yield* Ref.get(questions);
       assert.deepStrictEqual(yield* tried, untrusted);
       assert.deepStrictEqual(yield* Provisioning.tryOut({ ...access, verified: false }), untrusted);

@@ -10,7 +10,7 @@ export const search: StaffTexts["search"] = {
   tooShort: "至少三个字母或两个汉字",
   nothing: "没有结果",
   all: "显示全部结果",
-  allOf: (count) => `显示全部 ${count} 个结果`,
+  allOf: (count) => `显示全部 ${count.text} 个结果`,
   nouns: { contact: "联系人", payment: "付款", card: "已保存的银行卡", mistake: "wsctl 的错误" },
   changed: "最近更新",
   atLeast: (count) => `${count}+`,

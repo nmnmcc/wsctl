@@ -17,8 +17,16 @@ import { told } from "#components/Toasts";
 import { undoable } from "#components/Undo";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { misfits, sectionOf } from "#domain/Settings";
-import { PlannedRule, RuleName, SettingsPlan } from "#domain/SettingsVersions";
+import { sectionOf } from "#domain/Settings";
+import {
+  isGuardedRule,
+  misfitsIn,
+  needOfRule,
+  PlannedRule,
+  publishableIn,
+  RuleName,
+  SettingsPlan,
+} from "#domain/SettingsVersions";
 import { VersionNumber } from "#domain/Versions";
 
 import { commands } from "../../Client.ts";
@@ -30,7 +38,7 @@ import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettingsDraft, GetSetupState } from "./Parts.ts";
-import { isGuardedRule, isLook, needOf, placeOf, publishButton, publishedAs } from "./Publishing.ts";
+import { isLook, placeOf, publishButton, publishedAs } from "./Publishing.ts";
 import { comparisonIn, valueIn } from "./RuleValues.ts";
 import { SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 import { TellingCustomers } from "./TellingCustomers.ts";
@@ -79,10 +87,7 @@ export const SettingsDraft = Html.component({
   name: "SettingsDraft",
   props: Schema.Struct({ route: StaffRoute.subset(["SettingsDraft"]) }),
   model: Schema.Struct({
-    /**
-     * Until somebody chooses, it is all that is right and has no time yet, but nothing for which somebody has to be asked who
-     * they are, unless there is nothing else.
-     */
+    /** Nobody has to choose: without that it is all that can be published at once. */
     chosen: Schema.NullOr(Schema.Array(RuleName)),
     note: Schema.String,
     /** When they are to hold, as it stands in the field. Without that it is now. */
@@ -132,17 +137,11 @@ export const SettingsDraft = Html.component({
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const needed = AsyncResult.all({ draft: h.queries.draft, state: h.queries.state });
 
-      return LoadedPage(h, words, needed, ({ draft: { changes, now, rules }, state }) => {
+      return LoadedPage(h, words, needed, ({ draft, state }) => {
+        const { changes, now, rules } = draft;
         const next = { ...now, ...rules };
         const waits = (rule: RuleName) => Array.some(changes, (change) => change.rule === rule);
-        // What is wrong is told at the rule that people would change, if it is in the draft at all.
-        const wrong = Array.flatMap(misfits(next), ({ reason, rules: among }) =>
-          Array.map(waits(among[0]) ? [among[0]] : Array.filter(among, waits), (rule) => ({
-            rule,
-            text: words.messages.rule[reason],
-            others: Array.filter(among, (one) => one !== rule),
-          })),
-        );
+        const wrong = misfitsIn(draft);
         const problemOf = (rule: RuleName) => Array.findFirst(wrong, (one) => one.rule === rule);
         const stateOf = (rule: RuleName) =>
           Option.isSome(problemOf(rule)) ? "errors" : isGuardedRule(rule) ? "reserved" : "valid";
@@ -155,13 +154,9 @@ export const SettingsDraft = Html.component({
         const timeOf = (rule: RuleName) =>
           Option.getOrNull(Option.flatMapNullishOr(madeBy(rule), Struct.get("publishAt")));
         const isOff = (rule: RuleName) =>
-          stateOf(rule) === "errors" || !visit.may(needOf(rule)) || (time !== null && !isPlanned(rule));
+          stateOf(rule) === "errors" || !visit.may(needOfRule(rule)) || (time !== null && !isPlanned(rule));
         const names = Array.map(all, ({ rule }) => rule);
-        const publishable = (kind: ReturnType<typeof stateOf>) =>
-          Array.filter(names, (rule) => stateOf(rule) === kind && timeOf(rule) === null && !isOff(rule));
-        const usual = publishable("valid");
-        const proposed = Array.isReadonlyArrayNonEmpty(usual) ? usual : publishable("reserved");
-        const ready = Array.filter(chosen ?? proposed, (rule) => waits(rule) && !isOff(rule));
+        const ready = Array.filter(chosen ?? publishableIn(draft, visit.may), (rule) => waits(rule) && !isOff(rule));
         const known = { currencies: visit.site.currencies, departments };
         const compare = comparisonIn(words, texts, known);
         const valueOf = valueIn(words, texts, known);
@@ -286,9 +281,9 @@ export const SettingsDraft = Html.component({
                           name: setup.state,
                           cell: (rule) =>
                             Option.match(problemOf(rule), {
-                              onSome: ({ others, text }) =>
+                              onSome: ({ others, reason }) =>
                                 h.div.children(
-                                  Status(h, "bad", text),
+                                  Status(h, "bad", words.messages.rule[reason]),
                                   // It does not fit them as they would be, whether they wait as well or hold already.
                                   ...Array.map(others, (other) =>
                                     h.div

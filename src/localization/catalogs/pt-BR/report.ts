@@ -180,6 +180,7 @@ export const report: Messages["report"] = {
       about: "Pago pelas horas trabalhadas em projetos, descontadas as notas de crédito",
     },
   },
+  inZone: (column, zone) => `${column} (${zone})`,
   column: {
     daysLate: "Dias de atraso",
     notices: "Avisos de atraso",

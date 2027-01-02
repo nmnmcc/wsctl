@@ -609,12 +609,13 @@ export const shown = Effect.fnUntraced(function* (
 
 /** What a form shows of a module: its words, its fields, and what is stored of its settings. */
 const moduleView = Effect.fnUntraced(function* (record: AccountKind, module: AccountModule<unknown, unknown>) {
-  const { about, fields, label, name, plugin } = module;
+  const { about, fields, label, manual, name, plugin } = module;
   const unset: ModuleView = {
     name,
     plugin,
     label,
     about,
+    manual,
     fields,
     enabled: false,
     isMute: yield* isMuteAs(record, name),
@@ -704,11 +705,12 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
 export const panelList = Effect.gen(function* () {
   const modules = Array.fromIterable((yield* Registry).panel.values());
   const switches = yield* switchesOf(Array.map(modules, ({ plugin }) => `plugin:${plugin}` as const));
-  return Array.map(modules, ({ about, driver, fields, label, name, nature, plugin }): PanelView => ({
+  return Array.map(modules, ({ about, driver, fields, label, manual, name, nature, plugin }): PanelView => ({
     name,
     plugin,
     label,
     about,
+    manual,
     fields,
     access: nature.access,
     port: nature.port,
@@ -723,9 +725,9 @@ export const panelList = Effect.gen(function* () {
 
 /** What a service that keeps files asks of whoever has a store there. */
 export const fileStoreView = Effect.fnUntraced(function* (module: FileStoreModule) {
-  const { about, fields, label, name, nature, plugin } = module;
+  const { about, fields, label, manual, name, nature, plugin } = module;
   const enabled = yield* isOn(plugin);
-  return { name, plugin, label, about, fields, where: nature.where, enabled } satisfies FileStoreView;
+  return { name, plugin, label, about, manual, fields, where: nature.where, enabled } satisfies FileStoreView;
 });
 
 /** Every service that keeps files, for whoever adds a store. */
@@ -766,7 +768,7 @@ export const fileStoreInUse = Effect.fn("Modules.fileStoreInUse")(function* (nam
 });
 
 /** What is stored in the open of a plugin, and of a module beside its sealed settings. */
-const Switch = Schema.Struct({ enabled: Schema.Boolean });
+export const Switch = Schema.Struct({ enabled: Schema.Boolean });
 
 type SwitchKey = Key | `plugin:${ModuleName}`;
 
@@ -885,12 +887,13 @@ export const registrarsInUse = Effect.flatMap(Registry, ({ registrar: modules })
 
 /** The modules of every kind at which the operator has an account that is in use. */
 export const inUse = Effect.gen(function* () {
-  const { accessPoint, authority: authorities } = yield* Registry;
+  const { accessPoint, authority: authorities, decider } = yield* Registry;
   return {
     gateways: yield* offeredGateways,
     registrars: yield* registrarsInUse,
     authorities: yield* offeredOf("authority", authorities.values()),
     accessPoints: yield* offeredOf("accessPoint", accessPoint.values()),
+    deciders: yield* offeredOf("decider", decider.values()),
   };
 }).pipe(Effect.withSpan("Modules.inUse"));
 

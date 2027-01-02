@@ -36,7 +36,6 @@ import { ListAssignees } from "../planning/Assignees.ts";
 import { AssignWork } from "../planning/Assigning.ts";
 import { FinishButton, Finishing } from "../planning/Finishing.ts";
 import { NewTodo, NewTodoButton } from "../planning/NewTodo.ts";
-import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
@@ -354,9 +353,7 @@ export const Queue = Html.component({
                 "warn",
                 texts.setup.versions.unused(format.count(drafts)),
                 " ",
-                h.a
-                  .attr("href", StaffRoute.SettingsDraft.href())
-                  .children(draftLabel(texts, visit.may, format.count(drafts))),
+                h.a.attr("href", StaffRoute.SettingsDraft.href()).children(texts.titles.SettingsDraft),
               ),
             isLate &&
               Notice(

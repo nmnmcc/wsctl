@@ -1,5 +1,5 @@
 /** A button that tests a connection, and says what the test has shown. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
@@ -7,7 +7,9 @@ import { ToastProvider } from "effect/ui/kit";
 import * as Action from "#components/Action";
 import { Look } from "#components/Button";
 import { told } from "#components/Toasts";
+import { Words } from "#components/Words";
 import { Connection, ConnectionTrial } from "#domain/Connections";
+import { answerText } from "#localization/Refusals";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -32,7 +34,7 @@ export const ConnectionTest = Html.component({
   }),
   model: Schema.Null,
   message: Message,
-  reads: { texts: Texts },
+  reads: { texts: Texts, words: Words },
 })
   .make({
     init: () => null,
@@ -42,9 +44,8 @@ export const ConnectionTest = Html.component({
         const own = $.reads.texts.connections;
         const text = ConnectionTrial.match(trial, {
           Works: () => own.works(name),
-          Sent: () => own.sent,
           Untried: () => own.untried(name),
-          Fails: () => own.fails(name),
+          Fails: ({ detail }) => Array.join([own.fails(name), answerText($.reads.words.messages, detail)], "\n"),
         });
         return $.set(null).send(ToastProvider, told(text));
       },

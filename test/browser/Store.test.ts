@@ -68,6 +68,43 @@ layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
 })("The store", (it) => {
+  it.effect("have a reduced price in line with all others, and what it was below it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/store"), { waitUntil: "networkidle" }));
+      const places = yield* asked(() =>
+        page
+          .locator("main table tbody tr:has(.before)")
+          .first()
+          .evaluate((row) => {
+            const range = document.createRange();
+            const ends = globalThis.Array.from(row.parentElement?.querySelectorAll("td.number > div") ?? [], (cell) => {
+              range.selectNode(cell.firstChild ?? cell);
+              const { bottom, right } = range.getBoundingClientRect();
+              const was = cell.querySelector("s")?.getBoundingClientRect();
+              return {
+                column: cell.parentElement instanceof HTMLTableCellElement ? cell.parentElement.cellIndex : -1,
+                right: Math.round(right),
+                isBelow: was === undefined || was.top >= bottom - 1,
+              };
+            });
+            return ends;
+          }),
+      );
+      assert.isNotEmpty(places);
+      assert.isTrue(Array.every(places, ({ isBelow }) => isBelow));
+      const columns = Record.values(Array.groupBy(places, ({ column }) => `${column}`));
+      assert.deepStrictEqual(
+        Array.map(columns, (cells) => Array.dedupe(Array.map(cells, ({ right }) => right)).length),
+        Array.map(columns, () => 1),
+      );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("take a stranger from the link of an affiliate to a service that is paid for", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

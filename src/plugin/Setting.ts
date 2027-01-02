@@ -32,9 +32,11 @@ import {
   Secret as SecretLine,
   type SettingFields,
   severalLines,
+  steps,
 } from "#domain/Modules";
-import { like as isLike, ofLines } from "#domain/Problem";
+import { expects, like as isLike, ofLines } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
+import { stepsIn } from "#domain/Steps";
 import {
   type CountryCode,
   CurrencyCode,
@@ -177,17 +179,17 @@ export const like: (example: string) => Schema.Annotations.Filter = isLike;
 export const Currency = CurrencyCode.annotate(shape);
 
 /**
- * Percentages that depend on a number, each in a line of its own after the
+ * Percentages that depend on a number. The form asks for each step in two
+ * fields, and the plugin gets them as text: each in a line of its own after the
  * number from which it counts, such as `10 5` for five percent from ten on.
  * `percentageAt` reads them.
  *
  * @since 0.1.0
  */
 export const Percentages = Notes.check(
-  filledIn,
   Schema.isMaxLength(1000),
-  ofLines(/^\d{1,9} +(?:100|\d{1,2}(?:\.\d{1,3})?)$/, "percentages"),
-).annotate({ ...shape, ...severalLines });
+  Schema.isPattern(/^(?:\s*\d{1,9} +(?:100|\d{1,2}(?:\.\d{1,3})?) *(?:\n|$))+\s*$/, expects("percentages")),
+).annotate({ ...shape, ...steps });
 
 /**
  * Which of some `Percentages` counts for a number, or nothing if it is less than
@@ -212,11 +214,8 @@ export const percentageAt = (
   number: number,
 ): { readonly from: number; readonly rate: Rate.Rate } | null =>
   pipe(
-    String.matchAll(/^\s*(\d+) +([\d.]+)/gmu)(percentages),
-    Array.fromIterable,
-    Array.flatMap(([, from = "", percent = ""]) =>
-      Array.map(Option.toArray(Rate.parse(percent)), (rate) => ({ from: globalThis.Number(from), rate })),
-    ),
+    stepsIn(percentages),
+    Array.flatMap(({ from, rate }) => (from === null || rate === null ? [] : [{ from, rate: Rate.Rate.make(rate) }])),
     Array.filter(({ from }) => from <= number),
     Array.sortWith(({ from }) => from, Order.Number),
     Array.last,

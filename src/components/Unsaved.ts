@@ -7,7 +7,9 @@ import { Array, Context, Effect, Exit, Option, pipe, Schema, Scope, Stream } fro
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
+import { Button } from "./Button.ts";
 import { Doubting } from "./Doubt.ts";
+import { Lost, SaveLost, SeeLost } from "./Lost.ts";
 import { Words } from "./Words.ts";
 
 /**
@@ -25,10 +27,15 @@ const Message = UiSchema.TaggedEnum({
   Told: { holds: Holding },
   Tried: { step: Step },
   Waited: {},
+  Seen: { lost: Lost },
   Stayed: {},
   Left: {},
+  /** It shall be saved before. */
+  Saved: {},
   Gone: {},
 });
+
+const nothingLost: Lost = { names: [], way: null };
 
 const pathOf = (href: string) => new URL(href, "https://here.invalid").pathname;
 
@@ -95,6 +102,9 @@ export const Unsaved = Component.define({
      * the next drawing that nothing is lost: nobody is asked about that one, not even for a moment.
      */
     isAsking: Schema.Boolean,
+    lost: Lost,
+    /** The step that somebody wants to take once all is saved. It waits for that, and keeps nothing else waiting. */
+    later: Schema.NullOr(Step),
     /** The step that is let through. */
     passes: Schema.NullOr(Router.Attempt),
   }),
@@ -104,7 +114,12 @@ export const Unsaved = Component.define({
       model,
       props: { title = null },
     }: {
-      readonly model: { readonly holds: Holding; readonly asked: Step | null; readonly isAsking: boolean };
+      readonly model: {
+        readonly holds: Holding;
+        readonly asked: Step | null;
+        readonly isAsking: boolean;
+        readonly lost: Lost;
+      };
       readonly props: { readonly title?: string | null };
     }) => ({
       title,
@@ -112,6 +127,7 @@ export const Unsaved = Component.define({
       isStopped: model.asked !== null,
       // What the window keeps is on the page as well.
       asksFor: model.asked === null || !model.isAsking ? "nothing" : model.holds === "window" ? "page" : model.holds,
+      lost: model.lost,
     }),
     schema: Schema.Struct({
       title: Schema.NullOr(Schema.String),
@@ -121,8 +137,9 @@ export const Unsaved = Component.define({
       isStopped: Schema.Boolean,
       /** What somebody is asked whether to leave. */
       asksFor: Holding,
+      lost: Lost,
     }),
-    receives: ["Stayed", "Left"],
+    receives: ["Stayed", "Left", "Saved"],
     collects: { schema: Holding, onChange: (told) => Message.Told({ holds: most(told) }) },
   },
   reads: {
@@ -133,28 +150,47 @@ export const Unsaved = Component.define({
     },
   },
 }).make({
-  init: () => ({ holds: "nothing", asked: null, isAsking: false, passes: null }),
+  init: () => ({ holds: "nothing", asked: null, isAsking: false, lost: nothingLost, later: null, passes: null }),
   update: ($, message) => {
-    const { asked } = $.model;
+    const { asked, later } = $.model;
     /** Lets a step through that was stopped. Another one that waits for an answer goes on waiting. */
     const go = (step: Step, holds = $.model.holds) => {
       const { attempt } = step;
       const taken = Router.Retry.make({ attempt });
       const isThat = step === asked;
-      return $.set({ holds, asked: isThat ? null : asked, isAsking: !isThat && $.model.isAsking, passes: attempt }).run(
-        isTakenLater(attempt) ? Command.asNoop(taken) : Command.map(taken, () => Message.Gone()),
-      );
+      return $.set({
+        ...$.model,
+        holds,
+        asked: isThat ? null : asked,
+        isAsking: !isThat && $.model.isAsking,
+        later: null,
+        passes: attempt,
+      }).run(isTakenLater(attempt) ? Command.asNoop(taken) : Command.map(taken, () => Message.Gone()));
     };
     return Message.match(message, {
       // What a step was stopped for may be saved by now, and then there is nothing to ask about.
-      Told: ({ holds }) => (asked === null || stops(holds, asked) ? { ...$.model, holds } : go(asked, holds)),
+      Told: ({ holds }) => {
+        const waiting = asked ?? later;
+        return waiting === null || stops(holds, waiting) ? { ...$.model, holds } : go(waiting, holds);
+      },
       Tried: ({ step }) =>
         stops($.model.holds, step)
-          ? $.set({ ...$.model, asked: step }).run(HtmlCommand.waitForPaint(() => Message.Waited()))
+          ? $.set({ ...$.model, asked: step, later: null }).run(HtmlCommand.waitForPaint(() => Message.Waited()))
           : go(step),
-      Waited: () => ({ ...$.model, isAsking: asked !== null }),
+      Waited: () =>
+        asked === null
+          ? $.model
+          : $.run(SeeLost.make({ isElsewhere: asked.isElsewhere }).pipe(Command.map((lost) => Message.Seen({ lost })))),
+      Seen: ({ lost }) => ({ ...$.model, lost, isAsking: asked !== null }),
       Stayed: () => ({ ...$.model, asked: null, isAsking: false }),
       Left: () => (asked === null ? $.model : go(asked)),
+      // What is wrong in the form is said there, so the question is out of the way by then.
+      Saved: () =>
+        asked === null
+          ? $.model
+          : $.set({ ...$.model, asked: null, isAsking: false, later: asked }).run(
+              SaveLost.make({ isElsewhere: asked.isElsewhere }).pipe(Command.asNoop),
+            ),
       Gone: () => ({ ...$.model, passes: null }),
     });
   },
@@ -169,21 +205,30 @@ export const Question = Html.component({
   name: "Question",
   props: Schema.Struct({ of: Holding }),
   model: Schema.Null,
-  message: UiSchema.TaggedEnum({ Stayed: {}, Left: {} }),
+  message: UiSchema.TaggedEnum({ Stayed: {}, Left: {}, Saved: {} }),
   reads: { words: Words, unsaved: Unsaved },
 }).make({
   init: () => null,
   update: ($, message) => $.send(Unsaved, message),
   view: (h) => {
     const { unsaved, words } = h.reads;
-    const { label, question } = words.messages.common.discarding;
-    return Doubting(h, words, {
-      doubt: { question },
-      isBad: true,
-      isOpen: unsaved.asksFor === h.props.of,
-      label,
-      onClosed: Message.Stayed(),
-      onConfirmed: Message.Left(),
-    });
+    const { discarding, unsavedChanges } = words.messages.common;
+    const { names, way } = unsaved.lost;
+    return Doubting(
+      h,
+      words,
+      {
+        doubt: {
+          question: unsavedChanges,
+          ...(Array.isReadonlyArrayEmpty(names) ? {} : { consequence: words.format.list(names) }),
+        },
+        isBad: true,
+        isOpen: unsaved.asksFor === h.props.of,
+        label: discarding.label,
+        onClosed: Message.Stayed(),
+        onConfirmed: Message.Left(),
+      },
+      way !== null && Button(h, { label: way, look: "main", onPress: Message.Saved() }),
+    );
   },
 });

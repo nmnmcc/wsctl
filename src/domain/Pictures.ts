@@ -89,13 +89,6 @@ export const pictureAt = (address: string): Option.Option<PictureId> =>
     Schema.decodeUnknownOption(PictureId)(found),
   );
 
-/** Gives the pictures in a text whole addresses, for where it is read without the installation, such as in a mail. */
-export const withAddresses = (text: string, addressOf: (id: PictureId) => string): string =>
-  // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Effect's own does not ask a function.
-  text.replaceAll(new RegExp(`(?<=\\]\\()pictures/${id}(?=\\))`, "g"), (address) =>
-    Option.match(pictureAt(address), { onNone: () => address, onSome: addressOf }),
-  );
-
 /** What the files of each type begin with, in hexadecimal digits. */
 const beginnings: ReadonlyArray<readonly [PictureType, RegExp]> = [
   ["image/gif", /^47494638(?:37|39)61/],

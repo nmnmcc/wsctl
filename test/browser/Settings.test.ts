@@ -1,6 +1,6 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Schema, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -86,10 +86,13 @@ layer(services, {
       yield* asked(() => page.getByLabel("Length of new passwords").fill("24"));
       yield* press("Save");
       // Three rules of the sample wait already.
-      yield* asked(() => page.getByRole("link", { name: "Publish 4 changes" }).click());
+      yield* seen("4 settings in the draft, not in use yet");
       assert.strictEqual((yield* now).panelPasswordLength, 20);
 
-      // Who gets in is chosen by hand.
+      // Who gets in is chosen by hand, and so the way there does not count it either.
+      yield* asked(() => page.goto(at("/admin/setup"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: /^Publish/u }).click());
+      yield* asked(() => page.getByRole("button", { name: "Publish 3 changes", exact: true }).waitFor());
       const box = (rule: string) => page.getByRole("checkbox", { name: `Select ${rule}` });
       assert.isFalse(yield* asked(() => box("Minimum length of passwords").isChecked()));
       yield* asked(() => box("Suspend unpaid services").click());
@@ -465,7 +468,7 @@ layer(services, {
       const page = yield* opened(office);
       const problems = listenTo(page);
       const days = page.getByRole("textbox", { name: "Time to pay for an order" });
-      const link = page.locator("main").getByRole("link", { name: /^Publish \d+ changes?$/ });
+      const link = page.locator("main").getByRole("link", { name: "Draft", exact: true });
       const held = Effect.gen(function* () {
         const response = yield* answerTo(office, at("/api/staff/settings"));
         return (yield* Schema.decodeUnknownEffect(SettingsForm)(yield* asked(() => response.json()))).firstInvoiceDays;
@@ -496,9 +499,67 @@ layer(services, {
       // It is there once the page has what holds since a moment ago, from which this differs.
       const undo = page.getByRole("button", { name: "Undo", exact: true });
       yield* asked(() => undo.waitFor());
-      yield* asked(() => page.getByRole("button", { name: "Save and publish", exact: true }).click());
+      const publish = page.getByRole("button", { name: "Save and publish", exact: true });
+      const itself = page.getByText("Saved automatically", { exact: true });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => itself.waitFor());
+      yield* asked(() => publish.click());
       yield* asked(() => undo.waitFor({ state: "detached" }));
+      yield* asked(() => itself.waitFor({ state: "detached" }));
       assert.strictEqual(yield* held, before);
+
+      // The end of the page can be reached beside the message that it is saved.
+      yield* asked(() => page.keyboard.press("End"));
+      const toast = page.locator(".toasts .toast").filter({ hasText: "Saved, in use now" }).first();
+      const boxes = yield* asked(() => Promise.all([publish.boundingBox(), toast.boundingBox()]));
+      assert.isTrue(Array.every(boxes, Predicate.isNotNull));
+      const [button, said] = boxes;
+      assert.isAtMost((button?.y ?? 0) + (button?.height ?? 0), said?.y ?? 0);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are reached with the keyboard without going through the list of all places", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/setup/company"), { waitUntil: "networkidle" }));
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+      const name = page.locator('[name="companyName"]');
+      const isThere = asked(() => name.evaluate((field) => field === document.activeElement));
+      yield* press("Tab");
+      yield* asked(() => page.locator(".skip:focus").waitFor());
+      yield* press("Enter");
+      // The first page has nothing before its first field but what its head holds.
+      yield* Effect.andThen(press("Tab"), isThere).pipe(Effect.repeat({ until: (found) => found, times: 2 }));
+      assert.isTrue(yield* isThere);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have all plugins in a table, in which one is looked for by what it is", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const rows = page.locator("main table").first().locator("tbody tr");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/plugins"), { waitUntil: "networkidle" }));
+      // The names of the columns are there as long as it is not folded into one thing below the other.
+      const version = page.getByRole("columnheader", { name: "Version", exact: true }).first();
+      assert.isTrue(yield* asked(() => version.isVisible()));
+      const all = yield* asked(() => rows.count());
+      const kind = page.locator("main").getByRole("combobox", { name: "Type" });
+      yield* asked(() => kind.selectOption({ label: "Registrar" }));
+      yield* asked(() => page.waitForURL(/kind=registrar/u));
+      yield* asked(() => rows.filter({ hasText: "Payment provider" }).first().waitFor({ state: "detached" }));
+      const some = yield* asked(() => rows.count());
+      assert.isTrue(some > 0 && some < all);
+
+      yield* asked(() => rows.getByRole("link", { name: "Namecheap", exact: true }).click());
+      const more = page.locator("#plugin");
+      yield* asked(() => more.getByRole("link", { name: "Set up", exact: true }).click());
+      yield* asked(() => page.waitForURL(/registrar/u));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -538,8 +599,18 @@ layer(services, {
       yield* asked(() => page.locator("main").getByRole("link", { name: "Departments", exact: true }).waitFor());
       yield* find("service suspended");
       yield* asked(() => page.getByRole("link", { name: "Service suspended", exact: true }).waitFor());
+      // Other systems have other words for it, and not everything that somebody looks for there is a setting.
+      yield* find("currency");
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Currencies", exact: true }).first().waitFor());
+      yield* find("timezone");
+      yield* seen("1 setting");
+      yield* find("backup");
+      yield* asked(() => page.locator("main").getByText("Pages", { exact: true }).first().waitFor());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Backups", exact: true }).waitFor());
       yield* find("nothing like this");
       yield* seen("Nothing found");
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Search everything", exact: true }).click());
+      yield* asked(() => page.waitForURL(at("/admin/search?q=nothing+like+this")));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -1135,7 +1206,7 @@ layer(services, {
       const text = page.getByRole("textbox", { name: "Text", exact: true });
       yield* asked(() => text.fill("Two months for free"));
       yield* asked(() => list.getByRole("link", { name: "Menu" }).click());
-      const question = page.getByRole("alertdialog", { name: "Discard changes" });
+      const question = page.getByRole("alertdialog", { name: "Unsaved changes" });
       yield* asked(() => question.getByRole("button", { name: "Cancel" }).click());
       yield* asked(() => page.getByLabel("Last day").fill("2099-01-15"));
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());

@@ -48,7 +48,6 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
-import { plainOf } from "#domain/Markdown";
 import {
   About as Matter,
   type GivenService,
@@ -270,10 +269,11 @@ const chosenTemplate = Effect.fnUntraced(function* (id: TemplateId | null) {
 /** Where the money for something goes, if it is the customer who sends it. */
 const transferOf = Effect.fnUntraced(function* (id: PayableId, customerId: CustomerId) {
   const expected = yield* ofAccount(customerId)(BankTransfers.expected(id));
+  const plain = yield* Site.plainReader;
   return (wording: Wording): { readonly transfer: Fact } => {
     if (Option.isNone(expected)) return { transfer: "" };
     const { messages, translate } = wording;
-    const note = String.replace(/\s+/gu, " ")(plainOf(translate(expected.value.text)));
+    const note = String.replace(/\s+/gu, " ")(plain(translate(expected.value.text)));
     const rows = BankTransfers.rowsOf(expected.value, wording);
     return {
       transfer: valuesOf(note === "" ? rows : [...rows, { label: messages.document.notes, value: note }], messages),

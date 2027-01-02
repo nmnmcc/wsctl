@@ -6,4 +6,10 @@ import { unionpay } from "./UnionPay.ts";
 
 export { make, unionpay } from "./UnionPay.ts";
 
-export default Plugin.make({ name: "unionpay", texts, provides: { gateways: { unionpay } }, migrations: "drizzle" });
+export default Plugin.make({
+  name: "unionpay",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#unionpay",
+  texts,
+  provides: { gateways: { unionpay } },
+  migrations: "drizzle",
+});

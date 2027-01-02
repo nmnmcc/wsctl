@@ -7,7 +7,10 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
+import { finding } from "#components/Directory";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
@@ -15,13 +18,15 @@ import { Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { type PluginView, Remains } from "#domain/Plugins";
+import { installingAddress } from "#domain/Manual";
+import { BroughtKind, isInUse, type PluginView, Remains } from "#domain/Plugins";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListPlugins } from "./Parts.ts";
 
 const group = "setup";
 
@@ -38,7 +43,7 @@ const isAdded = ({ source }: PluginView) => source !== "bundled";
 const failuresOf = ({ hearing, modules }: PluginView) =>
   Array.reduce([hearing, ...modules], 0, (sum, { failures }) => sum + failures);
 
-/** What ends when a plugin is switched off. */
+/** What it brings. That ends when it is switched off. */
 const broughtBy = ({ hears, modules, reports }: PluginView) =>
   Array.dedupe([
     ...Array.map(modules, ({ kind }) => kind),
@@ -46,11 +51,14 @@ const broughtBy = ({ hears, modules, reports }: PluginView) =>
     ...(Array.isReadonlyArrayNonEmpty(hears) ? ["listener" as const] : []),
   ]);
 
-class ListPlugins extends UiHttpApi.QueryService<ListPlugins>()("staff/ListPlugins", {
-  ...queries,
-  group,
-  endpoint: "plugins",
-}) {}
+const isOn = (plugin: PluginView) => plugin.enabled && isInUse(plugin);
+
+/** Where the first of what it brings is set up, if nothing of it is in use. */
+const setUpAt = (plugin: PluginView) =>
+  plugin.enabled && !isInUse(plugin)
+    ? Option.map(Array.head(plugin.modules), ({ kind, name }) => modulePlace[kind](name).href)
+    : Option.none();
+
 class SwitchPlugin extends UiHttpApi.CommandService<SwitchPlugin>()("staff/SwitchPlugin", {
   ...commands,
   group,
@@ -84,17 +92,17 @@ export const Plugins = Html.component({
       const { common } = words.messages;
       const own = texts.setup.plugins;
       const { format } = words;
-      const { only, open } = h.props.route.search;
+      const { find, kind, only, open } = h.props.route.search;
 
       /** What people know it by: what its modules are called, or its own name where it has none. */
       const nameOf = ({ modules, name }: PluginView) =>
         Array.isReadonlyArrayNonEmpty(modules)
           ? format.list(Array.map(modules, ({ label }) => words.translate(label)))
           : name;
-      const typeOf = (plugin: PluginView) => format.list(Array.map(broughtBy(plugin), (kind) => own.kind[kind]));
+      const typeOf = (plugin: PluginView) => format.list(Array.map(broughtBy(plugin), (one) => own.kind[one]));
 
       /** What of its kind something is, as several of them can have one name. */
-      const kindAs = (kind: string) => h.span.class("faint").children(` ${kind}`);
+      const kindAs = (said: string) => h.span.class("faint").children(` ${said}`);
 
       const TurnOnOff = (plugin: PluginView) => {
         const { enabled, name } = plugin;
@@ -119,7 +127,13 @@ export const Plugins = Html.component({
         );
         return Part(
           h,
-          { title: nameOf(plugin) },
+          {
+            title: nameOf(plugin),
+            more: Option.match(setUpAt(plugin), {
+              onNone: () => null,
+              onSome: (href) => LinkButton(h, { label: texts.connections.add, href }),
+            }),
+          },
           h.p.class("faint").children(words.translate(about)),
           Facts(h, [
             [texts.setup.name, h.code(name)],
@@ -129,12 +143,12 @@ export const Plugins = Html.component({
               Array.isReadonlyArrayEmpty(modules) && Array.isReadonlyArrayEmpty(reports)
                 ? null
                 : h.ul.children(
-                    ...Array.map(modules, ({ kind, label, name: module }) =>
+                    ...Array.map(modules, ({ kind: of, label, name: module }) =>
                       h.li
-                        .key(`${kind}:${module}`)
+                        .key(`${of}:${module}`)
                         .children(
-                          h.a.attr("href", modulePlace[kind](module).href).children(words.translate(label)),
-                          kindAs(own.kind[kind]),
+                          h.a.attr("href", modulePlace[of](module).href).children(words.translate(label)),
+                          kindAs(own.kind[of]),
                         ),
                     ),
                     ...Array.map(reports, ({ name: report, title }) =>
@@ -196,9 +210,22 @@ export const Plugins = Html.component({
         props: { title: texts.titles.Plugins },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1) }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                LinkButton(h, { label: own.install, icon: "external", href: installingAddress }).attr(
+                  "rel",
+                  "external",
+                ),
+              ],
+            }),
             Loaded(h, words, h.queries.plugins, ({ plugins, remains }) => {
-              const on = Array.filter(plugins, ({ enabled }) => enabled);
+              const isFound = finding(find ?? "");
+              const isWanted = (plugin: PluginView) =>
+                (kind === undefined || Array.contains(broughtBy(plugin), kind)) &&
+                isFound(`${nameOf(plugin)} ${plugin.name} ${typeOf(plugin)}`);
+              const kinds = Array.flatMap(plugins, broughtBy);
+              const on = Array.filter(plugins, isOn);
               const added = Array.filter(plugins, isAdded);
               const behind = Array.filter(plugins, ({ newer }) => newer !== null);
               const chosen = Array.findFirst(plugins, ({ name }) => name === open);
@@ -237,12 +264,29 @@ export const Plugins = Html.component({
                       ]
                     : []),
                 ]),
-                Option.match(chosen, { onNone: () => null, onSome: About }),
+                Filter(
+                  h,
+                  FilterText({ label: texts.setup.name, name: "find", value: find }),
+                  FilterChoice({
+                    label: own.type,
+                    name: "kind",
+                    value: kind,
+                    options: pipe(
+                      BroughtKind.literals,
+                      Array.filter((value) => Array.contains(kinds, value)),
+                      Array.map((value) => ({ value, label: own.kind[value] })),
+                    ),
+                  }),
+                ),
                 Table(h, words, {
                   rows: pipe(
                     { all: plugins, added, on, behind }[only ?? "all"],
-                    // Those that failed lately come first, and then those that were added.
-                    Array.sortWith((plugin) => (failuresOf(plugin) > 0 ? 0 : isAdded(plugin) ? 1 : 2), Order.Number),
+                    Array.filter(isWanted),
+                    // Those that failed lately come first, then those that were added, and then those in use.
+                    Array.sortWith(
+                      (plugin) => (failuresOf(plugin) > 0 ? 0 : isAdded(plugin) ? 1 : isOn(plugin) ? 2 : 3),
+                      Order.Number,
+                    ),
                   ),
                   key: ({ name }) => name,
                   current: open,
@@ -255,11 +299,11 @@ export const Plugins = Html.component({
                           .class("words")
                           .attr(
                             "href",
-                            `${StaffRoute.Plugins.href({ search: { ...(only === undefined ? {} : { only }), open: plugin.name } })}#${more}`,
+                            `${StaffRoute.Plugins.href({ search: { ...h.props.route.search, open: plugin.name } })}#${more}`,
                           )
                           .children(nameOf(plugin)),
                     },
-                    { name: own.type, isShort: true, cell: typeOf },
+                    { name: own.type, cell: typeOf },
                     { name: own.from, isShort: true, cell: ({ source }) => own.source[source] },
                     {
                       name: own.version,
@@ -272,24 +316,24 @@ export const Plugins = Html.component({
                       cell: (plugin) => {
                         const failures = failuresOf(plugin);
                         if (!plugin.enabled) return Status(h, "quiet", own.off);
-                        return failures === 0
-                          ? Status(h, "good", own.on)
-                          : Status(h, "bad", own.failing(format.count(failures)));
+                        if (failures > 0) return Status(h, "bad", own.failing(format.count(failures)));
+                        return isInUse(plugin) ? Status(h, "good", own.on) : Status(h, "quiet", own.unused);
                       },
                     },
                     { name: null, cell: TurnOnOff },
                   ],
                 }),
+                Option.match(chosen, { onNone: () => null, onSome: About }),
                 Array.isReadonlyArrayNonEmpty(remains) &&
                   Part(
                     h,
                     { title: own.remains },
                     Table(h, words, {
                       rows: remains,
-                      key: ({ kind, name }) => `${kind}:${name}`,
+                      key: ({ kind: of, name }) => `${of}:${name}`,
                       columns: [
                         { name: texts.setup.name, cell: ({ name }) => name },
-                        { name: own.type, cell: ({ kind }) => own.kind[kind] },
+                        { name: own.type, cell: ({ kind: of }) => own.kind[of] },
                         {
                           name: null,
                           cell: (remain) =>

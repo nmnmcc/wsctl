@@ -11,7 +11,9 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { naming } from "./database/Search.ts";
-import { Office } from "./Operation.ts";
+import { inquiry, Office, onItsOwn } from "./Operation.ts";
+import * as Provisioning from "./Provisioning.ts";
+import * as Watching from "./Watching.ts";
 
 const { moduleLogs, servers, serverSoundings } = tables;
 
@@ -181,6 +183,17 @@ export const isLettingIn = Effect.fn("Systems.isLettingIn")(function* (id: Serve
   });
   return last !== undefined && !last.failed;
 });
+
+/** Looks at all of them at once. What is found is kept with each, and none that cannot be asked keeps another from it. */
+export const check = Effect.gen(function* () {
+  yield* Watching.run;
+  const all = yield* inquiry(Database.use(({ read }) => read.query.servers.findMany({ columns: { id: true } })));
+  yield* Effect.forEach(all, ({ id }) => onItsOwn(Provisioning.connection(id), "The panel of a server was not asked"), {
+    concurrency: 4,
+    discard: true,
+  });
+  yield* Connections.testAll;
+}).pipe(Effect.withSpan("Systems.check"));
 
 /** All that are in use, the servers first. */
 export const list = Effect.gen(function* () {

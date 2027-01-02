@@ -49,7 +49,11 @@ Do not let both systems work on the same customers. Both would write invoices an
 
 ### On the page
 
-**Settings → Imports → New import** takes the files, and says what is in each by its name, also where another system calls it
+**Settings → Imports → New import**, which is also **Move from another system** under **Settings → First steps**, begins with the
+**Other system**. For one that wsctl reads it has the command to copy, with a name in the place of everything that only you know.
+For any other it has the one that writes [files to go on from](#the-way).
+
+Below, it takes the files, and says what is in each by its name, also where another system calls it
 otherwise, such as `transactions.csv` for payments. For one with another name you choose its **Contents**, without which nothing
 can be tried. If there is a [plan](#the-plan), add it with them. Then say how the files are written:
 
@@ -58,7 +62,8 @@ can be tried. If there is a [plan](#the-plan), add it with them. Then say how th
   of. A day can have a time behind it, as databases write it, and zeros such as `0000-00-00` are no day.
 
 **Try** does all of the work and takes it back. Below it stands what would come: how many records of each kind are new, unchanged,
-changed in the source, or rejected, then what is wrong with its file, line and column, what is worth knowing, and the sums of both
+changed in the source, or rejected, then what is wrong with its file, line and column, once with the number of further lines that
+have the same, what is worth knowing, and the sums of both
 sides. What nobody here knows gets a line above it, and you choose what it means:
 
 - under **Columns** each column of the files that has no meaning here, and each that wsctl has **recognized by its name**, such
@@ -69,6 +74,9 @@ sides. What nobody here knows gets a line above it, and you choose what it means
 
 **Columns** at the top of the page lists what each file can have, in words and as the files call it, with a **Sample file** to go on
 from.
+
+Where a file lacks a column that its records need, the report names those of the file that are **Not read**, and leads to
+**Columns**, where you say which of them it is.
 
 Try it again until nothing is rejected. **Import** then does what was tried last. **Import the rest** leaves out [what is
 rejected](#what-it-says). Only an administrator who may do everything sees these pages, as an import brings passwords and money.
@@ -88,6 +96,12 @@ wsctl import try moving --report tried
 wsctl import run moving
 ```
 
+With [Docker](installation.md#with-docker) every command begins with `docker compose exec wsctl`, such as
+`docker compose exec wsctl wsctl import try moving`, and one that reads another system is given each secret by its name, as in
+`docker compose exec --env WSCTL_IMPORT_SECRET wsctl wsctl import from whmcs moving`. The folder is in the volume with the other
+files of wsctl then, with the passwords that it read. `docker compose cp wsctl:/var/lib/wsctl/moving .` brings it out. Delete
+it there once you are done.
+
 ## The files
 
 They are called
@@ -105,7 +119,7 @@ Fields are separated by commas, semicolons or tabs, and the text is UTF-8. A col
 and one that wsctl does not know is not read, and the report says so.
 
 Capitals, spaces and hyphens in the names of columns, in statuses and in cycles do not matter, and wsctl knows some other words
-that can mean one thing only: “VAT number” is `taxId`, “Next due date” is `paidUntil`, “Semi-Annually” is `semiannually`, and a country or
+that can mean one thing only: “VAT number” is `taxId`, “Next due date” is `paidUntil`, “Product/Service” is `product`, “Semi-Annually” is `semiannually`, and a country or
 a language can stand there by its name, such as “Germany” or “German”. Of the [languages of plugins](languages.md#more-languages) those are known that you offer. Many exports call the customer “Client ID”, a product
 “Package”, and what a payment provider calls a payment “Transaction ID”, and “Date” is the day of an invoice, a payment or a
 message. “First name” and “Last name” together are the `name`, if no column has all of it. The report says for what each such
@@ -449,6 +463,7 @@ These are rejected most often:
   plan what stands for it.
 - **A number that is there already**, or twice in the files.
 - **Amounts that do not come to the total.**
+- **A column that goes by another name there**, such as the product of a service. Say in the plan what it is called.
 
 What cannot be used but does no harm is left out, and the report says so: a phone number that is none, an area that its
 country does not have, a payment provider that you do not use, a hash that wsctl cannot check.

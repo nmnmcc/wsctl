@@ -24,6 +24,7 @@ import { ServerCheck } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
+import { ToManual } from "./ConnectionParts.ts";
 
 export class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
   ...queries,
@@ -255,6 +256,7 @@ export const TryInputs = <M, State extends Form.Drawn<M> | null>(
     // A secret that is emptied is left out, and must not stay from before.
     set: (next) => ({ ...Struct.omit(value, ["secret"]), ...next }),
   };
+  const panel = panelIn(panels, value.module);
   return fields.form(
     h.div.class("row-apart").children(h.h2(own.access), state),
     h.div.class("form-pairs").children(
@@ -267,7 +269,8 @@ export const TryInputs = <M, State extends Form.Drawn<M> | null>(
             ({ label, name }) => ({ value: name, label: words.translate(label) }),
           ),
         }),
-        ...AccessFields(fields, words, texts, entrance, panelIn(panels, value.module), false),
+        ToManual(h, texts, Option.getOrNull(Option.flatMapNullishOr(panel, Struct.get("manual")))),
+        ...AccessFields(fields, words, texts, entrance, panel, false),
       ),
     ),
     fields.submit(own.trial.run),

@@ -30,6 +30,10 @@ export const nameOf = ({ translate }: Wording, what: What): string =>
     Application: ({ name }) => name,
   });
 
+/** The way to what one reads to set it up, if its plugin says where that is. */
+export const ToManual = <M>(h: Html.H<M>, { frame }: StaffTexts, manual: URL | null) =>
+  manual !== null && h.p(h.a.attrs({ href: manual.href, rel: "external" }).children(frame.manual));
+
 /** Who is behind it. */
 export const serviceOf = ({ messages, translate }: Wording, texts: StaffTexts, what: What): string =>
   What.match(what, {

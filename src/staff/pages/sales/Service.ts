@@ -427,7 +427,7 @@ export const Service = Html.component({
                   props: {
                     id,
                     serverId: service.serverId,
-                    isOpen: isOpenService(status),
+                    isOpen: isOpenService(status) && !service.needsNothing,
                     isGiving: form === "address",
                   },
                 }),

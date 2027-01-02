@@ -287,7 +287,12 @@ export const sales: StaffTexts["sales"] = {
       network: (country: string) => `Adresse IP : ${country}`,
       hosted: "Hébergé pour d’autres",
       heldFor: "En attente de l’équipe selon ces règles",
-      weighed: (signal: string, points: string) => `${signal} : ${points} points`,
+      weighed: (signal, points) =>
+        `${signal} : ${plural(points, {
+          one: `${points.text} point`,
+          many: `${points.text} de points`,
+          other: `${points.text} points`,
+        })}`,
       /** What may make an order suspicious. */
       signals: {
         card_country: "Carte d’un autre pays",

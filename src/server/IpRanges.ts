@@ -76,6 +76,7 @@ const addressOf = (ip: string): NetAddress.IpAddress => Result.getOrThrow(NetAdd
 /** What is stored of what was entered. */
 const valuesOf = ({ first: from, gateway, last, servers: _servers, ...range }: IpRangeInput) => ({
   ...range,
+  ...endsOf({ network: range.network, first: from, last }),
   gateway: addressOf(gateway),
   first: from === null ? null : addressOf(from),
   last: last === null ? null : addressOf(last),
@@ -170,9 +171,8 @@ export const assignments = Effect.fn("IpRanges.assignments")(function* ({
  */
 const nextOf = Effect.fnUntraced(function* (range: Range) {
   const { read } = yield* Database;
-  const { highest, lowest } = endsOf(written(range));
-  const from = sql`${formatIp(lowest)}::inet`;
-  const to = sql`${formatIp(highest)}::inet`;
+  const from = sql`${formatIp(range.lowest)}::inet`;
+  const to = sql`${formatIp(range.highest)}::inet`;
   const spared = sql.join(
     Array.map([...range.kept, formatIp(range.gateway)], (ip) => sql`(${ip}::inet)`),
     sql`, `,

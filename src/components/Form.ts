@@ -45,6 +45,7 @@ import { SaysWrong } from "./Blamed.ts";
 import { Failure, isDenial } from "./Failure.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { isTaking } from "./Insertion.ts";
+import { changedMark } from "./Lost.ts";
 import { Page } from "./Page.ts";
 import { Picked } from "./Picked.ts";
 import { pursued, Purpose } from "./Purpose.ts";
@@ -141,6 +142,19 @@ const partAt = (whole: unknown, path: string): Option.Option<unknown> =>
     Array.findFirst(placesIn(whole), (place) => place.path === path),
     Struct.get("value"),
   );
+
+/**
+ * The same with each part in which something is wrong as it was before. It is the whole part, as the things within it, such
+ * as the lines of a quote, belong together.
+ */
+const withoutParts = (whole: unknown, before: unknown, wrong: ReadonlyArray<string>): unknown =>
+  Predicate.isReadonlyObject(whole) && Predicate.isReadonlyObject(before)
+    ? Record.map(whole, (part, key) =>
+        Record.has(before, key) && Array.some(wrong, (path) => path === key || String.startsWith(`${key}.`)(path))
+          ? before[key]
+          : part,
+      )
+    : whole;
 
 /** How a value is written as text, and read again. */
 export interface Notation<A> {
@@ -356,8 +370,9 @@ interface Options<A, Whole, Subject, Args, Sent, R, RO> {
   /** Nobody would miss what it holds, such as a choice, a filter or what someone signs in with. Whoever leaves is not asked. */
   readonly isFleeting?: boolean;
   /**
-   * Whether it sends itself once somebody stops typing, as a draft does that nobody sees before it is published. What is
-   * not right yet waits until it is, and what was refused until something else stands there.
+   * Whether it sends itself once somebody stops typing, as a draft does that nobody sees before it is published. A part
+   * that is not right yet says so and waits until it is, without the others waiting for it. What was refused waits until
+   * something else stands there.
    */
   readonly savesItself?: boolean;
   /**
@@ -599,7 +614,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       changes: Schema.Int,
       /** Whether somebody has the page before them. */
       isVisible: Schema.Boolean,
-      /** What it has sent by itself, or could not. That is not tried again. */
+      /** What it held when it last tried to send itself. That is not tried again. */
       offered: Schema.NullOr(Values),
       /** Whether what comes next from the server is what it has sent by itself. */
       awaitsOwn: Schema.Boolean,
@@ -860,15 +875,20 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         Paused: () => {
           const { known, values } = $.model;
           const { rights } = $.reads;
-          const offered = { ...$.model, offered: values };
-          if (rights.looksOnly || !rights.may(needs)) return offered;
-          return Result.match(decode(values), {
+          if (rights.looksOnly || !rights.may(needs)) return { ...$.model, offered: values };
+          const wrong = Array.fromIterable(problemsOf(values).keys());
+          // Nobody is told of what they have not come to yet.
+          const isOwn = (path: string) => !Equal.equals(partAt(values, path), partAt(known, path));
+          const offered = { ...$.model, offered: values, tried: Array.filter(wrong, isOwn) };
+          const right = withoutParts(values, known, wrong);
+          if (!isWhole(right) || Equal.equals(right, known)) return offered;
+          return Result.match(decode(right), {
             onFailure: () => offered,
             onSuccess: (decoded) =>
-              $.set({ ...offered, sent: values, held: values, submission: pending }).run(
+              $.set({ ...offered, sent: right, held: right, submission: pending }).run(
                 command.make(args(decoded, $.props.subject, known)).pipe(
                   Command.match({
-                    onSuccess: (result) => Message.SavedItself({ result, values, about: $.props.subject }),
+                    onSuccess: (result) => Message.SavedItself({ result, values: right, about: $.props.subject }),
                     onFailure: (failure) => Message.FailedItself({ failure }),
                   }),
                 ),
@@ -876,7 +896,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           });
         },
         SavedItself: ({ about, result, values: sent }) =>
-          $.set({ ...$.model, known: $.model.sent, tried: null, submission: done, awaitsOwn: true }).emit(
+          $.set({ ...$.model, known: $.model.sent, submission: done, awaitsOwn: true }).emit(
             Events.Sent({ result, values: sent, about, rest: $.model.values }),
           ),
         FailedItself: ({ failure }) =>
@@ -889,6 +909,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           ? refusedIn(submission, sent, values)
           : new Map(Array.filter(Array.fromIterable(problemsOf(values)), ([path]) => Array.contains(tried, path)));
       const whole = wholeOf(values);
+      const unsaved = differences(known, values);
       const change = (next: Whole, written = drafts) =>
         Message.Changed({ from: { values, drafts }, to: { values: next, drafts: written } });
       /**
@@ -906,7 +927,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         submission,
         /** What it held at first, or when it was sent, and how many parts of it are different now. */
         known,
-        unsaved: differences(known, values).length,
+        unsaved: unsaved.length,
         /** Whether there is something to take back, also if the form has saved that by itself, or to do again. */
         canGoBack: Array.isReadonlyArrayNonEmpty(steps),
         canGoOn: Array.isReadonlyArrayNonEmpty(undone),
@@ -950,7 +971,18 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         root: p.part("form", (b) =>
           b
             .ref(Root)
-            .attrs({ method: "post", novalidate: "", [unsentMark]: p.props.kept?.name })
+            .attrs({
+              method: "post",
+              novalidate: "",
+              [unsentMark]: p.props.kept?.name,
+              [changedMark]:
+                isFleeting || Array.isReadonlyArrayEmpty(unsaved)
+                  ? undefined
+                  : Array.join(
+                      Array.map(Array.dedupe(unsaved), (path) => p.id(path)),
+                      " ",
+                    ),
+            })
             .on("submit", Message.Pressed({ along: null, isOtherwise: false }))
             .onMount(SentByKey()),
         ),

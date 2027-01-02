@@ -22,7 +22,7 @@ import {
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Steps } from "./ConnectionParts.ts";
+import { Steps, ToManual } from "./ConnectionParts.ts";
 import { Notifying } from "./Notifying.ts";
 
 class SaveAccount extends UiHttpApi.CommandService<SaveAccount>()("staff/SaveAccount", {
@@ -125,6 +125,7 @@ export const AccountForm = Html.component({
                 input._tag === "Address" && settings[setting] !== account.settings?.[setting],
             );
             return fields.form(
+              ToManual(h, texts, account.manual),
               ModuleFields(h, fields, fields.cell("settings"), {
                 inputs,
                 stored: isElsewhere ? [] : account.secrets,

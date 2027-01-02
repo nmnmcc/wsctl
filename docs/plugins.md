@@ -149,8 +149,10 @@ Every command that needs the plugins then names each one that cannot be loaded, 
 
 ## On, off, and gone
 
-**Settings → Plugins** lists every plugin with what it is, where it came from, its version, and a switch. Those that have
-failed in the last 30 days come first, and say how often. What fails is a call of something that it brings, and each time that it
+**Settings → Plugins** lists every plugin with what it is, where it came from, its version, and a switch, and finds them by
+name and by type. One that is **On** is in use: an account there is switched on, a server has the panel, a file store is at the
+service, or it needs none of these. **Not in use** says that it is loaded and waits, and **Set up** leads to where that is done. **Off**
+says that it is switched off. Those that have failed in the last 30 days come first, and say how often. What fails is a call of something that it brings, and each time that it
 heard of an event and did not come to an end with it, also while it will be told again. The name of one opens more below
 the list: its own name, its package, what it **Provides** with links to where each is set up, the events that it [hears
 of](#hearing-of-what-happens), how often it failed, and the last time, with a link to **Operations → Logs → Module calls**, where it
@@ -290,6 +292,8 @@ The name of a plugin, and the name of each module that it brings, are of lower-c
 with a letter, and are taken by nothing that loaded before, of whatever kind. The name of a payment provider is part of
 its addresses, and names are what payments, servers and domains keep, so they never change.
 
+With `manual: "https://example.com/docs"`, the form for the settings of each of its modules has a link **Manual** to that page.
+
 ## Texts
 
 A plugin says everything in English, and in any other language as much as it has, also in one that is a [plugin](#a-language)
@@ -326,10 +330,11 @@ export const texts = Plugin.texts({
 ## Settings
 
 Settings are a struct of shapes from `Setting`, which the forms of **Settings** know how to show: `Line`,
-`OptionalLine`, `Text`, `Address`, `Host`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be
-narrowed with a check of its own, such as a pattern, whose example from `Setting.like` stands at the field if what staff
-entered does not fit. wsctl writes the words around it in every language, and loads no plugin that has a check without an
-example:
+`OptionalLine`, `Text`, `Address`, `Host`, `Secret`, `SecretText`, `Flag`, `Number`, `Percentages`, `Choice` and `Translated`.
+Each choice of a `Choice` has its words in `choices` beside the `label`, unless it is a code in capitals and digits, such as `EUR`.
+A shape may be narrowed with a check of its own, such as a pattern, whose example from `Setting.like` stands at the field if
+what staff entered does not fit. wsctl writes the words around it in every language, and loads no plugin that has a check
+without an example:
 
 ```ts
 import { Setting } from "@nmnmcc/wsctl/plugin";

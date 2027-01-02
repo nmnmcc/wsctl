@@ -20,6 +20,7 @@ import {
   type PanelView,
 } from "#domain/Modules";
 import type { PackageServer } from "#domain/Packages";
+import { isOnServer } from "#domain/Products";
 import type { SupplierOffers } from "#domain/SiteCertificates";
 import { DomainKind, ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -346,6 +347,7 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         : []),
       place !== null &&
         kind !== "server" &&
+        (isOnServer(delivery) || whole.value.temporaryUnder !== null) &&
         fields.optionalText(fields.cell("temporaryUnder"), {
           label: own.temporaryUnder,
           hint: own.temporaryUnderHint,
@@ -403,6 +405,7 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
           })
         : []),
       place !== null &&
+        (isOnServer(delivery) || Array.isReadonlyArrayNonEmpty(whole.value.nameservers)) &&
         fields.lines(fields.cell("nameservers"), {
           label: texts.sales.domain.nameservers,
           hint: own.nameserversHint,

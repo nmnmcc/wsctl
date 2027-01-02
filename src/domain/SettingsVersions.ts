@@ -1,8 +1,9 @@
 /** The versions of the rules of the operator, and what waits to be in the next one. */
-import { Schema, Struct } from "effect";
+import { Array, Result, Schema, Struct } from "effect";
 
 import { inParts } from "./Page.ts";
-import { SafeguardsChange, sectionOf, SettingsChange, SettingsForm } from "./Settings.ts";
+import type { Need } from "./Permission.ts";
+import { isGuarded, misfits, SafeguardsChange, sectionOf, SettingsChange, SettingsForm } from "./Settings.ts";
 import { OptionalLine } from "./Text.ts";
 import { VersionInAddress, VersionNumber } from "./Versions.ts";
 
@@ -63,6 +64,43 @@ export const SettingsDraft = Schema.Struct({
   ),
 });
 export type SettingsDraft = typeof SettingsDraft.Type;
+
+/** Whether whoever publishes a rule is asked again who they are. */
+export const isGuardedRule = (rule: RuleName): boolean => isGuarded(sectionOf[rule]);
+export const needOfRule = (rule: RuleName): Need => (isGuardedRule(rule) ? "all" : "settings.change");
+
+type Waiting = Pick<SettingsDraft, "now" | "rules"> & {
+  readonly changes: ReadonlyArray<Pick<SettingsDraft["changes"][number], "publishAt" | "rule">>;
+};
+
+/** What does not fit in a draft, each told at the rule that people would change, if it is in the draft at all. */
+export const misfitsIn = ({ changes, now, rules }: Waiting) => {
+  const waits = (rule: RuleName) => Array.some(changes, (change) => change.rule === rule);
+  return Array.flatMap(misfits({ ...now, ...rules }), ({ reason, rules: among }) =>
+    Array.map(waits(among[0]) ? [among[0]] : Array.filter(among, waits), (rule) => ({
+      rule,
+      reason,
+      others: Array.filter(among, (one) => one !== rule),
+    })),
+  );
+};
+
+/**
+ * What is published of a draft as long as nobody chooses: all that is right and has no time yet, but nothing for which
+ * somebody has to be asked who they are, unless there is nothing else.
+ */
+export const publishableIn = (draft: Waiting, may: (needed: Need) => boolean): ReadonlyArray<RuleName> => {
+  const wrong = misfitsIn(draft);
+  const [usual, guarded] = Array.partition(
+    Array.filter(
+      draft.changes,
+      ({ publishAt, rule }) =>
+        publishAt === null && may(needOfRule(rule)) && !Array.some(wrong, (misfit) => misfit.rule === rule),
+    ),
+    ({ rule }) => (isGuardedRule(rule) ? Result.fail(rule) : Result.succeed(rule)),
+  );
+  return Array.isReadonlyArrayNonEmpty(usual) ? usual : guarded;
+};
 
 export const SettingsVersion = Schema.Struct({
   number: VersionNumber,

@@ -138,7 +138,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       const ordered = ["Order to check", "Plan 1 · example.com", "Mary Shelley", "10.00", "USD", "", "2025-01-15"];
       const late = ["Overdue invoice", "Plan 1 · example.com", "Mary Shelley", "10.00", "USD", "", "2025-01-15"];
       assert.deepStrictEqual(Array.map(yield* fileFor(ada), told), [
-        ["Type", "Contents", "Customer", "Amount", "Currency", "Reason", "Due on"],
+        ["Type", "Contents", "Customer", "Amount", "Currency", "Reason", "Due on (UTC)"],
         ordered,
         late,
         ordered,

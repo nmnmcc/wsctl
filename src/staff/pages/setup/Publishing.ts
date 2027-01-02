@@ -4,9 +4,8 @@ import { Command } from "effect/ui";
 
 import * as Action from "#components/Action";
 import type { Failure } from "#components/Failure";
-import type { Need } from "#domain/Permission";
-import { isGuarded, sectionOf } from "#domain/Settings";
-import { type RuleName, RulesChange } from "#domain/SettingsVersions";
+import { sectionOf } from "#domain/Settings";
+import { isGuardedRule, type RuleName, RulesChange } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import * as Navigation from "../../Navigation.ts";
@@ -20,7 +19,6 @@ const Usual = Action.make("Publish", Saying, { command: SaveSettings, args: said
 /** Whoever publishes these is asked again who they are. */
 const Guarded = Action.make("PublishSafeguards", Saying, { command: SaveSafeguards, args: said, needs: "all" });
 
-export const isGuardedRule = (rule: RuleName): boolean => isGuarded(sectionOf[rule]);
 /** Whether the style sheet that the page is drawn with is another after that. */
 export const isLook = (rule: RuleName): boolean => sectionOf[rule] === "look";
 
@@ -39,8 +37,6 @@ export const publish = <M>(
 
 /** What is told about a new version is taken back by a button in it. The button is about this version and no later one. */
 export const publishedAs = (version: number): string => `published ${version}`;
-
-export const needOf = (rule: RuleName): Need => (isGuardedRule(rule) ? "all" : "settings.change");
 
 /** The page on which a rule is set, with the group that it is in. */
 export const placeOf = (texts: StaffTexts, rule: RuleName): string =>

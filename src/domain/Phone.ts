@@ -2,7 +2,7 @@
  * A telephone number with its country calling code, such as `+81 3 1234 5678`, stored without spaces. People may leave
  * the code out where the country is known.
  */
-import { Array, pipe, Predicate, Record, Schema, SchemaTransformation } from "effect";
+import { Array, Option, pipe, Predicate, Record, Schema, SchemaTransformation } from "effect";
 import { getCountries, isSupportedCountry, parsePhoneNumberFromString } from "libphonenumber-js";
 
 import { completed } from "./Completed.ts";
@@ -66,6 +66,10 @@ export const dialled = (text: string): Readonly<Record<string, ReadonlyArray<str
 
 /** The number in groups, as it is dialled from abroad. */
 export const format = (phone: Phone): string => parse(phone)?.formatInternational() ?? phone;
+
+/** The same while somebody writes it, as it is dialled in a country. What is no number there yet stays as it is. */
+export const formatIn = (country: string | undefined, text: string): string =>
+  Option.match(Schema.decodeOption(Phone)(dialledIn(country, text)), { onNone: () => text, onSome: format });
 
 /** The country calling code and the rest, which some registrars want apart. */
 export const split = (phone: Phone): { readonly callingCode: string; readonly national: string } => {

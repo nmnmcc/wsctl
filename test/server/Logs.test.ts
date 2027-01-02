@@ -133,8 +133,11 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       );
       const { entries } = yield* inquiry(Logs.calls({}));
       assert.deepStrictEqual(
-        Array.map(entries, ({ server }) => server?.name),
-        ["One", "One"],
+        Array.map(entries, ({ by, server }) => [server?.name, by?.name]),
+        [
+          ["One", "Grete"],
+          ["One", undefined],
+        ],
       );
       const { id } = yield* known(Effect.succeed(entries[0]));
       const { entry } = yield* inquiry(Logs.callOf(id));

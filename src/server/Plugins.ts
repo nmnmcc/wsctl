@@ -4,13 +4,13 @@
  * asked for, and keeps its settings and tables.
  */
 import { and, eq, inArray, max, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, flow, Option, Schema, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { NotFound } from "#domain/Errors";
 import { deeds } from "#domain/Hearing";
-import { ModuleName } from "#domain/Modules";
-import { type PluginsView, Remains, schemaOf } from "#domain/Plugins";
+import { AccountKind, type ModuleKind, ModuleName } from "#domain/Modules";
+import { isInUse, type PluginsView, Remains, schemaOf } from "#domain/Plugins";
 
 import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import { beyond } from "./database/Changes.ts";
@@ -31,6 +31,11 @@ const namedBy = (key: string): Option.Option<Remains> =>
 
 const Recorded = Schema.Array(Schema.Struct({ name: Schema.String }));
 
+const isAccountKind = Schema.is(AccountKind);
+
+/** Whether the settings of a module say that it is used, which nobody has to open them for. */
+const isSwitchedOn = flow(Schema.decodeUnknownOption(Modules.Switch), Option.exists(Struct.get("enabled")));
+
 /** The plugins whose tables were made, by the records of their migrations. */
 const migrated = Effect.gen(function* () {
   const client = yield* SqlClient.SqlClient;
@@ -43,6 +48,48 @@ const migrated = Effect.gen(function* () {
   );
 });
 
+/** The settings that plugins and their modules have, whether or not these are still there. */
+const kept = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const stored = yield* Effect.orDie(
+    read.select({ key: tables.settings.key, value: tables.settings.value }).from(tables.settings),
+  );
+  return Array.getSomes(
+    Array.map(stored, ({ key, value }) => Option.map(namedBy(key), (named) => ({ ...named, value }))),
+  );
+});
+
+/** Each plugin with whether it is on, and which of its modules the operator uses. */
+const standing = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const listeners = yield* Listeners;
+  const settings = yield* kept;
+  const panels = yield* Effect.orDie(read.selectDistinct({ name: tables.servers.module }).from(tables.servers));
+  const services = yield* Effect.orDie(read.selectDistinct({ name: tables.stores.service }).from(tables.stores));
+  const isUsed = ({ kind, name }: { readonly kind: ModuleKind; readonly name: ModuleName }) => {
+    const isOne = (one: { readonly name: string | null }) => one.name === name;
+    if (kind === "panel") return Array.some(panels, isOne);
+    if (kind === "fileStore") return Array.some(services, isOne);
+    return isAccountKind(kind)
+      ? Array.some(settings, (one) => one.kind === kind && isOne(one) && isSwitchedOn(one.value))
+      : null;
+  };
+  return yield* Effect.forEach(yield* Plugins, (plugin) =>
+    Effect.map(Modules.isOn(plugin.name), (enabled) => ({
+      ...plugin,
+      enabled,
+      hears: listeners.get(plugin.name)?.hears ?? [],
+      modules: Array.map(plugin.modules, (module) => ({ ...module, isInUse: isUsed(module) })),
+    })),
+  );
+});
+
+/** How many plugins there are, and how many of them are on and in use. */
+export const counted = Effect.map(standing, (all) => ({
+  on: Array.countBy(all, (plugin) => plugin.enabled && isInUse(plugin)),
+  all: all.length,
+}));
+
 export const list = Effect.gen(function* () {
   // With time, what failed is too long ago to count.
   yield* beyond;
@@ -50,7 +97,6 @@ export const list = Effect.gen(function* () {
   const { now } = yield* Office;
   const found = yield* Plugins;
   const registry = yield* Registry;
-  const listeners = yield* Listeners;
   const reports = yield* BroughtReports;
   const newest = yield* PluginReleases.use((releases) => releases.newest);
   const names = Array.flatMap(found, ({ modules, name }) => [name, ...Array.map(modules, Struct.get("name"))]);
@@ -80,30 +126,25 @@ export const list = Effect.gen(function* () {
       failures: Option.match(own, { onNone: () => 0, onSome: ({ lately }) => lately }),
     };
   };
-  const plugins = yield* Effect.forEach(found, (plugin) =>
-    Effect.map(Modules.isOn(plugin.name), (enabled) => ({
-      ...plugin,
-      enabled,
-      newer: newerOf(newest, plugin),
-      reports: Array.map(
-        Array.filter(reports, (report) => report.plugin === plugin.name),
-        ({ view }) => Struct.pick(view, ["name", "title"]),
-      ),
-      hears: listeners.get(plugin.name)?.hears ?? [],
-      hearing: failedOf(plugin.name, "plugin"),
-      modules: Array.map(plugin.modules, (module) => ({
-        ...module,
-        hears: module.kind === "connector" ? (registry.connector.get(module.name)?.nature.hears ?? []) : [],
-        ...failedOf(module.name, module.kind === "connector" ? "connector" : "module"),
-      })),
+  const plugins = Array.map(yield* standing, (plugin) => ({
+    ...plugin,
+    newer: newerOf(newest, plugin),
+    reports: Array.map(
+      Array.filter(reports, (report) => report.plugin === plugin.name),
+      ({ view }) => Struct.pick(view, ["name", "title"]),
+    ),
+    hearing: failedOf(plugin.name, "plugin"),
+    modules: Array.map(plugin.modules, (module) => ({
+      ...module,
+      hears: module.kind === "connector" ? (registry.connector.get(module.name)?.nature.hears ?? []) : [],
+      ...failedOf(module.name, module.kind === "connector" ? "connector" : "module"),
     })),
-  );
-  const stored = yield* Effect.orDie(read.select({ key: tables.settings.key }).from(tables.settings));
+  }));
   const recorded = yield* migrated;
   const loaded = new Set(Array.map(found, ({ name }) => name));
   const isThere = ({ kind, name }: Remains) => (kind === "plugin" ? loaded : registry[kind]).has(name);
   const left: ReadonlyArray<Remains> = [
-    ...Array.getSomes(Array.map(stored, ({ key }) => namedBy(key))),
+    ...Array.map(yield* kept, Struct.pick(["kind", "name"])),
     ...Array.map(recorded, (plugin): Remains => ({ kind: "plugin", name: plugin })),
   ];
   const remains = Array.dedupeWith(

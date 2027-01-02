@@ -153,7 +153,7 @@ const PageOfKept = Component.provide(
 
 const textbox = (name: string) => HtmlLocator.role("textbox", { name });
 const button = (name: string) => HtmlLocator.role("button", { name });
-const question = HtmlLocator.role("alertdialog", { name: shared.common.discarding.question });
+const question = HtmlLocator.role("alertdialog", { name: shared.common.unsavedChanges });
 
 const here = Router.Router.useSync((routing) => routing.location().url);
 

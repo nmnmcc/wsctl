@@ -53,6 +53,7 @@ export const catalog: StaffTexts["catalog"] = {
     price: "Prix",
     setupFee: "Frais d’installation",
     factor: "Facteur",
+    factorOf: (cycle) => `Facteur (× ${cycle})`,
     fill: "Compléter les prix manquants au taux de change",
     source: "Origine",
     byHand: "À la main",
@@ -145,7 +146,6 @@ export const catalog: StaffTexts["catalog"] = {
     none: "Pas encore testé",
   },
   products: {
-    add: "Nouveau produit",
     tabs: {
       Product: "Aperçu",
       ProductContent: "Contenu",

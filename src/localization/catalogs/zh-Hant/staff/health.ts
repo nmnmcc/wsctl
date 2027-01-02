@@ -7,6 +7,7 @@ export const health: StaffTexts["health"] = {
   health: {
     well: "全部正常",
     fine: "正常",
+    problems: (count) => `${count.text} 個問題`,
     check: {
       WorkPaused: "背景工作",
       RestoreFailed: "還原測試（資料庫和檔案）",
@@ -164,6 +165,7 @@ export const health: StaffTexts["health"] = {
     openStore: "開放商店",
     opened: "商店已開放",
     importing: "匯入伺服器帳戶",
+    moving: "從其他系統遷移",
     version: "版本",
     company: {
       details: "資料",

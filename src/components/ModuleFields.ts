@@ -100,6 +100,7 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
                 },
                 { ...options, isStored: Array.contains(module.stored ?? [], name) },
               ),
+            Steps: () => fields.steps(at(Predicate.isString(setting) ? setting : ""), options),
             Text: ({ lines }) =>
               (lines ? fields.area : fields.text)(at(Predicate.isString(setting) ? setting : ""), options),
             Translated: () => fields.translated(at(isTranslated(setting) ? setting : {}), { ...options, rows: 6 }),

@@ -2,7 +2,6 @@
 import { Array, DateTime, Effect, Redacted } from "effect";
 
 import { Activity } from "#domain/Activity";
-import * as Amount from "#domain/Amount";
 import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import { InvoiceId, ProjectId, ServerId, TransactionId } from "#domain/Ids";
 import type { Purpose } from "#domain/Message";
@@ -15,6 +14,8 @@ import { activityText } from "#localization/ActivityText";
 import * as BankTransfers from "../BankTransfers.ts";
 import { standard } from "../Currencies.ts";
 import { Office } from "../Operation.ts";
+import * as OwnAccount from "../OwnAccount.ts";
+import { priced } from "../SampleInvoices.ts";
 import { signInPage } from "../Site.ts";
 import type { Wording } from "../Wording.ts";
 import { type FactsFor, itemsOf, listed, valuesOf } from "./Facts.ts";
@@ -118,9 +119,9 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
   const { now, settings, today } = yield* Office;
   const { code, decimals } = yield* standard;
   const { href: link } = yield* signInPage;
+  const account = yield* OwnAccount.receiving(null);
   const { renewal, sample } = messages.mail;
-  const money = (whole: number) =>
-    format.money({ amount: Amount.Amount.make(whole * 10 ** decimals), currency: { code, decimals } });
+  const money = (whole: number) => format.money({ amount: priced(whole), currency: { code, decimals } });
   const { product } = sample;
   const domain = "example.com";
   const invoice = write(settings.invoiceNumbers, 1024, today);
@@ -268,7 +269,10 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     transfer: valuesOf(
       BankTransfers.rowsOf(
         {
-          payee: { holder: sample.customer, number: "DE02120300000000202051", bank: "", bic: "BYLADEM1001" },
+          payee:
+            account === null
+              ? { holder: settings.companyName, number: "DE02120300000000202051", bank: "", bic: "BYLADEM1001" }
+              : OwnAccount.payeeOf(account),
           reference: invoice,
         },
         { format, messages },

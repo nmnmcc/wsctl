@@ -9,6 +9,7 @@ import * as FormerAddresses from "../FormerAddresses.ts";
 import * as Imports from "../Imports.ts";
 import * as Sample from "../imports/Sample.ts";
 import { inquiry, operation } from "../Operation.ts";
+import { BroughtReaders } from "../plugins/Loader.ts";
 import { send } from "./Sheets.ts";
 
 type Sent = Readonly<Partial<Record<ImportFile, ReadonlyArray<Multipart.PersistedFile>>>>;
@@ -41,6 +42,7 @@ export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
         const later = yield* tablesOf({ invoices: laterInvoices, lines: laterLines });
         return yield* Imports.compare(yield* tablesOf(sent), later, input);
       }),
+    systems: () => BroughtReaders,
     names: () => inquiry(Imports.names),
     sample: ({ params: { file } }) =>
       Effect.map(Sample.files, (files) =>

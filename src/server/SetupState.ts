@@ -1,8 +1,9 @@
 /** What is set up besides the rules of the operator, counted for the first page of the settings. */
 import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { Array, Effect, Record, Struct } from "effect";
+import { Array, Effect, Order, Predicate, Record, Struct } from "effect";
 
 import { grants } from "#domain/Permission";
+import { publishableIn } from "#domain/SettingsVersions";
 import type { SetupState } from "#domain/SetupState";
 import { languagesOf } from "#domain/Translated";
 
@@ -11,17 +12,29 @@ import * as Connections from "./Connections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as MailDomains from "./MailDomains.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import * as Numbers from "./Numbers.ts";
 import { Office } from "./Operation.ts";
-import { Plugins } from "./plugins/Loader.ts";
+import * as Plugins from "./Plugins.ts";
+import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Settings from "./Settings.ts";
 import * as SiteClosings from "./SiteClosings.ts";
 import { self } from "./Staff.ts";
 import * as Stores from "./stores/Stores.ts";
+import * as Ways from "./Ways.ts";
 
 const { hooks, mailAccounts, mailTemplates } = tables;
+
+const waiting = Effect.gen(function* () {
+  const { permissions } = yield* self;
+  const draft = yield* Settings.drafted;
+  return {
+    drafts: draft.changes.length,
+    publishable: publishableIn(draft, (needed) => grants(permissions, needed)).length,
+  };
+});
 
 /** Those of the staff and their keys, for whoever may see them. */
 const staff = Effect.gen(function* () {
@@ -38,8 +51,6 @@ const staff = Effect.gen(function* () {
 export const view = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const plugins = yield* Plugins;
-  const on = yield* Effect.filter(plugins, ({ name }) => Modules.isOn(name));
   const services = yield* read.query.identityProviders.findMany({
     where: { enabled: true },
     columns: { name: true },
@@ -49,9 +60,9 @@ export const view = Effect.gen(function* () {
   const isChanged = and(isNotNull(mailTemplates.message), ne(mailTemplates.drafts, sql`'{}'::jsonb`));
   return {
     ...(yield* Modules.inUse),
+    ...(yield* waiting),
     ...(yield* Effect.all(
       {
-        drafts: read.$count(tables.settingDrafts),
         hooks: read.$count(hooks, eq(hooks.enabled, true)),
         customFields: read.$count(tables.fields),
         taxRules: read.$count(tables.taxRules),
@@ -72,6 +83,7 @@ export const view = Effect.gen(function* () {
         ticketStatuses: read.$count(tables.ticketStatuses),
         ticketRules: read.$count(tables.ticketRules),
         mailFilters: read.$count(tables.mailFilters),
+        imports: read.$count(tables.imports),
       },
       { concurrency: 3 },
     )),
@@ -86,8 +98,13 @@ export const view = Effect.gen(function* () {
     }),
     version: yield* Settings.newest,
     sendsMails: settings.sendMails,
+    mailDomains: yield* MailDomains.names,
+    replyTargets: yield* Effect.map(ReplyTimes.rules, ({ targets }) =>
+      Array.sort(Array.dedupe(Array.filter(Record.values(targets), Predicate.isNotNull)), Order.Number),
+    ),
     signIns: Array.map([...services, ...applications], Struct.get("name")),
-    broken: yield* Connections.broken,
+    ...(yield* Connections.tally),
+    ways: Array.map(yield* Ways.inUse, ({ way }) => way.gateway),
     ownWords: Array.flatMap(languagesOf(settings.ownWords), (language) =>
       Record.keys(settings.ownWords[language] ?? {}),
     ).length,
@@ -97,7 +114,7 @@ export const view = Effect.gen(function* () {
       isAsked: Array.isReadonlyArrayNonEmpty(places),
       service,
     })),
-    plugins: { on: on.length, all: plugins.length },
+    plugins: yield* Plugins.counted,
     files: (yield* Stores.total).files,
     staff: yield* staff,
   } satisfies SetupState;

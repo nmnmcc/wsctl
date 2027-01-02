@@ -10,7 +10,7 @@ import {
   Profile,
   Registration,
 } from "#domain/Accounts";
-import { dialled, format, Phone, reachable } from "#domain/Phone";
+import { dialled, format, formatIn, Phone, reachable } from "#domain/Phone";
 import * as Problem from "#domain/Problem";
 import { Registrant } from "#domain/Registrant";
 import { Settings, SettingsForm } from "#domain/Settings";
@@ -114,6 +114,15 @@ describe("A telephone number", () => {
       assert.strictEqual(companyPhone, number);
     }),
   );
+});
+
+describe("A number that stands beside its field", () => {
+  it("is in groups as soon as it is one, and as it was written until then", () => {
+    assert.strictEqual(formatIn("JP", "0312345678"), "+81 3 1234 5678");
+    assert.strictEqual(formatIn(undefined, "+81312345678"), "+81 3 1234 5678");
+    assert.strictEqual(formatIn("JP", "03 12"), "03 12");
+    assert.strictEqual(formatIn("JP", ""), "");
+  });
 });
 
 /** Whether a number is among those that somebody can mean by what they write. */

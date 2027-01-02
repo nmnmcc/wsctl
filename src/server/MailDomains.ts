@@ -44,6 +44,9 @@ const senders = Effect.gen(function* () {
   return Array.dedupeWith(all, (one, other) => one.domain === other.domain);
 });
 
+/** The names of the domains from which mails come. */
+export const names = Effect.map(senders, Array.map(Struct.get("domain")));
+
 /** The accounts whose mailboxes wsctl reads without trouble. */
 const readers = Effect.gen(function* () {
   const { read } = yield* Database;

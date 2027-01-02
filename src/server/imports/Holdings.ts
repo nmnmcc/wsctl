@@ -143,7 +143,8 @@ export const services = Effect.fn("Holdings.services")(function* (
         const price = priceIn(line, owner.decimals);
         const found = yield* all({
           parent: may("parent", record.parent, ofOwner(owner, "services", parentOf)),
-          name: record.product === undefined ? given("name", record.name) : Result.succeed(null),
+          // What is none of the products has a name of its own instead.
+          name: record.product === undefined ? given("product", record.name) : Result.succeed(null),
           recurring: isRecurring
             ? Result.flatMap(given("recurringAmount", record.recurringAmount), (text) => price("recurringAmount", text))
             : Result.succeed(Amount.zero),

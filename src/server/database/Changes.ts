@@ -60,6 +60,15 @@ export const beyond: Effect.Effect<void> = Effect.andThen(
   }),
 );
 
+/**
+ * Has an answer be kept as others are although something in it comes from elsewhere, for whoever can do with how that was
+ * within the last minute. What it finds in the database is still as it is now.
+ */
+export const lately = <A, E, R>(answer: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+  Effect.flatMap(Witness, (seen) =>
+    Effect.provideService(answer, Witness, seen === null ? null : { ...seen, isMore: MutableRef.make(false) }),
+  );
+
 /** Whether a transaction is under way, which may still be undone or run again. */
 const Transacting = Context.Reference<boolean>("wsctl/server/database/Changes/Transacting", {
   defaultValue: () => false,
@@ -190,19 +199,18 @@ export class Changes extends Context.Service<
             ),
         });
 
-      const transformer =
-        (seen: Seen): Statement.Transformer =>
-        (statement) =>
-          Effect.suspend(() => {
-            const [text] = statement.compile();
-            return Effect.map(remembered(text), (read) => {
-              Option.match(read, {
-                onNone: () => spoil(seen),
-                onSome: (names) => note(seen.relations, names),
-              });
-              return statement;
+      const transformer: Statement.Transformer = (statement) =>
+        Effect.flatMap(Witness, (seen) => {
+          if (seen === null) return Effect.succeed(statement);
+          const [text] = statement.compile();
+          return Effect.map(remembered(text), (read) => {
+            Option.match(read, {
+              onNone: () => spoil(seen),
+              onSome: (names) => note(seen.relations, names),
             });
+            return statement;
           });
+        });
 
       // The bounds are queries of their own, so that PostgreSQL plans this once and not each time for other bounds.
       const newsSince = (snapshot: string) =>
@@ -267,7 +275,7 @@ export class Changes extends Context.Service<
             return pipe(
               answer,
               Effect.provideService(Witness, seen),
-              Effect.provideService(Statements.CurrentTransformer, transformer(seen)),
+              Effect.provideService(Statements.CurrentTransformer, transformer),
               Effect.map((made) => [made, evidenceOf(seen)] as const),
             );
           }),

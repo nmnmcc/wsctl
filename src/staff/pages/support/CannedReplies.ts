@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { SelectField } from "#components/Control";
+import { finding } from "#components/Directory";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
@@ -29,7 +30,6 @@ import { Line } from "#domain/Text";
 import { find as findText } from "#domain/Translated";
 
 import { commands, queries } from "../../Client.ts";
-import { has } from "../../PagesFound.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -347,7 +347,7 @@ export const CannedReplies = Html.component({
               },
             }),
             Loaded(h, words, h.queries.replies, (replies) => {
-              const fits = has(search ?? "");
+              const fits = finding(search ?? "");
               const shown = pipe(
                 replies,
                 Array.filter(

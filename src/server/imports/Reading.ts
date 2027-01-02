@@ -64,6 +64,8 @@ export type Tables = { readonly [File in ImportFile]: ReadonlyArray<Row<File>> }
 
 export interface Reading {
   readonly tables: Tables;
+  /** The columns that each file has of those that mean something here. */
+  readonly columns: Readonly<Record<ImportFile, ReadonlyArray<string>>>;
   readonly faults: ReadonlyArray<ImportProblem>;
   readonly ignored: ReadonlyArray<{ readonly file: ImportFile; readonly column: string }>;
   readonly guessed: ImportReport["guessed"];
@@ -75,6 +77,17 @@ export const problemIn = (
   column: string | null,
   fault: ImportFault,
 ): ImportProblem => ({ file, line, column, fault });
+
+/** What a line lacks because its file has no such column is wrong with the file. The line only needs it. */
+export const withColumns =
+  (columns: Reading["columns"]) =>
+  (problem: ImportProblem): ImportProblem => {
+    const { column, fault, file } = problem;
+    const isMissing = fault._tag === "Field" && fault.problem._tag === "Missing";
+    return isMissing && column !== null && !Array.contains(columns[file], column)
+      ? { ...problem, fault: { _tag: "NoColumn" } }
+      : problem;
+  };
 
 /** What of a value a report tells, so that a whole letter in the wrong column does not fill it. */
 const longest = 60;
@@ -350,7 +363,7 @@ export const read = Effect.fn("Reading.read")(function* (
       ...sheet.faults,
       ...Array.map(lacking, (column) => problemIn(file, 1, column, { _tag: "NoColumn" })),
     ];
-    return { file, rows, faults, ignored: sheet.ignored, guessed: sheet.guessed };
+    return { file, rows, columns: sheet.columns, faults, ignored: sheet.ignored, guessed: sheet.guessed };
   });
 
   const tables = yield* Effect.all({
@@ -431,6 +444,7 @@ export const read = Effect.fn("Reading.read")(function* (
       attachments: tables.attachments.rows,
       answers: tables.answers.rows,
     },
+    columns: Record.map(tables, ({ columns }) => columns),
     faults: Array.flatMap(all, ({ faults }) => faults),
     ignored: Array.flatMap(all, ({ file, ignored }) => Array.map(ignored, (column) => ({ file, column }))),
     guessed: Array.flatMap(all, ({ file, guessed }) => Array.map(guessed, (one) => ({ file, ...one }))),

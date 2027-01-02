@@ -178,7 +178,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   notices: [[], ["new_browser", "wrong_tries"]],
   of: ["Services", "Domains"],
   other: ["TCK-7"],
-  number: ["CN-9"],
+  // That of an invoice, and that of a version.
+  number: ["CN-9", 3],
   on: [true, false],
   order: ["ORD-17"],
   owner: ["Grace Hopper"],

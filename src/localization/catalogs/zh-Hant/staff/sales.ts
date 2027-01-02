@@ -263,7 +263,7 @@ export const sales: StaffTexts["sales"] = {
       network: (country: string) => `IP 位址：${country}`,
       hosted: "為他人代管",
       heldFor: "依下列規則等待員工處理",
-      weighed: (signal: string, points: string) => `${signal}：${points} 分`,
+      weighed: (signal, points) => `${signal}：${points.text} 分`,
       /** What may make an order suspicious. */
       signals: {
         card_country: "信用卡來自其他國家或地區",

@@ -224,6 +224,30 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
     }),
   );
 
+  test.effect("can be taken at once while they have nowhere to go, and leave nothing behind", () =>
+    Effect.gen(function* () {
+      yield* World.addCustomer("Ada Lovelace");
+      const { busy, name } = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const copy = yield* Backups.taken;
+          const entries = yield* unpacked(copy.content);
+          const dump = Option.getOrElse(HashMap.get(entries, "database.dump"), () => new Uint8Array());
+          const found = yield* restored(dump);
+          assert.include(found.customers, "Ada Lovelace");
+          return { busy: found.busy, name: copy.name };
+        }),
+      );
+      assert.strictEqual(busy, 0);
+      assert.match(name, /^wsctl-\d{8}T\d{6}Z\.tar$/u);
+      // It lies nowhere, so nobody is told that there is one.
+      assert.deepStrictEqual(yield* names, []);
+      assert.lengthOf(
+        Array.filter(yield* tags, (tag) => tag === "BackupTaken"),
+        1,
+      );
+    }),
+  );
+
   test.effect("are kept for as many days as the plan says, and the newest in any case", () =>
     Effect.gen(function* () {
       const storeId = yield* addBucket;

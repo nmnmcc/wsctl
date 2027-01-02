@@ -2,7 +2,7 @@
  * A server is tried before it is added: what is asked beyond the way in comes once wsctl was let in. One that cannot answer
  * yet, such as behind a firewall that opens tomorrow, is added all the same, but nothing is set up there until staff say so.
  */
-import { Array, Option, Schema } from "effect";
+import { Array, Equal, Option, Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -107,21 +107,37 @@ const Adding = Html.component({
           }),
         );
       }
-      return h.div.class("columns columns-l").children(
-        TryForm(h, {
-          props: { subject: null, initial: accessValues(tried?.access ?? null, first), success: null },
-          onEmit: { Sent: ({ result, values }) => told(result, values) },
-          view: (form) => TryInputs(h, words, texts, form, panels, tried && TrialState(h, words, texts, tried.trial)),
-        }),
-        tried &&
-          h.div.class("stack stack-l").children(
-            TrialResult(h, {
-              props: tried,
-              onEmit: { Tried: (again) => Message.Tried({ access: again.access, trial: again.trial }) },
+      return TryForm(h, {
+        props: { subject: null, initial: accessValues(tried?.access ?? null, first), success: null },
+        onEmit: { Sent: ({ result, values }) => told(result, values) },
+        view: (form) => {
+          // What was found out holds for what was tried, and not for what somebody has entered since.
+          const shown = Option.filter(Option.fromNullOr(tried), ({ access }) =>
+            Option.exists(read(form.whole.value), (entered) => Equal.equals(entered, access)),
+          );
+          return h.div.class("columns columns-l").children(
+            TryInputs(
+              h,
+              words,
+              texts,
+              form,
+              panels,
+              Option.getOrNull(Option.map(shown, ({ trial }) => TrialState(h, words, texts, trial))),
+            ),
+            Option.match(shown, {
+              onNone: () => Part(h, { title: texted.title }, h.p.class("faint").children(texts.connections.untested)),
+              onSome: (found) =>
+                h.div.class("stack stack-l").children(
+                  TrialResult(h, {
+                    props: found,
+                    onEmit: { Tried: (again) => Message.Tried({ access: again.access, trial: again.trial }) },
+                  }),
+                  Button(h, { label: texted.anyway, onPress: Message.Settled() }),
+                ),
             }),
-            Button(h, { label: texted.anyway, onPress: Message.Settled() }),
-          ),
-      );
+          );
+        },
+      });
     },
   })
   .pipe(Component.provide([AddServer.layer, TryServer.layer]));

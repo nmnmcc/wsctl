@@ -2,26 +2,41 @@
  * A customer who does not exist, for pictures of the pages. What the API would tell them are the examples that its
  * reference has. So a picture shows nothing of anybody, and whatever a page asks there changes nothing.
  */
-import { Array, DateTime, Effect, Function, Option, pipe, Predicate, Record, Schema, String } from "effect";
+import { Array, Context, DateTime, Effect, Function, Option, pipe, Predicate, Record, Schema, String } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
 import { type Contents, empty } from "#customer/Basket";
 import type { CustomerSession, UserSession } from "#domain/Access";
+import { Activity } from "#domain/Activity";
+import * as Amount from "#domain/Amount";
 import { needOfCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { CalendarDate, fromMidnight } from "#domain/CalendarDate";
+import { HistoryEntry } from "#domain/History";
 import { CustomerId, UserId } from "#domain/Ids";
 import { OwnInvoiceView } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
+import { Page } from "#domain/Page";
 import type { Storefront } from "#domain/Store";
 import { Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 
+import type { Sample } from "../SampleInvoices.ts";
 import { nounOf } from "./Contract.ts";
 import { exampleOf, singular } from "./Examples.ts";
 
+/**
+ * What they were billed, while a page is a picture of what they see. What only customers can ask is answered with examples
+ * then, and all else as it is. Nothing while a page is no picture.
+ */
+export const Billed = Context.Reference<Sample | null>("wsctl/server/http/Exemplary/Billed", {
+  defaultValue: () => null,
+});
+
 const Invoice = Schema.toCodecJson(OwnInvoiceView);
+const Entries = Page(HistoryEntry);
+const History = Schema.toCodecJson(Entries);
 
 /**
  * An invoice that is to be paid. The example in the reference has one of everything, also of what never comes together,
@@ -33,7 +48,6 @@ const invoice = exampleOf(OwnInvoiceView, "invoice").pipe(
     ...one,
     paidOn: null,
     fields: [],
-    lines: Array.map(one.lines, (line) => ({ ...line, amount: one.subtotal, parts: [], fields: [] })),
     corrections: [],
     replacedBy: null,
     replaces: [],
@@ -43,12 +57,61 @@ const invoice = exampleOf(OwnInvoiceView, "invoice").pipe(
     taxIdCheck: null,
     links: [],
     failures: [],
+    charge: null,
+    fromCredit: [],
+    supplyPlace: "",
+    credit: Amount.zero,
+    paid: Amount.zero,
   })),
-  Option.flatMap(Schema.encodeOption(Invoice)),
 );
 
+/** The same with what was sold on it and the taxes of the operator, as those of the example are of no country. */
+const billed = ({ currency, number, price, product, subtotal, taxes, taxInclusive, total }: Sample) =>
+  invoice.pipe(
+    Option.map((one) => ({
+      ...one,
+      number,
+      lines: Array.map(Array.take(one.lines, 1), (line) => ({
+        ...line,
+        description: product,
+        amount: price,
+        taxRate: null,
+        code: "",
+        period: null,
+        parts: [],
+        fields: [],
+      })),
+      subtotal,
+      taxes,
+      taxInclusive,
+      total: { amount: total, currency },
+      balance: { amount: total, currency },
+    })),
+    Option.flatMap(Schema.encodeOption(Invoice)),
+  );
+
+/** What has happened to it: it was made. */
+const made = ({ currency, number, total }: Sample) =>
+  Option.all({ invoice, page: Option.flatMap(exampleOf(Entries, "account"), Schema.decodeOption(History)) }).pipe(
+    Option.map(({ invoice: { id: invoiceId }, page }) => ({
+      ...page,
+      entries: Array.map(Array.take(page.entries, 1), (entry) => ({
+        ...entry,
+        activity: Activity.cases.InvoiceCreated.make({
+          invoiceId,
+          invoice: number,
+          total: { amount: total, currency },
+        }),
+      })),
+    })),
+    Option.flatMap(Schema.encodeOption(History)),
+  );
+
 /** What to take in place of the example of a call, by the names of its group and of itself. */
-const instead: Readonly<Record<string, Option.Option<Schema.Json>>> = { "billing.invoice": invoice };
+const instead: Readonly<Record<string, (sample: Sample) => Option.Option<Schema.Json>>> = {
+  "billing.invoice": billed,
+  "account.history": made,
+};
 
 const isDay = Schema.is(CalendarDate);
 const isMoment = Schema.is(Schema.String.check(Schema.isPattern(/^\d{4}-\d\d-\d\dT/)));
@@ -76,17 +139,19 @@ HttpApi.reflect(Api, {
   onGroup: Function.constVoid,
   onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
     if (Option.isNone(needOfCustomer(endpoint.method, mergedAnnotations))) return;
-    const example = () =>
-      instead[`${group.identifier}.${endpoint.identifier}`] ??
-      Option.flatMap(Array.head(Array.fromIterable(successes.values())), ([schema]) =>
-        exampleOf(schema, singular(nounOf(group.identifier))),
-      );
+    const other = instead[`${group.identifier}.${endpoint.identifier}`];
+    const example = (sample: Sample | null) =>
+      other === undefined || sample === null
+        ? Option.flatMap(Array.head(Array.fromIterable(successes.values())), ([schema]) =>
+            exampleOf(schema, singular(nounOf(group.identifier))),
+          )
+        : other(sample);
     routes.push(
       HttpRouter.route(
         endpoint.method,
         `/${String.slice(1)(endpoint.path)}`,
-        Effect.map(DateTime.now, (now) =>
-          Option.match(example(), {
+        Effect.zipWith(DateTime.now, Billed, (now, sample) =>
+          Option.match(example(sample), {
             onNone: () => HttpServerResponse.empty(),
             onSome: (told) => HttpServerResponse.jsonUnsafe(asOf(now)(told)),
           }),

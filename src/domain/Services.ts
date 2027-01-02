@@ -773,6 +773,8 @@ export const StaffServiceView = Schema.Struct({
   serverId: Schema.NullOr(ServerId),
   /** What staff call that server. */
   serverName: Schema.NullOr(Schema.String),
+  /** Whether there is nothing to set up for it, as with a key for software or a support plan. Then it gets no IP address. */
+  needsNothing: Schema.Boolean,
   item: Item,
   /** What the first period cost. */
   first: Money,

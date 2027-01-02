@@ -7,7 +7,7 @@ order: 4
 After the [installation](installation.md) there is one administrator, one currency, and two departments for tickets.
 This page goes through the rest in an order in which each step finds what it needs. Names in bold are the names on the
 pages, and **Settings → Taxes** means the page **Taxes** under **Settings** in the menu. The field **Search settings**
-there finds every page and every single rule by what it is called. The first page of **Settings** says for each page what is
+there finds every page and every single rule by what it is called, here or in other systems. The first page of **Settings** says for each page what is
 set there now, and beside the others stands the list of all of them. What you change on a page of rules saves itself and waits in a draft until
 you press **Publish**, unless you take **Save and publish**, and every version of the rules [can be
 restored](operating.md#changing-the-settings).
@@ -32,28 +32,28 @@ enter the credentials of your servers.
 
 ## 1. The company and its rules
 
-Three pages in **Settings** should be right before the first invoice:
+Three pages should be right before the first invoice:
 
-- **Company**: name, address and tax number are printed on each invoice as they are on the day when it is issued. The
+- **Settings → Company details**: name, address and tax number are printed on each invoice as they are on the day when it is issued. The
   country of the address is yours: addresses there are written without its name, and its taxes are those of home.
   Replies from customers go to the **Company email address**, and notices for the staff that nobody else would get. The
   **Time zone** decides when a day begins and when something is due.
-- **Document numbers**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
+- **Settings → Document numbers**: the format of the [numbers of your invoices](billing.md#numbers), and whether customers get a
   [pro forma invoice](billing.md#pro-forma-invoices) until they have paid. You can change both later, but numbers that were
   given stay, and the next ones go on from there.
-- **Invoices**: when what is due is invoiced, and how it is paid.
+- **Settings → Invoices**: when what is due is invoiced, and how it is paid.
 
-As soon as something on such a page is different from what is saved, the lower edge of the window says how many changes
-there are, with **Undo** and **Save** beside it. **Undo** takes back the last change, then the one before it, and **Redo**
-brings back what was taken back. Whoever leaves the page before is asked first. A long page begins with links to its
-parts.
+What you change on such a page goes into the [draft](operating.md#changing-the-settings) by itself, and holds once you publish
+it. **Save and publish** at the end of the page does that at once. **Undo** beside it takes back the last change, then the one
+before it, and **Redo** brings back what was taken back. Whoever leaves the page while something of it is not saved yet is
+asked first. A long page begins with links to its parts.
 
-Read through **Orders and services** and **Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
+Read through **Settings → Orders and services** and **Settings → Invoices** once, with [Billing](billing.md) beside it. wsctl reminds, charges
 and suspends by these rules from the first day, and it deletes only what you tell it to: **Terminate unpaid
 services** is off at first.
 
 If you sell to private customers in the European Union, or anywhere else where they can withdraw from a contract, add a rule in
-**Right of withdrawal** before the first order. Without one, [nobody is told of that right](billing.md#withdrawal-from-a-contract).
+**Settings → Right of withdrawal** before the first order. Without one, [nobody is told of that right](billing.md#withdrawal-from-a-contract).
 
 ## 2. Taxes
 

@@ -94,6 +94,11 @@ const office: typeof IpRangeInput.Encoded = {
   servers: [],
 };
 
+const save = (input: typeof IpRangeInput.Encoded, id?: IpRangeId) =>
+  Effect.flatMap(Schema.decodeEffect(IpRangeInput)(input), (range) =>
+    operation(id === undefined ? IpRanges.add(range) : Effect.as(IpRanges.edit(id, range), id)),
+  );
+
 /** A machine that had no address of the operator so far, with a range for its server. */
 const begun = Effect.gen(function* () {
   yield* World.setDay("2025-01-15");
@@ -182,6 +187,22 @@ layer(installed, { buildPerTest: true })("The IP addresses of a service", (test)
       ]);
       // Its record says what it had.
       assert.strictEqual((yield* World.serviceNow(second.id)).ip, "203.0.113.3");
+    }),
+  );
+
+  test.effect("are of one range alone, so that none is counted as free twice", () =>
+    Effect.gen(function* () {
+      const lower = { ...office, name: "Lower", network: "198.51.100.0/24", gateway: "198.51.100.1", kept: [] };
+      const whole = yield* save(lower);
+      const within = { ...lower, name: "Within", network: "198.51.100.64/26" };
+      assert.strictEqual(ruleOf(yield* Effect.flip(save(within))), "ip_ranges_apart");
+      // Two can share a network, as long as each has addresses of its own in it.
+      yield* save({ ...lower, last: "198.51.100.63" }, whole);
+      const rest = yield* save({ ...lower, name: "Rest", first: "198.51.100.64" });
+      assert.strictEqual(
+        ruleOf(yield* Effect.flip(save({ ...lower, name: "Rest", first: "198.51.100.63" }, rest))),
+        "ip_ranges_apart",
+      );
     }),
   );
 

@@ -18,7 +18,7 @@ import { gathered } from "#domain/Completed";
 import { Refused } from "#domain/Errors";
 import type { Permission } from "#domain/Permission";
 import { expects, noNumber, unreadableNumber } from "#domain/Problem";
-import { Line, OptionalLine } from "#domain/Text";
+import { Line, OptionalLine, WebAddress } from "#domain/Text";
 import { TranslatedBody, TranslatedLine } from "#domain/Translated";
 import { shared } from "#localization/catalogs/de/shared";
 
@@ -192,6 +192,52 @@ const NoteForm = Form.about("NoteForm", Schema.Null, {
   args: (note) => note,
   savesItself: true,
 });
+
+/** Two parts, of which one can be wrong while the other is right. */
+const Card = Schema.Struct({ name: Line, site: Schema.NullOr(WebAddress) });
+
+class SaveCard extends Command.Service<SaveCard>()("test/SaveCard", {
+  args: Card,
+  success: Schema.Void,
+  error: Failure,
+}) {}
+
+const CardForm = Form.about("CardForm", Schema.Null, {
+  input: Card,
+  command: SaveCard,
+  args: (card) => card,
+  savesItself: true,
+});
+
+const CardPage = Component.provide(
+  Html.component({
+    name: "CardPage",
+    props: Schema.Struct({}),
+    model: Schema.Null,
+    message: Schema.Never,
+    reads: { words: Words },
+  }).make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { words } = h.reads;
+      return Telling(h, words, null, () =>
+        CardForm(h, {
+          props: { subject: null, initial: { name: "Lena", site: null } },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              fields.text(fields.cell("name"), { label: "Name" }),
+              fields.optionalText(fields.cell("site"), { label: "Website", type: "url" }),
+              fields.save("main"),
+            );
+          },
+        }),
+      );
+    },
+  }),
+  [{ provider: Words, props: () => reader }, Rights, framing],
+);
 
 /** The page gets what the server has when it is asked to look again, or what somebody else has written there. */
 const NotePage = Component.provide(
@@ -434,6 +480,12 @@ const clients = Layer.mergeAll(
         );
     }),
   ),
+  SaveCard.toLayer(
+    Effect.gen(function* () {
+      const { saved } = yield* Notes;
+      return ({ name: called, site }) => Ref.update(saved, Array.append(`${called} ${site?.href}`));
+    }),
+  ),
   OpenPort.toLayer(() => Effect.succeed("open")),
   PlaceOrder.toLayer(() => Effect.fail(new Refused({ rule: "profile_incomplete" }))),
 ).pipe(Layer.provideMerge(Fees.layer), Layer.provideMerge(Notes.layer), Layer.provideMerge(router));
@@ -674,8 +726,8 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.type(note, "");
       yield* TestClock.adjust("1 minute");
       assert.deepStrictEqual(yield* Ref.get(saved), []);
-      // Nobody has tried to send it, so nothing is said of it but that it is not saved.
-      yield* play.expect(note).toHaveAttribute("aria-invalid", false);
+      // It has tried to, so it says what keeps it from that.
+      yield* play.expect(note).toHaveAttribute("aria-invalid", "true");
       yield* play.expect(Locator.text("1 Änderung")).toExist();
 
       yield* Ref.set(isDown, true);
@@ -688,6 +740,31 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* TestClock.adjust("2 seconds");
       assert.deepStrictEqual(yield* Ref.get(saved), ["Second", "Third"]);
       yield* play.expect(problem).toBeAbsent();
+    }),
+  );
+
+  effect("saves what is right by itself while something else is wrong, and says what", () =>
+    Effect.gen(function* () {
+      const { saved } = yield* Notes;
+      const play = yield* HtmlPlay.make(CardPage, {});
+      const called = HtmlLocator.role("textbox", { name: "Name" });
+      const site = HtmlLocator.role("textbox", { name: "Website" });
+      yield* play.type(site, "ftp://lena.example");
+      yield* play.type(called, "Lena Hart");
+      yield* play.expect(site).toHaveAttribute("aria-invalid", false);
+      yield* TestClock.adjust("2 seconds");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Lena Hart undefined"]);
+      yield* play.expect(site).toHaveAttribute("aria-invalid", "true");
+      yield* play.expect(site).toHaveValue("ftp://lena.example");
+      yield* play.expect(Locator.text("1 Änderung")).toExist();
+      // It goes on with that once it is right, and has nothing else to send until then.
+      yield* TestClock.adjust("1 minute");
+      assert.lengthOf(yield* Ref.get(saved), 1);
+      yield* play.type(site, "lena.example/about");
+      yield* play.expect(site).toHaveAttribute("aria-invalid", false);
+      yield* TestClock.adjust("2 seconds");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Lena Hart undefined", "Lena Hart https://lena.example/about"]);
+      yield* play.expect(Locator.text("1 Änderung")).toBeAbsent();
     }),
   );
 

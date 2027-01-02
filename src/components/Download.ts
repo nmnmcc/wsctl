@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "./Button.ts";
+import { Button, Look } from "./Button.ts";
 import { Confirmer } from "./Confirming.ts";
 import { Words } from "./Words.ts";
 
@@ -32,8 +32,7 @@ export const Download = Html.component({
   props: Schema.Struct({
     label: Schema.String,
     href: Schema.String,
-    /** Within a line of a list. */
-    isPlain: Schema.optionalKey(Schema.Boolean),
+    look: Schema.optionalKey(Look),
     /** What is in it, where several stand together. It is only heard. */
     object: Schema.optionalKey(Schema.String),
   }),
@@ -45,11 +44,11 @@ export const Download = Html.component({
     init: () => null,
     update: { Pressed: ($) => $.run(Keep.make({ href: $.props.href }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { isPlain = false, label, object } = h.props;
+      const { label, look = "main", object } = h.props;
       return Button(h, {
         label,
         icon: "download",
-        look: isPlain ? "text" : "main",
+        look,
         onPress: Message.Pressed(),
       }).attr("aria-label", object === undefined ? undefined : h.reads.words.messages.common.about(label, object));
     },

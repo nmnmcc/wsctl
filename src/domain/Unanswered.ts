@@ -22,6 +22,7 @@ export const sentences = {
   refuses: "{{host}} refuses the connection ({{code}}).",
   closes: "{{host}} has closed the connection ({{code}}).",
   notLookedUp: "{{host}} could not be looked up ({{code}}).",
+  otherIssuer: "{{host}} shows a certificate from an issuer that is not known ({{code}}).",
   unknown: "{{host}} is not known ({{code}}).",
   outOfReach: "{{host}} cannot be reached ({{code}}).",
   silent: "{{host}} does not answer ({{code}}).",
@@ -29,6 +30,7 @@ export const sentences = {
   expired: "{{host}} shows a certificate that has expired ({{code}}).",
   selfSigned: "{{host}} shows a certificate that it has signed itself ({{code}}).",
   otherName: "{{host}} shows a certificate for another name ({{code}}).",
+  withoutTls: "{{host}} answers without TLS at this port ({{code}}).",
   notAsked: "{{host}} could not be asked ({{code}}).",
 } as const;
 export type Unanswered = keyof typeof sentences;

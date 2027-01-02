@@ -10,8 +10,10 @@ import { Base64, Hex } from "effect/encoding";
 import ssh2, { type FileEntryWithStats, type SFTPWrapper } from "ssh2";
 
 import type { SftpTarget } from "#domain/Backups";
+import { unanswered } from "#domain/Unanswered";
 
 import type { Listed, Place } from "../modules/FileStore.ts";
+import { failureIn } from "../modules/Http.ts";
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
 import * as Outages from "../Outages.ts";
 import { Sftp } from "./Sftp.ts";
@@ -27,12 +29,12 @@ const isRefusal = Schema.is(Schema.Struct({ code: Schema.Finite }));
 /** Nobody was let in after the last way of signing in. There is only one, the key of wsctl. */
 const isClosed = Schema.is(Schema.Struct({ level: Schema.Literal("client-authentication") }));
 
-/** What went wrong, in the words of ssh2 or of the server, which hold no secret. */
-const failureOf = (error: unknown): ModuleError =>
+/** What went wrong, in the words of ssh2 or of the server, which hold no secret, if it is not one of the usual failures. */
+const failureOf = (host: string, error: unknown): ModuleError =>
   new ModuleError({
     // Whatever else goes wrong, the server has not answered, such as when the connection breaks off.
     reason: isRefusal(error) ? "Refused" : "Unreachable",
-    detail: error instanceof Error ? error.message : "The connection failed.",
+    detail: error instanceof Error ? failureIn(host, error.message) : unanswered("disconnected", { host }),
   });
 
 /** Such as `ssh-keygen -l` shows it, from the digest of the key in hexadecimal, which ssh2 makes. */
@@ -62,7 +64,7 @@ const connected = Effect.fnUntraced(function* (server: SftpTarget, privateKey: R
           ? refused(
               `${server.host} does not accept the key of wsctl for ${server.user}. Is its line in ~/.ssh/authorized_keys there?`,
             )
-          : Effect.fail(failureOf(error)),
+          : Effect.fail(failureOf(server.host, error)),
     ),
   );
   client.on("close", () => Deferred.doneUnsafe(ended, unreachable("The connection has ended.")));
@@ -71,7 +73,7 @@ const connected = Effect.fnUntraced(function* (server: SftpTarget, privateKey: R
       Deferred.await(ended),
       Effect.callback<A, ModuleError>((resume) => {
         call((error, value) =>
-          resume(Predicate.isNullish(error) ? Effect.succeed(value) : Effect.fail(failureOf(error))),
+          resume(Predicate.isNullish(error) ? Effect.succeed(value) : Effect.fail(failureOf(server.host, error))),
         );
       }),
     ).pipe(
@@ -177,7 +179,7 @@ const placeOf = (server: SftpTarget, privateKey: Redacted.Redacted): Place => {
         Effect.map(session, ({ ended, sftp }) =>
           NodeStream.fromReadable<Uint8Array, ModuleError>({
             evaluate: () => sftp.createReadStream(pathOf(name)),
-            onError: failureOf,
+            onError: (error) => failureOf(server.host, error),
           }).pipe(Stream.interruptWhen(Deferred.await(ended))),
         ),
       ),

@@ -56,7 +56,8 @@ whoever writes once in ten minutes, however often that was.
 The list has a view for each state, and says of each article in which languages there is a text.
 
 Texts are written in [Markdown](https://commonmark.org/help/). The buttons above the field set its marks and show how it will
-look. Products, news and the state of the network have the same.
+look. Products, news and the state of the network have the same. A link to a page of your installation can begin with `/`, such as
+`/pages/privacy-policy`. It leads there from the pages as from a mail, also if wsctl lies below a path of your website.
 
 **Page address** is the end of its address below `/help`, made of the first title: an article about umlauts in domains is at
 `/help/umlauts-in-domains`. You can choose another one. Whoever has the former address finds nothing there any more.
@@ -129,8 +130,8 @@ Prices, taxes and the state of the network are those of the moment, so nobody ha
 gone is left out: a list of products without any, or a form for a department that takes no questions.
 
 What you save is a draft. Beside it stands how readers will find it, on a phone or a desktop. **Publish** has them see it,
-as a new version, and the list says which pages have **Unpublished changes**. **Revert to draft** takes a page away from
-readers.
+as a new version, and the list says which pages have **Unpublished changes**. A page without any section is not published.
+**Revert to draft** takes a page away from readers. The **Log** has who did either, when, and with which version.
 
 **Address and readers** is where a page is and who can read it, which holds as soon as you save it. It can be linked in the menu
 and at the foot of every page, after what stands there from [your settings](customizing.md#what-the-pages-have-on-them) and in

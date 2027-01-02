@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { paypal } from "./PayPal.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "paypal", texts, provides: { gateways: { paypal } } });
+export default Plugin.make({
+  name: "paypal",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#paypal",
+  texts,
+  provides: { gateways: { paypal } },
+});

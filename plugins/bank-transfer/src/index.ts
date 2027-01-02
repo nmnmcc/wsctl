@@ -17,4 +17,9 @@ export const banktransfer = Gateway.make({
     Effect.succeed({ instructions: { payee: { holder, number: account, bank, bic }, text: instructions } }),
 });
 
-export default Plugin.make({ name: "bank-transfer", texts, provides: { gateways: { banktransfer } } });
+export default Plugin.make({
+  name: "bank-transfer",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#bank-transfer",
+  texts,
+  provides: { gateways: { banktransfer } },
+});

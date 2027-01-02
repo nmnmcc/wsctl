@@ -358,7 +358,10 @@ const productPrices =
           ...(Array.some(cycles, isRecurring)
             ? [
                 {
-                  name: own.factor,
+                  name: Option.match(first, {
+                    onNone: () => own.factor,
+                    onSome: ({ term }) => own.factorOf(term.label),
+                  }),
                   cell: ({ amount, term }: (typeof rows)[number]) =>
                     amount === price && term !== null ? factorOf(term) : null,
                 },

@@ -10,7 +10,7 @@ import { Array, Match, Option, pipe, Record, Redacted, Schema, SchemaAST, String
 import { CalendarDate } from "./CalendarDate.ts";
 import { isMarked, markOf } from "./Marks.ts";
 import { secretly } from "./Problem.ts";
-import { CurrencyCode } from "./Text.ts";
+import { CurrencyCode, WebAddress } from "./Text.ts";
 import { inEach, TranslatedNotes } from "./Translated.ts";
 import type { DomainExtra } from "./Vocabulary.ts";
 
@@ -168,7 +168,7 @@ export const understands = (options: ReadonlyArray<string>, name: string): boole
 
 export const isLimit = (name: string): name is Limit => Array.contains(Struct.keys(limits), name);
 
-/** How a setting is entered. Text and secrets of several lines, such as keys in PEM, are entered into a box. */
+/** How a setting is entered. Steps are text with a line for each, a number and the percentage from there on. Text and secrets of several lines, such as keys in PEM, are entered into a box. */
 export const Input = Schema.Union([
   Schema.TaggedStruct("Address", {}),
   Schema.TaggedStruct("Choice", { choices: Schema.Array(Schema.String) }),
@@ -176,6 +176,7 @@ export const Input = Schema.Union([
   Schema.TaggedStruct("Host", {}),
   Schema.TaggedStruct("Number", {}),
   Schema.TaggedStruct("Translated", {}),
+  Schema.TaggedStruct("Steps", {}),
   Schema.TaggedStruct("Text", { lines: Schema.Boolean }),
   Schema.TaggedStruct("Secret", { lines: Schema.Boolean }),
 ]);
@@ -183,6 +184,9 @@ export type Input = typeof Input.Type;
 
 /** Marks a setting of several lines, which a form shows as a box. */
 export const severalLines = { "wsctl/lines": true } as const;
+
+/** Marks a setting of percentages that depend on a number, which a form shows as a line of fields for each. */
+export const steps = { "wsctl/steps": true } as const;
 
 /** Marks a setting that says where the module connects to, and so where its secrets go. */
 export const place = { "wsctl/place": true } as const;
@@ -198,6 +202,7 @@ const linesOf = (ast: SchemaAST.AST): boolean => isMarked(ast, "wsctl/lines");
 const inputOf = (ast: SchemaAST.AST): Input => {
   if (isMarked(ast, "wsctl/place")) return { _tag: "Address" };
   if (isMarked(ast, "wsctl/host")) return { _tag: "Host" };
+  if (isMarked(ast, "wsctl/steps")) return { _tag: "Steps" };
   if (SchemaAST.isBoolean(ast)) return { _tag: "Flag" };
   if (SchemaAST.isNumber(ast)) return { _tag: "Number" };
   if (SchemaAST.isDeclaration(ast)) return { _tag: "Secret", lines: linesOf(ast) };
@@ -261,6 +266,7 @@ const blankOf = (input: Input): Option.Option<OpenSettings[string]> =>
     Host: () => Option.some(""),
     Number: () => Option.some(null),
     Secret: () => Option.none(),
+    Steps: () => Option.some(""),
     Text: () => Option.some(""),
     Translated: () => Option.some({}),
   });
@@ -452,6 +458,8 @@ const described = {
   label: Words,
   /** One line for whoever does not know it. */
   about: Words,
+  /** Where one reads how it is set up. */
+  manual: Schema.NullOr(WebAddress),
   fields: Schema.Array(Field),
 };
 

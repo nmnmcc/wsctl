@@ -1,5 +1,5 @@
 /** What came of trying an import: how many records are new, whether the sums are the same, and what is wrong. */
-import { Array, Equal, Number, pipe, Struct } from "effect";
+import { Array, Equal, Number, pipe, Result, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -7,9 +7,9 @@ import { Part } from "#components/Record";
 import { type Mood, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import type { ImportFile, ImportProblem, ImportReport } from "#domain/Imports";
+import type { ImportFault, ImportFile, ImportProblem, ImportReport } from "#domain/Imports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { importColumnText, importFaultText, importRemarkText } from "#localization/ImportReports";
+import { gathered, importColumnText, importFaultText, importRemarkText } from "#localization/ImportReports";
 
 /** So many are read here. What is wrong with the first ones is usually wrong with the others. */
 const most = 100;
@@ -114,34 +114,69 @@ export const ImportCounts = <M>(
   });
 };
 
-/** What is wrong with the files, line by line. */
+/** Where a page lets somebody say what each column means. */
+export const columnsPlace = "import-columns";
+
+/** What is wrong with the files, each once with the first line that has it. */
 export const ImportProblems = <M>(
   h: Html.H<M>,
   words: Wording,
   { imports: own }: StaffTexts,
   problems: ReadonlyArray<ImportProblem>,
   nameOf: (file: ImportFile) => string,
-) =>
-  First(h, words, own, problems, (rows) =>
+  /** What nothing was read from, where somebody can say what it is. */
+  ignored: ImportReport["ignored"] = [],
+) => {
+  const textOf = (fault: ImportFault) => importFaultText(fault, words, own);
+  const { about } = words.messages.common;
+  /** The column that a file seems to lack may be there by another name. */
+  const unreadIn = ({ fault, file }: ImportProblem) =>
+    fault._tag === "NoColumn"
+      ? Array.filterMap(ignored, (one) => (one.file === file ? Result.succeed(one.column) : Result.failVoid))
+      : [];
+  return First(h, words, own, gathered(problems, textOf), (rows) =>
     Table(h, words, {
       rows,
       empty: { add: null },
       key: ({ index }) => `${index}`,
       columns: [
         { name: own.name, cell: ({ file }) => nameOf(file) },
-        { name: own.line, isNumber: true, cell: ({ line }) => words.format.number(line) },
+        {
+          name: own.line,
+          isNumber: true,
+          cell: ({ line, others }) =>
+            h.div.children(
+              h.div.children(words.format.number(line)),
+              others > 0 && h.div.class("faint small").children(own.more(words.format.number(others))),
+            ),
+        },
         { name: own.column, cell: ({ column }) => column !== null && importColumnText(column, own) },
-        { name: own.problem, cell: ({ fault }) => importFaultText(fault, words, own) },
+        {
+          name: own.problem,
+          cell: (problem) => {
+            const unread = unreadIn(problem);
+            return h.div.children(
+              h.div.children(textOf(problem.fault)),
+              Array.isReadonlyArrayNonEmpty(unread) &&
+                h.div
+                  .class("small")
+                  .children(
+                    h.a.attr("href", `#${columnsPlace}`).children(about(own.unread, words.format.list(unread))),
+                  ),
+            );
+          },
+        },
       ],
     }),
   );
+};
 
 /** What is wrong and worth knowing, and what all of it comes to. */
 export const ImportFindings = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
-  { entries, faults, numbers, sums }: ImportReport,
+  { entries, faults, ignored, numbers, sums }: ImportReport,
   /** What the file with some records is called. */
   nameOf: (file: ImportFile) => string,
 ) => {
@@ -153,7 +188,9 @@ export const ImportFindings = <M>(
   );
   return [
     Array.isReadonlyArrayNonEmpty(problems) &&
-      h.div.class("card").children(Part(h, { title: own.problems }, ImportProblems(h, words, texts, problems, nameOf))),
+      h.div
+        .class("card")
+        .children(Part(h, { title: own.problems }, ImportProblems(h, words, texts, problems, nameOf, ignored))),
     Array.isReadonlyArrayNonEmpty(remarks) &&
       h.div.class("card").children(
         Part(

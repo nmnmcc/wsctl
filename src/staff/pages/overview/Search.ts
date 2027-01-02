@@ -17,10 +17,11 @@ import { holderOf, isEnough, mostOfKind } from "#domain/Search";
 import { queries } from "../../Client.ts";
 import { amountOf, HitBadge, kindNames, nounOfHit, shown } from "../../Hits.ts";
 import { countOf, Pager } from "../../Pager.ts";
-import { pagesFound } from "../../PagesFound.ts";
+import { pagesFound, pluginsFor, pluginsIn } from "../../PagesFound.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListPlugins } from "../setup/Parts.ts";
 
 class ListFound extends UiHttpApi.QueryService<ListFound>()("staff/ListFound", {
   ...queries,
@@ -45,6 +46,10 @@ export const Search = Html.component({
           : undefined;
       },
     },
+    plugins: {
+      query: ListPlugins,
+      args: ({ props: { route }, reads: { visit } }) => pluginsFor(visit, route.search.q ?? ""),
+    },
   },
 })
   .make({
@@ -60,7 +65,7 @@ export const Search = Html.component({
       // Beyond that nobody has counted.
       const counted = (count: number) =>
         count < mostOfKind ? format.number(count) : own.atLeast(format.number(count));
-      const pages = pagesFound(texts, words, visit, q);
+      const pages = pagesFound({ texts, words, visit, plugins: pluginsIn(h.queries.plugins) }, q);
       const allPages = Lines(
         h,
         own.pages,
@@ -157,4 +162,4 @@ export const Search = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListFound.layer]));
+  .pipe(Component.provide([ListFound.layer, ListPlugins.layer]));

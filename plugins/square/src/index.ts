@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { square } from "./Square.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "square", texts, provides: { gateways: { square } } });
+export default Plugin.make({
+  name: "square",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#square",
+  texts,
+  provides: { gateways: { square } },
+});

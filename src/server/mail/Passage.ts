@@ -2,29 +2,31 @@
 import { Cause, Data, Effect, Schema, String } from "effect";
 import { Html, HtmlServer } from "effect/ui/html";
 
-import { Prose, Unlinked } from "#components/Prose";
-import { plainOf } from "#domain/Markdown";
-import { withAddresses } from "#domain/Pictures";
+import { ProseOf, Unlinked } from "#components/Prose";
+import { plainIn, read } from "#domain/Markdown";
 import type { Notation, ReplyAuthor } from "#domain/Vocabulary";
 
-import { pictureAddresses } from "../Site.ts";
+import { reader } from "../Site.ts";
 
 /** A text without its marks, for whoever reads it as text or has it read out, and as HTML that shows what they mean. */
 export class Passage extends Data.Class<{ readonly text: string; readonly html: string }> {}
 
 /** A text with the marks of Markdown for where no page is around it, so that a picture is a link there. */
 export const drawn = Effect.fn("Passage.drawn")(function* (written: string, { isOwn }: { readonly isOwn: boolean }) {
-  const text = withAddresses(written, yield* pictureAddresses);
+  const document = isOwn ? (yield* reader)(written) : read(written);
   const Drawn = Html.component({ name: "Passage", model: Schema.Null, message: Schema.Never }).make({
     init: () => null,
     update: ($) => $.model,
-    view: (h) => (isOwn ? Prose(h, text) : Unlinked(h, text)),
+    view: (h) => (isOwn ? ProseOf(h, document) : Unlinked(h, written)),
   });
   const { failures, html } = yield* HtmlServer.renderToHtml(Drawn, {}, { static: true });
   yield* Effect.forEach(failures, ({ cause }) => Effect.die(Cause.squash(cause)), { discard: true });
   // These comments mark for a page with a script where a part begins and ends. What a marker names has no `-`, `<` or
   // `>`, and what somebody wrote is escaped, so nothing else is taken away.
-  return new Passage({ text: plainOf(text), html: String.replaceAll(/<!--[[\]][^<>-]*-->/g, "")(html) });
+  return new Passage({
+    text: plainIn(document.blocks, "\n\n"),
+    html: String.replaceAll(/<!--[[\]][^<>-]*-->/g, "")(html),
+  });
 });
 
 interface Written {

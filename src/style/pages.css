@@ -1327,6 +1327,18 @@ fieldset:has([value="sharp"]) > .radios {
 .before > * {
   display: inline-block;
 }
+/* In a list it stands below what it costs now, so that this one is in line with all other prices. */
+.number > div > .before {
+  display: block;
+
+  & > :is(s, b) {
+    white-space: nowrap;
+  }
+  & > .faint {
+    display: block;
+    text-wrap: balance;
+  }
+}
 /* A column has the room of its longest word and of its price. Plans that find none beside the others are moved there. */
 @media (width < 52.5rem) {
   .compared {

@@ -12,6 +12,8 @@ import type { Currency } from "#domain/Money";
 import { strengthOf } from "#domain/Password";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
 import * as Rate from "#domain/Rate";
+import { type Step, stepsIn, textOf } from "#domain/Steps";
+import { wholeAddress } from "#domain/Text";
 import type { InEach } from "#domain/Translated";
 import { normalized } from "#domain/Unicode";
 
@@ -54,6 +56,7 @@ import { type Ready, type Tools, Writing } from "./Writing.ts";
 /** A text that stands as it is. */
 const plain: Form.Notation<string> = { read: identity, show: identity };
 const domains: Form.Notation<string> = { read: domainIn, show: identity };
+const addresses: Form.Notation<string> = { read: wholeAddress, show: identity };
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -314,7 +317,7 @@ export const of = <M, Whole extends object>(
         label: options.label,
         hint: options.hint,
         problem: saidBy(path) ?? said(form.ownProblem(path)),
-        isRequired: isNeeded,
+        isRequired: isNeeded || options.isDemanded === true,
       },
       ...children,
     );
@@ -323,13 +326,18 @@ export const of = <M, Whole extends object>(
   const group = <C extends View.Children<M>>(path: string, options: Labelled, ...children: C) =>
     grouped(path, options, true, ...children);
 
-  const text = (cell: Form.Cell<string, Whole>, options: Texted) =>
-    plainly(cell, options, form.isRequired(cell, ""), {
+  const text = (cell: Form.Cell<string, Whole>, options: Texted) => {
+    const isRequired = form.isRequired(cell, "");
+    const look: Typed = {
       type: options.type ?? "text",
       icon: options.type === "search" ? "search" : undefined,
       placeholder: options.none,
       ...Struct.pick(options, ["autocomplete", "unit"]),
-    });
+    };
+    return options.type === "url"
+      ? inNotation(cell, addresses, options, isRequired, look)
+      : plainly(cell, options, isRequired, look);
+  };
 
   /** The name of a domain. Whoever pastes the address of a page means the domain in it. */
   const domain = (cell: Form.Cell<string, Whole>, options: Leading) =>
@@ -962,6 +970,9 @@ export const of = <M, Whole extends object>(
   const durations = numbers(format.worked, format.parseWorked, 90);
   const amounts = (currency: Currency) => amountsOf(words, currency);
 
+  const optionalRate = (cell: Form.Cell<number | null, Whole>, options: Labelled & { readonly none?: string }) =>
+    written(optionally(rates), null)(cell, { ...options, unit: "%" });
+
   const unitPrices = (currency: Currency) =>
     numbers(
       (price) => format.unitAmount(UnitPrice.make(price), currency),
@@ -1333,13 +1344,15 @@ export const of = <M, Whole extends object>(
     /**
      * The end of a form that changes what is there: it says how much is not saved yet, and leads back one step after the
      * other, and on again. It stays in view as long as something is different, also if the form has saved that by itself.
+     * Where a page has several forms, it says what this one is about.
      */
-    save: (look?: Look, otherwise?: string, saved?: string) => {
+    save: (look?: Look, otherwise?: string, title?: string) => {
       const { canGoBack, canGoOn, isRecord, maySend, savesItself, submission, unsaved } = form;
       if (!maySend) return null;
       const isUnsaved = isRecord && !savesItself && unsaved > 0;
       const isOpen = isUnsaved || (isRecord && (canGoOn || (savesItself && canGoBack)));
-      const send = Submit(h, common.save, submission, look, false, saved);
+      const send = Submit(h, common.save, submission, look, false, title);
+      const pending = common.unsaved(format.count(unsaved));
       return h.div
         .class("stack", isOpen && "unsaved")
         .children(
@@ -1347,7 +1360,8 @@ export const of = <M, Whole extends object>(
           h.div
             .class("row")
             .children(
-              isUnsaved && h.span.attr("role", "status").children(common.unsaved(format.count(unsaved))),
+              isUnsaved &&
+                h.span.attr("role", "status").children(title === undefined ? pending : common.about(title, pending)),
               savesItself && h.span.class("faint").children(common.savesItself),
               isOpen && form.back(Button(h, { label: common.undo, look: "text", isOff: !canGoBack })),
               isOpen && form.on(Button(h, { label: common.redo, look: "text", isOff: !canGoOn })),
@@ -1436,8 +1450,25 @@ export const of = <M, Whole extends object>(
     optionalDecimal: written(optionally(decimals), null),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),
-    optionalRate: (cell: Form.Cell<number | null, Whole>, options: Labelled & { readonly none?: string }) =>
-      written(optionally(rates), null)(cell, { ...options, unit: "%" }),
+    optionalRate,
+    /** Percentages that depend on a number, which are one text wherever they are kept. */
+    steps: ({ path, set, value }: Form.Cell<string, Whole>, options: Labelled) =>
+      entries(
+        { path, value: stepsIn(value), set: (steps: ReadonlyArray<Step>) => set(textOf(steps)) },
+        {
+          ...options,
+          add: common.steps.add,
+          blank: { from: null, rate: null },
+          entry: (step) =>
+            h.div.class("columns").children(
+              written(optionally(integers), null)(Form.at(step, "from"), {
+                label: common.steps.from,
+                isDemanded: true,
+              }),
+              optionalRate(Form.at(step, "rate"), { label: common.steps.rate, isDemanded: true }),
+            ),
+        },
+      ),
     /** How much of what is measured, such as gigabytes. */
     quantity: written(quantities, noNumber),
     /** What a unit of that costs, which is often less than the smallest coin. */

@@ -6,6 +6,7 @@ import {
   Array,
   DateTime,
   Effect,
+  Function,
   HashSet,
   Layer,
   Match,
@@ -42,7 +43,6 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { type LookFile, paperLogoOf } from "#domain/Look";
-import { plainOf } from "#domain/Markdown";
 import type { Party } from "#domain/Party";
 import type { ShownDocument } from "#domain/Preview";
 import type { Rate } from "#domain/Rate";
@@ -66,7 +66,6 @@ import * as BankTransfers from "../BankTransfers.ts";
 import * as Books from "../Books.ts";
 import type * as Clearances from "../Clearances.ts";
 import * as Corrections from "../Corrections.ts";
-import { standard } from "../Currencies.ts";
 import * as CustomerData from "../CustomerData.ts";
 import { atOnce, Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
@@ -75,8 +74,6 @@ import * as Issuing from "../Issuing.ts";
 import { type Invoice, movementFrom, refuse } from "../Ledger.ts";
 import * as Look from "../Look.ts";
 import { type Enclosure, Enclosures, nothing } from "../mail/Enclosures.ts";
-import { textOf } from "../mail/Facts.ts";
-import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
 import {
@@ -99,6 +96,7 @@ import { isNameBelow } from "../Places.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
 import * as Reports from "../Reports.ts";
+import * as SampleInvoices from "../SampleInvoices.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Storage } from "../stores/Storage.ts";
@@ -223,12 +221,13 @@ const awaitedFor = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   if (!settings.documentsNameAccount) return { rows: [], code: null, text: "" };
   const expected = yield* ofAccount(customerId)(BankTransfers.expected(id));
+  const plain = yield* Site.plainReader;
   return Option.match(expected, {
     onNone: () => ({ rows: accountRows(companyAccount(settings), number ?? "", wording), code: null, text: "" }),
     onSome: (transfer) => ({
       rows: BankTransfers.rowsOf(transfer, wording),
       code: Option.getOrNull(codeOf(transfer)),
-      text: plainOf(wording.translate(transfer.text)),
+      text: plain(wording.translate(transfer.text)),
     }),
   });
 });
@@ -645,11 +644,8 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
   const wording = yield* wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
-  const { customer, product } = messages.mail.sample;
-  const currency = yield* standard;
-  const number = textOf((yield* facts(wording)).invoice);
-  const total = Amount.Amount.make(20 * 10 ** currency.decimals);
-  const price = format.money({ amount: total, currency });
+  const { currency, number, product, taxInclusive, ...sold } = yield* SampleInvoices.sample(wording);
+  const price = format.money({ amount: sold.price, currency });
   const title = {
     Invoice: document.invoice,
     Quote: document.quote,
@@ -657,17 +653,23 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
   }[kind];
   const isInvoice = kind === "Invoice";
   const isNote = kind === "CreditNote";
-  const listed = isNote ? Amount.negate(total) : total;
-  const amount = format.money({ amount: listed, currency });
+  const signed = isNote ? Amount.negate : Function.identity<Amount.Amount>;
+  const amount = format.money({ amount: signed(sold.price), currency });
   const account = yield* OwnAccount.receiving(null);
   const code =
     account === null
       ? Option.none()
-      : codeOf({ payee: OwnAccount.payeeOf(account), amount: { amount: total, currency }, reference: number });
+      : codeOf({ payee: OwnAccount.payeeOf(account), amount: { amount: sold.total, currency }, reference: number });
   const awaited = { rows: accountRows(account, number, wording), code: Option.getOrNull(code) };
   return {
     ...(yield* letterhead({
-      buyer: { name: customer, company: "", taxId: "", country: companyCountry(settings), address: [] },
+      buyer: {
+        name: messages.mail.sample.customer,
+        company: "",
+        taxId: "",
+        country: companyCountry(settings),
+        address: [],
+      },
       seller: Issuing.sellerOf(settings, language),
       language,
       settings,
@@ -677,7 +679,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     title,
     number,
     heading: headed(messages, title, number),
-    mark: isInvoice ? document.field(document.balance, price) : "",
+    mark: isInvoice ? document.field(document.balance, format.money({ amount: sold.total, currency })) : "",
     facts: [
       { label: document.issuedOn, value: format.day(today) },
       ...(isInvoice ? [{ label: document.dueOn, value: format.day(CalendarDate.addDays(today, 14)) }] : []),
@@ -709,7 +711,16 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
       ],
       total: null,
     },
-    sums: sumsOf({ currency, subtotal: listed, taxes: [], taxInclusive: false, total: listed }, wording),
+    sums: sumsOf(
+      {
+        currency,
+        subtotal: signed(sold.subtotal),
+        taxes: Array.map(sold.taxes, (tax) => ({ ...tax, amount: signed(tax.amount), base: signed(tax.base) })),
+        taxInclusive,
+        total: signed(sold.total),
+      },
+      wording,
+    ),
     aside: isInvoice && settings.documentsNameAccount ? asideOf(document, awaited) : null,
     stamp: null,
     further: [],
@@ -1318,6 +1329,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
   const shared = Array.filter(ticket.replies, ({ held, internal }) => !held && !internal);
   // The operator can have the latest first on the pages, but paper is read from the top.
   const said = Array.sortWith(shared, ({ id: reply }) => reply, String.Order);
+  const plain = yield* Site.plainReader;
   return yield* printed(
     Array.join([document.ticket, number], " "),
     [
@@ -1358,7 +1370,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
         talk: Array.map(said, ({ attachments, author, createdAt: at, message, name, notation }) => ({
           name: name ?? (author === "staff" ? seller.name : asks.name),
           when: format.instant(at),
-          text: notation === "markdown" ? plainOf(message) : message,
+          text: notation === "markdown" ? plain(message) : message,
           files: Array.isReadonlyArrayEmpty(attachments)
             ? ""
             : document.files(format.list(Array.map(attachments, Struct.get("name"))), format.count(attachments.length)),
