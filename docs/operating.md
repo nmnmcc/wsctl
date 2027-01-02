@@ -446,8 +446,8 @@ shown is up to you, by the ticks beside it:
 - **Renewals and expiry** of services and domains. They are only there once you tick them, and only for who may see services.
 
 An **event** takes a day or several, with times or without, and can come again from every day to every year. What begins on the 31st
-begins on the last day of a shorter month. The times are on the clocks of the operator, and all staff see and change the same
-events. In a week you drag an event to another day or time, and can take that back for a moment. One that comes again is changed
+begins on the last day of a shorter month. The times are on the clocks of the operator, which the calendar names to whoever has
+others, and all staff see and change the same events. In a week you drag an event to another day or time, and can take that back for a moment. One that comes again is changed
 in its form, with all of its repetitions.
 
 An event at a server can be **published under "Network status"**, if you may change issues. It is planned work from then on: customers

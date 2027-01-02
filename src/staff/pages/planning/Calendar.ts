@@ -29,6 +29,7 @@ import { furthest } from "#domain/DailySchedule";
 import type { CalendarEventId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
 import type { Reading } from "#domain/Site";
+import { timeZone as zoneName } from "#localization/Names";
 
 import { queries } from "../../Client.ts";
 import { CalendarView, StaffRoute } from "../../routes.ts";
@@ -244,6 +245,11 @@ export const Calendar = Html.component({
           h.section.class("stack").children(
             Head(h, {
               title: page.title(h.h1.attr("aria-live", "polite")),
+              // Everybody sees the same calendar, which is that of the operator, and all else on their own clocks.
+              about:
+                visit.reading.timeZone === visit.site.timeZone
+                  ? null
+                  : own.clocks(zoneName(format, visit.site.timeZone, words.openedAt)),
               actions: [
                 h.nav
                   .class("row calendar-steps")

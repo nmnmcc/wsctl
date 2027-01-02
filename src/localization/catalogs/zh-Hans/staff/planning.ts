@@ -41,6 +41,7 @@ export const planning: StaffTexts["planning"] = {
       month: "月",
       week: "周",
     },
+    clocks: (zone) => `时间：${zone}`,
     shows: "视图",
     before: "往前",
     after: "往后",

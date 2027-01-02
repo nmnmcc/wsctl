@@ -7,7 +7,19 @@ import { staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
 
 import { Installation } from "./installation.ts";
-import { asked, cutOff, listenTo, narrow, obstacles, opened, settled, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  settled,
+  signIn as enter,
+  visitor,
+  wide,
+} from "./person.ts";
 import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -135,6 +147,22 @@ layer(services, {
       yield* asked(() => page.goBack());
       yield* asked(() => page.getByRole("heading", { level: 2, name: "Wed, 20 Jan" }).waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("says on whose clocks it is to who has others", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const clocks = (timezoneId: string) =>
+        Effect.gen(function* () {
+          const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", timezoneId });
+          yield* enter(context, url, "staff", staffEmail);
+          const page = yield* opened(context);
+          yield* asked(() => page.goto(at("/admin/calendar"), { waitUntil: "networkidle" }));
+          return yield* asked(() => page.locator(".head-about").allTextContents());
+        });
+      assert.deepStrictEqual(yield* clocks("Asia/Tokyo"), []);
+      assert.deepStrictEqual(yield* clocks("Europe/Berlin"), ["Times in Japan Standard Time · GMT+09:00"]);
     }).pipe(Effect.scoped),
   );
 

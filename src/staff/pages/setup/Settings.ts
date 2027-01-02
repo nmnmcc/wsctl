@@ -889,6 +889,7 @@ export const Settings = Html.component({
                 },
                 {
                   ...said("dailyHour"),
+                  hint: visit.site.timeZone,
                   options: Array.map(Array.range(0, 23), (hour) => ({
                     value: `${hour}`,
                     label: words.format.hour(hour),

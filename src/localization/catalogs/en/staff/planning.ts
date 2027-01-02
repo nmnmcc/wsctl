@@ -49,6 +49,8 @@ export const planning = {
       month: "Month",
       week: "Week",
     },
+    /** On whose clocks it is, for who has others. */
+    clocks: (zone: string): string => `Times in ${zone}`,
     shows: "View",
     before: "Earlier",
     after: "Later",

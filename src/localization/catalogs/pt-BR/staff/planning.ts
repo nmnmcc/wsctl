@@ -43,6 +43,7 @@ export const planning: StaffTexts["planning"] = {
       month: "Mês",
       week: "Semana",
     },
+    clocks: (zone) => `Horários: ${zone}`,
     shows: "Visualização",
     before: "Antes",
     after: "Depois",
