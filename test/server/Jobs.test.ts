@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Deferred, Effect, Fiber, Layer, Option, Predicate, Queue, Redacted, Ref } from "effect";
+import { Array, Deferred, Duration, Effect, Fiber, Layer, Option, Predicate, Queue, Redacted, Ref } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -91,6 +91,30 @@ layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
           Array.map(Array.reverse(ids), (deliveryId) => ({ _tag: "Tell" as const, deliveryId })),
         );
         assert.deepStrictEqual(Array.map(ids, yield* nextTries(ids)), [null, null]);
+      }),
+    );
+
+    real.effect("begins with a job after its delay, and gives it back as long as nobody has begun", () =>
+      Effect.gen(function* () {
+        const jobs = yield* Jobs;
+        const { id } = job;
+        const orders = jobs.offer(job, { id, delay: Duration.seconds(30) });
+        const begun = yield* Queue.unbounded<Job>();
+        const end = yield* Queue.unbounded<void>();
+        const worker = yield* Effect.forkChild(
+          jobs.take("mail")((found) => Effect.andThen(Queue.offer(begun, found), Queue.take(end))),
+        );
+        yield* orders;
+        yield* TestClock.withLive(Effect.sleep("50 millis"));
+        assert.isTrue(Option.isNone(yield* Queue.poll(begun)));
+        assert.deepStrictEqual(yield* jobs.withdraw(id), Option.some(job));
+        assert.deepStrictEqual(yield* jobs.withdraw(id), Option.none());
+
+        yield* jobs.offer(job, { id });
+        assert.deepStrictEqual(yield* nextOf(begun), job);
+        assert.deepStrictEqual(yield* jobs.withdraw(id), Option.none());
+        yield* Queue.offer(end, undefined);
+        yield* Fiber.join(worker);
       }),
     );
 

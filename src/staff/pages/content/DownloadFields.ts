@@ -157,7 +157,7 @@ export const versionFields = <M, Whole extends object>(
     fields.day(Form.at(version, "publishedOn"), { label: own.publishedOn }),
     fields.translated(Form.at(version, "notes"), {
       label: own.notes,
-      rows: 5,
+      rows: 4,
       markdown: picturesIn(texts, words, pictures),
     }),
     isTold &&

@@ -733,7 +733,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendPaid: "恢復已付款的服務",
     terminateOverdue: "刪除逾期的服務",
     terminateRequested: "刪除已取消的服務",
-    terminateWithdrawn: "刪除已撤銷訂單的服務",
+    terminateWithdrawn: "刪除已取消訂單的服務",
     terminateOnDay: "刪除已到終止日的服務",
     deleteKept: "刪除已終止網站的資料",
     suspendWithParent: "隨服務暫停附加服務",

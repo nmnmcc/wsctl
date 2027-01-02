@@ -182,6 +182,17 @@ export const Input = <M>(
 
 export const TextField = <M>(h: Html.H<M>, words: Texts, typed: Typed<M>) => Field(h, words, typed, Input(h, typed));
 
+/** How many lines a field has room for while nothing is in it. The style knows these and no others. */
+export const Rows = Schema.Literals([1, 2, 3, 4, 6, 12]);
+export type Rows = typeof Rows.Type;
+
+/** The fewest that have room for some lines, also in a browser in which the field does not grow with its text. */
+export const rowsFor = (lines: number): Rows =>
+  Option.getOrElse(
+    Array.findFirst(Rows.literals, (rows) => rows >= lines),
+    () => Array.lastNonEmpty(Rows.literals),
+  );
+
 /** Several lines. The field grows with them where the browser can do that. */
 export const TextArea = <M>(
   h: Html.H<M>,
@@ -195,7 +206,7 @@ export const TextArea = <M>(
     rows,
     value,
     ...about
-  }: Omit<Typed<M>, "icon" | "inputMode" | "type" | "unit"> & { readonly rows: number },
+  }: Omit<Typed<M>, "icon" | "inputMode" | "type" | "unit"> & { readonly rows: Rows },
 ) =>
   Field(
     h,

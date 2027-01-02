@@ -1,9 +1,11 @@
 /** What staff write to customers, and the log of everything that was sent. */
 import { and, eq, inArray } from "drizzle-orm";
-import { Array, Effect, HashMap, HashSet, Option, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, HashMap, HashSet, Option, Schema, Struct } from "effect";
+import { SecureRandom } from "effect/crypto";
 
+import { sendsAfter } from "#domain/Drafts";
 import { NotFound } from "#domain/Errors";
-import { type CustomerFileId, type CustomerId, EmailLogId } from "#domain/Ids";
+import { type CustomerFileId, type CustomerId, EmailLogId, MailId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
 import type { Language } from "#domain/Language";
@@ -12,6 +14,7 @@ import {
   type Addressed,
   Audience,
   type Belongings,
+  type Mailed,
   type MailAgain,
   type Mailing,
   type Meant,
@@ -19,7 +22,7 @@ import {
 } from "#domain/Mailings";
 import type { StaffMailEntry } from "#domain/MailLog";
 import type { LogFilter } from "#domain/Matter";
-import { Chosen, isOpen, kinds, type OpenMessage, purposeOf } from "#domain/Message";
+import { Chosen, isOpen, kinds, purposeOf } from "#domain/Message";
 import type { Subscription } from "#domain/News";
 import { oneMore, pageOf } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
@@ -49,6 +52,7 @@ import { admit, mayGet } from "./News.ts";
 import { following } from "./Occasion.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
+import * as Projects from "./Projects.ts";
 import { ofName } from "./Reference.ts";
 import * as Search from "./Search.ts";
 import * as Senders from "./Senders.ts";
@@ -62,6 +66,7 @@ const { customers, domains, emailLogs, invoices, orders, projects, services } = 
 const readersOf = Effect.fnUntraced(function* ({ audience, kind }: Meant) {
   const { read } = yield* Database;
   const { today } = yield* Office;
+  const isSeen = audience._tag === "Project" ? yield* Projects.isSeen : undefined;
   const isMeant = Audience.match(audience, {
     Customer: ({ id }) => eq(customers.id, id),
     Customers: ({ ids }) => inArray(customers.id, ids),
@@ -80,7 +85,13 @@ const readersOf = Effect.fnUntraced(function* ({ audience, kind }: Meant) {
           .where(and(eq(invoices.id, id), inArray(invoices.status, IssuedStatus.literals))),
       ),
     Project: ({ id }) =>
-      inArray(customers.id, read.select({ id: projects.customerId }).from(projects).where(eq(projects.id, id))),
+      inArray(
+        customers.id,
+        read
+          .select({ id: projects.customerId })
+          .from(projects)
+          .where(and(eq(projects.id, id), isSeen)),
+      ),
   });
   return yield* read
     .select({ id: customers.id, name: customers.name })
@@ -120,10 +131,39 @@ const belong = Effect.fnUntraced(function* (
   yield* contacts.length < contactIds.length || found.length < files.length ? new NotFound() : Effect.void;
 });
 
+/** Sends what staff have written to one customer, unless they take it back in time. */
+const sendLater = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  { files: chosen = [], to, ...about }: Extract<Audience, Chosen>,
+  written: Omit<Mailing, "audience">,
+  added: ReadonlyArray<StoredFile>,
+) {
+  const { now } = yield* Office;
+  const random = yield* SecureRandom.SecureRandom;
+  const id = MailId.make(yield* random.uuidV7());
+  yield* belong(customerId, to ?? [], chosen);
+  const enclosed = yield* withAccount(customerId)(Effect.forEach(added, (file) => CustomerFiles.enclose(file, id)));
+  yield* Jobs.mailLater(
+    id,
+    to === undefined ? { _tag: "Customer", id: customerId } : { _tag: "Chosen", customerId, to },
+    { _tag: "Custom", about, ...written, files: [...chosen, ...enclosed] },
+    sendsAfter,
+  );
+  return { id, sendsAt: DateTime.addDuration(now, sendsAfter) };
+});
+
+/** What the log calls a mail that staff have written. */
+const subjectIn = Effect.fnUntraced(function* (draft: Mailing["draft"]) {
+  const { settings } = yield* Office;
+  return find(draft, [settings.language])?.text.subject ?? "";
+});
+
+/** What it is about besides the customer. */
+const matterIn = (about: Chosen) => (about._tag === "Customer" ? null : about);
+
 /** Sends what staff have written to everyone whom it is for. Answers how many that are. */
 export const send = Effect.fn("Mails.send")(function* (mailing: Mailing, added: ReadonlyArray<StoredFile> = []) {
   const { audience, ...written } = mailing;
-  const { settings } = yield* Office;
   const topic = topicOf(audience._tag);
   yield* checkAll(written.draft, variablesOf(topic));
   if (written.templateId !== null) yield* ownTemplate(written.templateId, topic);
@@ -132,33 +172,49 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing, added: 
   const admitted = yield* admit(Array.map(meant, Struct.get("id")), mailing.kind);
   const readers = Array.filter(meant, ({ id }) => HashSet.has(admitted, id));
   const one = isAbout(audience) ? audience : undefined;
-  const { files: chosen = [], to } = one ?? {};
-  if (one !== undefined) yield* Effect.forEach(readers, ({ id }) => belong(id, to ?? [], chosen), { discard: true });
-  const [reader] = readers;
   if (one === undefined && Array.isReadonlyArrayNonEmpty(added)) return yield* refuse("files_for_one_customer");
-  const files =
-    reader === undefined
-      ? chosen
-      : [...chosen, ...(yield* withAccount(reader.id)(Effect.forEach(added, CustomerFiles.enclose)))];
-  yield* Effect.forEach(
-    readers,
-    ({ id }) => {
-      const message: OpenMessage = { _tag: "Custom", about: one ?? { _tag: "Customer", id }, ...written, files };
-      return to === undefined
-        ? Jobs.mailCustomer(id, message)
-        : Jobs.mail({ _tag: "Chosen", customerId: id, to }, message);
-    },
-    { discard: true },
-  );
-  if (Array.isArrayNonEmpty(readers)) {
-    const subject = find(written.draft, [settings.language])?.text.subject ?? "";
-    const matter = one === undefined || one._tag === "Customer" ? null : one;
-    yield* audit(
-      { _tag: "MessageSent", subject, purpose: topic, matter, customers: readers.length },
-      one === undefined ? null : readers[0].id,
+  if (!Array.isArrayNonEmpty(readers)) return { customers: 0, waiting: null } satisfies Mailed;
+  const [{ id: first }] = readers;
+  const waiting = one === undefined ? null : yield* sendLater(first, one, written, added);
+  if (one === undefined) {
+    yield* Effect.forEach(
+      readers,
+      ({ id }) => Jobs.mailCustomer(id, { _tag: "Custom", about: { _tag: "Customer", id }, ...written }),
+      { discard: true },
     );
   }
-  return { customers: readers.length };
+  yield* audit(
+    {
+      _tag: "MessageSent",
+      subject: yield* subjectIn(written.draft),
+      purpose: topic,
+      matter: one === undefined ? null : matterIn(one),
+      customers: readers.length,
+    },
+    one === undefined ? null : first,
+  );
+  return { customers: readers.length, waiting } satisfies Mailed;
+});
+
+/** Takes back a mail to one customer that has not gone out yet, and its files with it. */
+export const takeBack = Effect.fn("Mails.takeBack")(function* (id: MailId) {
+  const job = Option.getOrUndefined(yield* Jobs.recallMail(id));
+  if (job?._tag !== "Mail" || job.message._tag !== "Custom") return yield* refuse("mail_gone_out");
+  const { about, draft } = job.message;
+  const { recipient } = job;
+  if (!isAbout(about) || !(recipient._tag === "Customer" || recipient._tag === "Chosen")) {
+    return yield* new NotFound();
+  }
+  const customerId = recipient._tag === "Customer" ? recipient.id : recipient.customerId;
+  yield* withAccount(customerId)(CustomerFiles.removeWith(id));
+  const told = { subject: yield* subjectIn(draft), purpose: about._tag, matter: matterIn(about) };
+  return yield* audit({ _tag: "MessageTakenBack", ...told }, customerId);
+});
+
+/** Whose account something belongs to that a mail is about. */
+export const accountOf = Effect.fnUntraced(function* (about: Chosen) {
+  const [reader] = yield* readersOf({ audience: about, kind: "notice" });
+  return reader === undefined ? yield* new NotFound() : reader.id;
 });
 
 const words = {
@@ -311,10 +367,11 @@ export const fileIn = Effect.fn("Mails.fileIn")(function* (id: EmailLogId, name:
 /** Whom of an account a mail about something can go to, and what of it can go along. */
 export const belongings = Effect.fn("Mails.belongings")(function* (about: Chosen) {
   const { read } = yield* Database;
-  const [reader] = yield* readersOf({ audience: about, kind: "notice" });
-  if (reader === undefined) return yield* new NotFound();
   const { contacts, ...stored } = yield* asked(
-    read.query.customers.findFirst({ where: { id: reader.id }, with: { contacts: { orderBy: { id: "asc" } } } }),
+    read.query.customers.findFirst({
+      where: { id: yield* accountOf(about) },
+      with: { contacts: { orderBy: { id: "asc" } } },
+    }),
   );
   const customer = yield* present(stored);
   const kind = kinds[about._tag];
@@ -324,6 +381,7 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: Chosen
       addressee: { _tag: "Contact", id: contact.id },
       name: contact.name,
       email: contact.email,
+      language: contact.language,
       isUsual: Array.contains(contact.copies, kind),
       mayKnow: isKnown,
     })),
@@ -331,7 +389,12 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: Chosen
   return {
     customerId: customer.id,
     people: [
-      { addressee: { _tag: "Owner" }, name: customer.name, email: customer.email, isUsual: true, mayKnow: true },
+      {
+        addressee: { _tag: "Owner" },
+        ...Struct.pick(customer, ["name", "email", "language"]),
+        isUsual: true,
+        mayKnow: true,
+      },
       ...others,
     ],
     files: yield* CustomerFiles.list(customer.id),

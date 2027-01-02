@@ -560,7 +560,11 @@ layer(services, {
         yield* asked(() => main.getByRole("textbox", { name: /^Domain/u }).fill("töchter.de"));
         yield* asked(() => main.getByRole("button", { name: "Preview", exact: true }).click());
         yield* asked(() => main.getByRole("region", { name: "Preview" }).getByText("ja, töchter.de kann").waitFor());
-        assert.deepStrictEqual(problems, []);
+        // That it was not sent is all that the browser tells of.
+        assert.deepStrictEqual(
+          Array.filter(problems, (problem) => !String.includes("409")(problem)),
+          [],
+        );
       }).pipe(Effect.scoped),
   );
 

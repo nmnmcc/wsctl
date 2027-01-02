@@ -425,7 +425,7 @@ export const services: CustomerTexts["services"] = {
     renews: "Automatisch",
     expires: "Keine",
     reason: "Grund",
-    withdrawsInvoice: (number: string) => `Rechnung ${number} zurückgezogen`,
+    withdrawsInvoice: (number: string) => `Rechnung ${number} storniert`,
     reducesInvoice: (number: string) => `Rechnung ${number} ohne diesen Dienst`,
     stays: "Daten bleiben, ein anderer Dienst nutzt sie",
     keepsDomain: (domain: string, price: string) => `${domain} bleibt, Verlängerung für ${price}`,

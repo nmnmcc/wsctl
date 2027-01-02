@@ -101,7 +101,7 @@ export const sales: StaffTexts["sales"] = {
     wholeOrder: "Toute la commande",
   },
   enter: {
-    consequence: "Uniquement saisi et facturé ; rien n’est installé ni enregistré ailleurs",
+    consequence: "Uniquement saisi et facturé ; rien n’est installé ni enregistré ailleurs",
     groups: {
       what: "Général",
       where: "Serveur",
@@ -852,7 +852,7 @@ export const sales: StaffTexts["sales"] = {
     renewableUntil: "Renouvelable jusqu’au",
     isOn: "Activé",
     isOff: "Désactivé",
-    turnOffConsequence: "Les factures de renouvellement impayées sont retirées ; le domaine expire à l’échéance",
+    turnOffConsequence: "Les factures de renouvellement impayées sont annulées ; le domaine expire à l’échéance",
     extras: "Options supplémentaires",
     endsOn: (day) => `fin le ${day}`,
     extraPrice: (name) => `${name}, par an`,

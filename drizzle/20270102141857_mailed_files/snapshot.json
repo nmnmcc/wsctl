@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "99b52b45-c77e-4560-a1b7-12a91d5889ab",
+  "prevIds": [
+    "0826afac-cab5-4ddf-908c-f72c09f622dd",
+    "2fe0876e-c96f-4c1b-a890-d1be2abd2fe2",
+    "21b17fd1-4986-4aac-8ae8-fe26d964d5ec"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_files",
+        "mail_id"
+      ],
+      "writes": [
+        "s|col|public.customer_files.mail_id",
+        "n|col|public.customer_files.mail_id",
+        "e|col|public.customer_files.mail_id"
+      ],
+      "reads": [
+        "n|tbl|public.customer_files",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_files",
+        "name": "mail_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

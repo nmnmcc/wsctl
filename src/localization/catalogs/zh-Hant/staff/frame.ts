@@ -12,7 +12,7 @@ export const frame: StaffTexts["frame"] = {
     pursuit: "催款提醒和扣款",
     pursuedFrom: (day: string) => `${day} 起`,
     unpursued: "無",
-    withdrawn: (number: string) => `帳單 ${number} 作廢`,
+    withdrawn: (number: string) => `帳單 ${number} 取消`,
     reduced: (number: string) => `帳單 ${number} 減少`,
     settled: (number: string) => `帳單 ${number}，未付`,
     settledOn: (number: string, day: string) => `帳單 ${number}，${day} 用餘額支付`,

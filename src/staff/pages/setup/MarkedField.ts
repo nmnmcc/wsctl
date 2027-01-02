@@ -7,7 +7,7 @@ import { UiSchema } from "effect/ui";
 import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
 
 import { IconButton } from "#components/Button";
-import { About, nameOf, Note, saying } from "#components/Control";
+import { About, nameOf, Note, Rows, saying } from "#components/Control";
 import { explain } from "#components/Failure";
 import { inserted, type Selection } from "#components/Insertion";
 import { Words } from "#components/Words";
@@ -86,7 +86,7 @@ const Props = Schema.Struct({
   /** Whether only programs that read the page out need its name, as others see it above or beside the field. */
   isNamedElsewhere: Schema.optionalKey(Schema.Boolean),
   /** How many lines it has room for. Without them it is one line. */
-  rows: Schema.optionalKey(Schema.Int),
+  rows: Schema.optionalKey(Rows),
   /** What it says if nobody writes anything. */
   placeholder: Schema.optionalKey(Schema.String),
   /** The one that the text is in, so that the browser checks its spelling. */

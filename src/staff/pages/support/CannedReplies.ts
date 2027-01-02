@@ -220,7 +220,7 @@ export const CannedReplies = Html.component({
             { language, open, cells: [message] },
             fields.inLanguage(message, language, {
               label: own.message,
-              rows: 8,
+              rows: 6,
               markdown: [placeholdersIn(words, texts, placeholders)],
             }),
           ),

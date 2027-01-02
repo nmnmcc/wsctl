@@ -246,7 +246,7 @@ export const NewTicket = Html.component({
                                 ),
                               fields.writing(fields.cell("message"), {
                                 label: own.message,
-                                rows: 8,
+                                rows: 6,
                                 isOwn: false,
                                 hint: kept === null ? undefined : common.writing.kept,
                                 enclosures: fields.cell("enclosures"),

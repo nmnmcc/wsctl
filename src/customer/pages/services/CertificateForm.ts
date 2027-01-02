@@ -3,6 +3,7 @@ import { Array, Match, Option, Schema } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { rowsFor } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Part } from "#components/Record";
@@ -148,13 +149,13 @@ export const CertificateForm = Html.component({
                   ? fields.lines(Form.at({ ...matterCell, value: some }, "names"), {
                       label: own.names,
                       hint: own.most(format.number(most)),
-                      rows: Math.min(most, 4),
+                      rows: rowsFor(Math.min(most, 4)),
                     })
                   : Facts(h, [[own.names, format.list(kept.names)]]),
               Request: (some) =>
                 fields.area(Form.at({ ...matterCell, value: some }, "request"), {
                   label: own.request,
-                  rows: 8,
+                  rows: 6,
                 }),
             }),
             fields.radios(

@@ -91,9 +91,6 @@ const usual: Words = {
   "look.texts.area": "Only texts of this part of the pages for customers.",
   "look.texts.view": "Only texts with words of your own, or those with something to look at in one of the languages.",
   "mailTemplates.find.text": "The words that are looked for.",
-  "mailTemplates.known.purpose": "What the mail is for.",
-  "mailTemplates.known.specimen":
-    "A mail that was sent, with whose facts the names are filled in. Without it they are made up.",
   "mailTemplates.specimens.purpose": "What the mails were for.",
   "ownMails.list.recipient": "Only mails to this address.",
   "overview.trend.step": "What one figure is about: a day, a month or a year.",

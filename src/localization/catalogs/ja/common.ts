@@ -437,7 +437,7 @@ export const common: Common = {
     preview: "プレビュー",
     told: (names) => `${names} にメールを送信`,
     unseen: (name) => `${name} には閲覧権限がなく、通知されません`,
-    gap: (placeholder) => `${placeholder}に入る値がありません`,
+    gap: (placeholder) => `${placeholder} に入る値がありません`,
     nobody: (name) => `「${name}」という名前のスタッフはいません`,
     quoteFrom: "メッセージを引用",
     insert: "挿入",

@@ -2,10 +2,10 @@
 import { Schema, Struct } from "effect";
 
 import { AccountFileView } from "./CustomerFiles.ts";
-import { CustomerFileId, CustomerId, OrderId } from "./Ids.ts";
+import { CustomerFileId, CustomerId, MailId, OrderId } from "./Ids.ts";
 import { Addressee } from "./Job.ts";
 import { Language } from "./Language.ts";
-import { Message, Topic, topics } from "./Message.ts";
+import { Chosen, Message, Topic, topics } from "./Message.ts";
 import { some } from "./Several.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email } from "./Text.ts";
@@ -50,11 +50,21 @@ export type Mailing = typeof Mailing.Type;
 export const Meant = Schema.Struct(Struct.pick(Mailing.fields, ["audience", "kind"]));
 export type Meant = typeof Meant.Type;
 
-/** How many customers get it. */
-export const Mailed = Schema.Struct({ customers: Schema.Int });
+const reached = {
+  /** How many customers get it. */
+  customers: Schema.Int,
+};
+
+/** What becomes of a message. */
+export const Mailed = Schema.Struct({
+  ...reached,
+  /** A mail to one customer waits for a moment, in which it can be taken back. */
+  waiting: Schema.NullOr(Schema.Struct({ id: MailId, sendsAt: Schema.DateTimeUtc })),
+});
+export type Mailed = typeof Mailed.Type;
 
 /** Who would get it: how many, and the names of the first. */
-export const Reach = Schema.Struct({ ...Mailed.fields, names: Schema.Array(Schema.String) });
+export const Reach = Schema.Struct({ ...reached, names: Schema.Array(Schema.String) });
 export type Reach = typeof Reach.Type;
 
 /** Somebody of the account that a mail is about, and whether they get such mails without being chosen. */
@@ -63,6 +73,7 @@ export const Addressed = Schema.Struct({
   /** Whoever was invited has none until they have come. */
   name: Schema.NullOr(Schema.String),
   email: Email,
+  language: Language,
   isUsual: Schema.Boolean,
   /** Whether they see in the account what the mail is about. Whoever does not can be written to all the same. */
   mayKnow: Schema.Boolean,
@@ -76,6 +87,10 @@ export const Belongings = Schema.Struct({
   files: Schema.Array(AccountFileView),
 });
 export type Belongings = typeof Belongings.Type;
+
+/** What a mail is about that nobody has sent yet, and who of the account gets it. */
+export const Destination = Schema.Struct({ about: Chosen, to: Addressee });
+export type Destination = typeof Destination.Type;
 
 /** To whom of the account a mail goes once more, and in which language. */
 export const MailAgain = Schema.Struct({ to: Addressee, language: Language });

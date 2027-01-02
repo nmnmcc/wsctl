@@ -2048,7 +2048,7 @@ several at once.
   knows these, and each extension can have another number in **Earliest renewal before expiry**.
 
 A renewal that was invoiced already is withdrawn when the customer orders another one, so that nothing is paid twice. When the
-order is withdrawn, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
+order is cancelled, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
 its invoice is charged to a [kept payment method](#kept-payment-methods) like that of any renewal.
 
 Staff do it with **Renew** on the page of a domain. Its form has the years with their prices, and says before what comes of

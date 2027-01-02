@@ -1,7 +1,7 @@
 /** What a mail says: a tab for each language, and within it the mail to write and beside it how it arrives. */
 import { Array, Option, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi, UiSchema, type View } from "effect/ui";
+import { type Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -13,7 +13,9 @@ import { Loaded } from "#components/Loaded";
 import { Notice } from "#components/Show";
 import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
+import { EmailLogId } from "#domain/Ids";
 import { endonymOf, inOrder, Language } from "#domain/Language";
+import { Destination } from "#domain/Mailings";
 import type { Draft } from "#domain/Message";
 import { Attempt, numbers, variableIn, variablesOf } from "#domain/Templates";
 import { type InEach, languagesOf } from "#domain/Translated";
@@ -116,22 +118,27 @@ const Preview = Html.component({
   },
 });
 
-/** With which facts words are tried, and what they could say with these. */
+/** With which facts words are tried, and what they could say with these. Of a mail to somebody they are theirs. */
 const Trying = Html.component({
   name: "Trying",
-  props: Schema.Struct({ purpose: Attempt.fields.purpose, language: Language }),
-  model: Schema.Struct({ specimen: Attempt.fields.specimen }),
-  message: UiSchema.TaggedEnum({ Chosen: { specimen: Attempt.fields.specimen } }),
+  props: Schema.Struct({
+    purpose: Attempt.fields.purpose,
+    language: Language,
+    destination: Schema.NullOr(Destination),
+  }),
+  model: Schema.Struct({ specimen: Schema.NullOr(EmailLogId) }),
+  message: UiSchema.TaggedEnum({ Chosen: { specimen: Schema.NullOr(EmailLogId) } }),
   reads: { visit: Visit },
   queries: {
     specimens: {
       query: ListSpecimens,
-      args: ({ props: { purpose }, reads: { visit } }) => (visit.may("customers") ? { query: { purpose } } : undefined),
+      args: ({ props: { destination, purpose }, reads: { visit } }) =>
+        destination === null && visit.may("customers") ? { query: { purpose } } : undefined,
     },
     known: {
       query: GetKnown,
-      args: ({ model: { specimen }, props: { language, purpose } }) => ({
-        query: { purpose, language, ...(specimen === null ? {} : { specimen }) },
+      args: ({ model: { specimen }, props: { destination, language, purpose } }) => ({
+        payload: { purpose, language, specimen: destination ?? specimen },
       }),
     },
   },
@@ -141,7 +148,7 @@ const Trying = Html.component({
   parts: (p, { specimen }) => {
     const specimens = Option.getOrElse(AsyncResult.value(p.queries.specimens), () => []);
     return {
-      specimen,
+      specimen: p.props.destination ?? specimen,
       specimens,
       known: Option.getOrElse(AsyncResult.value(p.queries.known), () => []),
       choice: p.part("select", (b) =>
@@ -276,119 +283,162 @@ export const TextTabs = <M, Whole extends object, C extends View.Children<M>>(
     ...panel,
   );
 
+interface Drafted {
+  readonly language: Language;
+  /** Who gets the mail, if that is known, so that it is shown with what it says to them. */
+  readonly destination?: Destination | null;
+  readonly purpose: Attempt["purpose"];
+  /** A mail of wsctl is a record, whose button says something if it leads to a page. Staff write any other as a letter. */
+  readonly record?: { readonly button: string | null };
+}
+
+/** What is known of a mail while it is written: what its placeholders become, and for whom that is. */
+type Known = Component.Headless.Parts<typeof Trying>;
+
+/** The subject and the text of a mail, or its sheet if it is a record. */
+const TextSide = <M, Whole extends object>(
+  h: Html.H<M>,
+  { setup: { mails: own } }: StaffTexts,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  draft: Form.Cell<typeof Draft.Encoded, Whole>,
+  { language, purpose, record }: Drafted,
+  { known }: Pick<Known, "known">,
+) => {
+  const variables = variablesOf(purpose);
+  const told = Array.map(known, ({ label, name, value }) => ({
+    name,
+    label: label === null ? shortOf(own, name) : words.translate(label),
+    value,
+  }));
+  const below = Array.filter(told, isBelow);
+  const usual = Array.filter(told, Predicate.not(isBelow));
+  // Who may not change the mail inserts nothing. What only this mail says comes last, and is looked for first.
+  const insertable = fields.maySend ? Array.appendAll(Array.reverse(usual), below) : [];
+  return h.div.class("stack").children(
+    fields.drawn(draft, (within, tell, sayOf) => {
+      const [subjectCell, bodyCell] = [Form.at(draft, "subject"), Form.at(draft, "body")];
+      const [subject, body] = [sayOf("subject"), sayOf("body")];
+      if (record !== undefined) {
+        return RecordSheet(within, {
+          props: {
+            draft: draft.value,
+            insertable,
+            variables,
+            language,
+            labels: Struct.pick(own, sheetLabels),
+            paths: { subject: subjectCell.path, body: bodyCell.path },
+            button: record.button,
+            problems: { subject: subject.problem, body: body.problem },
+            maySend: fields.maySend,
+          },
+          onEmit: { Changed: ({ draft: next }) => tell(draft.set(next)) },
+        });
+      }
+      const marked = { insert: own.insert, insertable, language, variables };
+      return within.div.class("stack").children(
+        MarkedField(within, {
+          key: "subject",
+          props: {
+            ...marked,
+            id: subjectCell.path,
+            label: own.subject,
+            isRequired: subject.isRequired,
+            problem: subject.problem ?? undefined,
+            value: subjectCell.value,
+          },
+          onEmit: { Changed: ({ text }) => tell(subjectCell.set(text)) },
+        }),
+        MarkedField(within, {
+          key: "body",
+          props: {
+            ...marked,
+            id: bodyCell.path,
+            label: own.text,
+            isRequired: body.isRequired,
+            problem: body.problem ?? undefined,
+            rows: 12,
+            value: bodyCell.value,
+          },
+          onEmit: { Changed: ({ text }) => tell(bodyCell.set(text)) },
+        }),
+      );
+    }),
+    record === undefined && Array.contains(variables, "domain") && h.p.class("faint small").children(own.variablesHint),
+    Array.contains(variables, "serviceFields") && h.p.class("faint small").children(own.serviceFieldsHint),
+  );
+};
+
+/** How a mail arrives as it is written so far, with whoever it is tried for. */
+const PreviewSide = <M>(
+  h: Html.H<M>,
+  { setup: { mails: own } }: StaffTexts,
+  { destination, language, purpose }: Drafted,
+  draft: typeof Draft.Encoded,
+  { choice, specimen, specimens }: Omit<Known, "known">,
+) => {
+  const attempt = read({ purpose, language, draft, specimen });
+  return h.section.class("stack").children(
+    h.div.class("row-apart").children(
+      h.h2(own.preview),
+      Option.match(attempt, {
+        onNone: () => null,
+        onSome: (tried) =>
+          TestButton(h, { props: { subject: tried, label: own.test, look: "text", success: own.tested } }),
+      }),
+    ),
+    destination !== undefined
+      ? null
+      : Array.isReadonlyArrayNonEmpty(specimens)
+        ? h.div
+            .class("box")
+            .children(
+              choice(h.select.attr("aria-label", own.previewWith)).children(
+                h.option.key("sample").attr("value", "sample").children(own.previewHint),
+                ...Array.map(specimens, ({ customer, id, subject }) =>
+                  h.option.key(id).attr("value", id).children(`${customer} · ${subject}`),
+                ),
+              ),
+              Icon(h, "down"),
+            )
+        : h.p.class("faint small").children(own.previewHint),
+    Preview(h, { props: { attempt: Option.getOrNull(attempt) } }),
+  );
+};
+
+/** The words of a mail, and how it arrives with them, which a page puts beside each other. */
+export const Drafting = <M, Whole extends object, R>(
+  h: Html.H<M>,
+  texts: StaffTexts,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  draft: Form.Cell<typeof Draft.Encoded, Whole>,
+  drafted: Drafted,
+  draw: (sides: {
+    readonly text: ReturnType<typeof TextSide<M, Whole>>;
+    readonly preview: ReturnType<typeof PreviewSide<M>>;
+  }) => View.Content<M, R>,
+) => {
+  const { destination = null, language, purpose } = drafted;
+  return Trying(h, {
+    key: language,
+    props: { purpose, language, destination },
+    view: (known) =>
+      draw({
+        text: TextSide(h, texts, words, fields, draft, drafted, known),
+        preview: PreviewSide(h, texts, drafted, draft.value, known),
+      }),
+  });
+};
+
 export const DraftFields = <M, Whole extends object>(
   h: Html.H<M>,
   texts: StaffTexts,
   words: Wording,
   fields: Fields<M, Whole>,
   draft: Form.Cell<typeof Draft.Encoded, Whole>,
-  {
-    language,
-    purpose,
-    record,
-  }: {
-    readonly language: Language;
-    readonly purpose: Attempt["purpose"];
-    /** A mail of wsctl is a record, whose button says something if it leads to a page. Staff write any other as a letter. */
-    readonly record?: { readonly button: string | null };
-  },
-) => {
-  const { mails: own } = texts.setup;
-  const variables = variablesOf(purpose);
-  return Trying(h, {
-    key: language,
-    props: { purpose, language },
-    view: ({ choice, known, specimen, specimens }) => {
-      const attempt = read({ purpose, language, draft: draft.value, specimen });
-      const told = Array.map(known, ({ label, name, value }) => ({
-        name,
-        label: label === null ? shortOf(own, name) : words.translate(label),
-        value,
-      }));
-      const below = Array.filter(told, isBelow);
-      const usual = Array.filter(told, Predicate.not(isBelow));
-      // Who may not change the mail inserts nothing. What only this mail says comes last, and is looked for first.
-      const insertable = fields.maySend ? Array.appendAll(Array.reverse(usual), below) : [];
-      return h.div.class("beside mail-beside").children(
-        h.div.class("stack").children(
-          fields.drawn(draft, (within, tell, sayOf) => {
-            const [subjectCell, bodyCell] = [Form.at(draft, "subject"), Form.at(draft, "body")];
-            const [subject, body] = [sayOf("subject"), sayOf("body")];
-            if (record !== undefined) {
-              return RecordSheet(within, {
-                props: {
-                  draft: draft.value,
-                  insertable,
-                  variables,
-                  language,
-                  labels: Struct.pick(own, sheetLabels),
-                  paths: { subject: subjectCell.path, body: bodyCell.path },
-                  button: record.button,
-                  problems: { subject: subject.problem, body: body.problem },
-                  maySend: fields.maySend,
-                },
-                onEmit: { Changed: ({ draft: next }) => tell(draft.set(next)) },
-              });
-            }
-            const marked = { insert: own.insert, insertable, language, variables };
-            return within.div.class("stack").children(
-              MarkedField(within, {
-                key: "subject",
-                props: {
-                  ...marked,
-                  id: subjectCell.path,
-                  label: own.subject,
-                  isRequired: subject.isRequired,
-                  problem: subject.problem ?? undefined,
-                  value: subjectCell.value,
-                },
-                onEmit: { Changed: ({ text }) => tell(subjectCell.set(text)) },
-              }),
-              MarkedField(within, {
-                key: "body",
-                props: {
-                  ...marked,
-                  id: bodyCell.path,
-                  label: own.text,
-                  isRequired: body.isRequired,
-                  problem: body.problem ?? undefined,
-                  rows: 14,
-                  value: bodyCell.value,
-                },
-                onEmit: { Changed: ({ text }) => tell(bodyCell.set(text)) },
-              }),
-            );
-          }),
-          record === undefined &&
-            Array.contains(variables, "domain") &&
-            h.p.class("faint small").children(own.variablesHint),
-          Array.contains(variables, "serviceFields") && h.p.class("faint small").children(own.serviceFieldsHint),
-        ),
-        h.section.class("stack").children(
-          h.div.class("row-apart").children(
-            h.h2(own.preview),
-            Option.match(attempt, {
-              onNone: () => null,
-              onSome: (tried) =>
-                TestButton(h, { props: { subject: tried, label: own.test, look: "text", success: own.tested } }),
-            }),
-          ),
-          Array.isReadonlyArrayNonEmpty(specimens)
-            ? h.div
-                .class("box")
-                .children(
-                  choice(h.select.attr("aria-label", own.previewWith)).children(
-                    h.option.key("sample").attr("value", "sample").children(own.previewHint),
-                    ...Array.map(specimens, ({ customer, id, subject }) =>
-                      h.option.key(id).attr("value", id).children(`${customer} · ${subject}`),
-                    ),
-                  ),
-                  Icon(h, "down"),
-                )
-            : h.p.class("faint small").children(own.previewHint),
-          Preview(h, { props: { attempt: Option.getOrNull(attempt) } }),
-        ),
-      );
-    },
-  });
-};
+  drafted: Drafted,
+) =>
+  Drafting(h, texts, words, fields, draft, drafted, ({ preview, text }) =>
+    h.div.class("beside mail-beside").children(text, preview),
+  );

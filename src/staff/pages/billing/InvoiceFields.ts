@@ -2,6 +2,7 @@
 import { Array, String } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { rowsFor } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
@@ -85,7 +86,7 @@ export const LineFields = <M, Whole extends object>(
         h.div.class("line-fields").children(
           fields.area(Form.at(line, "description"), {
             label: messages.document.description,
-            rows: Array.length(String.split(line.value.description, "\n")),
+            rows: rowsFor(Array.length(String.split(line.value.description, "\n"))),
           }),
           fields.amount(Form.at(line, "amount"), currency, { label: messages.document.amount }),
           fields.checkbox(Form.at(line, "taxable"), { label: own.taxable }),

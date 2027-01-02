@@ -50,7 +50,7 @@ const scriptFields = <M>(
 ) => [
   fields.checkbox(Form.at(cell, "isOn"), { label: isOn }),
   fields.text(Form.at(cell, "name"), { label: own.scriptName }),
-  fields.area(Form.at(cell, "code"), { label: own.code, hint: own.codeHint, rows: 8 }),
+  fields.area(Form.at(cell, "code"), { label: own.code, hint: own.codeHint, rows: 6 }),
   fields.lines(Form.at(cell, "hosts"), { label: own.hosts, hint: own.hostsHint, rows: 3 }),
   fields.checkbox(Form.at(cell, "asks"), { label: own.asks }),
   fields.checkbox(Form.at(cell, "styles"), { label: own.styles }),

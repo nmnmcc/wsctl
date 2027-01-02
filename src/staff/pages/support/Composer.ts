@@ -619,7 +619,7 @@ const Composer = Html.component({
                             isNote || visit.session === null || visit.session.signature === ""
                               ? undefined
                               : about.signed,
-                          rows: 7,
+                          rows: 4,
                           isAwaited: count > 0,
                           shortcut: visit.hinted(ticketKeys.reply),
                           isOwn: true,

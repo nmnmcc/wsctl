@@ -622,7 +622,7 @@ export const Settings = Html.component({
                   fields.translated(Form.at(rule, "text"), {
                     label: own.withdrawal.text,
                     hint: own.withdrawal.textHint,
-                    rows: 8,
+                    rows: 6,
                   }),
                 ),
             }),

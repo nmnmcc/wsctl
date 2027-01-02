@@ -40,6 +40,7 @@ import {
   Note,
   noteOf,
   Radios,
+  type Rows,
   saying,
   SearchInput,
   Segments,
@@ -112,7 +113,7 @@ export interface Labelled {
 
 /** How a text of several lines is written. Without rows it is a single line. */
 interface Lines {
-  readonly rows?: number | undefined;
+  readonly rows?: Rows | undefined;
   /** Its marks of Markdown are drawn. These are the texts that can be put into it, besides the marks. */
   readonly markdown?: ReadonlyArray<Ready> | undefined;
 }
@@ -245,7 +246,7 @@ export const of = <M, Whole extends object>(
     readonly lang?: Language | undefined;
     readonly icon?: IconName | undefined;
     /** It has several lines. */
-    readonly rows?: number;
+    readonly rows?: Rows;
   }
 
   /** A field in which one types. */
@@ -331,7 +332,7 @@ export const of = <M, Whole extends object>(
   const optionalText = ({ path, set, value }: Form.Cell<string | null, Whole>, options: Texted) =>
     text({ path, value: value ?? "", set: (next) => set(next === "" ? null : next) }, options);
 
-  const area = (cell: Form.Cell<string, Whole>, options: Labelled & { readonly rows?: number }) =>
+  const area = (cell: Form.Cell<string, Whole>, options: Labelled & { readonly rows?: Rows }) =>
     plainly(cell, options, form.isRequired(cell, ""), { rows: options.rows ?? 4 });
 
   /** A button that changes what the form holds, such as by a further entry of a list. */
@@ -365,7 +366,7 @@ export const of = <M, Whole extends object>(
   /** A sheet to write on. What is above it knows where the cursor is. */
   const sheet = (
     cell: Form.Cell<string, Whole>,
-    options: Leading & { readonly rows?: number },
+    options: Leading & { readonly rows?: Rows },
     control: Html.H<M>["textarea"],
   ) =>
     form.lines(
@@ -501,7 +502,7 @@ export const of = <M, Whole extends object>(
       readonly isNamed?: boolean;
       /** The key that leads to the field from anywhere on the page. */
       readonly shortcut?: string | undefined;
-      readonly rows?: number;
+      readonly rows?: Rows;
       /** Whether it is a text of the operator, whose links can be followed. */
       readonly isOwn: boolean;
       readonly lang?: Language | undefined;
@@ -577,7 +578,7 @@ export const of = <M, Whole extends object>(
   };
 
   /** Each line is an entry of its own. */
-  const lines = (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Texted & { readonly rows?: number }) =>
+  const lines = (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Texted & { readonly rows?: Rows }) =>
     inNotation(cell, Form.inLines, options, form.isRequired(cell, []), {
       rows: options.rows ?? 2,
       autocomplete: options.autocomplete,

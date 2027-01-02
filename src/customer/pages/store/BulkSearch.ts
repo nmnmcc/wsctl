@@ -296,7 +296,7 @@ export const BulkSearch = Html.component({
                   fields.lines(fields.cell("names"), {
                     label: many.names,
                     hint: many.hint(format.number(mostListed)),
-                    rows: 5,
+                    rows: 4,
                   }),
                 ),
               h.div.class("stack").children(

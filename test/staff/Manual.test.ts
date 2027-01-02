@@ -10,6 +10,7 @@ import { decodeSettings } from "#server/Operation";
 import { bundled } from "#server/plugins/Bundled";
 import { brought } from "#server/plugins/Loader";
 import * as Navigation from "#staff/Navigation";
+import { StaffRoute } from "#staff/routes";
 
 const all = { permissions: ["all"], needsSecondStep: false, needsService: false } as const;
 const calls: PluginPage = {
@@ -37,6 +38,13 @@ const places: ReadonlyArray<string> = Array.flatMap(Navigation.sectionsFor(all, 
 /** What is set up. The manual goes on from there to what a page calls a choice of its own. */
 const settings: ReadonlyArray<string> = Array.flatMap(Navigation.setupFor(all, everything), ({ places: set }) =>
   Array.map(set, (place) => `${texts.frame.areas.setup} → ${Navigation.placeName(texts, place)}`),
+);
+
+/** What the menu of new things has on every page, such as "New → Order". */
+const makings: ReadonlyArray<string> = pipe(
+  Navigation.madeBy(all, StaffRoute.Queue()),
+  ({ entered, made }) => [...made, ...entered],
+  Array.map(({ tag }) => `${texts.frame.create} → ${Navigation.nounOf(texts, tag)}`),
 );
 
 describe("The manual", () => {
@@ -83,6 +91,7 @@ describe("The manual", () => {
               Array.filter(
                 (path) =>
                   !Array.contains(places, path) &&
+                  !Array.contains(makings, path) &&
                   !Array.some(settings, (place) => path === place || String.startsWith(`${place} → `)(path)),
               ),
               Array.map((path) => `${guide}: ${path}`),

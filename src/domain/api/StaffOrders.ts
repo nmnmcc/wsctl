@@ -99,9 +99,9 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       success: MadeWithdrawal,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
-    /** Has the order wait for staff again. What was withdrawn with it is invoiced again if it is not paid. */
+    /** Has the order wait for staff again. What was cancelled with it is invoiced again if it is not paid. */
     HttpApiEndpoint.post("reopen", "/orders/:id/reopening", { params, error }).annotate(NeedsOfStaff, "orders.change"),
-    /** Deletes an order that was withdrawn, with what never ran. */
+    /** Deletes an order that was cancelled, with what never ran. */
     HttpApiEndpoint.delete("remove", "/orders/:id", { params, error }).annotate(NeedsOfStaff, "orders.delete"),
     /** Gives the order a label, or takes its label away. A label is for orders of one status. */
     HttpApiEndpoint.put("label", "/orders/:id/label", { params, payload: Labelling, error }).annotate(
@@ -139,7 +139,7 @@ export class StaffOrdersApi extends HttpApiGroup.make("staffOrders")
       success: Consequences,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
-    /** Deletes several orders that were withdrawn, each by itself. The answer has those that were refused. */
+    /** Deletes several orders that were cancelled, each by itself. The answer has those that were refused. */
     HttpApiEndpoint.post("removeSeveral", "/order-removals", {
       payload: Schema.Struct({ orders }),
       ...several,

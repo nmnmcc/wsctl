@@ -94,7 +94,7 @@ export const ChangeQuote = Html.component({
               ),
             fields.writing(fields.cell("message"), {
               label: question.message,
-              rows: 5,
+              rows: 4,
               isOwn: false,
               enclosures: fields.cell("enclosures"),
             }),

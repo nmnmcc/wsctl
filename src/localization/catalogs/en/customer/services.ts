@@ -447,7 +447,7 @@ export const services = {
     renews: "Automatic",
     expires: "None",
     reason: "Reason",
-    withdrawsInvoice: (number: string) => `Invoice ${number} withdrawn`,
+    withdrawsInvoice: (number: string) => `Invoice ${number} cancelled`,
     reducesInvoice: (number: string) => `Invoice ${number} without this service`,
     stays: "Data stays, as another service uses it",
     keepsDomain: (domain: string, price: string) => `${domain} stays, renewal for ${price}`,

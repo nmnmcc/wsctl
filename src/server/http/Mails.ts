@@ -5,8 +5,8 @@ import { HttpApiBuilder } from "effect/http-api";
 import type { CustomerSession } from "#domain/Access";
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import type { EmailLogId } from "#domain/Ids";
-import { needOfTemplate, type TemplateKey } from "#domain/Templates";
+import { needsOfMail } from "#domain/Message";
+import { type Attempt, needOfTemplate, type TemplateKey } from "#domain/Templates";
 
 import * as Following from "../Following.ts";
 import * as Mails from "../Mails.ts";
@@ -27,7 +27,8 @@ import { keeping } from "./Files.ts";
 const mayWrite = (template: TemplateKey) => permitted(needOfTemplate(template));
 
 /** Words with the facts of a mail say what there is to know of a customer, also what that mail did not say. */
-const mayUse = (specimen: EmailLogId | null) => permitted(...(specimen === null ? [] : (["customers"] as const)));
+const mayUse = ({ purpose, specimen }: Pick<Attempt, "purpose" | "specimen">) =>
+  permitted(...(specimen === null ? [] : (["customers", needsOfMail[purpose]] as const)));
 
 export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (handlers) =>
   handlers.handleAll({
@@ -56,16 +57,16 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
     edit: ({ params, payload }) => operation(Templates.edit(params.id, payload)),
     remove: ({ params }) => operation(Templates.remove(params.id)),
     specimens: ({ query }) => inquiry(Previews.specimens(query.purpose)),
-    known: ({ query: { specimen = null, ...words } }) =>
-      Effect.andThen(mayUse(specimen), inquiry(Previews.known({ ...words, specimen }))),
-    preview: ({ payload }) => Effect.andThen(mayUse(payload.specimen), inquiry(Previews.preview(payload))),
-    sendTest: ({ payload }) => Effect.andThen(mayUse(payload.specimen), explained(inquiry(Previews.sendTest(payload)))),
+    known: ({ payload }) => Effect.andThen(mayUse(payload), inquiry(Previews.known(payload))),
+    preview: ({ payload }) => Effect.andThen(mayUse(payload), inquiry(Previews.preview(payload))),
+    sendTest: ({ payload }) => Effect.andThen(mayUse(payload), explained(inquiry(Previews.sendTest(payload)))),
   }),
 );
 
 export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
   handlers.handleAll({
     send: ({ payload }) => keeping(payload, (input, files) => Mails.send(input, files), "accounts"),
+    takeBack: ({ params }) => operation(Mails.takeBack(params.id)),
     count: ({ payload }) => inquiry(Mails.count(payload)),
     belongings: ({ payload }) => inquiry(Mails.belongings(payload)),
     beginnings: ({ query }) => inquiry(Templates.beginnings(query.topic)),

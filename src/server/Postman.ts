@@ -68,7 +68,7 @@ import { catalogFor, type Wording, wordingFor } from "./Wording.ts";
 /** A message and who is to get it. */
 export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message" | "recipient">;
 /** The same before anybody has ordered it. */
-type Draft = Omit<Mail, "id">;
+export type Draft = Omit<Mail, "id">;
 
 /** Who can end the mails to which a message belongs without signing in. */
 const subscriberOf = ({ message, recipient }: Draft, { address, customerId }: Reader) => {

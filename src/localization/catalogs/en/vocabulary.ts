@@ -746,7 +746,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendPaid: "Resume a paid service",
     terminateOverdue: "Terminate an overdue service",
     terminateRequested: "Terminate a cancelled service",
-    terminateWithdrawn: "Terminate the service of a withdrawn order",
+    terminateWithdrawn: "Terminate the service of a cancelled order",
     terminateOnDay: "Terminate a service on its last day",
     deleteKept: "Delete the data of an ended website",
     suspendWithParent: "Suspend an add-on with its service",

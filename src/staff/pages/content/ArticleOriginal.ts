@@ -83,7 +83,7 @@ export const OriginalText = <M>(
           fields.writing(fields.cell("body"), {
             label: own.body,
             hint: own.bodyHint,
-            rows: 14,
+            rows: 12,
             isOwn: true,
             lang: language,
             ready,

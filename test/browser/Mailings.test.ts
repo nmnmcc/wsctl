@@ -69,8 +69,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       yield* asked(() => page.goto(at(`/admin/mailing/write?customer=${id}`), { waitUntil: "networkidle" }));
       yield* asked(() => main.getByRole("heading", { name: "Latest emails" }).waitFor());
       yield* asked(() => main.getByLabel("Sender").selectOption({ label: "Ada, Aoi Hosting" }));
-      yield* asked(() => main.getByLabel("Subject", { exact: true }).fill("Your plan"));
-      yield* asked(() => main.getByLabel("Text", { exact: true }).fill("Here it is."));
+      // She reads German, so that is what the mail is in, and it is shown as she gets it.
+      assert.strictEqual(yield* asked(() => main.getByLabel("Language", { exact: true }).inputValue()), "de");
+      const subject = main.getByLabel("Subject", { exact: true });
+      yield* asked(() => subject.fill("Ihr Plan"));
+      yield* asked(() => main.getByLabel("Text", { exact: true }).fill("{{greeting}}\n\nhier ist er."));
+      yield* asked(() => main.locator("iframe").contentFrame().getByText("Guten Tag Lena Schmidt").waitFor());
       yield* asked(() =>
         main
           .locator("input[type=file]")
@@ -78,11 +82,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       );
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => main.getByRole("button", { name: "Send", exact: true }).click());
-      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Send", exact: true }).click());
-      yield* asked(() => main.getByText("Email sent to 1 customer").waitFor());
+      // Until it goes out it can be taken back, and they go on with what they have written.
+      const send = main.getByRole("button", { name: "Send", exact: true });
+      yield* asked(() => send.click());
+      yield* asked(() => main.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => send.waitFor());
+      assert.strictEqual(yield* asked(() => subject.inputValue()), "Ihr Plan");
+      yield* asked(() => send.click());
+      yield* asked(() => main.getByText("Sending email").waitFor());
       yield* asked(() => page.goto(at(`/admin/customers/${id}/files`), { waitUntil: "networkidle" }));
       yield* asked(() => main.getByText("plan.txt").first().waitFor());
+      assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "plan.txt", exact: true }).count()), 1);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -735,6 +735,8 @@ export const Activity = Schema.TaggedUnion({
    * that was sent, or what a mail that somebody wrote is about. `matter` is the record that it is about, if it is a single one.
    */
   MessageSent: { subject: Text, purpose: Purpose, matter: Schema.NullOr(AccountMatter), customers: Schema.Int },
+  /** Somebody has taken a mail back before it went out. */
+  MessageTakenBack: { subject: Text, purpose: Purpose, matter: Schema.NullOr(AccountMatter) },
   /** A campaign begins, rests, goes on or ends. */
   CampaignMoved: { name: Text, status: CampaignStatus },
 

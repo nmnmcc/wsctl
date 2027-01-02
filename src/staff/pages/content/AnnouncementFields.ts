@@ -97,7 +97,7 @@ export const AnnouncementSheet = <M, End extends ReturnType<Fields<M, Written>["
       fields.inLanguage(fields.cell("body"), language, {
         label: own.body,
         hint: articles.bodyHint,
-        rows: 10,
+        rows: 12,
         markdown: picturesIn(texts, words, newestOf(pictures)),
       }),
       h.div.class("columns columns-s").children(

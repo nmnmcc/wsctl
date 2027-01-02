@@ -411,6 +411,7 @@ export const needsOfEvent = {
   AccountFileChanged: "customers",
   AccountFileRemoved: "customers",
   MessageSent: "customers",
+  MessageTakenBack: "customers",
   CampaignMoved: "customers",
 
   SignedIn: "logs",

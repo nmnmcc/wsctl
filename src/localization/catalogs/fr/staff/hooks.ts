@@ -323,6 +323,7 @@ export const hooks: StaffTexts["hooks"] = {
     TaxIdUnknown: "Numéro de TVA inconnu d’une administration fiscale",
     CampaignMoved: "Campagne commencée, suspendue ou terminée",
     MessageSent: "Message envoyé aux clients",
+    MessageTakenBack: "Envoi d’un message annulé",
     SignedIn: "Connexion",
     SessionsEnded: "Déconnexion à d’autres endroits",
     SignInFailed: "Échec d’une connexion",

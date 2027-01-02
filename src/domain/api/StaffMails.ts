@@ -1,9 +1,9 @@
 /** The templates of the mails, what staff write to customers, and the log of everything that was sent. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { CustomerId, EmailLogId, TemplateId } from "../Ids.ts";
+import { CustomerId, EmailLogId, MailId, TemplateId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { SenderRecord } from "../MailAccounts.ts";
 import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
@@ -128,14 +128,17 @@ export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")
     }).annotate(NeedsOfStaff, "customers"),
     /**
      * What a mail can say, by the name that stands for it in a template, and what that would be: made up, or as it is in a
-     * mail that went out, for which you need `customers`.
+     * mail that went out or is still to be sent, for which you need `customers`.
      */
-    HttpApiEndpoint.get("known", "/mail-attempts/known", {
-      query: { purpose: Purpose, language: Language, specimen: Schema.optionalKey(EmailLogId) },
+    HttpApiEndpoint.post("known", "/mail-attempts/known", {
+      payload: Attempt.mapFields(Struct.omit(["draft"])),
       success: Schema.Array(Known),
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "any"),
-    /** Shows what words would look like, with made-up facts or with those of a mail that went out. */
+    /**
+     * Shows what words would look like, with made-up facts, or with those of a mail that went out or is still to be
+     * sent.
+     */
     HttpApiEndpoint.post("preview", "/mail-attempts/preview", {
       payload: Attempt,
       success: Rendition,
@@ -157,11 +160,17 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
   .add(
     /**
      * Sends a mail to those who are chosen, and answers how many that are. Files that come with a mail to one customer go
-     * along, and are kept in the account, where only staff see them.
+     * along, and are kept in the account, where only staff see them. Such a mail goes out after half a minute, and can be
+     * taken back until then.
      */
     HttpApiEndpoint.post("send", "/mailings", { payload: withFiles(Mailing), success: Mailed, error })
       .annotate(NeedsOfStaff, "customers.change")
       .middleware(UploadLimit),
+    /** Takes a mail to one customer back before it goes out, and its files with it. */
+    HttpApiEndpoint.delete("takeBack", "/mailings/:id", { params: { id: MailId }, error }).annotate(
+      NeedsOfStaff,
+      "customers.change",
+    ),
     /** Sends nothing. It says who would get it. */
     HttpApiEndpoint.post("count", "/mailings/count", { payload: Meant, success: Reach, error }).annotate(
       NeedsOfStaff,

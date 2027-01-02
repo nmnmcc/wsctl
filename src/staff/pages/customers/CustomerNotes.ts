@@ -83,7 +83,7 @@ export const CustomerNotes = Html.component({
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof NoteInput.Encoded>) =>
         fields.form(
-          noteField(h, h.reads, fields, h.queries.colleagues, 5),
+          noteField(h, h.reads, fields, h.queries.colleagues, 4),
           fields.checkbox(fields.cell("sticky"), { label: own.stick }),
           fields.finish(common.save, StaffRoute.CustomerNotes.href({ params })),
         );

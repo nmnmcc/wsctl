@@ -850,7 +850,7 @@ export const sales: StaffTexts["sales"] = {
     renewableUntil: "Renovável até",
     isOn: "Ativada",
     isOff: "Desativada",
-    turnOffConsequence: "Faturas de renovação em aberto são retiradas; o domínio expira ao fim do período",
+    turnOffConsequence: "Faturas de renovação em aberto são canceladas; o domínio expira ao fim do período",
     extras: "Adicionais",
     endsOn: (day) => `termina em ${day}`,
     extraPrice: (name) => `${name}, por ano`,

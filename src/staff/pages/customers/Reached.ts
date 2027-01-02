@@ -1,5 +1,5 @@
 /** Who would get a mail, said while one chooses. */
-import { Option, Schema } from "effect";
+import { Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -23,15 +23,14 @@ export const countLayer = CountMailing.layer;
 
 export const Reached = Html.component({
   name: "Reached",
-  /** Nothing until one has chosen whom it is for. */
-  props: Schema.Struct({ meant: Schema.Option(Meant) }),
+  props: Schema.Struct({ meant: Meant }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: {
     reach: {
       query: CountMailing,
-      args: ({ props: { meant } }) => Option.getOrUndefined(Option.map(meant, (payload) => ({ payload }))),
+      args: ({ props: { meant } }) => ({ payload: meant }),
     },
   },
 }).make({
@@ -44,20 +43,18 @@ export const Reached = Html.component({
     return h.div
       .attr("role", "status")
       .children(
-        Option.isNone(h.props.meant)
-          ? BareNotice(h, "info").children(Icon(h, "team"), h.span(own.nobodyYet))
-          : Loaded(h, words, h.queries.reach, ({ customers, names }) =>
-              customers === 0
-                ? Notice(h, "warn", h.span(own.nobody))
-                : BareNotice(h, "info").children(
-                    Icon(h, "team"),
-                    h.span(
-                      h.strong(own.reach(count(customers))),
-                      " ",
-                      customers > names.length ? own.amongThem(list(names)) : list(names),
-                    ),
-                  ),
-            ),
+        Loaded(h, words, h.queries.reach, ({ customers, names }) =>
+          customers === 0
+            ? Notice(h, "warn", h.span(own.nobody))
+            : BareNotice(h, "info").children(
+                Icon(h, "team"),
+                h.span(
+                  h.strong(own.reach(count(customers))),
+                  " ",
+                  customers > names.length ? own.amongThem(list(names)) : list(names),
+                ),
+              ),
+        ),
       );
   },
 });

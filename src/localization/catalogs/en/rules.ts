@@ -487,6 +487,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "Name already used by another field",
   fields_origin: "Origin question only for customer fields",
   fields_on_invoice: "Ticket fields not possible on invoices",
+  mail_gone_out: "Email already sent",
   answer_sent: "Reply already sent",
   ticket_changed: "Ticket changed or answered in the meantime",
   ticket_closed_by_staff: "Ticket can only be closed by staff",

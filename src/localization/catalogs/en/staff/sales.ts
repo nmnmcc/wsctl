@@ -841,7 +841,7 @@ export const sales = {
     renewableUntil: "Renewable until",
     isOn: "On",
     isOff: "Off",
-    turnOffConsequence: "Unpaid renewal invoices are withdrawn; the domain expires at the end of its term",
+    turnOffConsequence: "Unpaid renewal invoices are cancelled; the domain expires at the end of its term",
     extras: "Extras",
     endsOn: (day: string) => `ends on ${day}`,
     extraPrice: (name: string) => `${name}, per year`,

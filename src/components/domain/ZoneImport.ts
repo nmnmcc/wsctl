@@ -97,7 +97,7 @@ export const ZoneImport = Html.component({
             const fields = Fields.of(h, words, form);
             const { added, skipped } = addedBy(subject, form.whole.value.text);
             return fields.form(
-              fields.area(fields.cell("text"), { label: own.file, rows: 8 }),
+              fields.area(fields.cell("text"), { label: own.file, rows: 6 }),
               Array.isReadonlyArrayNonEmpty(added) &&
                 Table(h, words, {
                   rows: added,

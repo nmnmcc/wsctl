@@ -12,7 +12,7 @@ export const frame: StaffTexts["frame"] = {
     pursuit: "Erinnerungen und Abbuchungen",
     pursuedFrom: (day: string) => `ab ${day}`,
     unpursued: "keine",
-    withdrawn: (number: string) => `Rechnung ${number} zurückgezogen`,
+    withdrawn: (number: string) => `Rechnung ${number} storniert`,
     reduced: (number: string) => `Rechnung ${number} verringert`,
     settled: (number: string) => `Rechnung ${number}, unbezahlt`,
     settledOn: (number: string, day: string) => `Rechnung ${number}, am ${day} aus Guthaben bezahlt`,

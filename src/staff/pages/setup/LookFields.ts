@@ -169,7 +169,7 @@ export const lookFields = <M>(
     fields.group(
       "sheet",
       { label: settings.groups.sheet },
-      h.div.class("code").children(fields.area(fields.cell("ownStyles"), { ...said("ownStyles"), rows: 8 })),
+      h.div.class("code").children(fields.area(fields.cell("ownStyles"), { ...said("ownStyles"), rows: 6 })),
     ),
   ];
 };

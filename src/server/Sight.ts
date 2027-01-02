@@ -6,7 +6,7 @@ import {
   inArray,
   isNotNull,
   isNull,
-  ne,
+  notInArray,
   or,
   sql,
   type SQL,
@@ -99,7 +99,7 @@ export const ofDeeds = Effect.gen(function* () {
     ];
     return and(
       inArray(tag, events),
-      or(ne(tag, "MessageSent"), inArray(sql`${activity} ->> 'purpose'`, purposes)),
+      or(notInArray(tag, ["MessageSent", "MessageTakenBack"]), inArray(sql`${activity} ->> 'purpose'`, purposes)),
       sql`not exists (select from ${namedIn(activity, "Ticket", "ticketId")} as named(id) where not ${ticket})`,
       sql`not exists (select from ${namedIn(activity, "Project", "projectId")} as named(id) where not ${project})`,
     );

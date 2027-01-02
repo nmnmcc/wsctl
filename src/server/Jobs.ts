@@ -291,6 +291,20 @@ const hurrying = Effect.map(
     ),
 );
 
+/** Takes a job back with which nobody has begun yet. */
+const withdrawing = Effect.map(
+  SqlClient.SqlClient,
+  (sql) => (id: string) =>
+    sql<{ element: string }>`
+      delete from jobs where id = ${id} and state = 'pending' and attempts = 0 and acquired_at is null
+      returning element
+    `.pipe(
+      Effect.flatMap(Effect.forEach(({ element }) => Schema.decodeEffect(Element)(element))),
+      Effect.map(Array.head),
+      Effect.orDie,
+    ),
+);
+
 /** Which job of the queue it is, how often that was taken up, this time included, and on which occasion it was ordered. */
 export interface Turn {
   readonly id: string;
@@ -303,11 +317,22 @@ export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: u
   override readonly message = "The log says why.";
 }
 
+/** By which name a job is found again, and after how long it is done. */
+interface Named {
+  readonly id: string;
+  readonly delay?: Duration.Duration;
+}
+
 export class Jobs extends Context.Service<
   Jobs,
   {
-    /** Adds a job. One with an `id` is not added again as long as one with it waits, and never done beside another one. */
-    readonly offer: (job: Job, options?: { readonly id: string }) => Effect.Effect<void>;
+    /**
+     * Adds a job. One with an `id` is not added again as long as one with it waits, and never done beside another one. It
+     * can wait for a moment first.
+     */
+    readonly offer: (job: Job, options?: Named) => Effect.Effect<void>;
+    /** Takes back a job with an ID, unless somebody has begun with it. */
+    readonly withdraw: (id: string) => Effect.Effect<Option.Option<Job>>;
     /** Adds a mail, and answers with the ID that it gets here. */
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
     /** What is still to be done. */
@@ -340,6 +365,8 @@ export class Jobs extends Context.Service<
       const release = yield* releasing;
       const look = yield* looking;
       const hurry = yield* hurrying;
+      const withdraw = yield* withdrawing;
+      const unsealed = (job: JobStore.Stored["job"]) => JobStore.open(job).pipe(Effect.provideService(Vault, vault));
       const { afterCommit } = yield* SqlClient.SqlClient;
       const queues = yield* Effect.all({
         books: laneQueue("books"),
@@ -358,10 +385,19 @@ export class Jobs extends Context.Service<
           const lane = laneOf(job);
           const queue = queues[lane];
           if (options === undefined) return yield* queue.offer(element);
-          yield* order(lane, options.id, (id) => queue.offer(element, { id, deduplicate: "untilExecuted" }));
+          const { delay = Duration.zero, id: name } = options;
+          yield* order(lane, name, (id) => queue.offer(element, { id, delay, deduplicate: "untilExecuted" }));
           // The one that is under way may be done before this is complete.
           return yield* afterCommit(release(lane));
         }, Effect.orDie),
+        withdraw: (id) =>
+          Effect.flatMap(
+            withdraw(id),
+            Option.match({
+              onNone: () => Effect.succeedNone,
+              onSome: ({ job }) => Effect.asSome(Effect.orDie(unsealed(job))),
+            }),
+          ),
         backlog: yield* backlog,
         due: (ids) => look(Array.flatMap(ids, namesOf)),
         hurry: (ids) => hurry(Array.flatMap(ids, namesOf)),
@@ -370,8 +406,7 @@ export class Jobs extends Context.Service<
         take: (lane) => (does) =>
           queues[lane]
             .take(({ job, occasion }, { attempts: attempt, id }) =>
-              JobStore.open(job).pipe(
-                Effect.provideService(Vault, vault),
+              unsealed(job).pipe(
                 Effect.catchTag("Refused", () =>
                   Effect.andThen(
                     Effect.logError("A job cannot be read, as the key that has sealed it is not in WSCTL_SECRET_KEY"),
@@ -585,6 +620,11 @@ export const mailCustomer = (id: CustomerId, message: OpenMessage) => mail({ _ta
 /** Sends a message under an ID that is kept elsewhere. Whoever has got the mail with it does not get it again. */
 export const mailKept = (id: MailId, customerId: CustomerId, message: OpenMessage) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Mail", id, recipient: { _tag: "Customer", id: customerId }, message }));
+/** Sends a message that waits for a moment first, in which it can be taken back. */
+export const mailLater = (id: MailId, recipient: Recipient, message: OpenMessage, delay: Duration.Duration) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Mail", id, recipient, message }, { id, delay }));
+/** Takes such a message back, unless it is on its way. */
+export const recallMail = (id: MailId) => Jobs.use((jobs) => jobs.withdraw(id));
 export const mailStaff = (message: StaffMessage) => mail({ _tag: "Staff", notice: noticeOf[message._tag] }, message);
 /** Tells an administrator what concerns them, if they want to be told of such things. */
 export const mailColleague = (id: AdminId, notice: StaffNotice, message: OpenMessage) =>

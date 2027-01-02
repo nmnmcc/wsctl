@@ -108,7 +108,7 @@ export const ObjectionForm = Html.component({
             }),
             fields.writing(fields.cell("message"), {
               label: texts.support.question.message,
-              rows: 5,
+              rows: 4,
               isOwn: false,
               enclosures: fields.cell("enclosures"),
             }),

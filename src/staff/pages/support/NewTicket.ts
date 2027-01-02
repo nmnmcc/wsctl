@@ -140,11 +140,11 @@ const toBe = (departmentId: string, to: To): TicketToBe =>
 /** A choice and a country read otherwise in a message than the form holds them. */
 const hasWords = ({ _tag }: Pick<Shape, "_tag">): boolean => _tag !== "Choice" && _tag !== "Country";
 
-/** What the custom fields say by now, as the placeholders for them read. Of one that is empty the customer may have a value. */
+/** What the custom fields say by now, by their keys. Of one that is empty the customer may have a value. */
 const told = (questions: (typeof Opening.Encoded)["questions"]) =>
   Record.fromEntries(
     Array.flatMap(questions, (one) =>
-      one._tag === "Text" && hasWords(one.shape) && one.value !== "" ? [[`fields.${one.key}`, one.value] as const] : [],
+      one._tag === "Text" && hasWords(one.shape) && one.value !== "" ? [[one.key, one.value] as const] : [],
     ),
   );
 
@@ -393,12 +393,16 @@ export const NewTicket = Html.component({
                               Extended(h, form, chosen),
                               fields.writing(fields.cell("message"), {
                                 label: own.message,
-                                rows: 8,
+                                rows: 6,
                                 isOwn: true,
                                 isNamed: true,
                                 facts:
                                   value.isMailed && facts !== null
-                                    ? { ...facts, ...told(value.questions), subject: value.subject }
+                                    ? {
+                                        ...facts,
+                                        subject: value.subject,
+                                        fields: { ...facts.fields, ...told(value.questions) },
+                                      }
                                     : null,
                                 ready: [
                                   // What goes to nobody else is a note.

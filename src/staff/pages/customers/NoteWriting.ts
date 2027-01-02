@@ -3,6 +3,7 @@ import type { AsyncResult } from "effect/reactivity";
 import { type Component, UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { Rows } from "#components/Control";
 import type { Failure } from "#components/Failure";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -46,7 +47,7 @@ export const noteField = <M>(
   { texts, visit, words }: Reads,
   fields: Fields.Fields<M, typeof NoteInput.Encoded>,
   known: AsyncResult.AsyncResult<typeof ListNoteColleagues.success.Type, Failure>,
-  rows: number,
+  rows: Rows,
 ) => {
   const { notes: own } = texts.customers;
   return Loaded(h, words, known, (colleagues) =>

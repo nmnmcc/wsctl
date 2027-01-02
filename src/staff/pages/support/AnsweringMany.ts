@@ -123,7 +123,7 @@ export const AnsweringMany = Html.component({
             const fields = Fields.of(h, words, form);
             const written = fields.cell("message");
             return fields.form(
-              fields.translated(written, { label: texts.support.ticket.answer, rows: 8, markdown: [] }),
+              fields.translated(written, { label: texts.support.ticket.answer, rows: 6, markdown: [] }),
               Part(
                 h,
                 { title: texts.campaigns.recipients },

@@ -199,6 +199,7 @@ const partOfArea: Readonly<Partial<Record<EventArea, RecordPart>>> = {
 /** The events of an area that are on record elsewhere than its others. */
 const partOfEvent: Readonly<Partial<Record<EventName, RecordPart>>> = {
   MessageSent: "mails",
+  MessageTakenBack: "mails",
   NoteAdded: "notes",
   NoteEdited: "notes",
   NoteRemoved: "notes",

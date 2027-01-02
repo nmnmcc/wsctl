@@ -4,6 +4,7 @@ import { Array, DateTime, Effect, Option, Redacted } from "effect";
 
 import { FieldKey } from "#domain/CustomFields";
 import { InvoiceId } from "#domain/Ids";
+import type { Destination } from "#domain/Mailings";
 import type { Attempt } from "#domain/Templates";
 import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
@@ -99,6 +100,38 @@ layer(Post.layer, { buildPerTest: true })("Words of a mail that are tried", (tes
         }),
       ).pipe(Desk.asAdmin(root));
       assert.lengthOf(yield* Post.letters, 1);
+    }),
+  );
+
+  test.effect("have the facts of whoever gets a mail that is still to be sent", () =>
+    Effect.gen(function* () {
+      const { customerId, invoiceId } = yield* told;
+      const { number } = yield* Database.use(({ read }) =>
+        known(read.query.invoices.findFirst({ where: { id: invoiceId } })),
+      );
+      const kim = yield* Desk.addContact(customerId, { name: "Kim" });
+      const letter = { language: "de", draft: { subject: "Rechnung {{invoice}}", body: "{{greeting}}" } } as const;
+      const about = { _tag: "Invoice", id: invoiceId } as const;
+      const toOwner = { about, to: { _tag: "Owner" } } as const;
+      const { subject, text } = yield* inquiry(Previews.preview({ ...letter, purpose: "Invoice", specimen: toOwner }));
+      assert.strictEqual(subject, `Rechnung ${number}`);
+      assert.include(text, "Ada");
+      const toKim = { about, to: { _tag: "Contact", id: kim.id } } as const;
+      const forKim = yield* inquiry(Previews.preview({ ...letter, purpose: "Invoice", specimen: toKim }));
+      assert.include(forKim.text, "Kim");
+      const all = yield* inquiry(Previews.known({ language: "de", purpose: "Invoice", specimen: toOwner }));
+      assert.strictEqual(valueOf(all, "invoice"), number);
+
+      // It says what such a mail can say, and nobody reads another account with it.
+      const other = yield* World.addCustomer("Bob");
+      const foreign = yield* Desk.addContact(other.id, { name: "Lou" });
+      const toForeign = { about, to: { _tag: "Contact", id: foreign.id } } as const;
+      const refused = (purpose: "Customer" | "Invoice", specimen: Destination) =>
+        Desk.answerOf(
+          inquiry(Previews.preview({ language: "de", draft: { subject: "", body: "" }, purpose, specimen })),
+        );
+      assert.strictEqual(yield* refused("Customer", toOwner), "NotFound");
+      assert.strictEqual(yield* refused("Invoice", toForeign), "mail_without_reader");
     }),
   );
 

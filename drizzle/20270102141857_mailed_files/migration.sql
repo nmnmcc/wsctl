@@ -1,0 +1,1 @@
+ALTER TABLE "customer_files" ADD COLUMN "mail_id" uuid;

@@ -2,8 +2,10 @@
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { Array, Effect, Option, Predicate, type Record, type Redacted, Schema, String, Struct } from "effect";
 
+import { NotFound } from "#domain/Errors";
 import type { EmailLogId, TemplateId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import type { Destination } from "#domain/Mailings";
 import { isAnswerable, isOpen, letsIn, type Purpose, Topic } from "#domain/Message";
 import { companyCountry } from "#domain/Settings";
 import {
@@ -32,6 +34,7 @@ import { compose } from "./mail/Letter.ts";
 import * as Samples from "./mail/Samples.ts";
 import { check, inUse } from "./mail/Template.ts";
 import { addressed, sendTrial, whoAsks } from "./mail/Trial.ts";
+import * as Mails from "./Mails.ts";
 import { outgoing } from "./MailSending.ts";
 import { asked, first, Office } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
@@ -84,21 +87,36 @@ export const specimens = Effect.fn("Previews.specimens")(function* (purpose: Pur
   ) satisfies ReadonlyArray<Specimen>;
 });
 
+type Words = Omit<Attempt, "specimen">;
+
+/** What a mail would say with these words. */
+const reworded = Effect.fnUntraced(function* (mail: Postman.Draft, { draft, language }: Words) {
+  const found = yield* Postman.inOtherWords(mail, { [language]: draft });
+  return Option.isSome(found) ? found.value : yield* refuse("mail_without_reader");
+});
+
+/** Words with the facts of a mail that is still to be sent, for whoever gets it. */
+const asPlanned = Effect.fnUntraced(function* ({ about, to }: Destination, words: Words) {
+  if (about._tag !== words.purpose) return yield* new NotFound();
+  const recipient = { _tag: "Chosen", customerId: yield* Mails.accountOf(about), to: [to] } as const;
+  const message = { _tag: "Custom", about, draft: {}, templateId: null, kind: "notice" } as const;
+  return yield* reworded({ recipient, message }, words);
+});
+
 /** Words with the facts of a mail that went out, as they are now, for its owner. */
-const asSent = Effect.fnUntraced(function* (id: EmailLogId, { draft, language, purpose }: Omit<Attempt, "specimen">) {
+const asSent = Effect.fnUntraced(function* (id: EmailLogId, words: Words) {
   const { read } = yield* Database;
   const { content, customerId } = yield* asked(
     first(
       read
         .select({ content: emailLogs.content, customerId: emailLogs.customerId })
         .from(emailLogs)
-        .where(and(eq(emailLogs.id, id), yield* sentFor(purpose))),
+        .where(and(eq(emailLogs.id, id), yield* sentFor(words.purpose))),
     ),
   );
   if (content === null || customerId === null || !isOpen(content)) return yield* refuse("mail_for_one_person");
-  const recipient = { _tag: "Again", customerId, to: { _tag: "Owner" }, language } as const;
-  const found = yield* Postman.inOtherWords({ recipient, message: content }, { [language]: draft });
-  return Option.isSome(found) ? found.value : yield* refuse("mail_without_reader");
+  const recipient = { _tag: "Again", customerId, to: { _tag: "Owner" }, language: words.language } as const;
+  return yield* reworded({ recipient, message: content }, words);
 });
 
 /** Who reads words that are only tried. */
@@ -110,7 +128,7 @@ interface Reader {
 type Facts = Effect.Success<ReturnType<typeof Samples.factsFor>>;
 
 const madeUp = Effect.fnUntraced(function* (
-  { draft, language, purpose }: Omit<Attempt, "specimen">,
+  { draft, language, purpose }: Words,
   reader: Reader,
   /** What is known to be otherwise than in the sample. */
   known: Partial<Facts> = {},
@@ -148,7 +166,8 @@ const somebody = Effect.fnUntraced(function* ({ language }: Pick<Attempt, "langu
 
 const written = Effect.fnUntraced(function* ({ specimen, ...words }: Attempt, reader: Reader) {
   yield* check(words.draft, variablesOf(words.purpose));
-  return yield* specimen === null ? madeUp(words, reader) : asSent(specimen, words);
+  if (specimen === null) return yield* madeUp(words, reader);
+  return yield* Predicate.isString(specimen) ? asSent(specimen, words) : asPlanned(specimen, words);
 });
 
 /** What words would look like. */

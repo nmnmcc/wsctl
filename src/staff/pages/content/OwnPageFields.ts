@@ -110,7 +110,7 @@ export const PageSheet = <M, Aside extends View.Children<M>[number]>(
       return fields.inLanguage(Form.at({ path, set, value }, "text"), language, {
         label: announcements.body,
         hint: articles.bodyHint,
-        rows: 8,
+        rows: 6,
         markdown: pictures,
       });
     }

@@ -704,6 +704,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       many: `${format.number(customers)} de clientes`,
       other: `${format.number(customers)} clientes`,
     })}`,
+  MessageTakenBack: ({ subject }) => `Mensaje “${subject}” anulado antes de enviarse`,
   TicketOpened: ({ ticket }) => `Solicitud ${ticket} abierta`,
   TicketReplied: ({ ticket }) => `Solicitud ${ticket} respondida`,
   TicketNoted: ({ ticket }) => `Nota interna añadida a la solicitud ${ticket}`,

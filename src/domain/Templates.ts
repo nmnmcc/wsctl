@@ -4,6 +4,7 @@ import { Array, Option, Record, Schema, String, Struct } from "effect";
 import { FieldKey } from "./CustomFields.ts";
 import { EmailLogId, ProductId, TemplateFileId, TemplateId, TemplateVersionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { Destination } from "./Mailings.ts";
 import { Draft, kinds, letsIn, Purpose, Topic, TranslatedDraft, type WordedName } from "./Message.ts";
 import type { Permission } from "./Permission.ts";
 import { maxAttachments } from "./Support.ts";
@@ -816,8 +817,8 @@ export const Attempt = Schema.Struct({
   purpose: Purpose,
   language: Language,
   draft: Draft,
-  /** The mail of the log whose facts they say. Without one the facts are made up. */
-  specimen: Schema.NullOr(EmailLogId),
+  /** The mail whose facts they say: one of the log, or one that is still to be sent. Without it the facts are made up. */
+  specimen: Schema.NullOr(Schema.Union([EmailLogId, Destination])),
 });
 export type Attempt = typeof Attempt.Type;
 

@@ -726,6 +726,23 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
 const isListed = ({ page: one }: Here, path: string) =>
   Array.some([one, ...one.beside, ...one.views], ({ href }) => href() === path);
 
+/** What a mail is about, as its address says. */
+const aboutIn = (
+  titles: StaffTexts["titles"],
+  { customer, domain, invoice, project, service }: Extract<StaffRoute, { readonly _tag: "NewMail" }>["search"],
+): ReadonlyArray<Step> => {
+  if (service !== undefined)
+    return [{ label: titles.Service, href: StaffRoute.Service.href({ params: { id: service } }) }];
+  if (project !== undefined)
+    return [{ label: titles.Project, href: StaffRoute.Project.href({ params: { id: project } }) }];
+  if (domain !== undefined) return [{ label: titles.Domain, href: StaffRoute.Domain.href({ params: { id: domain } }) }];
+  if (invoice !== undefined)
+    return [{ label: titles.Invoice, href: StaffRoute.Invoice.href({ params: { id: invoice } }) }];
+  return customer === undefined
+    ? []
+    : [{ label: titles.Customer, href: StaffRoute.Customer.href({ params: { id: customer } }) }];
+};
+
 /** The page of a customer, or of an extension, above one that does not lead to the others itself. */
 const ofRecord = ({ titles }: StaffTexts, route: StaffRoute): ReadonlyArray<Step> => {
   if (route._tag === "ExtensionQuestions") {
@@ -735,6 +752,7 @@ const ofRecord = ({ titles }: StaffTexts, route: StaffRoute): ReadonlyArray<Step
     const { id } = route.params;
     return [{ label: titles.CustomerMails, href: StaffRoute.CustomerMails.href({ params: { id } }) }];
   }
+  if (route._tag === "NewMail") return aboutIn(titles, route.search);
   return route._tag === "EndCustomer" || route._tag === "MergeCustomers"
     ? [{ label: titles.Customer, href: StaffRoute.Customer.href({ params: { id: route.params.id } }) }]
     : [];

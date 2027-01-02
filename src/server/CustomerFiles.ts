@@ -4,7 +4,7 @@ import { Array, Effect, Equal, Predicate, String, Struct } from "effect";
 
 import type { AccountFileView, FileInput, OwnFileInput, OwnFileView } from "#domain/CustomerFiles";
 import { NotFound } from "#domain/Errors";
-import type { CustomerFileId, CustomerId, ServiceId } from "#domain/Ids";
+import type { CustomerFileId, CustomerId, MailId, ServiceId } from "#domain/Ids";
 
 import { actingAdmin, Actor, contactId } from "./Actor.ts";
 import { sending, type StoredFile } from "./Attachments.ts";
@@ -105,9 +105,21 @@ export const add = Effect.fn("CustomerFiles.add")(function* (input: FileInput, f
 });
 
 /** Keeps what goes to the customer by mail. They have it from there, so that only staff see it in the account. */
-export const enclose = Effect.fn("CustomerFiles.enclose")(function* (file: StoredFile) {
+export const enclose = Effect.fn("CustomerFiles.enclose")(function* (file: StoredFile, mailId: MailId) {
   const adminId = yield* actingAdmin;
-  return yield* keep({ title: file.name, standing: "internal", serviceId: null, signBy: null, adminId }, [file]);
+  const about = { title: file.name, standing: "internal", serviceId: null, signBy: null } as const;
+  return yield* keep({ ...about, adminId, mailId }, [file]);
+});
+
+/** Keeps none of the files that came with a mail. */
+export const removeWith = Effect.fn("CustomerFiles.removeWith")(function* (mailId: MailId) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const removed = yield* writer
+    .delete(customerFiles)
+    .where(and(eq(customerFiles.customerId, customer.id), eq(customerFiles.mailId, mailId)))
+    .returning({ title: customerFiles.title });
+  yield* Effect.forEach(removed, ({ title }) => auditAccount({ _tag: "AccountFileRemoved", title }), { discard: true });
 });
 
 /** One of the account, locked for a change. */

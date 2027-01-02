@@ -1080,6 +1080,8 @@ export const customerFiles = snakeCase.table(
     answersId: uuid()
       .$type<CustomerFileId>()
       .references((): AnyPgColumn => customerFiles.id, { onDelete: "set null" }),
+    /** The mail with which staff have sent it. */
+    mailId: uuid().$type<MailId>(),
     title: text().notNull(),
     /** What the sender called it. */
     name: text().notNull(),

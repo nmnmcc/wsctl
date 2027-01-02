@@ -750,7 +750,7 @@ export const vocabulary: Messages["vocabulary"] = {
     unsuspendPaid: "Bezahlten Dienst entsperren",
     terminateOverdue: "Überfälligen Dienst löschen",
     terminateRequested: "Gekündigten Dienst löschen",
-    terminateWithdrawn: "Dienst einer zurückgezogenen Bestellung löschen",
+    terminateWithdrawn: "Dienst einer stornierten Bestellung löschen",
     terminateOnDay: "Dienst am festgelegten Tag löschen",
     deleteKept: "Daten einer beendeten Website löschen",
     suspendWithParent: "Zusatzleistung mit ihrem Dienst sperren",

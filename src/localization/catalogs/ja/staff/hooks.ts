@@ -308,6 +308,7 @@ export const hooks: StaffTexts["hooks"] = {
     TaxIdUnknown: "税務当局に登録のない VAT 番号",
     CampaignMoved: "キャンペーンの開始・一時停止・終了",
     MessageSent: "顧客へのメッセージの送信",
+    MessageTakenBack: "メッセージの送信の取り消し",
     SignedIn: "ログイン",
     SessionsEnded: "ほかの場所でのログアウト",
     SignInFailed: "ログインの失敗",

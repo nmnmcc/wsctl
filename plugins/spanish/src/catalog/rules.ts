@@ -496,6 +496,7 @@ export const rule: Messages["rule"] = {
   fields_key_taken: "Nombre ya usado por otro campo",
   fields_origin: "La pregunta por el origen solo es posible en campos de clientes",
   fields_on_invoice: "Los campos de solicitudes no son posibles en facturas",
+  mail_gone_out: "El correo electrónico ya se ha enviado",
   answer_sent: "Respuesta ya enviada",
   ticket_changed: "La solicitud ha cambiado o recibido una respuesta entretanto",
   ticket_closed_by_staff: "Solo el personal puede cerrar la solicitud",

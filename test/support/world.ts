@@ -13,6 +13,7 @@ import {
   ConfigProvider,
   Context,
   DateTime,
+  type Duration,
   Effect,
   Equal,
   FileSystem,
@@ -239,6 +240,8 @@ export interface PanelAccount {
 
 interface Waiting {
   readonly id: string | undefined;
+  /** How long it waits before it is done. */
+  readonly delay: Duration.Duration | undefined;
   readonly occasion: OccasionId | null;
   readonly job: Job;
 }
@@ -1278,9 +1281,17 @@ const jobs = ({ due, hurried, waiting }: Outer) =>
           options !== undefined && Array.some(all, ({ id }) => id === options.id)
             ? all
             : // Read back as from the database, so that a job that cannot be is found.
-              Array.append(all, { id: options?.id, occasion, job: asJob(asText(job)) }),
+              Array.append(all, { id: options?.id, delay: options?.delay, occasion, job: asJob(asText(job)) }),
         ),
       ),
+    withdraw: (id) =>
+      Ref.modify(waiting, (all) => [
+        Option.map(
+          Array.findFirst(all, (one) => one.id === id),
+          Struct.get("job"),
+        ),
+        Array.filter(all, (one) => one.id !== id),
+      ]),
     // Whatever waits is done when a test says so, which can also say when that would be.
     due: (ids) => Effect.map(Ref.get(due), (all) => Array.filter(all, ({ id }) => Array.contains(ids, id))),
     hurry: (ids) => Ref.set(hurried, ids),

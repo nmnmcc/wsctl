@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Redacted, Ref, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Redacted, Ref, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { allRights, type Rights } from "#domain/ContactRights";
@@ -166,6 +166,64 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
       const many: Mailing = { ...about(id), audience: { _tag: "Customers", ids: [id, other.id] } };
       assert.strictEqual(yield* refused(many, "plan.pdf"), "files_for_one_customer");
       assert.lengthOf((yield* inquiry(Mails.belongings({ _tag: "Customer", id }))).files, 2);
+    }),
+  );
+
+  test.effect("to one customer wait for a moment, in which they can be taken back together with their files", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada", { email: Email.make("ada@example.com") });
+      const other = yield* World.addCustomer("Bob");
+      const writer = yield* addAdmin("Grete");
+      const { waiting } = yield* World.Outside;
+      const mailsWaiting = Effect.map(
+        Ref.get(waiting),
+        Array.filter(({ job }) => job._tag === "Mail"),
+      );
+      const mailed = yield* Attachments.withFiles(
+        [upload("plan.pdf", "plan")],
+        (files) => Mails.send(about(id), files),
+        "accounts",
+        "messages",
+      ).pipe(asAdmin(writer));
+      const mail = mailed.waiting;
+      assert.isNotNull(mail);
+      assert.deepStrictEqual(DateTime.distance(yield* DateTime.now, mail.sendsAt), Duration.seconds(30));
+      assert.deepStrictEqual(Array.map(yield* mailsWaiting, Struct.get("delay")), [Duration.seconds(30)]);
+
+      yield* operation(Mails.takeBack(mail.id)).pipe(asAdmin(writer));
+      assert.deepStrictEqual(yield* mailsWaiting, []);
+      assert.deepStrictEqual((yield* inquiry(Mails.belongings({ _tag: "Customer", id }))).files, []);
+      const told = yield* Database.use(({ read }) => read.query.activities.findMany({ where: { customerId: id } }));
+      assert.isTrue(Array.some(told, ({ activity }) => activity._tag === "MessageTakenBack"));
+      // What has gone out, or was taken back already, is no mail that anybody could take back.
+      assert.strictEqual(yield* answerOf(operation(Mails.takeBack(mail.id))), "mail_gone_out");
+
+      // One to several customers goes out at once, as somebody has confirmed it.
+      const many = { ...about(id), audience: { _tag: "Customers", ids: [id, other.id] } } as const;
+      assert.deepStrictEqual(yield* operation(Mails.send(many)), { customers: 2, waiting: null });
+    }),
+  );
+
+  test.effect("about a project are for whoever of the staff can see it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      yield* World.setRules({ projects: true });
+      const bea = yield* addAdmin("Bea");
+      const clara = yield* addClerk("Clara", ["customers", "customers.change", "projects"]);
+      const project = yield* operation(
+        Projects.create(
+          { ...blank, title: "Secret", assigneeId: bea, customerId: id },
+          { id: bea, permissions: ["all"] },
+        ),
+      ).pipe(asAdmin(bea));
+      const move = { _tag: "Project", id: project } as const;
+      assert.lengthOf((yield* inquiry(Mails.belongings(move)).pipe(asAdmin(bea))).people, 1);
+      assert.strictEqual(yield* answerOf(inquiry(Mails.belongings(move)).pipe(asAdmin(clara))), "NotFound");
+      const { draft } = about(id);
+      const { customers } = yield* operation(
+        Mails.send({ audience: move, draft, templateId: null, kind: "notice" }),
+      ).pipe(asAdmin(clara));
+      assert.strictEqual(customers, 0);
     }),
   );
 

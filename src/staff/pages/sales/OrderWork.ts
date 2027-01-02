@@ -148,6 +148,8 @@ const { Order: address, Orders: list } = Router.navigable(StaffRoute);
 
 const waitingIn = ({ waiting }: StaffOrderView) => [...waiting.services, ...waiting.domains];
 
+const writingTo = ({ customer }: StaffOrderView) => StaffRoute.NewMail.href({ search: { customer: customer.id } });
+
 const isWithdrawn = Schema.is(WithdrawnStatus);
 
 /** What is told of one order takes the place of what was told of the one before. */
@@ -301,7 +303,6 @@ export const OrderWork = Html.component({
       if (id === null) return Empty(h, { text: orders.allDone });
 
       const { write } = texts.customers.customer;
-      const writing = StaffRoute.NewMail.href({ search: { orders: [id] } });
       const at = (which?: OrderForm) => {
         const search = which === undefined ? {} : { form: which };
         return queue === null
@@ -341,7 +342,7 @@ export const OrderWork = Html.component({
               watchEntryOf(texts, h.queries.watched, id),
               // On its own page an accepted order has a button for that.
               visit.sees("NewMail") &&
-                (queue !== null || state === "pending") && { label: write, icon: "mail", href: writing },
+                (queue !== null || state === "pending") && { label: write, icon: "mail", href: writingTo(order) },
               mayChange &&
                 visit.may("billing") &&
                 Array.isReadonlyArrayNonEmpty(services) && {
@@ -548,7 +549,7 @@ export const OrderWork = Html.component({
           visit.sees("NewMail") &&
             queue === null &&
             order.state !== "pending" &&
-            LinkButton(h, { label: write, href: writing }),
+            LinkButton(h, { label: write, href: writingTo(order) }),
           more(order),
         ],
       });

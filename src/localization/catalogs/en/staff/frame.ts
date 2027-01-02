@@ -11,7 +11,7 @@ export const frame = {
     pursuit: "Reminders and charges",
     pursuedFrom: (day: string) => `from ${day}`,
     unpursued: "none",
-    withdrawn: (number: string) => `Invoice ${number} withdrawn`,
+    withdrawn: (number: string) => `Invoice ${number} cancelled`,
     reduced: (number: string) => `Invoice ${number} reduced`,
     settled: (number: string) => `Invoice ${number}, unpaid`,
     settledOn: (number: string, day: string) => `Invoice ${number}, paid from credit on ${day}`,

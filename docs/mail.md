@@ -359,9 +359,9 @@ get](#what-is-sent-and-to-whom), a link leads the owner of an account there.
 
 ## Write to customers
 
-- **Write email** on the page of a customer is for one of them. The same on the page of a service, a domain or an invoice
-  is for its customer, and the text can insert what there is to say about it. A mail about an invoice has its files with
-  it, as the mails of wsctl do.
+- **Write email** on the page of a customer is [for that one](#to-one-customer). The same on the page of a service, a
+  domain, an invoice or a project is for its customer, and the text can insert what there is to say about it. A mail about an
+  invoice has its files with it, as the mails of wsctl do.
 - [Campaigns](#campaigns) in **Customers → Mailings** are for many: for all, or for those who meet conditions, such as
   everybody on one server. They go out in portions that you can stop.
 - [Follow-ups](#follow-ups) are there too. They go out by themselves, some days before or after something.
@@ -372,13 +372,24 @@ The text can insert the same words as a template. If the conditions ask for serv
 a mailing has only those, each with its server. In a mail to a customer these are lists of their services, their domains and
 the invoices that they still have to pay.
 
-A mail to one customer goes to the owner of the account and to the contacts who get copies of such mails. Under
-**Recipients in the account** you can tick others or fewer instead. It says there who does not see in the account what the mail
-is about, such as an invoice: they get it all the same if you tick them. News and offers still go only to an owner who wants
-them. **Sender** is the company as usual, you by name with the usual address, or a sender that an email template has. Under
-**Attached files of the account** you choose files that you keep in the account, under **Files** of the customer. **Other
-files** come from your computer: they go along, and are kept there too, where only staff see them. Beside the recipients
-are the latest emails that the customer got.
+A mail to many is written in any number of languages, and each of them gets it in theirs. **Category** says what it is: news
+and offers go only to those who agreed to get them, with a link to unsubscribe.
+
+### To one customer
+
+- **Recipients** are the owner of the account and the contacts who get copies of such mails. You can tick others or
+  fewer. It says there who does not see in the account what the mail is about, such as an invoice: they get it all the same if
+  you tick them.
+- **Language** is the one that the first of them reads. The mail is written in that one only, and a template is taken in it.
+- **Preview** shows the mail as the first of them gets it, with their name and what the text says about the service, the
+  domain or the invoice. **Send test email** sends it to yourself like that.
+- **Sender** is the company as usual, you by name with the usual address, or a sender that an email template has.
+- **Files of the account** are those that you keep under **Files** of the customer. **Attachments** come from your
+  computer: they go along, and are kept there too, where only staff see them.
+- **Latest emails** are those that the customer got before.
+
+For half a minute after **Send** you can press **Undo**: nothing has gone out then, and you go on with what you have written.
+If you leave the page, the mail goes out.
 
 ### Send a mail again
 

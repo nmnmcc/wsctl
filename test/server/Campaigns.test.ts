@@ -618,10 +618,10 @@ layer(Post.layer, { buildPerTest: true })("One mail with news in a quarter", (te
         kind: "offer",
       } as const;
       yield* Post.answer(ada.email, "Refused");
-      assert.deepStrictEqual(yield* operation(Mails.send(mailing)), { customers: 2 });
+      assert.deepStrictEqual(yield* operation(Mails.send(mailing)), { customers: 2, waiting: null });
       yield* pass(6);
       assert.deepStrictEqual(yield* progressOf(id), ["sent", { waiting: 0, sent: 1, failed: 0, skipped: 1 }]);
-      assert.deepStrictEqual(yield* operation(Mails.send(mailing)), { customers: 1 });
+      assert.deepStrictEqual(yield* operation(Mails.send(mailing)), { customers: 1, waiting: null });
     }),
   );
 

@@ -618,6 +618,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ProjectInvoiceUnlinked: ({ invoice: number, project }) =>
     `請求書 ${number} とプロジェクト「${project}」の関連付けを解除`,
   MessageSent: ({ subject, customers }) => `メッセージ「${subject}」を ${format.number(customers)} 件の顧客に送信`,
+  MessageTakenBack: ({ subject }) => `メッセージ「${subject}」を送信前に取り消し`,
   TicketOpened: ({ ticket }) => `お問い合わせ ${ticket} を作成`,
   TicketReplied: ({ ticket }) => `お問い合わせ ${ticket} に返信`,
   TicketNoted: ({ ticket }) => `お問い合わせ ${ticket} に内部メモを追加`,
