@@ -1,6 +1,6 @@
 /** What the logs have as a file, which nobody can read more in than on their page. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, pipe, Stream, String } from "effect";
+import { Array, Effect, flow, Stream, String } from "effect";
 
 import type { AdminId } from "#domain/Ids";
 import type { TimelineSelection } from "#domain/Logs";
@@ -16,11 +16,10 @@ import { logMail } from "../support/zenobia.ts";
 
 const made = (filter: TimelineSelection) => inquiry(logFile(filter, { language: "en", timeZone: "Asia/Tokyo" }));
 
+const textOf = ({ content }: Effect.Success<ReturnType<typeof made>>) => Stream.mkString(Stream.decodeText(content));
+
 /** The lines below the names of the columns. */
-const linesOf = Effect.fnUntraced(function* ({ content }: Effect.Success<ReturnType<typeof made>>) {
-  const text = yield* Stream.mkString(Stream.decodeText(content));
-  return pipe(String.split(text, "\r\n"), Array.drop(1), Array.filter(String.isNonEmpty));
-});
+const linesOf = flow(textOf, Effect.map(flow(String.split("\r\n"), Array.drop(1), Array.filter(String.isNonEmpty))));
 
 /** How many mails somebody finds on the page and in the file, which is only read when nobody knows any more who asked. */
 const mailsFor = Effect.fnUntraced(function* (admin: AdminId) {
@@ -29,6 +28,13 @@ const mailsFor = Effect.fnUntraced(function* (admin: AdminId) {
   const file = yield* made(kind).pipe(Desk.asAdmin(admin));
   return { page: entries.length, file: (yield* linesOf(file)).length };
 });
+
+/** What stands above the first column for a reader. */
+const titleFor = (timeZone: string | null) =>
+  Effect.map(
+    Effect.flatMap(inquiry(logFile({}, { language: "en", timeZone })), textOf),
+    flow(String.split(","), Array.headNonEmpty),
+  );
 
 layer(World.layer, { buildPerTest: true })("The file of the logs", (test) => {
   test.effect("has every entry once and the latest first, in however many parts the page shows them", () =>
@@ -47,6 +53,14 @@ layer(World.layer, { buildPerTest: true })("The file of the logs", (test) => {
       // The time is that of the reader, whom a spreadsheet understands.
       assert.match(lines[0] ?? "", /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},/u);
       assert.include(lines[0], "Ada Lovelace");
+    }),
+  );
+
+  test.effect("says in which zone its times are", () =>
+    Effect.gen(function* () {
+      assert.include(yield* titleFor("Asia/Tokyo"), "When (Asia/Tokyo)");
+      yield* World.setRules({ timeZone: "Europe/Berlin" });
+      assert.include(yield* titleFor(null), "When (Europe/Berlin)");
     }),
   );
 

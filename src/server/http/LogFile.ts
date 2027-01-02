@@ -7,10 +7,10 @@ import { type FileReader, pageFile } from "./PageFile.ts";
 
 export const logFile = (filter: TimelineSelection, reader: FileReader) =>
   pageFile(reader, "log", Timeline.all(filter), (reads) => {
-    const { texts, timeOf } = reads;
+    const { texts, timed } = reads;
     const { logs, titles } = texts;
     return [
-      [logs.when, ({ createdAt }) => timeOf(createdAt)],
+      timed(logs.when, ({ createdAt }) => createdAt),
       [logs.kind, ({ _tag }) => logs.kinds[_tag]],
       [logs.entry, entryName(reads)],
       [titles.Customer, ({ customer }) => customer?.name ?? null],
