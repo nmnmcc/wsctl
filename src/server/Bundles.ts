@@ -15,7 +15,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { matching, searchable } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, inPart, known, Office, officeWording } from "./Operation.ts";
+import { asked, audit, first, inPart, known, Office, officeWording, among } from "./Operation.ts";
 import * as OrderIncome from "./OrderIncome.ts";
 import * as Pricing from "./Pricing.ts";
 import { standingOf } from "./Promotions.ts";
@@ -165,10 +165,7 @@ const expectSold = Effect.fnUntraced(function* (
   sold: ReadonlyArray<Pricing.Product>,
 ) {
   const wording = yield* officeWording;
-  const product = yield* Option.match(
-    Array.findFirst(sold, ({ id }) => id === productId),
-    { onNone: () => refuse("reference_missing"), onSome: Effect.succeed },
-  );
+  const product = yield* among(sold, productId);
   const { payType } = product;
   if (cycle !== null && (payType === "recurring" ? !Cycle.isRecurring(cycle) : cycle !== payType)) {
     return yield* refuse("cycle_not_offered");

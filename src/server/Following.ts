@@ -10,7 +10,7 @@ import { Base64Url } from "effect/encoding";
 import { isCopied, isOver } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
 import { FollowerInput, type FollowingInput, type NetworkNews, usualNews } from "#domain/Following";
-import type { ContactId, NetworkIssueId, ServerId } from "#domain/Ids";
+import type { NetworkIssueId } from "#domain/Ids";
 import type { AudienceQuery } from "#domain/IssueRecords";
 import type { NetworkMessage } from "#domain/Message";
 import type { Email } from "#domain/Text";
@@ -22,7 +22,7 @@ import * as tables from "./database/schema/index.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { Account, asked, audit, auditAccount, Office, officeWording, operation } from "./Operation.ts";
+import { Account, asked, audit, auditAccount, Office, officeWording, operation, requireAll } from "./Operation.ts";
 import * as Pushes from "./Pushes.ts";
 import { admission, type Reader } from "./Readers.ts";
 import { Vault } from "./security/Vault.ts";
@@ -193,9 +193,6 @@ export const view = Effect.gen(function* () {
   };
 }).pipe(Effect.withSpan("Following.view"));
 
-const contained = <A>(all: ReadonlyArray<A>, some: ReadonlyArray<A>) =>
-  Array.isReadonlyArrayEmpty(Array.difference(some, all)) ? Effect.void : Effect.fail(new NotFound());
-
 /** Chooses what the account hears of, and who of it. */
 export const choose = Effect.fn("Following.choose")(function* (input: FollowingInput) {
   yield* admit;
@@ -203,11 +200,11 @@ export const choose = Effect.fn("Following.choose")(function* (input: FollowingI
   const { customer } = yield* Account;
   const customerId = customer.id;
   const known = yield* serversOf;
-  yield* contained<ServerId>(Array.map(known, Struct.get("id")), input.servers);
+  yield* requireAll(input.servers, Array.map(known, Struct.get("id")));
   const isOwner = Array.contains(input.readers, "owner");
   const readers = Array.flatMap(input.readers, (reader) => (reader === "owner" ? [] : [reader]));
   const offered = Array.map(yield* contactsOf, Struct.get("id"));
-  yield* contained<ContactId>(offered, readers);
+  yield* requireAll(readers, offered);
   yield* writer.delete(serverFollowings).where(eq(serverFollowings.customerId, customerId));
   const chosen = Array.filter(known, ({ id, isUsed }) => Array.contains(input.servers, id) !== isUsed);
   if (Array.isReadonlyArrayNonEmpty(chosen)) {

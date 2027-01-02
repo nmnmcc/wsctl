@@ -47,6 +47,7 @@ import * as tables from "./database/schema/index.ts";
 import type { Assessed, Question } from "./modules/TaxService.ts";
 import { following, Occasion } from "./Occasion.ts";
 import { KeptArea, KeptCountry, KeptOpenCountry } from "./Places.ts";
+import * as Sent from "./Sent.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** An address as it was saved, with an area of its country. */
@@ -311,18 +312,38 @@ export const inquiry = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 export const first = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Effect.Effect<A | undefined, E, R> =>
   Effect.map(query, (rows) => rows[0]);
 
+/** Nothing has one of these IDs, which whoever sent it finds in the part of it that is named. */
+export const unfound = (...ids: ReadonlyArray<string>): Effect.Effect<never, NotFound> =>
+  Effect.flatMap(Sent.partOf(ids), (part) => Effect.fail(new NotFound(part)));
+
+/** Refuses a record that is to refer to another one which is not there. */
+export const referringTo = (id: string): Effect.Effect<never, Refused> =>
+  Effect.flatMap(Sent.partOf([id]), (part) => Effect.fail(new Refused({ rule: "reference_missing", ...part })));
+
 /** What a query finds for someone who asked for it by its ID. */
 export const asked = <A, E, R>(query: Effect.Effect<A | undefined, E, R>): Effect.Effect<A, E | NotFound, R> =>
-  Effect.filterOrFail(query, Predicate.isNotUndefined, () => new NotFound());
+  Effect.flatMap(Sent.lookingFor(query), ([found, ids]) =>
+    found === undefined ? unfound(...ids) : Effect.succeed(found),
+  );
 
 /** One of the records that were found, for someone who asked for it by its ID. */
 export const among = <A extends { readonly id: string }>(
   records: ReadonlyArray<A>,
   id: A["id"],
 ): Effect.Effect<A, NotFound> =>
-  Array.findFirst(records, (record) => record.id === id).pipe(
-    Effect.fromOption,
-    Effect.mapError(() => new NotFound()),
+  Option.match(
+    Array.findFirst(records, (record) => record.id === id),
+    { onNone: () => unfound(id), onSome: Effect.succeed },
+  );
+
+/** Each of these IDs has to be among those that are there. */
+export const requireAll = <A extends string>(
+  ids: ReadonlyArray<A>,
+  there: ReadonlyArray<A>,
+): Effect.Effect<void, NotFound> =>
+  Option.match(
+    Array.findFirst(ids, (id) => !Array.contains(there, id)),
+    { onNone: () => Effect.void, onSome: (id) => unfound(id) },
   );
 
 /** Says which part of what was sent it is that is refused, so that people find what they have to change. */

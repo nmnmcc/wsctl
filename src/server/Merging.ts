@@ -58,6 +58,7 @@ import {
   office,
   present,
   withAccount,
+  among,
 } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Search from "./Search.ts";
@@ -169,10 +170,7 @@ export const merge = Effect.fn("Merging.merge")(function* (
   // What either of them has taken in before is a part of it from now on.
   for (const { id } of yield* lockAccounts([mergedId, remainingId])) yield* withAccount(id)(Finality.finish());
   const accounts = yield* lockAccounts([mergedId, remainingId]);
-  const accountOf = (id: CustomerId) =>
-    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(accounts, (found) => found.id === id)))).pipe(
-      Effect.flatMap(present),
-    );
+  const accountOf = (id: CustomerId) => Effect.flatMap(among(accounts, id), present);
   const merged = yield* accountOf(mergedId);
   const remaining = yield* accountOf(remainingId);
   if (mergedId === remainingId) return yield* Ledger.refuse("accounts_same");

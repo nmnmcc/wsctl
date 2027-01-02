@@ -6,7 +6,6 @@ import { eq, ne, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Result, Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";
-import { NotFound } from "#domain/Errors";
 import type { CustomerGroupId, ProductId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { type OwnAmount, worth } from "#domain/OwnAmount";
@@ -19,7 +18,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { last } from "./database/Position.ts";
 import { products, wayCurrencies, wayGroups, ways } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
-import { Account, audit, officeWording } from "./Operation.ts";
+import { Account, audit, officeWording, unfound } from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
 
 const usual = (gateway: GatewayName): WayView => ({ gateway, ...usualWay });
@@ -189,7 +188,7 @@ export const tried = Effect.gen(function* () {
 
 const moduleOf = Effect.fnUntraced(function* (gateway: GatewayName) {
   const { gateway: modules } = yield* Registry;
-  return yield* Effect.fromOption(Option.fromNullishOr(modules.get(gateway)), () => new NotFound());
+  return modules.get(gateway) ?? (yield* unfound(gateway));
 });
 
 export const save = Effect.fn("Ways.save")(function* (

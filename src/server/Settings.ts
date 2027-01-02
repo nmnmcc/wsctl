@@ -38,6 +38,7 @@ import {
   officeWording,
   settingsKey,
   storedSettings,
+  referringTo,
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { verifyCompany, verifyRegistrant } from "./Places.ts";
@@ -150,8 +151,8 @@ const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSet
     .select({ id: departments.id })
     .from(departments)
     .where(inArray(departments.id, [...named]));
-  const gone = Array.difference(named, Array.map(there, Struct.get("id")));
-  return yield* Array.isReadonlyArrayEmpty(gone) ? Effect.void : refuse("reference_missing");
+  const [gone] = Array.difference(named, Array.map(there, Struct.get("id")));
+  return gone === undefined ? undefined : yield* referringTo(gone);
 });
 
 /** Where the company is, by a rule that says so, or nowhere yet. */

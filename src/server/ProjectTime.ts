@@ -26,7 +26,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
-import { accountMoney, accountWording, asked, first, known, Office, withAccount } from "./Operation.ts";
+import { accountMoney, accountWording, asked, first, known, Office, withAccount, requireAll } from "./Operation.ts";
 import {
   billedOf,
   locked,
@@ -197,7 +197,7 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
         where: { projectId: id, id: { in: [...entries] } },
         with: { task: { columns: { title: true } } },
       });
-      if (found.length !== entries.length) return yield* new NotFound();
+      yield* requireAll(entries, Array.map(found, Struct.get("id")));
       if (Array.some(found, (entry) => entry.minutes === null)) return yield* refuse("time_running");
       if (Array.some(found, (entry) => !entry.isCharged)) return yield* refuse("time_free");
       if (Array.some(found, (entry) => entry.billableId !== null)) return yield* refuse("time_entries_billed");

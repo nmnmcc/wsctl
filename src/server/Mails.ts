@@ -47,7 +47,7 @@ import { checkAll } from "./mail/Template.ts";
 import * as Mergers from "./Mergers.ts";
 import { admit, mayGet } from "./News.ts";
 import { following } from "./Occasion.ts";
-import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
+import { Account, asked, audit, Office, operation, present, withAccount, requireAll, unfound } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
 import { ofName } from "./Reference.ts";
 import * as Search from "./Search.ts";
@@ -117,7 +117,8 @@ const belong = Effect.fnUntraced(function* (
         columns: { id: true },
         where: { id: { in: [...files] }, customerId },
       });
-  yield* contacts.length < contactIds.length || found.length < files.length ? new NotFound() : Effect.void;
+  yield* requireAll(contactIds, Array.map(contacts, Struct.get("id")));
+  yield* requireAll(files, Array.map(found, Struct.get("id")));
 });
 
 /** Sends what staff have written to everyone whom it is for. Answers how many that are. */
@@ -312,7 +313,7 @@ export const fileIn = Effect.fn("Mails.fileIn")(function* (id: EmailLogId, name:
 export const belongings = Effect.fn("Mails.belongings")(function* (about: Chosen) {
   const { read } = yield* Database;
   const [reader] = yield* readersOf({ audience: about, kind: "notice" });
-  if (reader === undefined) return yield* new NotFound();
+  if (reader === undefined) return yield* unfound(about.id);
   const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id: reader.id }, with: { contacts: { orderBy: { id: "asc" } } } }),
   );

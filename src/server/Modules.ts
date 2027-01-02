@@ -67,7 +67,7 @@ import type { FileStoreModule } from "./modules/FileStore.ts";
 import type { ByDebit, Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
 import { isModuleError, type ModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
-import { audit, inquiry, Office, officeWording, operation, requireKnown } from "./Operation.ts";
+import { audit, inquiry, Office, officeWording, operation, requireKnown, unfound } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { type AccountModules, type ModuleOf, type OpenedOf, registrarOf, Registry } from "./plugins/Registry.ts";
 import { Reach } from "./security/Reach.ts";
@@ -269,7 +269,7 @@ export const accepted = (
 
 /** The module of a plugin that has that name, or none that a stranger could tell from one that is switched off. */
 const moduleIn = <M>(modules: ReadonlyMap<ModuleName, M>, name: ModuleName) =>
-  Effect.fromOption(Option.fromNullishOr(modules.get(name)), () => new NotFound());
+  Option.match(Option.fromNullishOr(modules.get(name)), { onNone: () => unfound(name), onSome: Effect.succeed });
 
 /** What an account at a module can be asked to find out whether it works, if there is anything. It changes nothing. */
 type TrialOf<Opened> = (opened: Opened) => Effect.Effect<void, ModuleError> | undefined;

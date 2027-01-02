@@ -181,6 +181,7 @@ import {
   onItsOwn,
   operation,
   withAccount,
+  requireAll,
 } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
 import { invoiceMention, itemName, ofInvoice, ofService, serviceName } from "./Reference.ts";
@@ -1351,9 +1352,8 @@ export const judge = Effect.fn("Support.judge")(function* (
   const ticket = yield* find(number);
   const wanted = wantedOpinion(yield* load(ticket.id, "for the requester"));
   const helpers = Array.map(wanted?.scores ?? [], Struct.get("adminId"));
-  if (Predicate.isNull(wanted) || !Array.every(scores, ({ adminId }) => Array.contains(helpers, adminId))) {
-    return yield* new NotFound();
-  }
+  if (Predicate.isNull(wanted)) return yield* new NotFound();
+  yield* requireAll(Array.map(scores, Struct.get("adminId")), helpers);
   const opinion = { comment: String.trim(comment ?? wanted.comment), createdAt: now };
   yield* writer
     .insert(ticketOpinions)
@@ -1872,9 +1872,8 @@ export const cannedFilesWhere = (which: SQL) =>
 
 /** All that goes along with an answer. One that says that there are files does not go out without any of them. */
 export const withCannedFiles = Effect.fnUntraced(function* (ids: ReadonlyArray<CannedFileId>, files: Files) {
-  if (Array.isReadonlyArrayEmpty(ids)) return files;
-  const canned = yield* cannedFilesWhere(inArray(cannedFiles.id, [...ids]));
-  return canned.length === ids.length ? [...files, ...canned] : yield* new NotFound();
+  const canned = yield* Effect.forEach(ids, (id) => asked(first(cannedFilesWhere(eq(cannedFiles.id, id)))));
+  return [...files, ...canned];
 });
 
 /** Whoever gets a ticket along with an answer has to see it. Whoever has it keeps it. */

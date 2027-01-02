@@ -6,14 +6,13 @@ import type { Consequence } from "#domain/Consequences";
 import * as Cycle from "#domain/Cycle";
 import type { CycleChange, CycleChoice, CycleOffer } from "#domain/CycleChange";
 import { agree } from "#domain/Discount";
-import { NotFound } from "#domain/Errors";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 
 import { foretold } from "./Consequences.ts";
 import { Database } from "./database/Database.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { inquiry, lockAccounts, ofAccount, withAccount } from "./Operation.ts";
+import { inquiry, lockAccounts, ofAccount, withAccount, requireAll } from "./Operation.ts";
 import { ofCustomer, ofPayer, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
@@ -115,7 +114,8 @@ const ownersOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) {
     columns: { id: true, customerId: true },
     orderBy: { customerId: "asc", id: "asc" },
   });
-  return found.length === ids.length ? found : yield* new NotFound();
+  yield* requireAll(ids, Array.map(found, Struct.get("id")));
+  return found;
 });
 
 const idsOf = ({ services }: Pick<CycleChange, "services">) => Array.map(services, Struct.get("id"));

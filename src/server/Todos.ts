@@ -4,7 +4,7 @@ import { Array, Effect, HashMap, Option, Predicate, Struct } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
-import { NotFound, Refused } from "#domain/Errors";
+import { Refused } from "#domain/Errors";
 import type { ActivityId, AdminId, TodoId, TodoStepId } from "#domain/Ids";
 import { DomainLeft, isHandWork } from "#domain/Job";
 import { RelatedKind } from "#domain/Matter";
@@ -32,7 +32,7 @@ import * as Domains from "./Domains.ts";
 import * as Givings from "./Givings.ts";
 import { said } from "./LeftWork.ts";
 import * as Logs from "./Logs.ts";
-import { asked, audit, audited, first, known, Office } from "./Operation.ts";
+import { asked, audit, audited, first, known, Office, among } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
 import * as Search from "./Search.ts";
 import { self } from "./Staff.ts";
@@ -352,8 +352,7 @@ const handStep = Effect.fnUntraced(function* (todo: Found, step: Found["steps"][
   return yield* sayHanded(todo, { from: step.assignee, step, to });
 });
 
-const stepOf = ({ steps }: Found, id: TodoStepId) =>
-  Effect.fromOption(Array.findFirst(steps, (one) => one.id === id)).pipe(Effect.mapError(() => new NotFound()));
+const stepOf = ({ steps }: Found, id: TodoStepId) => among(steps, id);
 
 /** Gives a step of a to-do to an administrator, or to whoever does the rest. */
 export const giveStep = Effect.fn("Todos.giveStep")(function* (

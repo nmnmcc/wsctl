@@ -17,7 +17,7 @@ import { askAccounts, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import type { Listed } from "./modules/Panel.ts";
-import { asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
+import { asked, auditAccount, inquiry, operation, withAccount, among } from "./Operation.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { itemName, ofName } from "./Reference.ts";
@@ -42,11 +42,7 @@ const placeOf = Effect.fnUntraced(function* (id: ServerId) {
 });
 
 /** One of these servers, of which whoever asks knows only the ID. */
-const targetOf = ({ targets }: Effect.Success<ReturnType<typeof placeOf>>, toId: ServerId) =>
-  Option.match(
-    Array.findFirst(targets, ({ id }) => id === toId),
-    { onNone: () => refuse("reference_missing"), onSome: Effect.succeed },
-  );
+const targetOf = ({ targets }: Effect.Success<ReturnType<typeof placeOf>>, toId: ServerId) => among(targets, toId);
 
 const isLive = (service: Kept): service is Live => isLiveService(service.status);
 

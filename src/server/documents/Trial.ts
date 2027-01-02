@@ -2,13 +2,12 @@
 import { Array, Effect, Option, String } from "effect";
 
 import { accountName } from "#domain/Accounts";
-import { NotFound } from "#domain/Errors";
 import { paperLogoOf } from "#domain/Look";
 import { grants } from "#domain/Permission";
 import type { DocumentPreview, DocumentTrial, ShownDocument } from "#domain/Preview";
 
 import { Database } from "../database/Database.ts";
-import { inquiry, Office, supposing } from "../Operation.ts";
+import { inquiry, Office, supposing, unfound } from "../Operation.ts";
 import * as Settings from "../Settings.ts";
 import { self } from "../Staff.ts";
 import { correctionSheet, invoiceSheet, nameOf, printName, quoteSheet, roomFor, sampleSheet } from "./Documents.ts";
@@ -73,7 +72,7 @@ const pictured = Effect.fnUntraced(function* (wanted: ShownDocument) {
   const { settings } = yield* Office;
   // Whoever sets up how documents look need not see what customers pay.
   const newest = grants((yield* self).permissions, "billing") ? yield* newestOf(wanted._tag) : [];
-  if (wanted.id !== null && Array.isReadonlyArrayEmpty(newest)) return yield* new NotFound();
+  if (wanted.id !== null && Array.isReadonlyArrayEmpty(newest)) return yield* unfound(wanted.id);
   const document = Option.match(Array.head(newest), {
     onNone: () => wanted,
     onSome: (first) => (wanted.id === null ? first.document : wanted),

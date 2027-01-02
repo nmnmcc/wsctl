@@ -39,7 +39,7 @@ import { inclusionOf, nextPrice, withIncluded, withIncluding } from "./IncludedD
 import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount, among } from "./Operation.ts";
 import * as OwnNameservers from "./OwnNameservers.ts";
 import { linesOf, verifyRegistrant } from "./Places.ts";
 import { type Coming, follow, plannedView, withPlanned } from "./PlannedPrices.ts";
@@ -84,12 +84,12 @@ const wholeRenewal =
       })),
     ]);
 
-const find = (id: DomainId, among: (domain: typeof tables.domains) => SQL | undefined) =>
+const find = (id: DomainId, filter: (domain: typeof tables.domains) => SQL | undefined) =>
   Effect.gen(function* () {
     const { read } = yield* Database;
     const { customer } = yield* Account;
     return yield* read.query.domains.findFirst({
-      where: { id, customerId: customer.id, RAW: (domain) => given(among(domain)) },
+      where: { id, customerId: customer.id, RAW: (domain) => given(filter(domain)) },
       with: withExtras,
     });
   });
@@ -152,9 +152,7 @@ export const subjectsOf = Effect.fn("Domains.subjectsOf")(function* (
     where: { id: { in: [...ids] }, customerId: given(customerId), RAW: (domain) => given(isReached(domain)) },
     columns: { id: true, name: true, customerId: true },
   });
-  return yield* Effect.forEach(ids, (id) =>
-    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(found, (one) => one.id === id)))),
-  );
+  return yield* Effect.forEach(ids, (id) => among(found, id));
 });
 
 /** The domains of the account that go on and use one of these name servers. */

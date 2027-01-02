@@ -52,6 +52,8 @@ import {
   ofAccount,
   Office,
   operation,
+  requireAll,
+  unfound,
 } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
@@ -663,11 +665,12 @@ export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }
   const writer = yield* Writer;
   const who = yield* colleague;
   const found = yield* read.query.tickets.findMany({ where: { id: { in: [...ids] }, ...seenBy(who) } });
-  if (found.length !== ids.length || !Array.isArrayNonEmpty(found)) return yield* new NotFound();
+  yield* requireAll(ids, Array.map(found, Struct.get("id")));
+  if (!Array.isArrayNonEmpty(found)) return yield* new NotFound();
   const all = Array.sort(found, byAge);
   const id = into ?? all[0].id;
   const others = Array.filter(all, (one) => one.id !== id);
-  if (others.length === all.length) return yield* new NotFound();
+  if (others.length === all.length) return yield* unfound(id);
   yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket) {
@@ -732,7 +735,7 @@ const parted = Effect.fnUntraced(function* (ticket: Ticket, replies: ReadonlyArr
   const all = yield* read.query.ticketReplies.findMany({ where: { ticketId: ticket.id }, orderBy: { id: "asc" } });
   const isChosen = ({ id }: Pick<(typeof all)[number], "id">) => Array.contains(replies, id);
   const [staying, leaving] = [Array.filter(all, Predicate.not(isChosen)), Array.filter(all, isChosen)];
-  if (leaving.length !== replies.length) return yield* new NotFound();
+  yield* requireAll(replies, Array.map(leaving, Struct.get("id")));
   const talkIn = (some: typeof all) => Array.filter(some, ({ held, internal }) => !held && !internal);
   const [stays, leaves] = [talkIn(staying), talkIn(leaving)];
   if (!Array.isArrayNonEmpty(stays) || !Array.isArrayNonEmpty(leaves)) return yield* refuse("ticket_without_message");

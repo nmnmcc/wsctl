@@ -113,6 +113,7 @@ import {
   office,
   operation,
   withAccount,
+  among,
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import { verifyPlace } from "./Places.ts";
@@ -2144,9 +2145,7 @@ export const arrange = Effect.fn("Payments.arrange")(function* (ids: PayMethodOr
   const { customer } = yield* Account;
   const { payMethods } = tables;
   const kept = yield* keptBy(customer.id);
-  const named = yield* Effect.forEach(ids, (id) =>
-    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(kept, (each) => each.id === id)))),
-  );
+  const named = yield* Effect.forEach(ids, (id) => among(kept, id));
   const arranged = [...named, ...Array.filter(kept, ({ id }) => !Array.contains(ids, id))];
   yield* Effect.forEach(
     arranged,

@@ -2,7 +2,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option, pipe, Predicate, Record, Struct } from "effect";
 
-import { NotFound, Refused } from "#domain/Errors";
+import { Refused } from "#domain/Errors";
 import {
   type DomainFees,
   type ExtensionCategoryInput,
@@ -24,7 +24,7 @@ import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import { extensionCategories, tldCategories, tldFees, tldPrices, tlds } from "./database/schema/index.ts";
-import { asked, audit, first, known } from "./Operation.ts";
+import { asked, audit, first, known, requireAll } from "./Operation.ts";
 import { ofRegistrar } from "./RegistryFields.ts";
 
 /** How many rows are written at once, as a statement takes only so many values. */
@@ -249,7 +249,7 @@ export const change = Effect.fn("Extensions.change")(function* ({
   const writer = yield* Writer;
   const chosen = inArray(tlds.tld, [...extensions]);
   const found = yield* writer.select({ tld: tlds.tld }).from(tlds).where(chosen).for("update");
-  if (found.length < extensions.length) return yield* new NotFound();
+  yield* requireAll(extensions, Array.map(found, Struct.get("tld")));
   if (Struct.keys(columns).length > 0) yield* writer.update(tlds).set(columns).where(chosen);
   if (into !== undefined) {
     yield* writer.delete(tldCategories).where(inArray(tldCategories.tld, [...extensions]));
@@ -284,7 +284,7 @@ const fill = Effect.fnUntraced(function* (categoryId: ExtensionCategoryId, exten
     .select({ tld: tlds.tld })
     .from(tlds)
     .where(inArray(tlds.tld, [...extensions]));
-  if (found.length < extensions.length) return yield* new NotFound();
+  yield* requireAll(extensions, Array.map(found, Struct.get("tld")));
   yield* writer.delete(tldCategories).where(eq(tldCategories.categoryId, categoryId));
   return yield* putInto(extensions, [categoryId]);
 });

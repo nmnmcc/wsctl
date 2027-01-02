@@ -12,7 +12,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { lookFiles } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { recognise } from "./look/Picture.ts";
-import { asked, first, known, Office, operation } from "./Operation.ts";
+import { asked, first, known, Office, operation, referringTo } from "./Operation.ts";
 import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 
@@ -56,7 +56,7 @@ export const named = Effect.fn("Look.named")(function* (rules: Partial<LookFiles
       if (file === null) return [kind, null] as const;
       const isIt = and(eq(lookFiles.id, file.id), eq(lookFiles.kind, kind));
       const [row] = yield* writer.select(told).from(lookFiles).where(isIt);
-      return [kind, row ?? (yield* refuse("reference_missing"))] as const;
+      return [kind, row ?? (yield* referringTo(file.id))] as const;
     }),
   );
   const found: Partial<Record<LookFileKind, LookFile | null>> = Record.fromEntries(files);

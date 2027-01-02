@@ -342,6 +342,9 @@ Everything else is for your program, and is the same in every language.
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
 
+A body can name several records, and one of them may be gone or belong to somebody else. Then `part` says where the body has its ID, such as
+`services.0`. The rule `reference_missing` has it too.
+
 ### A name that is not known
 
 Some fields have names that no schema can list, because a plugin, a panel or you yourself have made them: the settings of a module, those of a product at its

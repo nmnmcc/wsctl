@@ -64,6 +64,7 @@ import { Database, silenceIn } from "../database/Database.ts";
 import * as Mistakes from "../Mistakes.ts";
 import { begun } from "../Occasion.ts";
 import { office } from "../Operation.ts";
+import { answeringTo } from "../Sent.ts";
 import { Site } from "../Site.ts";
 import { catalogFor, readableByCustomers, wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
@@ -135,14 +136,20 @@ const problemsOf = SchemaIssue.makeFormatterStandardSchemaV1({
       : SchemaIssue.defaultLeafHook(issue),
 });
 
+const json = "application/json";
+
+/** What a text says, if it is JSON. */
+const jsonIn = <E>(text: Effect.Effect<string, E>): Effect.Effect<unknown> =>
+  Effect.orElseSucceed(Effect.flatMap(text, Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))), () => null);
+
 /** All that is wrong with a body in JSON. The error that it was refused with only has the first problem. */
 const allOf = Effect.fnUntraced(function* (error: HttpApiError.HttpApiSchemaError, { payload }: HttpApiEndpoint.Top) {
-  const json = payload.get("application/json");
-  if (error.kind !== "Payload" || json === undefined) return error.cause.issue;
+  const taken = payload.get(json);
+  if (error.kind !== "Payload" || taken === undefined) return error.cause.issue;
   const { text } = yield* HttpServerRequest.HttpServerRequest;
   const body = yield* text;
   if (body.length > readable) return error.cause.issue;
-  const schema = Schema.make<Schema.Codec<unknown>>(Schema.Union(json.schemas).ast);
+  const schema = Schema.make<Schema.Codec<unknown>>(Schema.Union(taken.schemas).ast);
   return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(body).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(schema, { ...exactly, errors: "all" })),
     Effect.match({ onFailure: ({ issue }) => issue, onSuccess: () => error.cause.issue }),
@@ -314,7 +321,10 @@ export const layer = Layer.effect(
           const stray = yield* strays(endpoint);
           if (Array.isReadonlyArrayNonEmpty(stray)) return yield* refusal(Array.take(stray, told));
           yield* heeded(endpoint);
-          const response = yield* httpEffect;
+          const { text } = yield* HttpServerRequest.HttpServerRequest;
+          const response = yield* answeringTo(endpoint.payload.has(json) ? jsonIn(text) : Effect.succeed(null))(
+            httpEffect,
+          );
           if (response.status === 415) return yield* unread(endpoint);
           return response.status === 413 ? yield* new TooLarge() : response;
         }).pipe(

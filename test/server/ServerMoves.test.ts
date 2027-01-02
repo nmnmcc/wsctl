@@ -155,7 +155,7 @@ layer(World.layer, { buildPerTest: true })("Services whose accounts are at anoth
           ),
         ),
       );
-      assert.strictEqual((yield* Effect.flip(ServerMoves.view(from.id, other.id)))._tag, "Refused");
+      assert.strictEqual((yield* Effect.flip(ServerMoves.view(from.id, other.id)))._tag, "NotFound");
       yield* World.Outside.use(({ trouble }) =>
         Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "No answer." })),
       );

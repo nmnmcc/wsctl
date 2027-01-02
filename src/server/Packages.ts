@@ -9,7 +9,7 @@ import { Metric } from "#domain/Vocabulary";
 import { Database } from "./database/Database.ts";
 import { refuse } from "./Ledger.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, inquiry, Office, operation } from "./Operation.ts";
+import { asked, inquiry, Office, operation, referringTo } from "./Operation.ts";
 import * as PanelPackages from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Products from "./Products.ts";
@@ -95,9 +95,8 @@ const pricesOf = ({ annually, monthly }: PackageChoice) => [
  */
 export const take = Effect.fn("Packages.take")(function* (id: ServerId, { currency, packages, place }: PackageImport) {
   const there = yield* Provisioning.packages(id);
-  if (!Array.every(packages, (one) => Array.some(there, ({ name }) => name === one.package))) {
-    return yield* refuse("reference_missing");
-  }
+  const gone = Array.findFirst(packages, (one) => !Array.some(there, ({ name }) => name === one.package));
+  if (Option.isSome(gone)) return yield* referringTo(gone.value.package);
   return yield* operation(
     Effect.gen(function* () {
       const { read } = yield* Database;

@@ -45,7 +45,7 @@ import { inEachLanguage } from "#localization/Catalogs";
 import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
-import { asked, audit, first, known, officeWording, requireKnown } from "./Operation.ts";
+import { among, asked, audit, first, known, officeWording, requireKnown } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
 const { customers, departments, fieldValues, fields, productGroups, products, services, tickets } = tables;
@@ -134,12 +134,12 @@ export const list = Effect.fn("CustomFields.list")(function* ({
     .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
     .where(and(wanted, sql`${fields.shape} ->> '_tag' = 'Choice'`))
     .groupBy(fields.id, text);
-  return Array.map(rows, ({ among, department, field, filled, product: called }): FieldView => ({
+  return Array.map(rows, ({ among: others, department, field, filled, product: called }): FieldView => ({
     ...Struct.omit(field, ["of", "position", "productId", "departmentId"]),
     owner: ownerOf(field),
     ownerName: department ?? called,
     filled,
-    among,
+    among: others,
     chosen: Record.fromEntries(
       Array.flatMap(chosen, ({ count: many, id, value }) => (id === field.id ? [[value, many] as const] : [])),
     ),
@@ -175,11 +175,7 @@ export const ownersOf = Effect.fn("CustomFields.ownersOf")(function* (ids: Reado
     .select()
     .from(fields)
     .where(inArray(fields.id, [...ids]));
-  return yield* Effect.forEach(ids, (id) =>
-    asked(
-      Effect.succeed(Array.findFirst(rows, (row) => row.id === id).pipe(Option.map(ownerOf), Option.getOrUndefined)),
-    ),
-  );
+  return yield* Effect.forEach(ids, (id) => Effect.map(among(rows, id), ownerOf));
 });
 
 const saved = Effect.fnUntraced(function* ({ name }: Pick<FieldInput, "name">) {

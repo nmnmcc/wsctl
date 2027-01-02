@@ -8,7 +8,6 @@ import { Array, DateTime, Effect, HashMap, HashSet, Option, Predicate, Record, S
 
 import * as Amount from "#domain/Amount";
 import { type Asked, Kind, marginOf, mostUsed, type PriceRule, stepsOf, type Yearly } from "#domain/Costs";
-import { NotFound } from "#domain/Errors";
 import {
   type CostChange,
   type CostChangeFilter,
@@ -42,7 +41,7 @@ import { containing, within } from "./database/Search.ts";
 import * as Extensions from "./Extensions.ts";
 import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
-import { audit, Office, operation } from "./Operation.ts";
+import { audit, Office, operation, requireAll } from "./Operation.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
@@ -200,7 +199,7 @@ const subjectsOf = Effect.fnUntraced(function* ({ extensions, registrar }: Omit<
           where: { registrar, tld: { in: others } },
           orderBy: { tld: "asc" },
         });
-  if (found.length < others.length) return yield* new NotFound();
+  yield* requireAll(others, Array.map(found, Struct.get("tld")));
   return {
     sold,
     unsold: Array.map(found, ({ costs, tld }): Subject => ({

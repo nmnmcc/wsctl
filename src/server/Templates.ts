@@ -41,7 +41,7 @@ import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
 import { check, checkAll, inUse } from "./mail/Template.ts";
-import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { asked, audit, first, known, Office, officeWording, among, unfound } from "./Operation.ts";
 import { catalogFor, catalogsBeside, languagesWritten } from "./Wording.ts";
 
 const { admins, emailLogs, mailTemplates, templateFiles, templateVersions } = tables;
@@ -295,7 +295,7 @@ export const change = Effect.fn("Templates.change")(function* ({ change: wanted,
 const ownRecord = Effect.fnUntraced(function* (id: TemplateId) {
   const { read } = yield* Database;
   const { name, topic } = yield* asked(read.query.mailTemplates.findFirst({ where: { id } }));
-  if (name === null || topic === null) return yield* new NotFound();
+  if (name === null || topic === null) return yield* unfound(id);
   return { id, name, topic };
 });
 
@@ -441,14 +441,13 @@ export const checkWording = Effect.fn("Templates.checkWording")(function* (
   topic: Topic,
   message: TemplateName,
 ) {
-  const isThere = chosen === null || Array.some(yield* wordingFor(topic, message), ({ id }) => id === chosen);
-  return isThere ? undefined : yield* new NotFound();
+  if (chosen !== null) yield* among(yield* wordingFor(topic, message), chosen);
 });
 
 /** Makes sure that a template of the operator's own is about a topic. */
 export const ownTemplate = Effect.fn("Templates.ownTemplate")(function* (id: TemplateId, topic: Topic) {
   const found = yield* ownRecord(id);
-  yield* found.topic === topic ? Effect.void : new NotFound();
+  yield* found.topic === topic ? Effect.void : unfound(id);
 });
 
 export const add = Effect.fn("Templates.add")(function* (input: OwnTemplateInput) {

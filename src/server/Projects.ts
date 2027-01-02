@@ -87,6 +87,7 @@ import {
   Office,
   officeWording,
   withAccount,
+  requireAll,
 } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { stillWorking, worker, workers } from "./ProjectStaff.ts";
@@ -846,7 +847,7 @@ export const arrange = Effect.fn("Projects.arrange")(function* (id: ProjectId, {
     .where(eq(projectTasks.projectId, id))
     .orderBy(projectTasks.position, projectTasks.id);
   const existing = Array.map(all, Struct.get("id"));
-  if (!Array.every(tasks, (task) => Array.contains(existing, task))) return yield* new NotFound();
+  yield* requireAll(tasks, existing);
   const order = [...tasks, ...Array.difference(existing, tasks)];
   yield* Effect.forEach(
     order,

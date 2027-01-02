@@ -67,6 +67,7 @@ import {
   Office,
   operation,
   withAccount,
+  among,
 } from "./Operation.ts";
 import { reference } from "./Orders.ts";
 import * as Payments from "./Payments.ts";
@@ -621,9 +622,7 @@ const settle = Effect.fnUntraced(function* (contract: Contract, { informedOn, pa
   const { now: createdAt } = yield* Office;
   const wording = yield* accountWording;
   const { order, parts } = contract;
-  const chosen = yield* Effect.forEach(wanted, (id) =>
-    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(parts, (part) => part.id === id)))),
-  );
+  const chosen = yield* Effect.forEach(wanted, (id) => among(parts, id));
   if (!Array.every(chosen, isOpen)) return yield* Ledger.refuse("contract_part_not_open");
   const all = [...chosen, ...(yield* addonsWith(contract, chosen, informedOn))];
   const back = yield* giveBack(order, takenFrom(all));

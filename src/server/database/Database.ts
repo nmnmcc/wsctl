@@ -16,6 +16,7 @@ import { SqlClient, SqlError } from "effect/sql";
 
 import { Refused, StoredRule } from "#domain/Errors";
 
+import { partOf } from "../Sent.ts";
 import { apart, repeatable } from "./Changes.ts";
 import type { relations } from "./relations.ts";
 
@@ -53,24 +54,32 @@ const reasonOf = (failure: Failure): Option.Option<SqlError.SqlErrorReason> =>
         Option.map((error) => error.reason),
       );
 
-const Violation = Schema.Struct({ code: Schema.String, constraint: Schema.optional(Schema.String) });
+const Violation = Schema.Struct({
+  code: Schema.String,
+  constraint: Schema.optional(Schema.String),
+  /** Has the value that refers to nothing, in the words `Key (server_id)=(…) is not present in table "servers".` */
+  detail: Schema.optional(Schema.String),
+});
 
 /** Whether a record was to be deleted that others need, and not one to be written that needs what is not there. */
 const isDeletion = (error: unknown): boolean =>
   isFailure(error) && !SqlError.isSqlError(error) && String.startsWith("delete")(error.query);
 
 /** The rule that the database found broken, if people can run into it. */
-const refusalOf = (error: unknown): Option.Option<Refused> =>
+const refusalOf = (error: unknown): Option.Option<Effect.Effect<Refused>> =>
   Option.liftPredicate(error, isFailure).pipe(
     Option.flatMap(reasonOf),
     Option.flatMap((reason) => Schema.decodeUnknownOption(Violation)(reason.cause)),
-    Option.flatMap(({ code, constraint }) =>
-      Schema.is(StoredRule)(constraint)
-        ? Option.some(new Refused({ rule: constraint }))
-        : code === "23503"
-          ? Option.some(new Refused({ rule: isDeletion(error) ? "in_use" : "reference_missing" }))
-          : Option.none(),
-    ),
+    Option.flatMap(({ code, constraint, detail = "" }) => {
+      if (Schema.is(StoredRule)(constraint)) return Option.some(Effect.succeed(new Refused({ rule: constraint })));
+      if (code !== "23503") return Option.none();
+      if (isDeletion(error)) return Option.some(Effect.succeed(new Refused({ rule: "in_use" })));
+      const values = Array.map(
+        Array.fromIterable(String.matchAll(/=\(([^)]*)\)/gu)(detail)),
+        ([, value = ""]) => value,
+      );
+      return Option.some(Effect.map(partOf(values), (part) => new Refused({ rule: "reference_missing", ...part })));
+    }),
   );
 
 /** Whether something failed only because others wanted the same at the same time. */
@@ -123,7 +132,7 @@ const isOwn = <E>(error: E): error is Exclude<E, Failure> => !isFailure(error);
 export const explain = <E>(error: E): Effect.Effect<never, Exclude<E, Failure> | Refused> =>
   isOwn(error)
     ? Effect.fail(error)
-    : Option.match(refusalOf(error), { onNone: () => Effect.die(error), onSome: Effect.fail });
+    : Option.match(refusalOf(error), { onNone: () => Effect.die(error), onSome: Effect.flip });
 
 /** Changes the database as part of a transaction. */
 export class Writer extends Context.Service<

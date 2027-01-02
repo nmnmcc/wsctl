@@ -10,7 +10,7 @@ import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
-import { asked, first, inquiry, known, Office, operation } from "./Operation.ts";
+import { first, inquiry, known, Office, operation, requireAll } from "./Operation.ts";
 import * as Publishing from "./Publishing.ts";
 import * as Settings from "./Settings.ts";
 
@@ -39,15 +39,12 @@ export const plan = Effect.fn("SettingsPlans.plan")(function* ({
               .returning({ id: settingPlans.id }),
           ),
         );
-  yield* asked(
-    first(
-      writer
-        .update(settingDrafts)
-        .set({ planId: planned?.id ?? null })
-        .where(inArray(settingDrafts.rule, [...rules]))
-        .returning({ rule: settingDrafts.rule }),
-    ),
-  );
+  const found = yield* writer
+    .update(settingDrafts)
+    .set({ planId: planned?.id ?? null })
+    .where(inArray(settingDrafts.rule, [...rules]))
+    .returning({ rule: settingDrafts.rule });
+  yield* requireAll(rules, Array.map(found, Struct.get("rule")));
 });
 
 /** Orders that what is planned holds once its time has come. */
