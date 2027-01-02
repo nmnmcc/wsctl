@@ -10,7 +10,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Moment, Recent, scrolled, Status } from "#components/Show";
+import { Moment, Recent, reached, Status } from "#components/Show";
 import { SiteClosed } from "#components/SiteClosed";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
@@ -137,7 +137,7 @@ export const SiteClosing = Html.component({
                         ),
                         h.aside
                           .class("card stack stays")
-                          .attrs(scrolled(setup.preview.title))
+                          .attrs(reached(setup.preview.title))
                           .children(
                             h.h2(setup.preview.title),
                             url === null

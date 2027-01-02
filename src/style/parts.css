@@ -963,6 +963,8 @@ fieldset[disabled] .views {
   margin-inline: calc(-1 * var(--bleed));
   border-inline-start: 6px solid var(--mood);
   background: var(--ground);
+  /* The address of a server can be longer than a line. */
+  overflow-wrap: anywhere;
 
   /* What goes on in another line begins below the text, and not below the sign. */
   &:has(> .icon) {
@@ -978,7 +980,6 @@ fieldset[disabled] .views {
   & > :is(span, p, div, ul):not([class]) {
     flex: 1 1 12rem;
     min-inline-size: 0;
-    overflow-wrap: anywhere;
   }
   & > :is(a, .button, .action),
   & > .row > :is(a, .button) {
@@ -1961,9 +1962,6 @@ a > :has(> .breaking) {
         flex-basis: 100%;
         max-inline-size: none;
       }
-      & tbody td:not([data-name], .tick, .grip, .cell-beside) {
-        padding-inline-start: 0;
-      }
       & tbody .cell-beside:where(:not(:has(> .cell-field))) {
         grid-row: 2;
         grid-column: 1 / -1;
@@ -1975,8 +1973,10 @@ a > :has(> .breaking) {
       }
     }
     /* What can be done where something else stands beside the name is one of the facts. */
-    & tbody td:not([data-name], .tick, .grip, .cell-beside) {
-      padding-inline-start: calc(var(--names) + 1rem);
+    @media (width >= 20rem) {
+      & tbody td:not([data-name], .tick, .grip, .cell-beside) {
+        padding-inline-start: calc(var(--names) + 1rem);
+      }
     }
     & .group .cell-beside {
       font-weight: 700;
@@ -2929,6 +2929,11 @@ tr[data-drop-position="after"] > * {
       grid-row: 2;
       grid-column: 1 / -1;
     }
+  }
+}
+@container tasks (width < 12.5rem) {
+  .task-row-held {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 /* The same text in the other languages. */

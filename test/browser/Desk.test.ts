@@ -1625,7 +1625,9 @@ layer(services, {
             const box = yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).boundingBox());
             assert.isTrue(box !== null && box.y > 0 && box.y + box.height <= viewport.height);
             yield* drafted(() => undo.click());
-            yield* asked(() => undo.waitFor({ state: "detached" }));
+            // There is nothing left to take back then, but it can be done again.
+            yield* asked(() => page.getByRole("button", { name: "Undo", exact: true, disabled: true }).waitFor());
+            yield* asked(() => page.getByRole("button", { name: "Redo", exact: true, disabled: false }).waitFor());
             assert.strictEqual(yield* asked(() => input.inputValue()), before);
           }),
       );

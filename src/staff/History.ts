@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Part, PartLink } from "#components/Record";
-import { Status } from "#components/Show";
+import { Stated, Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { EventArea } from "#domain/Hooks";
 import { CustomerId } from "#domain/Ids";
@@ -80,7 +80,10 @@ const Latest = <M>(h: Html.H<M>, reads: Reads, entries: ReadonlyArray<TimelineEn
           who: entry._tag === "Mail" ? receiversOf(entry) : actorOf(reads, entry),
           what: h.span
             .class("row")
-            .children(entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure), what(entry)),
+            .children(
+              entry._tag === "Failure" && Status(h, "bad", vocabulary.queueKind.Failure),
+              Stated(h, what(entry)),
+            ),
         })),
       )
     : h.p.class("faint").children(common.nothing);

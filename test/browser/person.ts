@@ -277,9 +277,9 @@ const moved = ".scroll:has(> :is(.list-fixed, .prices)), .scroll-moved, pre, .vi
 const partial = "input, select, textarea, .cut[title], .entrance-side";
 
 /** What people see only a part of. */
-const cuts = Effect.fnUntraced(function* (page: Page) {
+const cuts = Effect.fnUntraced(function* (page: Page, allowed = moved) {
   const cut = yield* asked(() =>
-    page.locator(`body *:not(${partial}, ${moved})`).evaluateAll((all) =>
+    page.locator(`body *:not(${partial}, ${allowed})`).evaluateAll((all) =>
       // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
       all.flatMap((element) =>
         element instanceof HTMLElement &&
@@ -528,9 +528,60 @@ const overflowing = `(async () => {
   return [...found];
 })()`;
 
-/** What is cut off or broken on a small screen, where `obstacles` leaves a page, on a wide one, and in lists in between. */
+/** What whoever has text twice as large on a phone finds beyond the edge of the window, or in two lines that is one thing. */
+const magnified = Effect.fnUntraced(function* (page: Page) {
+  const browser = yield* asked(() => page.context().newCDPSession(page));
+  const write = (standard: number) =>
+    asked(() => browser.send("Page.setFontSizes", { fontSizes: { standard, fixed: (standard * 13) / 16 } }));
+  yield* asked(() => browser.send("Page.enable"));
+  yield* asked(() => page.setViewportSize(narrow));
+  yield* write(32);
+  yield* settled(page);
+  const found = yield* asked(() =>
+    page.locator("body *:visible").evaluateAll(
+      (all, { flags, source }) => {
+        const wrong: Array<string> = [];
+        // What is moved sideways, or there for screen readers alone, makes no page wider.
+        const isHeld = (place: Element | null): boolean =>
+          place !== null &&
+          place !== document.body &&
+          (getComputedStyle(place).overflowX !== "visible" || isHeld(place.parentElement));
+        const isBeyond = document.documentElement.scrollWidth > innerWidth;
+        for (const element of all) {
+          if (isBeyond && !isHeld(element.parentElement) && element.getBoundingClientRect().right > innerWidth + 1)
+            wrong.push(`beyond the edge: ${element.outerHTML}`);
+          for (const text of element.childNodes) {
+            if (text.nodeType !== Node.TEXT_NODE) continue;
+            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- This runs in the page, which does not have it.
+            for (const { 0: whole, index } of (text.textContent ?? "").matchAll(new RegExp(source, flags))) {
+              const range = document.createRange();
+              range.setStart(text, index);
+              range.setEnd(text, index + whole.length);
+              if (range.getClientRects().length > 1) wrong.push(`in two lines: ${whole}`);
+            }
+          }
+        }
+        return wrong;
+      },
+      { flags: wholes.flags, source: wholes.source },
+    ),
+  );
+  // Plans beside each other are wider than the window then, and are moved as other tables are.
+  const cut = yield* cuts(page, `${moved}, .scroll`);
+  yield* write(16);
+  yield* asked(() => browser.detach());
+  return Array.map(
+    [...Array.take(found, 5), ...cut],
+    (what) => `with text twice as large, ${String.takeLeft(200)(what)}`,
+  );
+});
+
+/**
+ * What is cut off or broken on a small screen, where `obstacles` leaves a page, also with large text, on a wide one, and
+ * in lists in between.
+ */
 export const cutOff = Effect.fn("cutOff")(function* (page: Page) {
-  const narrowly = yield* unreadable(page);
+  const narrowly = [...(yield* unreadable(page)), ...(yield* magnified(page))];
   yield* asked(() => page.setViewportSize(wide));
   yield* settled(page);
   const between = yield* asked(() => page.evaluate(overflowing)).pipe(

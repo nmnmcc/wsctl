@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
 import { ConsentQuestion } from "#components/ConsentQuestion";
-import { scrolled } from "#components/Show";
+import { reached } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { countingScript, type OtherScript, OwnScript, ownScriptAs, running } from "#domain/Others";
 import { Settings, type SettingsForm } from "#domain/Settings";
@@ -35,7 +35,7 @@ export const ConsentPreview = <M>(h: Html.H<M>, words: Wording, { settings, setu
   const asking = askingIn(values);
   return h.aside
     .class("card stack stays")
-    .attrs(scrolled(setup.settings.others.window))
+    .attrs(reached(setup.settings.others.window))
     .children(
       h.h2(setup.settings.others.window),
       ...(Array.isReadonlyArrayNonEmpty(asking)

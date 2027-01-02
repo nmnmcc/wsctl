@@ -3,7 +3,7 @@ import { Array, Option, Schema, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
-import { scrolled } from "#components/Show";
+import { reached } from "#components/Show";
 import { Address } from "#domain/Address";
 import type { SettingsForm } from "#domain/Settings";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -18,7 +18,7 @@ export const Letterhead = <M>(
 ) =>
   h.aside
     .class("card stack stays")
-    .attrs(scrolled(setup.settings.letterhead))
+    .attrs(reached(setup.settings.letterhead))
     .children(
       h.h2(setup.settings.letterhead),
       h.div.class("stack").children(

@@ -118,9 +118,12 @@ layer(Post.layer)("Letters", (test) => {
   test.effect("have what something costs in a table, and in the text line by line", () =>
     Effect.gen(function* () {
       const { html, text } = yield* seen("QuoteDelivered", "ja");
-      assert.match(html, /<td[^>]*>ウェブホスティング M<\/td><td[^>]*align="right"[^>]*>[^<]+<\/td>/);
+      assert.match(
+        html,
+        /<td[^>]*>ウェブホスティング M<\/td><td[^>]*align="right"[^>]*><span[^>]*>[^<]+<\/span><\/td>/,
+      );
       // The colon only stands between the two in a sentence.
-      assert.match(html, /<td[^>]*>合計<\/td><td[^>]*align="right"[^>]*>[^<]+<\/td>/);
+      assert.match(html, /<td[^>]*>合計<\/td><td[^>]*align="right"[^>]*><span[^>]*>[^<]+<\/span><\/td>/);
       assert.match(text, /\n合計：\S+\n\n有効期限：/);
     }),
   );

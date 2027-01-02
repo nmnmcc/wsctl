@@ -53,16 +53,19 @@ const RepeatButton = Action.make("RepeatMailButton", EmailLogId, {
 /** The addresses of these very pages in a mail are links again. Others may come from anybody, and stay text. */
 const Written = <M>(h: Html.H<M>, url: string, { body, language }: MailView) =>
   h.div
-    .class("written")
     .attr("lang", language)
     .children(
-      ...Array.map(aroundAddresses(body), (part, index) =>
-        index % 2 === 0
-          ? h.span.key(`${index}`).children(part)
-          : (String.startsWith(url)(part) ? h.a.attr("href", part) : h.span)
-              .key(`${index}`)
-              .children(...withBreaks(h, part)),
-      ),
+      h.p
+        .class("written")
+        .children(
+          ...Array.map(aroundAddresses(body), (part, index) =>
+            index % 2 === 0
+              ? h.span.key(`${index}`).children(part)
+              : (String.startsWith(url)(part) ? h.a.attr("href", part) : h.span)
+                  .key(`${index}`)
+                  .children(...withBreaks(h, part)),
+          ),
+        ),
     );
 
 const Message = UiSchema.TaggedEnum({ Opened: { id: Schema.String } });

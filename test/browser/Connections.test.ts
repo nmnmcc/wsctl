@@ -340,7 +340,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => front.getByLabel("Send all emails from this account").click());
       yield* asked(() => selector.fill("no key"));
       yield* asked(() => front.getByRole("button", { name: "Save", exact: true }).click());
-      yield* asked(() => front.getByText("Format: selector1", { exact: true }).waitFor());
+      yield* asked(() => front.getByText("Letters, digits, hyphens and dots: selector1", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

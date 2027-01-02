@@ -194,8 +194,9 @@ fieldset.field:has(.field),
   &:is(:lang(ja), :lang(zh)) {
     margin: 0;
   }
+  /* It goes on in the next line as a whole, also after a long word. */
   @media (width < 20rem) {
-    white-space: normal;
+    display: inline-block;
   }
 }
 /* What somebody has written, such as a message to choose, has lines of its own. */
@@ -833,6 +834,7 @@ fieldset > nav.segments {
     position: relative;
     display: grid;
     flex: 1 0 auto;
+    max-inline-size: 100%;
     place-items: center;
     min-inline-size: var(--control);
     min-block-size: var(--control);

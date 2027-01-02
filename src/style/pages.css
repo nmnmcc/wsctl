@@ -1558,6 +1558,10 @@ fieldset:has([value="sharp"]) > .radios {
   & > strong {
     font: 700 var(--size-48) var(--face);
     letter-spacing: -0.02em;
+
+    @media (width < 20rem) {
+      font: 700 var(--size-32) var(--face);
+    }
   }
   &[aria-busy] {
     color: var(--dim);
@@ -1860,6 +1864,9 @@ fieldset:has([value="sharp"]) > .radios {
   & > :nth-child(2),
   & > :last-child {
     justify-self: end;
+  }
+  @media (width < 20rem) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .uptime {

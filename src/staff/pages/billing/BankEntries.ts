@@ -10,7 +10,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Empty, Status } from "#components/Show";
+import { Empty, Stated, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
@@ -176,7 +176,8 @@ export const BankEntries = Html.component({
                 {
                   name: own.payer,
                   isName: true,
-                  cell: ({ party, text }) => h.div(party, text !== "" && h.div.class("faint small").children(text)),
+                  cell: ({ party, text }) =>
+                    h.div(party, text !== "" && h.div.class("faint small").children(Stated(h, text))),
                 },
                 { name: sales.state, cell: stateOf },
                 { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },

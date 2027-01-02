@@ -4,7 +4,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
-import { scrolled, Status } from "#components/Show";
+import { reached, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 
@@ -35,7 +35,7 @@ export const BooksTrial = Html.component({
       const { column } = texts.report;
       return h.aside
         .class("card stack stays")
-        .attrs(scrolled(own.postings))
+        .attrs(reached(own.postings))
         .children(
           Loaded(h, words, h.queries.trial, ({ invoice, unplaced }) =>
             h.div.class("stack").children(

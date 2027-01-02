@@ -116,7 +116,11 @@ export interface Shelves {
 export const filledShelves = ({ groups, products }: Shelves, { translate }: Wording, { titles }: StaffTexts) =>
   pipe(
     [...Array.map(groups, ({ id, name }) => ({ id, name: translate(name) })), { id: undefined, name: titles.Addons }],
-    Array.map(({ id, name }) => ({ name, products: Array.filter(products, ({ place }) => place?.groupId === id) })),
+    Array.map(({ id, name }) => ({
+      key: id ?? "addons",
+      name,
+      products: Array.filter(products, ({ place }) => place?.groupId === id),
+    })),
     Array.filter((shelf) => shelf.products.length > 0),
   );
 
@@ -153,11 +157,13 @@ export const ProductChecks = <M, Whole extends object>(
     `${cell.path}.all`,
     { label: legend, hint },
     h.div.class("columns").children(
-      ...Array.map(filledShelves({ ...shelves, products }, words, texts), ({ name: label, products: own }) =>
-        fields.checks(cell, {
-          label,
-          options: Array.map(own, ({ id, name }) => ({ value: id, label: words.translate(name) })),
-        }),
+      ...Array.map(filledShelves({ ...shelves, products }, words, texts), ({ key, name: label, products: own }) =>
+        fields
+          .checks(cell, {
+            label,
+            options: Array.map(own, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+          })
+          .key(key),
       ),
     ),
   );

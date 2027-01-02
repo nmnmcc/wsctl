@@ -78,8 +78,14 @@ export const Said = <M>(h: Html.H<M>, text: string) =>
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
 
-/** For an area that scrolls and has nothing in it to go to: whoever has only a keyboard gets into it, and hears what it is. */
-export const scrolled = (label: string) => ({ tabindex: "0", role: "group", "aria-label": label }) as const;
+/**
+ * For what stands beside a form, and scrolls where it is higher than the window: whoever has only a keyboard gets into it,
+ * and hears what it is.
+ */
+export const reached = (label: string) => ({ tabindex: "0", "aria-label": label }) as const;
+
+/** For any other area that scrolls and has nothing in it to go to. It has no role by itself, without which it has no name. */
+export const scrolled = (label: string) => ({ ...reached(label), role: "group" }) as const;
 
 /** How something stands: well, waiting, wrong, under way, or nothing of these. */
 export type Mood = "bad" | "good" | "info" | "quiet" | "warn";
