@@ -45,6 +45,8 @@ export const content: StaffTexts["content"] = {
     publishedAt: "发布时间",
     versions: "已发布版本",
     acceptances: "接受次数",
+    changedIn: "更改的语言",
+    partly: (changed, same) => `有更改：${changed}。无更改，仍为上一版本：${same}`,
     placement: "地址与读者",
   },
   articles: {

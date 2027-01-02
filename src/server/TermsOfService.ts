@@ -36,7 +36,7 @@ export const rulesFor = (
   return {
     terms:
       terms !== null
-        ? { url: pageAt(at, terms.path), version: terms.version, language: terms.label.language }
+        ? { url: pageAt(at, terms.path), version: terms.version, language: terms.language }
         : elsewhere === null
           ? null
           : { ...elsewhere, version: elsewhere.url },
@@ -80,7 +80,7 @@ export const accept = Effect.fn("TermsOfService.accept")(function* (
   if (terms === null && Array.isReadonlyArrayEmpty(places)) return undefined;
   if (told === undefined) return yield* refuse("terms_not_accepted");
   const current: ReadonlyArray<Accepted> =
-    terms === null ? places : [{ pageVersionId: terms.version, language: terms.label.language }];
+    terms === null ? places : [{ pageVersionId: terms.version, language: terms.language }];
   const read = Array.findFirst(current, ({ pageVersionId, url }) => (pageVersionId ?? url) === told.version);
   if (Option.isNone(read)) return yield* refuse("terms_changed");
   yield* writer.insert(acceptances).values({

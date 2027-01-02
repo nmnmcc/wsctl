@@ -5,10 +5,12 @@ import { TestClock } from "effect/testing";
 
 import type { NewsReaders } from "#domain/Content";
 import type { DepartmentId, OwnPageId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { PagePlace, PageTexts, PageUse } from "#domain/OwnPages";
 import { noSearchTexts } from "#domain/SearchTexts";
 import type { TermsMark } from "#domain/TermsOfService";
 import { Email, Slug } from "#domain/Text";
+import type { Translated } from "#domain/Translated";
 import * as Accounts from "#server/Accounts";
 import { Database } from "#server/database/Database";
 import { inquiry, known, operation } from "#server/Operation";
@@ -59,9 +61,14 @@ const inMenu = (reader: Reader) =>
   Effect.map(inquiry(OwnPages.linked(reader)), ({ menu }) => Array.map(menu, ({ label }) => label.text));
 
 /** What the box on a form is about for whoever reads it now. */
-const marked = Effect.map(inquiry(TermsOfService.rules("en")), ({ terms }): TermsMark | undefined =>
-  terms === null ? undefined : Struct.pick(terms, ["version", "language"]),
-);
+const markedIn = (language: Language) =>
+  Effect.map(inquiry(TermsOfService.rules(language)), ({ terms }): TermsMark | undefined =>
+    terms === null ? undefined : Struct.pick(terms, ["version", "language"]),
+  );
+const marked = markedIn("en");
+
+/** Terms in several languages, of which only some say something else from the second version on. */
+const inLanguages = (title: Translated, text: Translated) => texts("", { title, blocks: [{ _tag: "Text", text }] });
 
 layer(World.layer, { buildPerTest: true })("Own pages", (test) => {
   test.effect("are read as they were published last, and keep what they have said before", () =>
@@ -299,6 +306,86 @@ layer(World.layer, { buildPerTest: true })("The terms of service", (test) => {
       const { id } = yield* known(kept.query.customers.findFirst({ where: { email: signIn.email } }));
       const { acceptedTerms: accepted } = yield* World.onAccount(id, Accounts.staffView);
       assert.include(accepted?.url, "/pages/terms?version=1");
+    }),
+  );
+
+  test.effect("are of the version since which they say what they do in the language that somebody reads", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: ada } = yield* World.addCustomer("Ada");
+      const order = (acceptedTerms?: TermsMark) =>
+        World.order(
+          ada,
+          { products: [World.cartProduct(product)] },
+          null,
+          acceptedTerms === undefined ? {} : { acceptedTerms },
+        ).pipe(World.asCustomer(ada));
+      const title = { en: "Terms", de: "Bedingungen" };
+      const id = yield* operation(OwnPages.add({ title, use: { _tag: "Terms" } }));
+      yield* publish(id, inLanguages(title, { en: "Old", de: "Alt" }));
+      const before = { en: yield* marked, de: yield* markedIn("de") };
+      yield* publish(id, inLanguages(title, { en: "New", de: "Alt" }));
+
+      const german: Reader = { language: "de", customer: null };
+      const found = Effect.fnUntraced(function* (reader: Reader, wanted?: number) {
+        const { version, versions } = yield* inquiry(OwnPages.shown(Slug.make("terms"), reader, wanted));
+        return {
+          text: yield* textOf("terms", wanted, reader),
+          version,
+          versions: Array.map(versions, Struct.get("number")),
+        };
+      });
+      assert.deepStrictEqual(yield* found(visitor), { text: ["New"], version: 2, versions: [2, 1] });
+      assert.deepStrictEqual(yield* found(german), { text: ["Alt"], version: 1, versions: [1] });
+      assert.deepStrictEqual(yield* found(german, 2), { text: ["Alt"], version: 1, versions: [1] });
+      // Whoever reads a language that the page does not have reads that of the operator.
+      assert.deepStrictEqual(yield* found({ language: "fr", customer: null }), {
+        text: ["New"],
+        version: 2,
+        versions: [2, 1],
+      });
+
+      // Nobody has to agree again to what they have read, and nobody agrees to what they have not.
+      assert.deepStrictEqual(yield* markedIn("de"), before.de);
+      assert.strictEqual(yield* answerOf(order(before.en)), "terms_changed");
+      const { order: placed } = yield* order(before.de);
+      const { acceptedTerms } = yield* World.onAccount(ada, Orders.view(placed.id));
+      assert.include(acceptedTerms?.url, "/pages/terms?version=1&in=de");
+
+      // Staff read where something is new, and where not.
+      const { versions } = yield* inquiry(OwnPages.view(id));
+      assert.deepStrictEqual(Array.map(versions, Struct.pick(["number", "changedIn", "acceptances"])), [
+        { number: 2, changedIn: ["en"], acceptances: 0 },
+        { number: 1, changedIn: ["en", "de"], acceptances: 1 },
+      ]);
+      yield* operation(OwnPages.write(id, inLanguages(title, { en: "New", de: "Neu" })));
+      assert.deepStrictEqual((yield* inquiry(OwnPages.view(id))).changedIn, ["de"]);
+
+      // What is no text is the same in every language.
+      yield* publish(
+        id,
+        texts("", { title, blocks: [{ _tag: "Text", text: { en: "New", de: "Alt" } }, { _tag: "Domains" }] }),
+      );
+      assert.deepStrictEqual(yield* found(german), { text: ["Alt", "Domains"], version: 3, versions: [3, 1] });
+    }),
+  );
+
+  test.effect("are accepted as they are read where a language has some of them and not all", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: ada } = yield* World.addCustomer("Ada");
+      const title = { en: "Terms" };
+      const id = yield* operation(OwnPages.add({ title, use: { _tag: "Terms" } }));
+      yield* publish(id, inLanguages(title, { en: "Old", fr: "Ancien" }));
+      yield* publish(id, inLanguages(title, { en: "New", fr: "Ancien" }));
+      const acceptedTerms = yield* markedIn("fr");
+      assert.isDefined(acceptedTerms);
+      if (acceptedTerms === undefined) return;
+      const { order } = yield* World.order(ada, { products: [World.cartProduct(product)] }, null, {
+        acceptedTerms,
+      }).pipe(World.asCustomer(ada));
+      const { acceptedTerms: accepted } = yield* World.onAccount(ada, Orders.view(order.id));
+      assert.include(accepted?.url, "/pages/terms?version=1&in=fr");
     }),
   );
 

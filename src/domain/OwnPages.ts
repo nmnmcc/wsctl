@@ -1,5 +1,5 @@
 /** The pages that the operator writes, such as one about the company, its terms of service, or one that leads to some products. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { UrlParams } from "effect/http";
 
 import { NewsReaders, Publication } from "./Content.ts";
@@ -7,7 +7,7 @@ import { AdminId, DepartmentId, OwnPageId, ProductGroupId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { Slug } from "./Text.ts";
-import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
+import { FoundText, languagesOf, TranslatedBody, TranslatedLine } from "./Translated.ts";
 
 /** Where a page can be linked on every page for customers: in the menu, or at the foot. */
 export const PagePlace = Schema.Literals(["menu", "footer"]);
@@ -26,6 +26,9 @@ export const PageUse = Schema.TaggedUnion({
   Privacy: {},
 });
 export type PageUse = typeof PageUse.Type;
+
+/** What a page is for that everyone reads in each of its versions. */
+export const keepsVersions = ({ _tag }: PageUse): boolean => _tag !== "Ordinary";
 
 /** A part of a page: a text, or something that wsctl fills with what there is at the moment. */
 export const PageBlock = Schema.TaggedUnion({
@@ -52,6 +55,14 @@ export const PageTexts = Schema.Struct({
   searchTexts: SearchTexts,
 });
 export type PageTexts = typeof PageTexts.Type;
+
+/** The languages in which a page says something. In any other, readers find the words of the operator's own one. */
+export const languagesIn = ({ blocks, title }: Pick<PageTexts, "blocks" | "title">): ReadonlyArray<Language> =>
+  Array.dedupe(
+    Array.flatMap([title, ...Array.flatMap(blocks, (block) => (block._tag === "Text" ? [block.text] : []))], (text) =>
+      languagesOf(text),
+    ),
+  );
 
 /**
  * Where a page is, and for whom. It holds as soon as it is saved. Only what so far customers alone could read does not
@@ -88,6 +99,8 @@ export const PageVersion = Schema.Struct({
   author: Schema.NullOr(Schema.Struct({ id: AdminId, name: Schema.String })),
   /** How often somebody has accepted it as the terms of service. */
   acceptances: Schema.Int,
+  /** The languages in which it says something else than the version before. The first one does in all that it has. */
+  changedIn: Schema.Array(Language),
   /**
    * Whether readers of the page can open it by its number: the newest one, what was published as the terms of service or as
    * the page about privacy while the page is for that, and whatever somebody has accepted.
@@ -104,6 +117,8 @@ export const OwnPageRecord = Schema.Struct({
   draft: PageTexts,
   /** Whether they say something else than what was published last. */
   isChanged: Schema.Boolean,
+  /** The languages in which readers find something else once they are published. */
+  changedIn: Schema.Array(Language),
   /** When the draft was saved last. */
   savedAt: Schema.DateTimeUtc,
   /** What was published, the newest first. */
@@ -138,12 +153,15 @@ export const OwnPageView = Schema.Struct({
   title: FoundText,
   blocks: Schema.Array(PageBlockView),
   searchTexts: SearchTextsView,
-  /** Which version it is. */
+  /**
+   * Which version it is. The terms of service and the page about privacy have that since which they say the same in the
+   * language of the reader: a later one that changed something only in others is no new one to them.
+   */
   version: Schema.Int,
   publishedAt: Schema.DateTimeUtc,
   /**
-   * Every version that was published as the terms of service or as the page about privacy, the newest first. Other pages do
-   * not tell theirs, nor what they said before they were that.
+   * Every version that was published as the terms of service or as the page about privacy and said something new in the
+   * language of the reader, the newest first. Other pages do not tell theirs, nor what they said before they were that.
    */
   versions: Schema.Array(Schema.Struct({ number: Schema.Int, publishedAt: Schema.DateTimeUtc })),
 });

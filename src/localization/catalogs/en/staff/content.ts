@@ -46,6 +46,11 @@ export const content = {
     publishedAt: "Published",
     versions: "Published versions",
     acceptances: "Accepted",
+    /** Languages in which a version says something else than the one before. */
+    changedIn: "Changed in",
+    /** Before terms are published that say something new in some languages only. */
+    partly: (changed: string, same: string): string =>
+      `Changed: ${changed}. Unchanged, still the previous version: ${same}`,
     placement: "Address and readers",
   },
   articles: {

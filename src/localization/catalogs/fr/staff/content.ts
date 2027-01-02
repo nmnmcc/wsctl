@@ -45,6 +45,8 @@ export const content: StaffTexts["content"] = {
     publishedAt: "Publication",
     versions: "Versions publiées",
     acceptances: "Acceptations",
+    changedIn: "Langues modifiées",
+    partly: (changed, same) => `Modifié : ${changed}. Inchangé, version précédente conservée : ${same}`,
     placement: "Adresse et lecteurs",
   },
   articles: {

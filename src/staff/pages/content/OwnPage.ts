@@ -15,11 +15,11 @@ import { Figures, Head, Part } from "#components/Record";
 import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Choices } from "#components/Views";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { OwnPageId } from "#domain/Ids";
-import { Language } from "#domain/Language";
-import { ownPagePreviewOf, PagePlacement, PageTexts } from "#domain/OwnPages";
+import { endonymOf, Language } from "#domain/Language";
+import { keepsVersions, languagesIn, ownPagePreviewOf, PagePlacement, PageTexts } from "#domain/OwnPages";
 import { addressIn } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
@@ -91,6 +91,9 @@ const Menu = More.make("OwnPageMenu", OwnPageId, {
   }),
 });
 
+const named = (words: Wording, languages: ReadonlyArray<Language>) =>
+  words.format.list(Array.map(languages, endonymOf));
+
 const Width = Schema.Literals(["wide", "narrow"]);
 
 /** The draft of a page as it is kept, in the place of the pages for customers where it will be. */
@@ -154,10 +157,17 @@ export const OwnPage = Html.component({
       const here = (next: typeof search) => StaffRoute.OwnPage.href({ params, search: next });
       const choices = Option.getOrElse(AsyncResult.value(h.queries.choices), () => ({ groups: [], departments: [] }));
       return LoadedPage(h, words, h.queries.page, (found) => {
-        const { draft, id, isChanged, savedAt, slug, state, use, versions } = found;
+        const { changedIn, draft, id, isChanged, savedAt, slug, state, use, versions } = found;
         const name = words.translate(draft.title);
         const address = CustomerRoute.OwnPage.href({ params: { slug } });
         const language = search.language ?? words.house;
+        // Whoever reads the others goes on with what is there, and what they agree to says so.
+        const same = Array.difference(languagesIn(draft), changedIn);
+        const isPartly =
+          keepsVersions(use) &&
+          Array.isReadonlyArrayNonEmpty(versions) &&
+          Array.isReadonlyArrayNonEmpty(changedIn) &&
+          Array.isReadonlyArrayNonEmpty(same);
         return Page(h, {
           props: { title: name },
           view: (page) =>
@@ -179,6 +189,14 @@ export const OwnPage = Html.component({
                           label: networkIssues.publish,
                           icon: "check",
                           success: texts.catalog.products.published,
+                          ...(isPartly
+                            ? {
+                                doubt: {
+                                  question: common.about(networkIssues.publish, name),
+                                  consequence: own.partly(named(words, changedIn), named(words, same)),
+                                },
+                              }
+                            : {}),
                         },
                         state === "published" && {
                           name: "withdraw",
@@ -209,6 +227,7 @@ export const OwnPage = Html.component({
                   PageSheet(h, h.reads, Fields.of(h, words, form), form, {
                     language,
                     open: (each) => ({ href: here({ language: each }) }),
+                    changed: changedIn,
                     choices,
                     pictures: picturesIn(texts, words, newestOf(h.queries.pictures)),
                     aside: DraftPreview(h, { props: { id, language, savedAt } }),
@@ -225,16 +244,21 @@ export const OwnPage = Html.component({
                     columns: [
                       {
                         name: texts.content.downloads.version,
-                        cell: ({ isOpen, number }) =>
-                          isOpen
-                            ? h.a
-                                .attrs({
-                                  href: CustomerRoute.OwnPage.href({ params: { slug }, search: { version: number } }),
-                                  rel: "external",
-                                })
-                                .children(words.format.count(number).text)
-                            : words.format.count(number).text,
+                        cell: ({ changedIn: languages, isOpen, number }) => {
+                          const shown = words.format.count(number).text;
+                          if (!isOpen) return shown;
+                          // In any other language readers find the version before it.
+                          const read = Array.contains(languages, language) ? language : languages[0];
+                          const at = { version: number, ...(read === undefined ? {} : { in: read }) };
+                          return h.a
+                            .attrs({
+                              href: CustomerRoute.OwnPage.href({ params: { slug }, search: at }),
+                              rel: "external",
+                            })
+                            .children(shown);
+                        },
                       },
+                      { name: own.changedIn, cell: ({ changedIn: languages }) => named(words, languages) },
                       { name: own.publishedAt, cell: ({ publishedAt }) => Moment(h, words, publishedAt) },
                       { name: articles.writer, cell: ({ author }) => author?.name },
                       // Nobody accepts any other page.

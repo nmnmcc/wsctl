@@ -152,6 +152,12 @@ has agreed to, when, and in which language. It stands on the page of the order, 
 customer, and in the [copy of their data](security.md). If you publish new terms while somebody is ordering, they are told so
 and agree to the new ones first.
 
+Readers of a language find the version since which the terms say what they do in that language. If you change only the English
+text of version 1, it is version 2 in English, and a German customer goes on reading and accepting version 1. So a version
+never says one thing in one language and something older in another. Above the text, a pencil marks the languages with unpublished
+changes. If there are others, **Publish** names both before it goes on, and the list of the versions says in which languages
+each of them changed something.
+
 A version that somebody has agreed to can be read for as long as their account is there, also after **Revert to draft**, and
 such a page cannot be deleted. Terms that are on another website are kept with an order by their address only, as wsctl does not
 know what they said that day.

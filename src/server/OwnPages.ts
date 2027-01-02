@@ -1,12 +1,15 @@
 /** The pages that the operator writes: what staff do with them, and what of them readers see where. */
 import { eq, sql } from "drizzle-orm";
-import { Array, Context, Effect, Equal, Option, Result, Struct } from "effect";
+import { Array, Context, Effect, Equal, Option, Result, Stream, Struct } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
 import type { Activity, RecordKind } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { OwnPageId, PageVersionId, ProductGroupId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import {
+  keepsVersions,
+  languagesIn,
   type NewPage,
   type OwnPageEntry,
   type OwnPageRecord,
@@ -48,9 +51,6 @@ const newestFirst = { number: "desc" } as const;
 
 const stateOf = ({ isShown }: Pick<typeof ownPages.$inferSelect, "isShown">) => (isShown ? "published" : "draft");
 
-/** What a page is for that everyone reads in each of its versions. */
-const keepsVersions = ({ _tag }: PageUse): boolean => _tag !== "Ordinary";
-
 /**
  * Whether readers of a page can open one of its versions. What it said before it became the terms of service or the page
  * about privacy was written for others, so that is not among them.
@@ -64,6 +64,35 @@ const isOpen = (
 /** Whether the draft says something else than what was published last. */
 const differs = (draft: PageTexts, newest: PageTexts | undefined): boolean =>
   newest === undefined || !Equal.equals(textsOf(draft), textsOf(newest));
+
+/** What of a page somebody reads, apart from what wsctl fills in at the moment. */
+type Words = Pick<PageTexts, "blocks" | "title">;
+type Chosen = (text: Translated) => Found;
+
+const wordsFor = ({ blocks, title }: Words, textOf: Chosen) => [
+  textOf(title),
+  ...Array.map(blocks, (block) => (block._tag === "Text" ? textOf(block.text) : block)),
+];
+
+/** Whether two versions are the same to somebody, as they have read both in their language. */
+const saysSame = (one: Words, other: Words, textOf: Chosen): boolean =>
+  Equal.equals(wordsFor(one, textOf), wordsFor(other, textOf));
+
+/** The languages in which a page says something else than it did before. */
+const changedIn = Effect.fnUntraced(function* (texts: Words, before: Words | undefined) {
+  const languages = languagesIn(texts);
+  if (before === undefined) return languages;
+  return yield* Effect.filter(languages, (language) =>
+    Effect.map(reading(language), (textOf) => !saysSame(texts, before, textOf)),
+  );
+});
+
+/** The versions that somebody tells apart in their language, out of all with the newest first. */
+const toldApart = <Version extends Words>(versions: ReadonlyArray<Version>, textOf: Chosen): ReadonlyArray<Version> =>
+  Array.filter(versions, (version, index) => {
+    const before = versions[index + 1];
+    return before === undefined || !saysSame(version, before, textOf);
+  });
 
 /** Every page, those that are linked everywhere first. */
 export const list = Effect.gen(function* () {
@@ -102,11 +131,15 @@ export const view = Effect.fn("OwnPages.view")(function* (id: OwnPageId) {
     state: stateOf(page),
     draft: textsOf(page),
     isChanged: differs(page, versions[0]),
-    versions: Array.map(versions, ({ admin, ...version }, index) => ({
-      ...Struct.pick(version, ["number", "publishedAt", "acceptances"]),
-      author: admin,
-      isOpen: isOpen(page, version, { isAccepted: version.acceptances > 0, isNewest: index === 0 }),
-    })),
+    changedIn: yield* changedIn(page, versions[0]),
+    versions: yield* Effect.forEach(versions, ({ admin, ...version }, index) =>
+      Effect.map(changedIn(version, versions[index + 1]), (languages) => ({
+        ...Struct.pick(version, ["number", "publishedAt", "acceptances"]),
+        author: admin,
+        changedIn: languages,
+        isOpen: isOpen(page, version, { isAccepted: version.acceptances > 0, isNewest: index === 0 }),
+      })),
+    ),
   } satisfies OwnPageRecord;
 });
 
@@ -258,6 +291,16 @@ export const Drafted = Context.Reference<OwnPageId | null>("wsctl/server/OwnPage
   defaultValue: () => null,
 });
 
+/** What was published of a page as the terms of service or as the one about privacy, the newest first. */
+const keptOf = Effect.fnUntraced(function* (pageId: OwnPageId) {
+  const { read } = yield* Database;
+  return yield* read.query.pageVersions.findMany({
+    columns: { number: true, publishedAt: true, title: true, blocks: true },
+    where: { pageId, isKept: true },
+    orderBy: newestFirst,
+  });
+});
+
 /**
  * A page as a reader finds it: what was published last, or a certain version of it. The terms of service and the page about
  * privacy can be read as they were, and so can everything that somebody has accepted, whatever became of the page.
@@ -300,18 +343,19 @@ export const shown = Effect.fn("OwnPages.shown")(function* (slug: Slug, reader: 
     yield* Effect.fromResult(admission(readersOf(page.use), reader));
   }
   const texts = yield* asked(read.query.pageVersions.findFirst({ columns: textColumns, where: { id: version.id } }));
+  const versions =
+    keepsVersions(page.use) && page.isShown ? toldApart(yield* keptOf(page.id), yield* reading(reader.language)) : [];
+  // One that said nothing new to this reader is to them still the one before it.
+  const since = Option.getOrElse(
+    Array.findFirst(versions, ({ number }) => number <= version.number),
+    () => version,
+  );
   return {
     ...(yield* asRead(texts, reader)),
     slug,
-    version: version.number,
-    publishedAt: version.publishedAt,
-    versions:
-      keepsVersions(page.use) && page.isShown
-        ? Array.map(
-            Array.filter(page.versions, ({ isKept }) => isKept),
-            Struct.pick(["number", "publishedAt"]),
-          )
-        : [],
+    version: since.number,
+    publishedAt: since.publishedAt,
+    versions: Array.map(versions, Struct.pick(["number", "publishedAt"])),
   } satisfies OwnPageView;
 });
 
@@ -322,18 +366,18 @@ const inUse = Effect.fnUntraced(function* (reader: Reader) {
   const { read } = yield* Database;
   const textOf = yield* reading(reader.language);
   const pages = yield* read.query.ownPages.findMany({
-    columns: { slug: true, use: true },
+    columns: { id: true, slug: true, use: true },
     where: { isShown: true },
     orderBy: { id: "asc" },
-    with: { versions: { columns: { id: true, title: true, publishedAt: true }, orderBy: newestFirst, limit: 1 } },
+    with: { versions: { columns: { title: true, publishedAt: true }, orderBy: newestFirst, limit: 1 } },
   });
-  return Array.flatMap(pages, ({ slug, use, versions }) =>
+  return Array.flatMap(pages, ({ id, slug, use, versions }) =>
     Result.isFailure(admission(readersOf(use), reader))
       ? []
-      : Array.map(versions, ({ id, publishedAt, title }) => ({
+      : Array.map(versions, ({ publishedAt, title }) => ({
+          id,
           path: pathOf(slug),
           use,
-          version: id,
           label: textOf(title),
           publishedAt,
         })),
@@ -345,21 +389,55 @@ export interface PageLink {
   readonly path: string;
 }
 
+/** What somebody agrees to: the version since which the terms say what they do in the language that they read them in. */
+interface Agreed {
+  readonly version: PageVersionId;
+  readonly language: Language;
+}
+
 /** The pages that stand around every page for a reader. */
 export interface Linked extends Readonly<Record<PagePlace, ReadonlyArray<PageLink>>> {
-  readonly terms: (PageLink & { readonly version: PageVersionId }) | null;
+  readonly terms: (PageLink & Agreed) | null;
   readonly privacy: PageLink | null;
 }
+
+/** What was published last of a page as the terms of service, or before a certain version. */
+const lastKept = Effect.fnUntraced(function* (pageId: OwnPageId, before?: number) {
+  const { read } = yield* Database;
+  return yield* read.query.pageVersions.findFirst({
+    columns: { id: true, number: true, title: true, blocks: true },
+    where: { pageId, isKept: true, ...(before === undefined ? {} : { number: { lt: before } }) },
+    orderBy: newestFirst,
+  });
+});
+
+/** What a reader agrees to with the terms as they are now. They are read version by version, as most say something new. */
+const agreed = Effect.fnUntraced(function* (pageId: OwnPageId, reader: Reader) {
+  const newest = yield* known(lastKept(pageId));
+  // Where nothing is in their language, they read all of it in that of the title.
+  const language = Array.contains(languagesIn(newest), reader.language)
+    ? reader.language
+    : (yield* reading(reader.language))(newest.title).language;
+  const textOf = yield* reading(language);
+  const since = yield* Stream.paginate(newest, (version) =>
+    Effect.map(lastKept(pageId, version.number), (before) => [
+      [version.id],
+      before !== undefined && saysSame(version, before, textOf) ? Option.some(before) : Option.none(),
+    ]),
+  ).pipe(Stream.runLast);
+  return { version: Option.getOrElse(since, () => newest.id), language } satisfies Agreed;
+});
 
 export const linked = Effect.fn("OwnPages.linked")(function* (reader: Reader) {
   const pages = yield* inUse(reader);
   const placed = (where: PagePlace) =>
     Array.filter(pages, ({ use }) => use._tag === "Ordinary" && Array.contains(use.places, where));
   const only = (tag: PageUse["_tag"]) => Option.getOrNull(Array.findFirst(pages, ({ use }) => use._tag === tag));
+  const terms = only("Terms");
   return {
     menu: placed("menu"),
     footer: placed("footer"),
-    terms: only("Terms"),
+    terms: terms === null ? null : { ...terms, ...(yield* agreed(terms.id, reader)) },
     privacy: only("Privacy"),
   } satisfies Linked;
 });

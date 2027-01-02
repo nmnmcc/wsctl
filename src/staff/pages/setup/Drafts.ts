@@ -215,6 +215,8 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
     writtenLabel,
     isWrong = () => false,
     wrongLabel = "",
+    changed = [],
+    changedLabel = "",
   }: {
     readonly language: Language;
     readonly written: ReadonlyArray<Language>;
@@ -222,6 +224,9 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
     /** What is wrong in a language that is not open would not be seen otherwise. */
     readonly isWrong?: (language: Language) => boolean;
     readonly wrongLabel?: string;
+    /** In which readers do not find yet what is kept. */
+    readonly changed?: ReadonlyArray<Language>;
+    readonly changedLabel?: string;
     /** An address opens a language for those as well who may not change anything, as a button in their form does nothing. */
     readonly open: (language: Language) => { readonly href: string } | { readonly onPress: M };
   },
@@ -237,9 +242,13 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
         label: endonymOf(value),
         mark: Array.contains(wrong, value)
           ? { icon: "warning" as const, label: wrongLabel }
-          : Array.isReadonlyArrayEmpty(wrong) && Array.contains(written, value)
-            ? { icon: "check" as const, label: writtenLabel }
-            : undefined,
+          : !Array.isReadonlyArrayEmpty(wrong)
+            ? undefined
+            : Array.contains(changed, value)
+              ? { icon: "edit" as const, label: changedLabel }
+              : Array.contains(written, value)
+                ? { icon: "check" as const, label: writtenLabel }
+                : undefined,
         isCurrent: value === language,
         ...open(value),
       })),
@@ -255,7 +264,7 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
 export const TextTabs = <M, Whole extends object, C extends View.Children<M>>(
   h: Html.H<M>,
   words: Wording,
-  { setup: { ownTemplates: own } }: StaffTexts,
+  { catalog: { products }, setup: { ownTemplates: own } }: StaffTexts,
   form: Parts<Whole>,
   {
     cells,
@@ -263,6 +272,7 @@ export const TextTabs = <M, Whole extends object, C extends View.Children<M>>(
   }: {
     readonly language: Language;
     readonly open: (language: Language) => { readonly href: string };
+    readonly changed?: ReadonlyArray<Language>;
     readonly cells: ReadonlyArray<Pick<Form.Cell<InEach<string>, Whole>, "path" | "value">>;
   },
   ...panel: C
@@ -276,6 +286,7 @@ export const TextTabs = <M, Whole extends object, C extends View.Children<M>>(
       writtenLabel: own.hasText,
       isWrong: (each) => Array.some(cells, ({ path }) => form.problem(`${path}.${each}`) !== undefined),
       wrongLabel: own.incomplete,
+      changedLabel: products.unpublishedChanges,
     },
     ...panel,
   );

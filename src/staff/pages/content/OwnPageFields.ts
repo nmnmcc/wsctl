@@ -84,6 +84,7 @@ export const PageSheet = <M, Aside extends View.Children<M>[number]>(
   form: Parameters<typeof TextTabs<M, Written, []>>[3] & { readonly whole: Form.Cell<Written, Written> },
   {
     aside,
+    changed,
     choices,
     language,
     open,
@@ -91,6 +92,8 @@ export const PageSheet = <M, Aside extends View.Children<M>[number]>(
   }: {
     readonly language: Language;
     readonly open: (language: Language) => { readonly href: string };
+    /** The languages in which it says something else than what readers find. */
+    readonly changed: ReadonlyArray<Language>;
     readonly choices: PageChoices;
     readonly pictures: ReadonlyArray<Ready>;
     /** How readers will find it. */
@@ -126,6 +129,7 @@ export const PageSheet = <M, Aside extends View.Children<M>[number]>(
       TextTabs(h, words, texts, form, {
         language,
         open,
+        changed,
         cells: [
           fields.cell("title"),
           ...Array.flatMap(Form.entriesOf(blocks), ({ path, set, value }) =>

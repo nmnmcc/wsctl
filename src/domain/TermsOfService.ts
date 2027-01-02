@@ -5,7 +5,7 @@ import { Language } from "./Language.ts";
 
 /** What says which terms somebody has read. Whoever accepts them sends it back as it came. */
 export const TermsMark = Schema.Struct({
-  /** The version of them, or their address if they are elsewhere. */
+  /** The version since which they say what they do in this language, or their address if they are elsewhere. */
   version: Schema.String.check(Schema.isMaxLength(2_000)),
   /** The language that they were read in. */
   language: Language,

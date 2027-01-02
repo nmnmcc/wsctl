@@ -45,6 +45,8 @@ export const content: StaffTexts["content"] = {
     publishedAt: "公開",
     versions: "公開した版",
     acceptances: "同意数",
+    changedIn: "変更した言語",
+    partly: (changed, same) => `変更あり：${changed}。変更なし、以前の版のまま：${same}`,
     placement: "アドレスと閲覧者",
   },
   articles: {

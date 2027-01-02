@@ -55,6 +55,8 @@ export const OwnPage = Html.component({
       const { texts, visit, words } = h.reads;
       const { page: own } = texts.content;
       const { params, search } = h.props.route;
+      // Each language has versions of its own, so whoever goes from one to another stays in theirs.
+      const inTheirs = Struct.pick(search, ["in"]);
       const dayOf = (one: { readonly publishedAt: Parameters<typeof words.format.dayOf>[0] }) =>
         words.format.day(words.format.dayOf(one.publishedAt));
       return LoadedPage(h, words, h.queries.page, ({ blocks, searchTexts, title, version, versions, ...shown }) => {
@@ -82,7 +84,9 @@ export const OwnPage = Html.component({
                 Notice(
                   h,
                   "info",
-                  h.a.attr("href", CustomerRoute.OwnPage.href({ params })).children(own.newest(dayOf(newest))),
+                  h.a
+                    .attr("href", CustomerRoute.OwnPage.href({ params, search: inTheirs }))
+                    .children(own.newest(dayOf(newest))),
                 ),
               ...Array.map(blocks, (block, index) => {
                 const key = `${index}`;
@@ -106,7 +110,7 @@ export const OwnPage = Html.component({
                     Array.map(versions, (one) => ({
                       key: `${one.number}`,
                       name: `${texts.content.help.version(words.format.number(one.number))} · ${dayOf(one)}`,
-                      href: CustomerRoute.OwnPage.href({ params, search: { version: one.number } }),
+                      href: CustomerRoute.OwnPage.href({ params, search: { ...inTheirs, version: one.number } }),
                       isCurrent: one.number === version,
                     })),
                   ),
