@@ -1,6 +1,6 @@
 /** What a page did and how it is, for whoever has to find out why a test failed that runs once in a hundred times. */
-import { Array, Effect, Exit, MutableRef, Option, String } from "effect";
-import type { CDPSession, Page, Request } from "playwright-core";
+import { Array, Effect, Exit, HashMap, MutableRef, Option, Result, String } from "effect";
+import type { Browser, CDPSession, Page, Request } from "playwright-core";
 
 interface Requests {
   readonly open: ReadonlyArray<Request>;
@@ -51,10 +51,13 @@ const most = { deeds: 40, text: 800, calls: 12, code: 80 };
 const answered = <A>(ask: () => Promise<A>) =>
   Effect.promise(ask).pipe(Effect.timeout("3 seconds"), Effect.exit, Effect.map(Exit.getSuccess));
 
+const isChromium = (browser: Browser) => browser.browserType().name() === "chromium";
+
 /** A page that is busy for ever answers only a debugger that was there before, and only Chromium lets us have one. */
 const debuggerOf = Effect.fnUntraced(function* (page: Page) {
   const context = page.context();
-  if (context.browser()?.browserType().name() !== "chromium") return Option.none();
+  const browser = context.browser();
+  if (browser === null || !isChromium(browser)) return Option.none();
   const session = yield* Effect.promise(() => context.newCDPSession(page));
   // A page that may run no scripts refuses, and none can keep it from answering.
   return Option.as(yield* answered(() => session.send("Debugger.enable")), session);
@@ -103,6 +106,31 @@ const busyWith = Effect.fnUntraced(function* (session: CDPSession) {
   return Array.join(["This script runs in it:", ...told], "\n    ");
 });
 
+/** How long each process of a browser has worked until now, in seconds. It is the browser that says so, not one of its pages. */
+const workIn = (browser: Browser) =>
+  answered(() =>
+    browser
+      .newBrowserCDPSession()
+      .then((session) => session.send("SystemInfo.getProcessInfo"))
+      .then(({ processInfo }) => processInfo),
+  );
+
+/** What a browser does while a page does not answer that had no debugger, which could tell more. */
+const busyIn = Effect.fnUntraced(function* (page: Page) {
+  const browser = page.context().browser();
+  if (browser === null || !isChromium(browser)) return "";
+  const before = yield* workIn(browser);
+  yield* Effect.sleep("1 second");
+  const after = yield* workIn(browser);
+  if (Option.isNone(before) || Option.isNone(after)) return "The browser does not answer either.";
+  const begun = HashMap.fromIterable(Array.map(before.value, ({ cpuTime, id }) => [id, cpuTime]));
+  const working = Array.filterMap(after.value, ({ cpuTime, id, type }) => {
+    const took = cpuTime - Option.getOrElse(HashMap.get(begun, id), () => 0);
+    return took > 0.1 ? Result.succeed(`${type} for ${took.toFixed(1)} s`) : Result.failVoid;
+  });
+  return `Of ${after.value.length} processes of the browser these worked in the last second: ${Array.join(working, ", ") || "none"}.`;
+});
+
 /** What stands in the fields is not in the text of a page. */
 const look = `(() => {
   const held = (field) => (field.matches("[type=checkbox], [type=radio]") ? field.checked : field.value);
@@ -143,7 +171,7 @@ export const telling = Effect.fnUntraced(function* (
       const shown = yield* answered(() => page.evaluate<string>(look));
       const state = Option.isSome(shown)
         ? shown.value
-        : `no answer. ${Option.isSome(session) ? yield* busyWith(session.value) : ""}`;
+        : `no answer. ${Option.isSome(session) ? yield* busyWith(session.value) : yield* busyIn(page)}`;
       const waiting = Array.map(MutableRef.get(requests).open, (request) =>
         isAnswered(request) ? `${request.url()} (answered)` : request.url(),
       );
