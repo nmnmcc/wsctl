@@ -45,6 +45,8 @@ export const ModuleLogEntry = Schema.Struct({
   /** The server that was asked, as several can have the same panel. */
   server: Schema.NullOr(Schema.Struct({ id: ServerId, name: Schema.String })),
   action: Schema.String,
+  /** Who has begun what it came of. Without anybody wsctl has asked by itself. */
+  by: Schema.NullOr(Schema.Struct(Struct.pick(ActivityEntry.fields, ["actor", "name", "program"]))),
   failed: Schema.Boolean,
   /** How long the answer took, in milliseconds. What another system tells by itself took none. */
   took: Schema.NullOr(Schema.Int),
@@ -54,11 +56,9 @@ export type ModuleLogEntry = typeof ModuleLogEntry.Type;
 
 /** One of the times that a system was asked the same about the same records. */
 export const CallAttempt = Schema.Struct({
-  ...Struct.pick(ModuleLogEntry.fields, ["id", "failed", "took", "createdAt"]),
+  ...Struct.pick(ModuleLogEntry.fields, ["id", "failed", "took", "createdAt", "by"]),
   /** What was said against it, in one line. */
   problem: Schema.NullOr(Schema.String),
-  /** Who has begun what it came of. Without anybody wsctl has asked by itself. */
-  by: Schema.NullOr(Schema.Struct(Struct.pick(ActivityEntry.fields, ["actor", "name", "program"]))),
 });
 export type CallAttempt = typeof CallAttempt.Type;
 

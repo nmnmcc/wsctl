@@ -12,7 +12,6 @@ import { Jwk } from "effect/jose";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
-import { plainOf } from "#domain/Markdown";
 import type { NetworkMessage } from "#domain/Message";
 import type { BrowserChoice, PushNotice } from "#domain/Pushes";
 
@@ -24,7 +23,7 @@ import { shown } from "./look/Address.ts";
 import * as Pushing from "./modules/Pushing.ts";
 import { Account, asked, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
-import { networkIssuePage, Site } from "./Site.ts";
+import { networkIssuePage, plainReader, Site } from "./Site.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
 const { customers, pushBrowsers, pushKeys } = tables;
@@ -132,6 +131,7 @@ const issueOf = Match.type<NetworkMessage>().pipe(
   Match.tagsExhaustive({
     IssueTold: Effect.fnUntraced(function* ({ updateId: id }) {
       const { read } = yield* Database;
+      const plain = yield* plainReader;
       const { body, issue, status } = yield* asked(
         read.query.issueUpdates.findFirst({ where: { id }, with: { issue: true } }),
       );
@@ -139,7 +139,7 @@ const issueOf = Match.type<NetworkMessage>().pipe(
         issue,
         title: ({ messages, translate }: Wording) =>
           messages.feed.issue(translate(issue.title), messages.vocabulary.issueStatus[status]),
-        body: ({ translate }: Wording) => plainOf(translate(body)),
+        body: ({ translate }: Wording) => plain(translate(body)),
       };
     }),
     WorkAhead: Effect.fnUntraced(function* ({ issueId: id }) {
@@ -156,6 +156,7 @@ const issueOf = Match.type<NetworkMessage>().pipe(
     }),
     IssueSummary: Effect.fnUntraced(function* ({ issueId: id }) {
       const { read } = yield* Database;
+      const plain = yield* plainReader;
       const { body, issue } = yield* asked(
         read.query.issueSummaries.findFirst({
           where: { issueId: id, publishedAt: { isNotNull: true } },
@@ -165,7 +166,7 @@ const issueOf = Match.type<NetworkMessage>().pipe(
       return {
         issue,
         title: ({ translate }: Wording) => translate(issue.title),
-        body: ({ translate }: Wording) => plainOf(translate(body)),
+        body: ({ translate }: Wording) => plain(translate(body)),
       };
     }),
   }),

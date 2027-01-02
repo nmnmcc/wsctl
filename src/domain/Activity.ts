@@ -29,6 +29,7 @@ import {
   InvoiceId,
   NetworkIssueId,
   OrderId,
+  OwnPageId,
   ProductId,
   ProjectId,
   QuoteId,
@@ -147,7 +148,10 @@ export const RecordKind = Schema.Literals([
   "admin",
   "affiliate",
   "announcement",
+  /** The key of an administrator. */
   "apiKey",
+  /** The key that a customer has made for the account. */
+  "accountKey",
   "article",
   "ownPage",
   "block",
@@ -256,6 +260,10 @@ export const DomainChange = changeOf(DomainField);
 export type DomainChange = typeof DomainChange.Type;
 export const ProfileChange = changeOf(ProfilePart);
 export type ProfileChange = typeof ProfileChange.Type;
+
+/** A key that another one takes the place of, and until when it works on. */
+const KeyReplaced = Schema.Struct({ name: Text, until: CalendarDate });
+export type KeyReplaced = typeof KeyReplaced.Type;
 
 /** The record that it is about is named, so that the history of that has it too. */
 const Todo = {
@@ -842,7 +850,8 @@ export const Activity = Schema.TaggedUnion({
   ApplicationWithdrawn: { name: Text },
   ApplicationSecretRenewed: { name: Text },
   /** A key of the API got a successor, and works on until then. */
-  ApiKeyReplaced: { name: Text, until: CalendarDate },
+  ApiKeyReplaced: KeyReplaced.fields,
+  AccountKeyReplaced: KeyReplaced.fields,
   /** Staff put a new key into the place of all with which wsctl signs for other programs. */
   SigningKeyReplaced: {},
   /** An administrator has made an address at which calendar programs read their calendar, or ended it. */
@@ -916,6 +925,12 @@ export const Activity = Schema.TaggedUnion({
     /** The ID of what it says since then, if what it said before is kept. */
     versionId: Schema.optionalKey(StaffNoteVersionId),
   },
+  /** Staff have begun a page of the operator, which nobody else reads yet. */
+  PageAdded: { pageId: OwnPageId, name: Text },
+  /** Readers find a page as it was written. What it says is a version of its own, and keeps its number. */
+  PagePublished: { pageId: OwnPageId, name: Text, number: Schema.Int },
+  /** Nobody but staff reads a page any more. */
+  PageWithdrawn: { pageId: OwnPageId, name: Text },
   /** A file that customers can have has got a version. */
   VersionReleased: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },
   /** Nobody but staff can have a version of a file any more, or everybody again for whom the file is. */

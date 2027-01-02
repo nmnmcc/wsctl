@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { Array, Context, Effect, Equal, Option, Result, Struct } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
-import type { Activity, RecordKind } from "#domain/Activity";
+import type { Activity } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { OwnPageId, PageVersionId, ProductGroupId } from "#domain/Ids";
 import {
@@ -27,18 +27,16 @@ import { actingAdmin } from "./Actor.ts";
 import { freeSlug } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { admission, type Reader, reading } from "./Readers.ts";
 
 const { ownPages, pageVersions } = tables;
 
 /** Writes into the log what was done to a page, by its title in the operator's own language. */
-const log = Effect.fnUntraced(function* (
-  change: Extract<Activity, { readonly record: RecordKind }>["_tag"],
-  title: Translated,
-) {
+const log = Effect.fnUntraced(function* (title: Translated, done: (name: string) => Activity) {
   const { translate } = yield* officeWording;
-  yield* audit({ _tag: change, record: "ownPage", name: translate(title) });
+  yield* audit(done(translate(title)));
 });
 
 const textsOf = (row: PageTexts): PageTexts => Struct.pick(row, ["title", "blocks", "searchTexts"]);
@@ -134,17 +132,26 @@ export const add = Effect.fn("OwnPages.add")(function* ({ title, use }: NewPage)
         .returning({ id: ownPages.id }),
     ),
   );
-  yield* log("RecordSaved", title);
+  yield* log(title, (name) => ({ _tag: "PageAdded", pageId: id, name }));
   return id;
 });
 
-const change = Effect.fnUntraced(function* (id: OwnPageId, values: Partial<typeof ownPages.$inferInsert>) {
+const change = Effect.fnUntraced(function* (
+  id: OwnPageId,
+  values: Partial<typeof ownPages.$inferInsert>,
+  done: (name: string) => Activity,
+) {
   const writer = yield* Writer;
   const { title } = yield* asked(
     first(writer.update(ownPages).set(values).where(eq(ownPages.id, id)).returning({ title: ownPages.title })),
   );
-  yield* log("RecordSaved", title);
+  yield* log(title, done);
 });
+
+const saved = (name: string): Activity => ({ _tag: "RecordSaved", record: "ownPage", name });
+const published =
+  (pageId: OwnPageId, number: number) =>
+  (name: string): Activity => ({ _tag: "PagePublished", pageId, name, number });
 
 /** A page that nobody else changes meanwhile, with what was published of it last. */
 const locked = Effect.fnUntraced(function* (id: OwnPageId) {
@@ -154,24 +161,29 @@ const locked = Effect.fnUntraced(function* (id: OwnPageId) {
   return { page, newest };
 });
 
-/** Adds a version to a page, unless the last one says the same and can be read for as long as what it is for asks. */
+/**
+ * Adds a version to a page, unless the last one says the same and can be read for as long as what it is for asks. Says
+ * which of them is read from now on.
+ */
 const release = Effect.fnUntraced(function* (
   { id, use }: Pick<typeof ownPages.$inferSelect, "id" | "use">,
   texts: PageTexts,
   newest: typeof pageVersions.$inferSelect | undefined,
 ) {
   const isKept = keepsVersions(use);
-  if (!differs(texts, newest) && (newest?.isKept === true || !isKept)) return;
+  if (newest !== undefined && !differs(texts, newest) && (newest.isKept || !isKept)) return newest.number;
   const writer = yield* Writer;
   const { now: publishedAt } = yield* Office;
+  const number = (newest?.number ?? 0) + 1;
   yield* writer.insert(pageVersions).values({
     ...textsOf(texts),
     pageId: id,
-    number: (newest?.number ?? 0) + 1,
+    number,
     publishedAt,
     adminId: yield* actingAdmin,
     isKept,
   });
+  return number;
 });
 
 /** For whom a page is. What somebody has to accept or may want to know before, everyone can read. */
@@ -188,26 +200,34 @@ const readersOf = PageUse.match({
 export const place = Effect.fn("OwnPages.place")(function* (id: OwnPageId, { slug, use }: PagePlacement) {
   const { newest, page } = yield* locked(id);
   const isShown = page.isShown && !(keepsVersions(use) && readersOf(page.use) !== "everyone");
-  yield* change(id, { slug, use, isShown });
+  yield* change(id, { slug, use, isShown }, saved);
+  if (!isShown || newest === undefined) return;
   // What everyone reads already is from now on what it has become, and is kept as that.
-  if (isShown && newest !== undefined) yield* release({ id, use }, newest, newest);
+  const number = yield* release({ id, use }, newest, newest);
+  if (number !== newest.number) yield* log(newest.title, published(id, number));
 });
 
 /** Keeps what is written of a page. Readers see it once it is published. */
 export const write = Effect.fn("OwnPages.write")(function* (id: OwnPageId, texts: PageTexts) {
   const { now: savedAt } = yield* Office;
-  yield* change(id, { ...texts, savedAt });
+  yield* change(id, { ...texts, savedAt }, saved);
 });
 
-/** Has readers see what is written of a page, as a version of its own if it is something else than the last one. */
+/**
+ * Has readers see what is written of a page, as a version of its own if it is something else than the last one. A page that
+ * says nothing yet is not published, as a version stays for good if everyone may want to know what it has said.
+ */
 export const publish = Effect.fn("OwnPages.publish")(function* (id: OwnPageId) {
   const { newest, page } = yield* locked(id);
-  yield* release(page, page, newest);
-  yield* change(id, { isShown: true });
+  if (Array.isReadonlyArrayEmpty(page.blocks)) return yield* refuse("page_empty");
+  const number = yield* release(page, page, newest);
+  return yield* change(id, { isShown: true }, published(id, number));
 });
 
 /** Takes a page away from readers. What was accepted of it as terms of service can still be read by its version. */
-export const withdraw = (id: OwnPageId) => change(id, { isShown: false }).pipe(Effect.withSpan("OwnPages.withdraw"));
+export const withdraw = Effect.fn("OwnPages.withdraw")(function* (id: OwnPageId) {
+  yield* change(id, { isShown: false }, (name) => ({ _tag: "PageWithdrawn", pageId: id, name }));
+});
 
 /** Deletes a page, unless somebody has accepted it. */
 export const remove = Effect.fn("OwnPages.remove")(function* (id: OwnPageId) {
@@ -215,7 +235,7 @@ export const remove = Effect.fn("OwnPages.remove")(function* (id: OwnPageId) {
   const { title } = yield* asked(
     first(writer.delete(ownPages).where(eq(ownPages.id, id)).returning({ title: ownPages.title })),
   );
-  yield* log("RecordDeleted", title);
+  yield* log(title, (name) => ({ _tag: "RecordDeleted", record: "ownPage", name }));
 });
 
 /** The parts of a page for a reader. One whose products are gone is not there. */

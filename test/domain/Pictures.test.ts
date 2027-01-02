@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Option } from "effect";
 
 import { PictureId } from "#domain/Ids";
-import { markOf, pictureAt, pictureTypeOf, withAddresses } from "#domain/Pictures";
+import { markOf, pictureAt, pictureTypeOf } from "#domain/Pictures";
 
 const id = PictureId.make("0199aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee");
 const bytes = (...values: ReadonlyArray<number>) => new Uint8Array([...values, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -14,14 +14,6 @@ describe("Pictures", () => {
     for (const other of [`/pictures/${id}`, `pictures/${id}/x`, "pictures/1", `https://a.example/pictures/${id}`]) {
       assert.deepStrictEqual(pictureAt(other), Option.none(), other);
     }
-  });
-
-  it("get whole addresses only where a picture or a link stands", () => {
-    const text = `![a](pictures/${id}) pictures/${id} [b](pictures/${id}) ![c](pictures/x)`;
-    assert.strictEqual(
-      withAddresses(text, (picture) => `https://a.example/${picture}`),
-      `![a](https://a.example/${id}) pictures/${id} [b](https://a.example/${id}) ![c](pictures/x)`,
-    );
   });
 
   it("are told by their first bytes", () => {

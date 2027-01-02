@@ -21,7 +21,7 @@
 import { CreditReason } from "#domain/Credit";
 import type { Messages } from "#localization/Messages";
 
-export type { TicketChange } from "#domain/Activity";
+export type { KeyReplaced, TicketChange } from "#domain/Activity";
 export type { DailyTask } from "#domain/DailyWork";
 export { endonymOf } from "#domain/Language";
 export type { Taken } from "#domain/Payments";
