@@ -250,12 +250,21 @@ export const panelNow = (service: Parameters<typeof panelOf>[0]) =>
     Effect.catchTag(["ModuleError", "Refused"], () => Effect.undefined),
   );
 
+/** What the options of a service and its add-ons set, each by the name that the product gives it. */
+export const settingsOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
+  const product = (yield* Services.productOf(service)) ?? null;
+  return {
+    ...(yield* unchosenOf(service)),
+    ...(yield* PanelChoices.options(service, product)),
+    ...(yield* featuresOf(service, switched)),
+  };
+});
+
 /** The account of a service as its panel has to make it. */
 export const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
-  const product = (yield* Services.productOf(service)) ?? null;
   return {
     ...heldOf(service),
     owner: {
@@ -267,11 +276,7 @@ export const accountOf = Effect.fnUntraced(function* (service: Services.Service,
     password: Option.getOrElse(yield* Services.keptPassword(service), () => Redacted.make("")),
     sshKey: service.sshKey,
     quantity: service.quantity,
-    options: {
-      ...(yield* unchosenOf(service)),
-      ...(yield* PanelChoices.options(service, product)),
-      ...(yield* featuresOf(service, switched)),
-    },
+    options: yield* settingsOf(service, switched),
     addresses: yield* IpRanges.of(service.id),
     users: Predicate.isNull(service.serverId) ? [] : yield* PanelUsers.of(service.serverId, customer.id),
     claim: Predicate.isNull(service.serverId)

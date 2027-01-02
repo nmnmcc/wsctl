@@ -29,6 +29,7 @@ import * as HeldOrders from "#server/HeldOrders";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Pricing from "#server/Pricing";
 import * as Promotions from "#server/Promotions";
 import * as Quotes from "#server/Quotes";
 import * as ServiceChanges from "#server/ServiceChanges";
@@ -388,7 +389,8 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
             renewals: null,
             cycles: [],
             products: [],
-            domains: null,
+            ...Pricing.unconditional,
+            subject: { _tag: "Products" },
             startsOn: null,
             endsOn: null,
             maxUses: null,

@@ -383,8 +383,8 @@ const Recipient = Schema.TaggedUnion({ Customer: CustomerName.fields, Prospect: 
 /** How a quote gets on with its reader. */
 const reading = {
   /**
-   * How often its customer has opened it on the pages, where the same person counts once an hour. Whoever has no account
-   * gets it as a file, of which nobody knows that.
+   * How often its reader has opened it on the pages, where the same person counts once an hour. Nobody knows how often
+   * somebody opens the file that came with the mail.
    */
   openings: Schema.Int,
   openedAt: Schema.NullOr(Schema.DateTimeUtc),

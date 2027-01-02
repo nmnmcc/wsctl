@@ -179,9 +179,8 @@ export const Quotes = Html.component({
                       },
                       {
                         name: billing.quote.opened,
-                        // Of a draft there is nothing to open, and of a file nobody knows it.
-                        cell: (_, { openings, recipient, sentOn }) =>
-                          sentOn === null || recipient._tag === "Prospect" ? null : words.format.number(openings),
+                        // Of a draft there is nothing to open.
+                        cell: (_, { openings, sentOn }) => (sentOn === null ? null : words.format.number(openings)),
                       },
                       {
                         name: billing.quote.lastOpened,

@@ -7,9 +7,11 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import { Loaded } from "#components/Loaded";
 import { Figures, Part } from "#components/Record";
+import { saying } from "#components/Saying";
 import { Status } from "#components/Show";
 import { Within } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
+import { PictureId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { TranslationView } from "#domain/Translations";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -19,6 +21,7 @@ import { StaffRoute } from "../../routes.ts";
 import { translationMoods } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetPicture, ListPictures, newestOf, pictureOf } from "../content/PictureForm.ts";
 import { TextTabs } from "../setup/Drafts.ts";
 import { ContentInputs, textCells } from "./ContentInputs.ts";
 import {
@@ -32,6 +35,7 @@ import {
 } from "./Drafts.ts";
 import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { GetProductGroup } from "./Parts.ts";
+import { PictureUpload } from "./PictureUpload.ts";
 import { StorePreview } from "./StorePreview.ts";
 
 class ListTranslations extends UiHttpApi.QueryService<ListTranslations>()("staff/ListProductTranslations", {
@@ -57,15 +61,33 @@ const Progress = <M>(
   ]);
 };
 
+/** The picture that was added last, of which the form is told once it has been sent. */
+const Added = Schema.NullOr(PictureId);
+const Arriving = saying(Added);
+const Message = Schema.Struct({ added: PictureId });
+
 export const ProductContent = Html.component({
   name: "ProductContent",
   props: Schema.Struct({ route: StaffRoute.subset(["ProductContent"]) }),
-  model: Schema.Null,
-  message: Schema.Never,
+  model: Schema.Struct({ added: Added }),
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     ...frameQueries,
     translations: { query: ListTranslations, args: ({ props: { route } }) => ({ params: route.params }) },
+    pictures: {
+      query: ListPictures,
+      args: ({ reads: { visit } }) => (visit.sees("Pictures") ? { query: {} } : undefined),
+    },
+    /** The one that it is to have, which may be none of the newest. */
+    picture: {
+      query: GetPicture,
+      args: ({ queries: { draft, product }, reads: { visit } }) =>
+        Option.match(Option.all([AsyncResult.value(product), AsyncResult.value(draft)]), {
+          onNone: () => undefined,
+          onSome: ([{ pictureId }, { parts }]) => pictureOf(visit, { pictureId, ...parts }.pictureId),
+        }),
+    },
     /** The group in which it stands now, with what it has there. */
     group: {
       query: GetProductGroup,
@@ -79,16 +101,23 @@ export const ProductContent = Html.component({
   },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
+    init: () => ({ added: null }),
+    update: (_, { added }) => ({ added }),
+    view: (h, { added }) => {
       const { texts, visit, words } = h.reads;
       const { params, search } = h.props.route;
       const own = texts.catalog.products;
       const at = (next: typeof search) => StaffRoute.ProductContent.href({ params, search: { ...search, ...next } });
       return ProductPage(h, h.reads, h.queries, "ProductContent", ({ draft, groups, product }) => {
         const { id, place, status } = product;
-        const marks: Marks<never> = (parts) => Waiting(h, words, texts, id, draft, parts);
+        // Without a currency the store would take that of the country.
+        const currency =
+          search.currency ?? Option.getOrNull(Option.map(Array.head(visit.site.currencies), ({ code }) => code));
+        const pictures = Array.dedupeWith(
+          [...Option.toArray(AsyncResult.value(h.queries.picture)), ...newestOf(h.queries.pictures)],
+          (one, other) => one.id === other.id,
+        );
+        const marks: Marks<typeof Message.Type> = (parts) => Waiting(h, words, texts, id, draft, parts);
         return Loaded(h, words, h.queries.translations, (translations) => {
           const original = Array.findFirst(translations, ({ state }) => state === "original");
           const language: Language =
@@ -104,7 +133,7 @@ export const ProductContent = Html.component({
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
-              const { description, name } = form.whole.value;
+              const { description, label, name, pictureId, tagline } = form.whole.value;
               return fields.beside(
                 h.div
                   .class("over")
@@ -131,6 +160,28 @@ export const ProductContent = Html.component({
                       language,
                       original: Option.match(original, { onNone: () => language, onSome: Struct.get("language") }),
                       groups,
+                      picture: visit.sees("Pictures")
+                        ? {
+                            all: pictures,
+                            upload:
+                              visit.may("content.change") &&
+                              h.div.children(
+                                PictureUpload(h, {
+                                  props: {},
+                                  onEmit: { Added: ({ id: picked }) => ({ added: picked }) },
+                                }),
+                                form.control(h, "added", (within, tell) =>
+                                  Arriving(within, {
+                                    props: { said: added },
+                                    onEmit: {
+                                      Said: ({ said }) => tell(fields.cell("pictureId").set(said ?? pictureId)),
+                                    },
+                                    view: () => within.span.attr("hidden", ""),
+                                  }),
+                                ),
+                              ),
+                          }
+                        : null,
                       group: Option.getOrNull(AsyncResult.value(h.queries.group)),
                     },
                     marks,
@@ -145,14 +196,25 @@ export const ProductContent = Html.component({
                       Within(
                         h,
                         own.preview,
-                        Array.map(visit.site.currencies, ({ code }, index) => ({
+                        Array.map(visit.site.currencies, ({ code }) => ({
                           label: code,
-                          isCurrent: search.currency === undefined ? index === 0 : code === search.currency,
+                          isCurrent: code === currency,
                           href: at({ currency: code }),
                         })),
                       ),
                     StorePreview(h, {
-                      props: { id, language, currency: search.currency ?? null, name, description },
+                      props: {
+                        id,
+                        language,
+                        currency,
+                        typed: {
+                          name,
+                          tagline,
+                          label,
+                          description,
+                          picture: Option.getOrNull(Array.findFirst(pictures, (one) => one.id === pictureId)),
+                        },
+                      },
                     }),
                   ),
               );
@@ -166,6 +228,8 @@ export const ProductContent = Html.component({
     Component.provide([
       ...frameLayers,
       GetProductGroup.layer,
+      GetPicture.layer,
+      ListPictures.layer,
       ListTranslations.layer,
       SaveProductDraft.layer,
       UndoProductDraft.layer,

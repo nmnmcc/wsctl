@@ -105,6 +105,8 @@ const shapes = {
   plain_name: "letters a to z, digits and _, which begin with a letter",
   user_name: "letters A to Z, digits and . _ -, which begin with a letter or a digit",
   schedule: "five fields such as 0 3 * * *, of digits and * , / -",
+  license_key: "8 to 100 letters, digits, hyphens and underscores, with a letter or a digit at both ends",
+  license_prefix: "up to 12 capital letters and digits",
   key_name: "a name of letters, digits, spaces and . _ @ + -, which begins with a letter or a digit",
   ssh_key: "a public SSH key of the kind ssh-ed25519, or ssh-rsa with 2048 bits or more",
   statement_columns: "a column with the day, and one with the amount, or two with what came and what went",

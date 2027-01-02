@@ -15,7 +15,7 @@ import { sending, type StoredFile } from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { quoteFiles, quoteItems, quoteMessages, quotes } from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
-import { mailCustomer, mailStaff } from "./Jobs.ts";
+import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, asked, audit, first, known, Office } from "./Operation.ts";
 import * as Quotes from "./Quotes.ts";
@@ -56,8 +56,8 @@ const add = Effect.fnUntraced(function* (
 
 const wished = { Change: "QuoteChangeRequested", Again: "QuoteRenewalRequested" } as const;
 
-/** Writes for the customer, who waits for an answer since the first message that has none. */
-const ask = Effect.fnUntraced(function* (quote: Quotes.Quote, written: Omit<Written, "isStaff">) {
+/** Writes for whoever the quote is for, who waits for an answer since the first message that has none. */
+export const ask = Effect.fnUntraced(function* (quote: Quotes.Quote, written: Omit<Written, "isStaff">) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const messageId = yield* add(quote, { ...written, isStaff: false });
@@ -100,29 +100,32 @@ export const askForChange = Effect.fn("QuoteMessages.askForChange")(function* (
 });
 
 /** Asks for the same offer once more, as nobody can accept this one any longer. */
-export const askAgain = Effect.fn("QuoteMessages.askAgain")(function* (id: QuoteId) {
+export const askOnceMore = Effect.fn("QuoteMessages.askOnceMore")(function* (quote: Quotes.Quote) {
   const { today } = yield* Office;
-  const quote = yield* Quotes.received(id);
   yield* Quotes.unlessAccepted(quote);
-  yield* Quotes.unlessOrder(id);
+  yield* Quotes.unlessOrder(quote.id);
   const isOpen = quote.stage === "delivered" && !CalendarDate.isBefore(quote.validUntil, today);
   // Asking twice does not bring it sooner.
   if (isOpen || quote.askedAt !== null) return yield* Ledger.refuse(isOpen ? "quote_open" : "quote_asked");
   return yield* ask(quote, { message: "", wish: { _tag: "Again" } });
 });
 
-/** Answers a customer about a quote. */
+export const askAgain = (id: QuoteId) => Effect.flatMap(Quotes.received(id), askOnceMore);
+
+/** Answers whoever a quote is for, in a mail as well. */
 export const answer = Effect.fn("QuoteMessages.answer")((id: QuoteId, input: QuoteMessageInput) =>
   Quotes.withQuote(
     id,
     Effect.fnUntraced(function* (quote) {
       const { customerId, stage } = quote;
-      if (Predicate.isNull(customerId)) return yield* Ledger.refuse("quote_without_account");
       if (stage === "draft") return yield* Ledger.refuse("quote_not_sent");
       const writer = yield* Writer;
       const messageId = yield* add(quote, { ...input, isStaff: true });
       yield* writer.update(quotes).set({ askedAt: null }).where(eq(quotes.id, id));
-      yield* mailCustomer(customerId, { _tag: "QuoteMessage", messageId });
+      const message = { _tag: "QuoteMessage", messageId } as const;
+      yield* Predicate.isNull(customerId)
+        ? mail({ _tag: "Prospect", quoteId: id }, message)
+        : mailCustomer(customerId, message);
       return yield* audit({ _tag: "QuoteMessaged", ...Quotes.nameOf(quote) }, customerId);
     }),
   ),

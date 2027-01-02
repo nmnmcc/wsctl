@@ -15,7 +15,7 @@ import { ProductName } from "./Reference.ts";
 import { ChosenOption } from "./Services.ts";
 import { extensionOf, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { DomainExtra } from "./Vocabulary.ts";
+import { DomainExtra, DomainKind } from "./Vocabulary.ts";
 
 /** What a part of a bundle is, and what of it is chosen already. Customers choose the rest. */
 export const BundleContent = Schema.TaggedUnion({
@@ -31,7 +31,8 @@ export const BundleContent = Schema.TaggedUnion({
   },
   /** A domain, which the customer chooses. Where an extension or a way to come by it is listed, only those can be had. */
   Domain: {
-    ...Struct.pick(DomainsInPromotion.fields, ["extensions", "kinds"]),
+    extensions: DomainsInPromotion.fields.extensions,
+    kinds: Schema.UniqueArray(DomainKind),
     /** For how many years it is ordered. Nothing if that is for the customer to choose. */
     years: Schema.NullOr(Years),
     /** What it has beside its name. */

@@ -140,6 +140,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   SharedInvoices: null,
   TrackingLink: null,
   SharedPayment: null,
+  SharedQuote: null,
   SharedTransfer: null,
   Mandate: null,
   MethodLink: null,

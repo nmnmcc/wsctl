@@ -346,6 +346,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `已检测订单 ${order} 是否欺诈：满分 100，得分 ${format.number(score)}，等待员工处理`
       : `已检测订单 ${order} 是否欺诈：满分 100，得分 ${format.number(score)}，未见可疑`,
+  OrderHeld: ({ order }) => `订单 ${order} 按可疑订单规则等待员工处理`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `取消订单 ${order}` : `取消订单 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `将订单 ${order} 标记为欺诈`,
@@ -425,6 +426,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `向 ${to} 征求邮件转发的同意`,
   ForwardConsentGiven: ({ by }) => `${by} 已同意邮件转发`,
   ForwardConsentDeclined: ({ by }) => `${by} 已拒绝邮件转发`,
+  LicenseReleased: ({ service }) => `已将服务 ${service} 的许可证从其位置释放`,
+  LicenseKeyReplaced: ({ service }) => `已更换服务 ${service} 的许可证密钥`,
   PassGiven: ({ service, to, until }) => `向 ${to} 发送 ${service} 控制面板的链接，有效期至 ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `取消 ${to} 对 ${service} 控制面板的临时登录`,
   PassUsed: ({ by, service }) => `使用发给 ${by} 的链接登录 ${service} 的控制面板`,
@@ -554,6 +557,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `为账户所有者生成了报价单 ${quote}，有效期至 ${format.day(until)}`
       : `已将报价单 ${quote} 发送至 ${recipient}，有效期至 ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `将报价单 ${quote} 收入账户`,
   QuoteMessaged: ({ quote }) => `就报价单 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,

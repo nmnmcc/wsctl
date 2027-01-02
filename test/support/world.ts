@@ -166,6 +166,7 @@ import * as Enrolment from "#server/plugins/Enrolment";
 import * as Loader from "#server/plugins/Loader";
 import { Registry } from "#server/plugins/Registry";
 import { Postman } from "#server/Postman";
+import * as PriceSpans from "#server/PriceSpans";
 import * as Registration from "#server/Registration";
 import { Releases } from "#server/Releases";
 import { Leaks } from "#server/security/Leaks";
@@ -1925,6 +1926,7 @@ export const addProduct = ({ prices, setup = "payment", package: plan = "starter
       );
       const rows = Array.map(pricesOf(prices), (price) => ({ ...price, productId: product.id }));
       if (rows.length > 0) yield* writer.insert(tables.prices).values(rows);
+      yield* PriceSpans.note(product.id);
       return product.id;
     }),
   );

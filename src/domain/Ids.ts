@@ -335,6 +335,8 @@ export type PictureId = typeof PictureId.Type;
 export const PortraitId = id().pipe(Schema.brand("PortraitId"));
 export type PortraitId = typeof PortraitId.Type;
 
+export const PriceSpanId = id().pipe(Schema.brand("PriceSpanId"));
+export type PriceSpanId = typeof PriceSpanId.Type;
 export const PriceId = id().pipe(Schema.brand("PriceId"));
 export type PriceId = typeof PriceId.Type;
 
@@ -363,6 +365,12 @@ export type SiteCertificateId = typeof SiteCertificateId.Type;
 
 export const PassId = id().pipe(Schema.brand("PassId"));
 export type PassId = typeof PassId.Type;
+
+export const LicensePlaceId = id().pipe(Schema.brand("LicensePlaceId"));
+export type LicensePlaceId = typeof LicensePlaceId.Type;
+
+export const LicenseUseId = id().pipe(Schema.brand("LicenseUseId"));
+export type LicenseUseId = typeof LicenseUseId.Type;
 
 export const CartId = id().pipe(Schema.brand("CartId"));
 export type CartId = typeof CartId.Type;

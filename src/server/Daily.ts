@@ -607,6 +607,7 @@ const charges = part({
         chargesTried: true,
         gateway: true,
         payMethodId: true,
+        ways: true,
         payable: true,
         paid: true,
         credit: true,

@@ -21,9 +21,10 @@ import { OrdersApi } from "./Orders.ts";
 import { PaymentLinksApi } from "./PaymentLinks.ts";
 import { PlacesApi } from "./Places.ts";
 import { OwnProjectsApi } from "./Projects.ts";
+import { QuoteLinksApi } from "./QuoteLinks.ts";
 import { QuotesApi } from "./Quotes.ts";
 import { SecondStepsApi } from "./SecondSteps.ts";
-import { PassesApi, PasswordLinksApi, ServicesApi } from "./Services.ts";
+import { LicensesApi, PassesApi, PasswordLinksApi, ServicesApi } from "./Services.ts";
 import { type GroupsOf, inside, type Inside } from "./Side.ts";
 import { SiteToolsApi } from "./SiteTools.ts";
 import { StatementsApi } from "./Statements.ts";
@@ -51,6 +52,7 @@ const customer = HttpApi.make("customer")
     ContentApi,
     BillingApi,
     PaymentLinksApi,
+    QuoteLinksApi,
     MethodLinksApi,
     SharedInvoicesApi,
     MandatesApi,
@@ -64,6 +66,7 @@ const customer = HttpApi.make("customer")
     ServicesApi,
     SiteToolsApi,
     PassesApi,
+    LicensesApi,
     ForwardConsentsApi,
     PasswordLinksApi,
     DomainsApi,

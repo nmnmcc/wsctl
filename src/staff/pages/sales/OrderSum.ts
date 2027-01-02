@@ -98,22 +98,19 @@ export const OrderSum = <M>(
   const [totals, parts] = Array.partition(quote === null ? [] : sumsOf(quote, words), (sum) =>
     sum.isTotal ? Result.succeed(sum) : Result.fail(sum),
   );
+  const taken = (name: string, off: Amount.Amount, { currency }: CartQuote): Line => ({
+    name,
+    details: [],
+    amount: words.format.money({ amount: Amount.negate(off), currency }),
+    lacks: null,
+  });
   const lines: ReadonlyArray<Line> = [
     ...(quote === null ? [] : linesOf(words, quote, isUnnamed, sell.missing.domain)),
     ...Array.map(open, (name) => ({ name, details: [], amount: "", lacks: sell.missing.rest })),
+    ...(quote === null ? [] : Array.map(quote.bundles, ({ name, off }) => taken(name, off, quote))),
     ...(quote === null || quote.promotion === null
       ? []
-      : [
-          {
-            name: words.messages.document.discount,
-            details: [],
-            amount: words.format.money({
-              amount: Amount.negate(quote.promotion.off),
-              currency: quote.currency,
-            }),
-            lacks: null,
-          },
-        ]),
+      : [taken(words.messages.document.discount, quote.promotion.off, quote)]),
     ...(quote === null
       ? []
       : Array.map(quote.adjustments, ({ amount, reason }) => ({

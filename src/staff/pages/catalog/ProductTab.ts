@@ -24,6 +24,7 @@ import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { MatchInputs } from "./MatchInputs.ts";
 import { GetCatalogChoices, GetProductMatches, ListCurrencies, ListOptionGroups, ListProducts } from "./Parts.ts";
 import { PaymentInputs } from "./PaymentInputs.ts";
+import { PriceHistory } from "./PriceHistory.ts";
 import { ProductCharges } from "./ProductCharges.ts";
 import { ProductCommissions } from "./ProductCommissions.ts";
 import { UsagePricing } from "./UsagePricing.ts";
@@ -110,6 +111,7 @@ export const ProductTab = Html.component({
                 },
               }),
               tab === "ProductPrices" && UsagePricing(h, { props: { id } }),
+              route._tag === "ProductPrices" && status !== "draft" && PriceHistory(h, { props: { route } }),
               tab === "ProductPrices" && visit.site.affiliates && ProductCommissions(h, { props: { id } }),
             ),
         );

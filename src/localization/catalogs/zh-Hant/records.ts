@@ -347,6 +347,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `已偵測訂單 ${order} 是否為詐騙：滿分 100，得分 ${format.number(score)}，等待員工處理`
       : `已偵測訂單 ${order} 是否為詐騙：滿分 100，得分 ${format.number(score)}，未見可疑`,
+  OrderHeld: ({ order }) => `訂單 ${order} 依可疑訂單規則等待員工處理`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `取消訂單 ${order}` : `取消訂單 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,
@@ -426,6 +427,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `向 ${to} 徵求郵件轉寄的同意`,
   ForwardConsentGiven: ({ by }) => `${by} 已同意郵件轉寄`,
   ForwardConsentDeclined: ({ by }) => `${by} 已拒絕郵件轉寄`,
+  LicenseReleased: ({ service }) => `已將服務 ${service} 的授權從其位置釋放`,
+  LicenseKeyReplaced: ({ service }) => `已更換服務 ${service} 的授權金鑰`,
   PassGiven: ({ service, to, until }) => `向 ${to} 傳送 ${service} 控制面板的連結，有效期限至 ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `取消 ${to} 對 ${service} 控制面板的臨時登入`,
   PassUsed: ({ by, service }) => `使用傳送給 ${by} 的連結登入 ${service} 的控制面板`,
@@ -555,6 +558,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `為帳戶擁有者產生了報價單 ${quote}，有效期限至 ${format.day(until)}`
       : `已將報價單 ${quote} 寄送至 ${recipient}，有效期限至 ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `將報價單 ${quote} 收入帳戶`,
   QuoteMessaged: ({ quote }) => `就報價單 ${quote} 留言`,
   QuoteChangeRequested: ({ quote }) => `申請修改報價單 ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `重新申請報價單 ${quote}`,

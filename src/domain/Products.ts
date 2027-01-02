@@ -6,9 +6,10 @@ import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
-import { OptionGroupId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
+import { OptionGroupId, PictureId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
 import { IncludedDomain } from "./IncludedDomains.ts";
-import { ModuleName, PanelName, PanelPlan } from "./Modules.ts";
+import { LicenseTerms } from "./Licenses.ts";
+import { GatewayName, ModuleName, PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
 import { expects } from "./Problem.ts";
@@ -79,6 +80,8 @@ const ways = {
   Account: { plan: PanelPlan, serverGroup: OptionalLine },
   /** A change of the account that the service has that it is for. Only an add-on is set up like this. */
   Feature: { feature: Feature },
+  /** A key for software of the operator, whose program asks wsctl whether it may run. */
+  License: { terms: LicenseTerms },
 } as const;
 
 /** What is set up of a product, and where. */
@@ -119,12 +122,28 @@ const parts = {
   /** What has no place in the store is an add-on: it is sold with other products only. */
   place: Schema.NullOr(Place),
   name: TranslatedLine,
+  /** What it is in one line, which stands below its name. */
+  tagline: MaybeLine,
+  /** A few words that set it apart from the others of its group, such as "Most popular". */
+  label: MaybeLine,
   description: TranslatedNotes,
+  /** What the store shows beside its name. */
+  pictureId: Schema.NullOr(PictureId),
   kind: ProductKind,
   delivery: Delivery,
   /** Whether the service that it is for is suspended as well as long as the add-on is not paid. */
   suspendsParent: Schema.Boolean,
   payment: Payment,
+  /**
+   * Until when the store says by how much it is cheaper than before. What it cost before is the lowest price of the 30 days
+   * until it became cheaper, which wsctl has written down. Nothing is said without a day, or where it is not cheaper.
+   */
+  reducedUntil: Schema.NullOr(CalendarDate),
+  /**
+   * The only ways in which customers can pay for it, when they order it and whenever it is renewed. Without any, it is every
+   * way that is offered. One that staff have chosen for a service or an invoice pays it as well.
+   */
+  ways: Schema.Array(GatewayName).check(Schema.isUnique()),
   quantities: Quantities,
   setup: Setup,
   requireDomain: Schema.Boolean,
@@ -368,6 +387,8 @@ export const ProductEntry = Schema.Struct({
   feature: Schema.NullOr(Schema.String),
   /** Whether there is nothing to set up. Without this, staff set up what has neither a panel nor a feature. */
   needsNothing: Schema.Boolean,
+  /** Whether it makes keys for software. */
+  isLicense: Schema.Boolean,
   /** The certificate that a service is for, as its supplier calls it. */
   certificate: Schema.NullOr(Schema.String),
   /** The products that it can be added to. */

@@ -635,8 +635,8 @@
   .sidebar-head > .icon-button,
   .sidebar-new,
   .sidebar-foot,
-  .office .bar > .icon-button,
-  .bar-company {
+  .bar-company,
+  .dock {
     display: none;
   }
 }
@@ -780,6 +780,54 @@
 @media (width < 37.5rem) {
   .office {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    padding-block-end: var(--dock);
+  }
+  /* The areas that a thumb reaches, and the way to all others. */
+  .dock {
+    display: flex;
+    min-block-size: 3.5rem;
+    border-block-start: 1px solid var(--line);
+    background: var(--side);
+
+    @media (height >= 30rem) {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 4;
+    }
+
+    & > * {
+      position: relative;
+      flex: 1 1 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 0.125rem;
+      min-inline-size: max-content;
+      padding: 0.25rem 0.125rem;
+      border: 0;
+      background: none;
+      color: #acacac;
+      font: 400 var(--size-12) var(--face);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    & > :focus-visible {
+      outline-offset: -3px;
+    }
+    & > [aria-current] {
+      background: #fff;
+      color: #0a0a0a;
+    }
+    & .icon {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+    & .count {
+      position: absolute;
+      inset-block-start: 0.125rem;
+      inset-inline-start: calc(50% + 0.3125rem);
+    }
   }
   .office .bar {
     gap: 0;
@@ -1684,7 +1732,7 @@
   :root {
     color-scheme: light;
   }
-  :is(.sidebar, .bar, .foot, .toasts, .skip) {
+  :is(.sidebar, .bar, .dock, .foot, .toasts, .skip) {
     display: none;
   }
   .office {

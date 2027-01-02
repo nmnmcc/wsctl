@@ -26,7 +26,7 @@ const which = {
 const server = (quantities: Quantities): Parameters<typeof usual>[0] => ({
   addons: [],
   naming: "hostname",
-  offers: [{ cycle: "monthly", price: Amount.Amount.make(990), setupFee: Amount.zero }],
+  offers: [{ cycle: "monthly", price: Amount.Amount.make(990), setupFee: Amount.zero, before: null }],
   options: [],
   quantities,
   sources: [],
@@ -42,7 +42,7 @@ const orderedOf = (quantities: Quantities, quantity: number) =>
 
 describe("What is in the cart", () => {
   const called = { language: "en", text: "Storage" } as const;
-  const monthly = { cycle: "monthly", price: Amount.Amount.make(990), setupFee: Amount.zero } as const;
+  const monthly = { cycle: "monthly", price: Amount.Amount.make(990), setupFee: Amount.zero, before: null } as const;
   const large = OptionValueId.make("0198f000-0000-7000-8000-000000000005");
   const size = OptionId.make("0198f000-0000-7000-8000-000000000003");
   const backups = ProductId.make("0198f000-0000-7000-8000-000000000006");
@@ -144,7 +144,12 @@ describe("What was waited for", () => {
 
 const id = (number: number) => `0198f000-0000-7000-8000-${String.padStart(12, "0")(`${number}`)}`;
 const named = (text: string) => ({ text, language: "en" as const });
-const offer = (cycle: "annually" | "monthly") => ({ cycle, price: Amount.Amount.make(1200), setupFee: Amount.zero });
+const offer = (cycle: "annually" | "monthly") => ({
+  cycle,
+  price: Amount.Amount.make(1200),
+  setupFee: Amount.zero,
+  before: null,
+});
 const value = (number: number): StoreProduct["options"][number]["values"][number] => ({
   id: OptionValueId.make(id(number)),
   name: named(`${number}`),

@@ -384,6 +384,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Bestellung ${order} auf Betrug geprüft: ${format.number(score)} von 100, wartet auf das Team`
       : `Bestellung ${order} auf Betrug geprüft: ${format.number(score)} von 100, unauffällig`,
+  OrderHeld: ({ order }) => `Bestellung ${order} wartet nach den Regeln für auffällige Bestellungen auf das Team`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined
       ? `Bestellung ${order} storniert`
@@ -475,6 +476,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `${to} um Zustimmung zur E-Mail-Weiterleitung gebeten`,
   ForwardConsentGiven: ({ by }) => `${by} hat der E-Mail-Weiterleitung zugestimmt`,
   ForwardConsentDeclined: ({ by }) => `${by} hat die E-Mail-Weiterleitung abgelehnt`,
+  LicenseReleased: ({ service }) => `Lizenz des Dienstes ${service} von ihrem Ort gelöst`,
+  LicenseKeyReplaced: ({ service }) => `Lizenzschlüssel des Dienstes ${service} ersetzt`,
   PassGiven: ({ service, to, until }) =>
     `Link zur Verwaltungsoberfläche von ${service} an ${to} gesendet, gültig bis ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Zugang von ${to} zur Verwaltungsoberfläche von ${service} beendet`,
@@ -640,6 +643,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Angebot ${quote} für die Person erstellt, der das Konto gehört, gültig bis ${format.day(until)}`
       : `Angebot ${quote} an ${recipient} gesendet, gültig bis ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Angebot ${quote} ins Konto übernommen`,
   QuoteMessaged: ({ quote }) => `Nachricht zu Angebot ${quote} geschrieben`,
   QuoteChangeRequested: ({ quote }) => `Änderung von Angebot ${quote} gewünscht`,
   QuoteRenewalRequested: ({ quote }) => `Angebot ${quote} erneut angefragt`,

@@ -19,7 +19,7 @@ import {
   type FoundSoFar,
   joined,
   type Narrowing,
-  type Offer,
+  type ProductOffer,
   Storefront,
   StoreProduct,
 } from "#domain/Store";
@@ -34,6 +34,7 @@ import * as Ledger from "#server/Ledger";
 import { Registries } from "#server/modules/Registries";
 import { inquiry, operation } from "#server/Operation";
 import * as Options from "#server/Options";
+import * as Pricing from "#server/Pricing";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Promotions from "#server/Promotions";
 import * as PromotionSales from "#server/PromotionSales";
@@ -62,7 +63,12 @@ const monthly = (price: number) => ({
   setupFee: zero,
 });
 
-const offer = (cycle: Cycle, price: number): Offer => ({ cycle, price: Amount.make(price), setupFee: zero });
+const offer = (cycle: Cycle, price: number, before: number | null = null): ProductOffer => ({
+  cycle,
+  price: Amount.make(price),
+  setupFee: zero,
+  before: before === null ? null : Amount.make(before),
+});
 
 /** When the first product ends that somebody orders today. */
 const termFor = (visitor: Shoppers.Visitor) =>
@@ -88,7 +94,8 @@ const promotion: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
-  domains: null,
+  ...Pricing.unconditional,
+  subject: { _tag: "Products" },
   startsOn: null,
   endsOn: null,
   maxUses: null,
@@ -460,7 +467,9 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
           ],
         ],
       );
-      assert.deepStrictEqual(shown.addons[0]?.offers, [{ with: "monthly", ...offer("monthly", 300) }]);
+      const { before, ...own } = offer("monthly", 300);
+      assert.isNull(before);
+      assert.deepStrictEqual(shown.addons[0]?.offers, [{ with: "monthly", ...own }]);
 
       yield* operation(Writer.use((writer) => writer.update(tables.products).set({ status: "retired" })));
       assert.strictEqual((yield* Effect.flip(inquiry(Store.product(Slug.make("plan-1"), guest))))._tag, "NotFound");
@@ -747,7 +756,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       yield* operation(World.addExtension(".net", { registrar: "namesilo" }));
       const { id } = yield* World.addCustomer();
       yield* addPromotion("NAMES", {
-        domains: { extensions: [Extension.make(".com")], kinds: ["register"], years: [1] },
+        subject: { _tag: "Domains", extensions: [Extension.make(".com")], kinds: ["register"], years: [1] },
       });
       const promoted = PromotionCode.make("NAMES");
       const domains = [World.cartDomain("one.com"), World.cartDomain("two.net")];

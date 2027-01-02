@@ -1,0 +1,158 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6afd13fb-fcd9-46fb-a688-4394a9722df9",
+  "prevIds": [
+    "26f1ab6a-8fd9-499d-be74-7a68a82860c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "tagline"
+      ],
+      "writes": [
+        "s|col|public.products.tagline",
+        "n|col|public.products.tagline",
+        "e|col|public.products.tagline"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "label"
+      ],
+      "writes": [
+        "s|col|public.products.badge",
+        "n|col|public.products.badge",
+        "e|col|public.products.badge"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "picture_id"
+      ],
+      "writes": [
+        "s|col|public.products.picture_id",
+        "n|col|public.products.picture_id",
+        "e|col|public.products.picture_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_picture_id_pictures_id_fkey",
+        "n|fk|public.products.products_picture_id_pictures_id_fkey",
+        "e|fk|public.products.products_picture_id_pictures_id_fkey",
+        "n|con|public.products.products_picture_id_pictures_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.pictures",
+        "n|sch|public",
+        "n|col|public.products.picture_id",
+        "n|col|public.pictures.id",
+        "e|uniqueness|public.pictures.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "tagline",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "label",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "picture_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_picture_id_pictures_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "picture_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pictures",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

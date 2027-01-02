@@ -1,5 +1,5 @@
 /** One promotion: what it takes off and to whom, when it was used, for what, and what that brought in. */
-import { Array, Number, Option, Schema, Struct } from "effect";
+import { Array, Number, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -13,7 +13,7 @@ import { Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
-import { PromotionId } from "#domain/Ids";
+import { type ProductId, PromotionId } from "#domain/Ids";
 import type { PromotionUse, PromotionView } from "#domain/Promotions";
 import type { SiteView } from "#domain/Site";
 
@@ -25,7 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCatalogChoices, ListProducts } from "./Parts.ts";
 import { GetPromotion } from "./PromotionForm.ts";
-import { domainsOf, lastingOf, periodOf, PromotionState } from "./PromotionParts.ts";
+import { lastingOf, periodOf, PromotionState, subjectOf } from "./PromotionParts.ts";
 import { latest, LatestOrders, SoldTable, Span } from "./UseParts.ts";
 
 class GetPromotionUse extends UiHttpApi.QueryService<GetPromotionUse>()("staff/GetPromotionUse", {
@@ -68,13 +68,17 @@ const Menu = More.make("PromotionDeeds", PromotionId, {
   }),
 });
 
-/** The link that brings the code into the store, to what it is for. */
-const linkWith = ({ url }: Pick<SiteView, "url">, { code, domains }: PromotionView): string => {
+/** The link that brings the code into the store, to what it is for. A change of a service is ordered where that is. */
+const linkWith = ({ url }: Pick<SiteView, "url">, { code, subject }: PromotionView): string | null => {
   const search = { promotion: code };
-  return new URL(
-    domains === null ? CustomerRoute.Store.href({ search }) : CustomerRoute.DomainSearch.href({ search }),
-    url,
-  ).href;
+  return subject._tag === "Changes"
+    ? null
+    : new URL(
+        subject._tag === "Products"
+          ? CustomerRoute.Store.href({ search })
+          : CustomerRoute.DomainSearch.href({ search }),
+        url,
+      ).href;
 };
 
 export const Promotion = Html.component({
@@ -119,9 +123,11 @@ export const Promotion = Html.component({
       ];
 
       const conditions = (promotion: PromotionView) => {
-        const named = Array.filter(Option.getOrElse(AsyncResult.value(products), Array.empty), ({ id }) =>
-          Array.contains(promotion.products, id),
-        );
+        const namesOf = (ids: ReadonlyArray<ProductId>) =>
+          Array.flatMap(Option.getOrElse(AsyncResult.value(products), Array.empty), ({ id, name }) =>
+            Array.contains(ids, id) ? [words.translate(name)] : [],
+          );
+        const { minimum, needs, needsPresent } = promotion;
         const groups = Array.filter(
           Option.match(AsyncResult.value(choices), {
             onNone: () => [],
@@ -130,24 +136,32 @@ export const Promotion = Html.component({
           ({ id }) => Array.contains(promotion.groups, id),
         );
         const { yes } = messages.common;
+        const link = linkWith(visit.site, promotion);
         return Part(
           h,
           { title: own.limits },
           Facts(h, [
-            [
-              own.appliesTo,
-              promotion.domains !== null
-                ? domainsOf(words, catalog, promotion.domains)
-                : Array.isReadonlyArrayEmpty(promotion.products)
-                  ? own.allProducts
-                  : format.list(Array.map(named, ({ name }) => words.translate(name))),
-            ],
+            [own.appliesTo, subjectOf(words, catalog, promotion.subject, namesOf(promotion.products))],
             [
               own.cycles,
               Array.isReadonlyArrayEmpty(promotion.cycles)
                 ? null
                 : format.list(Array.map(promotion.cycles, (cycle) => messages.vocabulary.cycle[cycle])),
             ],
+            [
+              own.minimum,
+              minimum === null
+                ? null
+                : format.list(
+                    Array.flatMap(visit.site.currencies, (currency) =>
+                      Option.toArray(
+                        Option.map(Record.get(minimum, currency.code), (amount) => format.money({ amount, currency })),
+                      ),
+                    ),
+                  ),
+            ],
+            [own.needs, Array.isReadonlyArrayEmpty(needs) ? null : format.list(namesOf(needs))],
+            [own.needsPresent, Array.isReadonlyArrayNonEmpty(needs) && needsPresent ? yes : null],
             [
               titles.CustomerGroups,
               Array.isReadonlyArrayEmpty(groups) ? null : format.list(Array.map(groups, ({ name }) => name)),
@@ -159,14 +173,16 @@ export const Promotion = Html.component({
             // Whoever follows it has the code in the cart.
             [
               own.link,
-              Copyable(h, {
-                props: {
-                  text: linkWith(visit.site, promotion),
-                  label: words.messages.common.copyLink,
-                  look: "text",
-                  about: promotion.code,
-                },
-              }),
+              link === null
+                ? null
+                : Copyable(h, {
+                    props: {
+                      text: link,
+                      label: words.messages.common.copyLink,
+                      look: "text",
+                      about: promotion.code,
+                    },
+                  }),
             ],
           ]),
         );

@@ -539,6 +539,8 @@ export const ServiceView = Schema.Struct({
   /** The custom fields of its product with what was filled in, as far as the reader sees them. */
   fields: Schema.Array(FilledField),
   options: Schema.Array(ChosenOption),
+  /** Whether it is software with a key. */
+  isLicense: Schema.Boolean,
   /** The service that it is an add-on for. */
   parent: Schema.NullOr(ServiceName),
   quantities: Quantities,

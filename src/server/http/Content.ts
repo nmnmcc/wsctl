@@ -144,6 +144,7 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     pictureFigures: () => inquiry(Pictures.figures),
     addPictures: ({ payload }) =>
       keeping({ input: null, ...payload }, (_, files) => Effect.forEach(files, Pictures.add), "pictures"),
+    picture: ({ params }) => inquiry(Pictures.view(params.id)),
     editPicture: ({ params, payload }) => operation(Pictures.rename(params.id, payload)),
     replacePicture: ({ params, payload }) =>
       keeping({ input: null, ...payload }, (_, [file]) => Pictures.replace(params.id, file), "pictures"),

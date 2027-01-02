@@ -49,8 +49,9 @@ export const MatchInputs = <M>(
   const own = common.products;
   const standard = Array.head(currencies);
   const { delivery, place } = form.whole.value;
-  const isAlike = ({ feature, module }: ProductEntry) =>
+  const isAlike = ({ feature, isLicense, module }: ProductEntry) =>
     (feature !== null) === (delivery._tag === "Feature") &&
+    isLicense === (delivery._tag === "License") &&
     module === (delivery._tag === "Account" ? delivery.plan.name : null);
 
   const rowsOf = <Entry extends { readonly id: string }>(list: Form.Cell<ReadonlyArray<Entry>, Values>) =>

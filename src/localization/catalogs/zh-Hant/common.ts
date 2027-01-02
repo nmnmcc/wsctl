@@ -110,6 +110,8 @@ const shape: Readonly<Record<Shape, string>> = {
   plain_name: "僅限字母 a 至 z、數字和 _，且以字母開頭",
   user_name: "僅限字母 A 至 Z、數字和 . _ -",
   schedule: "五個欄位：0 3 * * *",
+  license_key: "8 至 100 個字母 A 至 Z、數字、- 和 _，首尾須為字母或數字",
+  license_prefix: "最多 12 個大寫字母 A 至 Z 和數字",
   key_name: "僅限字母 A 至 Z、數字、空格和 . _ @ + -",
   ssh_key: "格式：ssh-ed25519 AAAA…，或 2048 位元以上的 ssh-rsa",
   statement_columns: "需要日期欄和金額欄",

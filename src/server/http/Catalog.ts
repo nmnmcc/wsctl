@@ -7,8 +7,10 @@ import { Api } from "#domain/api/Api";
 import * as Catalog from "../Catalog.ts";
 import * as ExtensionPrices from "../ExtensionPrices.ts";
 import * as Extensions from "../Extensions.ts";
+import { licensing } from "../LicenseAnswers.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Options from "../Options.ts";
+import * as PriceSpans from "../PriceSpans.ts";
 import * as ProductCharges from "../ProductCharges.ts";
 import * as ProductDrafts from "../ProductDrafts.ts";
 import * as ProductGroups from "../ProductGroups.ts";
@@ -30,6 +32,7 @@ import { send } from "./Sheets.ts";
 export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
   handlers.handleAll({
     choices: () => inquiry(Catalog.choices),
+    licensing: () => inquiry(licensing),
     certificateOffers: () => SiteCertificates.offers,
 
     groups: () => inquiry(ProductGroups.list),
@@ -70,6 +73,7 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     productVersions: ({ params }) => inquiry(ProductVersions.list(params.id)),
     commission: ({ params }) => inquiry(Products.commission(params.id)),
     setCommission: ({ params, payload }) => operation(Products.setCommission(params.id, payload)),
+    productPrices: ({ params, query }) => inquiry(PriceSpans.list(params.id, query)),
     usagePrices: ({ params }) => inquiry(UsagePrices.view(params.id)),
     setUsagePrices: ({ params, payload }) => operation(UsagePrices.save(params.id, payload)),
     duplicateProduct: ({ params }) => operation(Products.duplicate(params.id)),

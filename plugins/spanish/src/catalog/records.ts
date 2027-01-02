@@ -393,6 +393,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Pedido ${order} sometido al control de fraude: ${format.number(score)} de 100, a la espera del personal`
       : `Pedido ${order} sometido al control de fraude: ${format.number(score)} de 100, sin objeciones`,
+  OrderHeld: ({ order }) => `Pedido ${order} a la espera del personal según las reglas de pedidos sospechosos`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `Pedido ${order} cancelado` : `Pedido ${order} cancelado: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Pedido ${order} marcado como fraudulento`,
@@ -486,6 +487,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `Consentimiento para el reenvío de correo solicitado a ${to}`,
   ForwardConsentGiven: ({ by }) => `Reenvío de correo aceptado por ${by}`,
   ForwardConsentDeclined: ({ by }) => `Reenvío de correo rechazado por ${by}`,
+  LicenseReleased: ({ service }) => `Licencia del servicio ${service} liberada de su sitio`,
+  LicenseKeyReplaced: ({ service }) => `Clave de licencia del servicio ${service} sustituida`,
   PassGiven: ({ service, to, until }) =>
     `Enlace al panel de control de ${service} enviado a ${to}, válido hasta el ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Acceso de ${to} al panel de control de ${service} retirado`,
@@ -654,6 +657,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Presupuesto ${quote} creado para la persona titular de la cuenta, válido hasta el ${format.day(until)}`
       : `Presupuesto ${quote} enviado a ${recipient}, válido hasta el ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Presupuesto ${quote} incorporado a la cuenta`,
   QuoteMessaged: ({ quote }) => `Mensaje sobre el presupuesto ${quote} enviado`,
   QuoteChangeRequested: ({ quote }) => `Cambio del presupuesto ${quote} solicitado`,
   QuoteRenewalRequested: ({ quote }) => `Presupuesto ${quote} solicitado de nuevo`,

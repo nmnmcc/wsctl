@@ -277,7 +277,12 @@ const Frame = Html.component({
           h.span.class("unseen").children(frame.waiting(words.format.number(count))),
         );
 
-    const areaOf = ({ area, icon, pages }: Navigation.Section, place: number) => {
+    /** How much waits on all pages of an area. */
+    const AreaCount = ({ pages }: Navigation.Section) =>
+      Count(countOf(Array.flatMap(pages, (one) => [one, ...Array.filter(one.beside, ({ tag }) => tag !== one.tag)])));
+
+    const areaOf = (section: Navigation.Section, place: number) => {
+      const { area, icon, pages } = section;
       const isHere = here?.area === area;
       const isUnfolded = unfolded === null ? isHere : unfolded === area;
       const isAlone = pages.length < 2;
@@ -290,15 +295,7 @@ const Frame = Html.component({
           h.a
             .class("area-link")
             .attrs({ href: pages[0]?.href(), "aria-current": isHere && isAlone ? "page" : undefined })
-            .children(
-              Icon(h, icon),
-              h.span.class("area-name").children(frame.areas[area]),
-              Count(
-                countOf(
-                  Array.flatMap(pages, (one) => [one, ...Array.filter(one.beside, ({ tag }) => tag !== one.tag)]),
-                ),
-              ),
-            ),
+            .children(Icon(h, icon), h.span.class("area-name").children(frame.areas[area]), AreaCount(section)),
           !isAlone &&
             IconButton(h, {
               icon: isUnfolded ? "up" : "down",
@@ -432,12 +429,6 @@ const Frame = Html.component({
           ),
         h.div.class("office-page").children(
           h.header.class("bar").children(
-            IconButton(h, {
-              icon: "menu",
-              label: common.menu,
-              isBare: true,
-              onPress: Message.ToggledMenu({ isOpen: true }),
-            }),
             h.span.class("bar-company").children(site.companyName),
             SearchField(h, {}),
             Array.isReadonlyArrayNonEmpty(made) &&
@@ -560,6 +551,24 @@ const Frame = Html.component({
               }),
           }),
         ),
+        h.nav
+          .class("dock")
+          .attr("aria-label", frame.dock)
+          .children(
+            ...Array.map(Navigation.dockOf(sections), (section) =>
+              h.a
+                .key(section.area)
+                .attrs({
+                  href: section.pages[0]?.href(),
+                  "aria-current": here?.area === section.area ? "true" : undefined,
+                })
+                .children(Icon(h, section.icon), h.span.children(frame.areas[section.area]), AreaCount(section)),
+            ),
+            h.button
+              .attr("type", "button")
+              .on("click", () => Message.ToggledMenu({ isOpen: true }))
+              .children(Icon(h, "menu"), h.span.children(common.menu)),
+          ),
         KeyList(
           h,
           words,

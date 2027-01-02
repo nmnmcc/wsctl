@@ -111,6 +111,8 @@ const shape: Readonly<Record<Shape, string>> = {
   plain_name: "a～z の英字、数字、_ のみ、先頭は英字",
   user_name: "A～Z の英字、数字、. _ - のみ",
   schedule: "5 つの項目：0 3 * * *",
+  license_key: "A～Z の英字、数字、-、_ で 8～100 文字。両端は英字か数字",
+  license_prefix: "A～Z の大文字と数字で 12 文字まで",
   key_name: "A～Z の英字、数字、スペース、. _ @ + - のみ",
   ssh_key: "形式：ssh-ed25519 AAAA…、または 2048 ビット以上の ssh-rsa",
   statement_columns: "日付と金額の列が必要です",

@@ -284,6 +284,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Order ${order} checked for fraud: ${format.number(score)} of 100, waits for staff`
       : `Order ${order} checked for fraud: ${format.number(score)} of 100, let through`,
+  OrderHeld: ({ order }) => `Order ${order} waits for staff by the rules for suspicious orders`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `Cancelled order ${order}` : `Cancelled order ${order}: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
@@ -370,6 +371,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `Requested consent of ${to} to forwarded emails`,
   ForwardConsentGiven: ({ by }) => `${by} agreed to forwarded emails`,
   ForwardConsentDeclined: ({ by }) => `${by} declined forwarded emails`,
+  LicenseReleased: ({ service }) => `Released the license of service ${service} from its place`,
+  LicenseKeyReplaced: ({ service }) => `Replaced the license key of service ${service}`,
   PassGiven: ({ service, to, until }) =>
     `Sent ${to} a link to the control panel of ${service}, valid until ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Ended the access of ${to} to the control panel of ${service}`,
@@ -529,6 +532,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Created quote ${quote} for the account owner, valid until ${format.day(until)}`
       : `Sent quote ${quote} to ${recipient}, valid until ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Moved quote ${quote} into the account`,
   QuoteMessaged: ({ quote }) => `Wrote about quote ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,

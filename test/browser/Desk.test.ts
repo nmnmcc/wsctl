@@ -232,9 +232,10 @@ layer(services, {
         }),
       );
       yield* asked(() => page.goto(at(`/admin/tickets?open=${id}`), { waitUntil: "networkidle" }));
+      const counter = (name: string) => page.locator("main nav").getByRole("link", { name }).locator(".views-count");
       const view = (name: string) =>
         Effect.map(
-          asked(() => page.locator("main nav").getByRole("link", { name }).locator(".views-count").textContent()),
+          asked(() => counter(name).textContent()),
           Number,
         );
       const seenIn = Effect.all([view("Needs reply"), view("All open")]);
@@ -247,6 +248,7 @@ layer(services, {
       assert.deepStrictEqual(yield* seenIn, [waiting - 1, all - 1]);
       yield* asked(() => undo.click());
       yield* asked(() => write.getByRole("textbox").first().waitFor());
+      yield* asked(() => counter("Needs reply").getByText(`${waiting}`, { exact: true }).waitFor());
       assert.deepStrictEqual(yield* seenIn, [waiting, all]);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -1070,7 +1072,7 @@ layer(services, {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/mail-filters?edit=new"), { waitUntil: "networkidle" }));
-      const front = page.getByRole("dialog");
+      const front = page.locator("dialog[open]");
       const value = front.getByRole("textbox", { name: "Value" });
       const choose = (name: string, label: string) =>
         asked(() => front.getByRole("combobox", { name }).selectOption({ label }));
@@ -3371,7 +3373,7 @@ layer(services, {
       yield* asked(() => field("Name").fill("Ines Moreau"));
       yield* asked(() => field("Currency").selectOption("EUR"));
       yield* asked(() => page.getByRole("textbox", { name: "Subject" }).fill("Two servers"));
-      yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €90.00" }));
+      yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €72.00" }));
       yield* asked(() => field("Quantity").last().fill("2"));
       yield* asked(() => page.getByRole("checkbox", { name: "Order and set up after acceptance" }).waitFor());
       yield* looks(page, problems);
@@ -3386,7 +3388,7 @@ layer(services, {
       yield* thereAre(effects, 3);
       assert.deepStrictEqual(Array.map(yield* asked(() => effects.allInnerTexts()), String.replaceAll(/\s+/gu, " ")), [
         "New customer ines.moreau@example.com",
-        "Invoice €198.00",
+        "Invoice €158.40",
         "Order 2 × VPS S",
       ]);
       yield* looks(page, problems);

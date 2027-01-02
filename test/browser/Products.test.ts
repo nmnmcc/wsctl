@@ -208,7 +208,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).first().click());
       yield* asked(() => row("Company, France").getByText("€100.00").waitFor());
       yield* asked(() => row("Group Agencies").getByText("€99.00").waitFor());
-      yield* follow(page, "JPY");
+      // The history of the prices is shown in the same currency.
+      yield* asked(() => page.getByRole("link", { name: "JPY", exact: true }).first().click());
       yield* asked(() => row("Company, France").getByText("JP¥").waitFor());
       yield* press(page, "Undo");
       yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));

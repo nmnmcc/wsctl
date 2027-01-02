@@ -33,6 +33,7 @@ export const store: CustomerTexts["store"] = {
   included: "Inclus",
   without: "Non inclus",
   from: (price: string): string => `à partir de ${price}`,
+  lowestBefore: "Prix le plus bas des 30 jours précédents",
   setupFee: (price: string): string => `plus ${price} de frais d’installation`,
   setup: (price: string): string => `${price} de frais d’installation`,
   plus: (name: string, added: string): string => `${name} (+ ${added})`,

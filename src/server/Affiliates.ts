@@ -25,6 +25,7 @@ import type {
   AffiliateFilter,
   AffiliateStanding,
   AffiliateTerms,
+  Brought,
   BroughtEntry,
   BroughtFilter,
   CommissionEntry,
@@ -44,7 +45,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
 import { type BankDetails, isIban } from "#domain/Electronic";
 import { isRefused } from "#domain/Errors";
-import type { AffiliateId, CommissionId, CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
+import type { AffiliateId, CommissionId, CustomerId, DomainId, InvoiceId } from "#domain/Ids";
 import { convert, type Money } from "#domain/Money";
 import { inDefault } from "#domain/OwnAmount";
 import { oneMore, pageOf } from "#domain/Page";
@@ -78,8 +79,8 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as OwnAccount from "./OwnAccount.ts";
-import { nameOf } from "./Purchases.ts";
-import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
+import { aboutDomain, aboutNamed, aboutService } from "./Purchases.ts";
+import { ofCustomer, ofInvoice, ofService } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as SelfBilling from "./SelfBilling.ts";
 import * as Several from "./Several.ts";
@@ -133,10 +134,45 @@ export const referrerOf = Effect.fn("Affiliates.referrerOf")(function* (code: st
   });
 });
 
-export const refer = Effect.fn("Affiliates.refer")(function* (affiliateId: AffiliateId, ids: ReadonlyArray<ServiceId>) {
+/** What came with an order. */
+interface Ordered {
+  readonly services: ReadonlyArray<Pick<typeof tables.services.$inferSelect, "id" | "parentId">>;
+  readonly domains: ReadonlyArray<DomainId>;
+}
+
+/**
+ * Notes who has brought what is ordered: the affiliate whose link led to it, if one did, and for what is added to a
+ * service whoever has brought that.
+ */
+export const refer = Effect.fn("Affiliates.refer")(function* (
+  affiliateId: AffiliateId | undefined,
+  { domains, services }: Ordered,
+) {
   const writer = yield* Writer;
-  if (!Array.isReadonlyArrayNonEmpty(ids)) return;
-  yield* writer.insert(tables.referrals).values(Array.map(ids, (serviceId) => ({ affiliateId, serviceId })));
+  const { now: createdAt } = yield* Office;
+  const { referrals } = tables;
+  const record = (rows: ReadonlyArray<typeof referrals.$inferInsert>) =>
+    Array.isReadonlyArrayNonEmpty(rows)
+      ? writer.insert(referrals).values(Array.map(rows, (row) => ({ ...row, createdAt })))
+      : Effect.void;
+  if (affiliateId !== undefined) {
+    yield* record([
+      ...Array.flatMap(services, ({ id: serviceId, parentId }) =>
+        parentId === null ? [{ affiliateId, serviceId }] : [],
+      ),
+      ...Array.map(domains, (domainId) => ({ affiliateId, domainId })),
+    ]);
+  }
+  const parents = yield* writer.query.referrals.findMany({
+    where: { serviceId: { in: Array.flatMap(services, ({ parentId }) => Array.fromNullishOr(parentId)) } },
+  });
+  yield* record(
+    Array.flatMap(services, ({ id: serviceId, parentId }) =>
+      Array.flatMap(parents, (parent) =>
+        parent.serviceId === parentId ? [{ affiliateId: parent.affiliateId, serviceId }] : [],
+      ),
+    ),
+  );
 });
 
 /** What was agreed with an affiliate and holds on a day, if anything was. */
@@ -173,16 +209,29 @@ const termsFor = (
   return own._tag === "None" ? null : Struct.pick(own, ["commission", "recurring"]);
 };
 
+/** Whether a line of an invoice is for something that was brought. */
+const isFor =
+  ({ _tag, id }: Brought) =>
+  (item: Pick<typeof tables.invoiceItems.$inferSelect, "domainId" | "serviceId">): boolean =>
+    (_tag === "Service" ? item.serviceId : item.domainId) === id;
+
+/** The same where the database is asked. */
+const isForReferral = sql`(${tables.invoiceItems.serviceId} = ${tables.referrals.serviceId}
+  or ${tables.invoiceItems.domainId} = ${tables.referrals.domainId})`;
+
+const referralOf = ({ _tag, id }: Brought) =>
+  _tag === "Service" ? eq(tables.referrals.serviceId, id) : eq(tables.referrals.domainId, id);
+
 /**
- * Gives the affiliate who brought a service the commission on what is left of
- * its lines on a paid invoice without their taxes, in the currency of the
- * affiliate. Renewals earn only if that was agreed, or the settings or the product say so.
- * A plugin may have it otherwise.
+ * Gives the affiliate who brought a service or a domain the commission on what
+ * is left of its lines on a paid invoice without their taxes, in the currency
+ * of the affiliate. Renewals earn only if that was agreed, or the settings or
+ * the product say so. A plugin may have it otherwise.
  */
-const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: ServiceId) {
+const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, brought: Brought) {
   const lines = pipe(
     billedOf(invoice),
-    Array.filter((item) => item.serviceId === serviceId),
+    Array.filter(isFor(brought)),
     Array.map((item) => Tax.partOf(item, restOf(item))),
   );
   const price = Amount.sumAll(Array.map(lines, Struct.get("amount")));
@@ -190,18 +239,29 @@ const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: Se
   const { customer, currency } = yield* Account;
   const { settings, today } = yield* Office;
   const referral = yield* writer.query.referrals.findFirst({
-    where: { serviceId },
+    where: brought._tag === "Service" ? { serviceId: brought.id } : { domainId: brought.id },
     with: {
       affiliate: { with: { customer: { with: { money: true } }, ...agreedOn(today) } },
       commissions: true,
-      service: { columns: { productId: true }, with: { product: { columns: { commission: true } } } },
+      service: {
+        columns: { parentId: true, productId: true },
+        with: { product: { columns: { commission: true } } },
+      },
     },
   });
   if (!settings.affiliates || price <= 0 || referral === undefined) return;
   const { affiliate, commissions, service } = referral;
-  // They may have taken over the service, and nobody earns by paying.
+  // They may have taken over what they brought, and nobody earns by paying.
   if (affiliate.stoppedOn !== null || affiliate.customer.ownerId === customer.ownerId) return;
-  const terms = termsFor(affiliate, service?.product ?? null, settings);
+  const isAddon = Predicate.isNotNullish(service?.parentId);
+  const earnsNothing =
+    brought._tag === "Domain" ? settings.domainCommission?._tag === "None" : isAddon && !settings.commissionAddons;
+  if (earnsNothing) return;
+  const terms = termsFor(
+    affiliate,
+    brought._tag === "Domain" ? { commission: settings.domainCommission } : (service?.product ?? null),
+    settings,
+  );
   // Where the payment was taken back, this one is the first.
   const others = Array.filter(
     commissions,
@@ -215,7 +275,8 @@ const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: Se
   const ask = yield* Decisions.asking("Commission", { ...Decisions.concernedOf(customer), currency: own.code });
   const decided = yield* ask({
     affiliate: affiliate.id,
-    service: serviceId,
+    brought,
+    isAddon,
     product: service?.productId ?? null,
     isRenewal,
     paid,
@@ -231,7 +292,7 @@ const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: Se
           reason: answer.reason,
           decision: { _tag: "Commission", usual, decided: earned },
           invoiceId: invoice.id,
-          serviceId,
+          ...(brought._tag === "Service" ? { serviceId: brought.id } : { domainId: brought.id }),
         },
       ],
       own.code,
@@ -259,22 +320,22 @@ const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: Se
 });
 
 /** The same at once, or a little later if whoever decides about it does not answer. The payment counts in any case. */
-export const earn = Effect.fn("Affiliates.earn")((invoice: Ledger.Invoice, serviceId: ServiceId) =>
-  give(invoice, serviceId).pipe(
+export const earn = Effect.fn("Affiliates.earn")((invoice: Ledger.Invoice, brought: Brought) =>
+  give(invoice, brought).pipe(
     Effect.catchIf(
       (error) => isRefused(error) && error.rule === "decision_failed",
-      () => earnLater({ invoiceId: invoice.id, serviceId }),
+      () => earnLater({ invoiceId: invoice.id, brought }),
     ),
   ),
 );
 
 /** Gives a commission about which nobody could decide when its invoice was paid, unless the payment was taken back since. */
 export const earnNow = Effect.fn("Affiliates.earnNow")(function* ({
+  brought,
   invoiceId,
-  serviceId,
 }: {
+  readonly brought: Brought;
   readonly invoiceId: InvoiceId;
-  readonly serviceId: ServiceId;
 }) {
   const { read } = yield* Database;
   const found = yield* read.query.invoices.findFirst({ where: { id: invoiceId }, columns: { customerId: true } });
@@ -282,19 +343,19 @@ export const earnNow = Effect.fn("Affiliates.earnNow")(function* ({
   yield* withAccount(found.customerId)(
     Effect.gen(function* () {
       const invoice = yield* Ledger.invoiceOf(invoiceId);
-      if (invoice.status === "paid") yield* give(invoice, serviceId);
+      if (invoice.status === "paid") yield* give(invoice, brought);
     }),
   );
 }, operation);
 
-/** Takes back what a service has earned with an invoice, as its payment turned out to be none. */
+/** Takes back what a service or a domain has earned with an invoice, as its payment turned out to be none. */
 export const forfeit = Effect.fn("Affiliates.forfeit")(function* (
   { id }: Pick<Ledger.Invoice, "id">,
-  serviceId: ServiceId,
+  brought: Brought,
 ) {
   const writer = yield* Writer;
   const { commissions, referrals } = tables;
-  const own = writer.select({ id: referrals.id }).from(referrals).where(eq(referrals.serviceId, serviceId));
+  const own = writer.select({ id: referrals.id }).from(referrals).where(referralOf(brought));
   yield* writer
     .update(commissions)
     .set({ maturesOn: null })
@@ -319,33 +380,44 @@ export const asAffiliate = Effect.fn("Affiliates.asAffiliate")(function* (custom
 });
 
 /**
- * Says who has brought services: one affiliate, or nobody. Others lose what
- * they have earned with them; if it was paid out already, their next
- * commissions make up for it. Answers those that the affiliate did not have.
+ * Says who has brought what came with an order: one affiliate, or nobody.
+ * Others lose what they have earned with it; if it was paid out already, their
+ * next commissions make up for it. Answers what the affiliate did not have.
  */
 export const attribute = Effect.fn("Affiliates.attribute")(function* (
-  ids: ReadonlyArray<ServiceId>,
+  brought: ReadonlyArray<Brought>,
   affiliateId: AffiliateId | null,
 ) {
   const writer = yield* Writer;
   const { referrals } = tables;
+  if (!Array.isReadonlyArrayNonEmpty(brought)) return [];
   yield* writer
     .delete(referrals)
     .where(
-      and(inArray(referrals.serviceId, ids), affiliateId === null ? undefined : ne(referrals.affiliateId, affiliateId)),
+      and(
+        or(...Array.map(brought, referralOf)),
+        affiliateId === null ? undefined : ne(referrals.affiliateId, affiliateId),
+      ),
     );
-  if (affiliateId === null || !Array.isReadonlyArrayNonEmpty(ids)) return [];
+  if (affiliateId === null) return [];
+  const { now: createdAt } = yield* Office;
   const added = yield* writer
     .insert(referrals)
-    .values(Array.map(ids, (serviceId) => ({ affiliateId, serviceId })))
+    .values(
+      Array.map(brought, ({ _tag, id }) => ({
+        affiliateId,
+        createdAt,
+        ...(_tag === "Service" ? { serviceId: id } : { domainId: id }),
+      })),
+    )
     .onConflictDoNothing()
-    .returning({ serviceId: referrals.serviceId });
-  return Array.flatMap(added, ({ serviceId }) => Array.fromNullishOr(serviceId));
+    .returning(Struct.pick(referrals, ["domainId", "serviceId"]));
+  return Array.filter(brought, ({ id }) => Array.some(added, (one) => one.serviceId === id || one.domainId === id));
 });
 
 /** What affiliates have earned and got, as far as it was not taken back, for the queries that list them. */
 const sums = (today: CalendarDate.CalendarDate) => {
-  const { affiliateVisits, commissions, payoutRequests, payouts, referrals, services } = tables;
+  const { affiliateVisits, commissions, domains, payoutRequests, payouts, referrals, services } = tables;
   const totalOf = ({ amount }: typeof commissions | typeof payoutRequests | typeof payouts, from: SQL) =>
     sql`(select coalesce(sum(${amount}), 0) ${from})`.mapWith(amount);
   const earned = ({ id }: typeof tables.affiliates, until: SQL) =>
@@ -374,8 +446,9 @@ const sums = (today: CalendarDate.CalendarDate) => {
           and ${payoutRequests.source} = 'commission' and ${payoutRequests.outcome} is null`,
       ),
     customers: ({ id }: typeof tables.affiliates) =>
-      sql`(select count(distinct ${services.customerId}) from ${referrals}
-        join ${services} on ${services.id} = ${referrals.serviceId}
+      sql`(select count(distinct coalesce(${services.customerId}, ${domains.customerId})) from ${referrals}
+        left join ${services} on ${services.id} = ${referrals.serviceId}
+        left join ${domains} on ${domains.id} = ${referrals.domainId}
         where ${referrals.affiliateId} = ${id})`.mapWith(Number),
     visitors: ({ id }: typeof tables.affiliates) =>
       sql`(select coalesce(sum(${affiliateVisits.visitors}), 0) from ${affiliateVisits}
@@ -515,11 +588,7 @@ export const figures = Effect.gen(function* () {
     .innerJoin(referrals, eq(referrals.id, commissions.referralId))
     .innerJoin(
       invoiceItems,
-      and(
-        eq(invoiceItems.invoiceId, commissions.invoiceId),
-        eq(invoiceItems.serviceId, referrals.serviceId),
-        eq(invoiceItems.standing, "billed"),
-      ),
+      and(eq(invoiceItems.invoiceId, commissions.invoiceId), isForReferral, eq(invoiceItems.standing, "billed")),
     )
     .innerJoin(invoices, eq(invoices.id, commissions.invoiceId))
     .innerJoin(customers, eq(customers.id, invoices.customerId))
@@ -638,6 +707,8 @@ export const termsOn = Effect.fn("Affiliates.termsOn")(function* (day: CalendarD
   };
 });
 
+const ofBroughtDomain = { columns: { id: true, name: true, extension: true } } as const;
+
 const selectCommissions = Effect.fnUntraced(function* (
   affiliate: { readonly id?: AffiliateId; readonly customerId?: CustomerId },
   { before }: CommissionFilter,
@@ -652,14 +723,14 @@ const selectCommissions = Effect.fnUntraced(function* (
       invoice: { ...ofInvoice, with: { customer: ofCustomer } },
       referral: {
         columns: {},
-        with: { service: { columns: { id: true } } },
+        with: { service: { columns: { id: true } }, domain: ofBroughtDomain },
       },
     },
     extras: {
       /** What was paid for, which may be something else by now. */
       about: (commission) =>
         sql<Named | null>`(select ${invoiceItems.about} from ${invoiceItems}
-          join ${referrals} on ${referrals.serviceId} = ${invoiceItems.serviceId}
+          join ${referrals} on ${isForReferral}
           where ${referrals.id} = ${commission.referralId} and ${invoiceItems.invoiceId} = ${commission.invoiceId}
           order by ${invoiceItems.id} limit 1)`,
       isRenewal: (commission) => sql<boolean>`exists (select from ${tables.commissions} as earlier
@@ -667,27 +738,34 @@ const selectCommissions = Effect.fnUntraced(function* (
       /** What is left of its lines, or what they were at first if they do not tell any more what they were for. */
       rest: (commission) =>
         sql`(select coalesce(sum(${invoiceItems.amount} - ${invoiceItems.credited}), ${commission.price}, 0)
-          from ${invoiceItems} join ${referrals} on ${referrals.serviceId} = ${invoiceItems.serviceId}
+          from ${invoiceItems} join ${referrals} on ${isForReferral}
           where ${referrals.id} = ${commission.referralId} and ${invoiceItems.invoiceId} = ${commission.invoiceId}
             and ${invoiceItems.standing} = 'billed')`.mapWith(invoiceItems.amount),
     },
     orderBy: { id: "desc" },
     ...(limit === undefined ? {} : { limit }),
   });
-  return Array.map(found, ({ affiliate: { customer }, amount, invoice, referral: { service }, ...commission }) => {
+  return Array.map(found, ({ affiliate: { customer }, amount, invoice, referral, ...commission }) => {
+    const { domain, service } = referral;
     const { about } = commission;
     const { money: currency, ...payer } = invoice.customer;
     const entry: CommissionEntry = {
       id: commission.id,
       maturesOn: amount > 0 ? commission.maturesOn : null,
       ...Struct.pick(commission, ["isRenewal", "rate", "reversed", "createdAt"]),
-      product: about?.product ?? null,
+      sold:
+        domain !== null
+          ? { _tag: "Domain", extension: domain.extension }
+          : Predicate.isNotNullish(about)
+            ? { _tag: "Product", name: about.product }
+            : null,
       paid: { amount: commission.maturesOn === null ? Amount.zero : commission.rest, currency },
       amount: { amount, currency: customer.money },
     };
     const details: StaffCommissionEntry = {
       ...entry,
-      service: service === null || about === null ? null : nameOf(service, about),
+      purchase:
+        domain !== null ? aboutDomain(domain) : service === null || about === null ? null : aboutNamed(service, about),
       invoice: Struct.omit(invoice, ["customer"]),
       customer: payer,
     };
@@ -765,9 +843,10 @@ export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateI
     with: {
       affiliate: { columns: {}, with: { customer: ofCustomer } },
       service: {
-        columns: { ...ofService.columns, ordered: true },
+        columns: { ...ofService.columns, ordered: true, quantity: true },
         with: { ...ofService.with, customer: ofCustomer },
       },
+      domain: { ...ofBroughtDomain, with: { customer: ofCustomer } },
     },
     extras: {
       payments: (referral) =>
@@ -783,19 +862,24 @@ export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateI
     limit: oneMore({ limit }),
   });
   return pageOf(
-    Array.map(found, ({ affiliate, commission, createdAt, id: referralId, payments, service }): BroughtEntry => ({
-      id: referralId,
-      bought:
-        service === null
-          ? null
-          : {
-              customer: Struct.omit(service.customer, ["money"]),
-              service: service.ordered === null ? serviceName(service) : nameOf(service, service.ordered),
-            },
-      payments,
-      commission: { amount: commission, currency: affiliate.customer.money },
-      createdAt,
-    })),
+    Array.map(
+      found,
+      ({ affiliate, commission, createdAt, domain, id: referralId, payments, service }): BroughtEntry => ({
+        id: referralId,
+        bought:
+          service !== null
+            ? {
+                customer: Struct.omit(service.customer, ["money"]),
+                purchase: service.ordered === null ? aboutService(service) : aboutNamed(service, service.ordered),
+              }
+            : domain !== null
+              ? { customer: Struct.omit(domain.customer, ["money"]), purchase: aboutDomain(domain) }
+              : null,
+        payments,
+        commission: { amount: commission, currency: affiliate.customer.money },
+        createdAt,
+      }),
+    ),
     { limit },
   );
 });

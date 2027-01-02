@@ -26,7 +26,7 @@ import type { TicketName } from "#domain/Support";
 import { refusalText } from "#localization/Refusals";
 
 import { commands } from "../../Client.ts";
-import { ChosenCustomer, customerQueries, WhichCustomer } from "../../CustomerField.ts";
+import { ChosenCustomer, CustomerField, customerQueries, WhichCustomer } from "../../CustomerField.ts";
 import { TicketLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { taxesText } from "../../Taxes.ts";
@@ -35,11 +35,21 @@ import { Visit } from "../../Visit.ts";
 import { GetTicket } from "../support/Ticket.ts";
 import { GetAssortment } from "./Assortment.ts";
 import { InvoicingField } from "./InvoicingField.ts";
-import { lacksDomain, OrderInput, saleOf, soFar, type Written } from "./OrderInput.ts";
+import {
+  blankDomain,
+  lacksDomain,
+  OrderInput,
+  saleOf,
+  soFar,
+  usual,
+  withBundle,
+  withDomains,
+  withoutRests,
+  type Written,
+} from "./OrderInput.ts";
 import { OrderSum, Quoted, QuoteOrder, totalOf } from "./OrderSum.ts";
 import {
   AddProduct,
-  blankDomain,
   GetChoosable,
   ProductFields,
   productName,
@@ -179,7 +189,7 @@ export const NewOrder = Html.component({
         ticket: typeof TicketName.Type | null,
         title: Title,
       ) => {
-        const { contact, currency, extensions, payMethods, products } = assortment;
+        const { bundles, contact, currency, extensions, payMethods, products } = assortment;
         const scene = { id: customer.id, words, texts, currency, extensions };
         /** Domains are registered for somebody, who is most likely the customer. */
         const ownerOf = (known: typeof contact) => registrantOf(known, visit.site.companyCountry);
@@ -191,6 +201,7 @@ export const NewOrder = Html.component({
           gateway: null,
           notes: "",
           remark: "",
+          affiliateId: null,
           isAccepted: true,
           isConfirmed: true,
           beginsAtOnce: false,
@@ -226,15 +237,21 @@ export const NewOrder = Html.component({
             const read = soFar(whole);
             const { cart } = read;
             const registrant = fields.cell("registrant");
+            const affiliate = fields.cell("affiliateId");
+            /** The order with other entries. Whoever a domain is registered for is asked only if there is one. */
+            const holding = (entries: Pick<Written, "domains" | "products">): typeof whole => ({
+              ...whole,
+              ...withoutRests(entries, bundles),
+              registrant: Array.isReadonlyArrayEmpty(entries.domains) ? null : (whole.registrant ?? ownerOf(contact)),
+            });
             const domains: Form.Cell<Written["domains"], typeof whole> = {
               ...fields.cell("domains"),
-              set: (next) => ({
-                ...whole,
-                domains: next,
-                registrant: Array.isReadonlyArrayEmpty(next) ? null : (whole.registrant ?? ownerOf(contact)),
-              }),
+              set: (next) => holding(withDomains(whole, next, products)),
             };
-            const chosen = fields.cell("products");
+            const chosen: Form.Cell<Written["products"], typeof whole> = {
+              ...fields.cell("products"),
+              set: (next) => holding({ products: next, domains: whole.domains }),
+            };
             // An order has a product or a domain. As long as it has neither, both are asked for.
             const isEmpty = Array.isReadonlyArrayEmpty(whole.products) && Array.isReadonlyArrayEmpty(whole.domains);
             return Quoted(h, {
@@ -266,16 +283,19 @@ export const NewOrder = Html.component({
                           {
                             label: titles.Products,
                             isDemanded: isEmpty,
-                            entry: (item) => ProductFields(h, scene, fields, item, products),
+                            entry: (item) => ProductFields(h, scene, fields, item, assortment),
                           },
-                          AddProduct(scene, fields, chosen, products, isEmpty),
+                          AddProduct(scene, fields, whole, assortment, isEmpty, {
+                            product: (product) => chosen.set([...chosen.value, usual(product)]),
+                            bundle: (bundle) => holding(withBundle(whole, bundle, products)),
+                          }),
                         ),
                       fields.entries(domains, {
                         label: titles.Domains,
                         isDemanded: isEmpty,
                         add: own.addDomain,
                         blank: blankDomain,
-                        entry: (domain) => SoldDomainFields(h, scene, fields, domain),
+                        entry: (domain) => SoldDomainFields(h, scene, fields, domain, bundles),
                       }),
                       registrant.value !== null &&
                         Part(
@@ -325,6 +345,18 @@ export const NewOrder = Html.component({
                             }),
                           fields.area(fields.cell("notes"), { label: messages.document.ordered.notes }),
                           fields.text(fields.cell("remark"), { label: own.remark }),
+                          visit.site.affiliates !== null &&
+                            CustomerField(
+                              h,
+                              h.reads,
+                              form,
+                              {
+                                ...affiliate,
+                                value: affiliate.value ?? "",
+                                set: (whom) => affiliate.set(whom === "" ? null : whom),
+                              },
+                              { label: titles.Affiliate },
+                            ),
                         ),
                     ),
                   ),

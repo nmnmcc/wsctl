@@ -885,7 +885,7 @@ export const clearanceFile = Effect.fn("Documents.clearanceFile")(function* (id:
 /** A quote in the language of its reader. Customers do not see what was not sent yet. */
 export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: QuoteId, customerId?: CustomerId) {
   const { settings } = yield* Office;
-  const { buyer, held, own, side, wording } = yield* Quotes.find(id, customerId);
+  const { buyer, held, own, side, wording } = yield* Quotes.find(id, { customerId });
   const { format, messages } = wording;
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency: own.currency });

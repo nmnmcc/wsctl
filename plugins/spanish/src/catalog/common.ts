@@ -107,6 +107,8 @@ const shape: Readonly<Record<Shape, string>> = {
   plain_name: "Solo letras de la a a la z, dígitos y _, con una letra al principio",
   user_name: "Solo letras de la A a la Z, dígitos y . _ -",
   schedule: "Cinco campos: 0 3 * * *",
+  license_key: "De 8 a 100 letras de la A a la Z, dígitos, - y _, con una letra o un dígito en cada extremo",
+  license_prefix: "Como máximo 12 letras mayúsculas de la A a la Z y dígitos",
   key_name: "Solo letras de la A a la Z, dígitos, espacios y . _ @ + -",
   ssh_key: "Formato: ssh-ed25519 AAAA…, o ssh-rsa con 2048 bits o más",
   statement_columns: "Columnas de fecha e importe obligatorias",

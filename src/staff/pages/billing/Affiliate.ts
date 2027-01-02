@@ -17,11 +17,13 @@ import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { dueWith, type StaffAffiliateView } from "#domain/Affiliates";
 import { AffiliateId, CommissionId } from "#domain/Ids";
+import { Purchase } from "#domain/Purchases";
 import { Refusals } from "#domain/Several";
 import { addressIn } from "#domain/Site";
+import { purchaseName } from "#localization/Purchases";
 
 import { addresses, commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceNumber, ServiceLink, serviceTitle } from "../../Links.ts";
+import { CustomerLink, DomainLink, InvoiceNumber, ServiceLink } from "../../Links.ts";
 import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -142,8 +144,14 @@ export const Affiliate = Html.component({
                         : CustomerLink(h, words, visit, bought.customer),
                   },
                   {
-                    name: titles.Service,
-                    cell: ({ bought }) => bought && ServiceLink(h, words, visit, bought.service),
+                    name: texts.sales.orders.contents,
+                    cell: ({ bought }) =>
+                      bought &&
+                      Purchase.match(bought.purchase, {
+                        Service: (service) => ServiceLink(h, words, visit, service),
+                        Domain: (domain) => DomainLink(h, words, visit, domain),
+                        Words: ({ text }) => text,
+                      }),
                   },
                   { name: own.since, cell: ({ createdAt }) => Day(h, words, format.dayOf(createdAt)) },
                   { name: own.payments, isNumber: true, cell: ({ payments }) => format.number(payments) },
@@ -179,10 +187,10 @@ export const Affiliate = Html.component({
                   { name: document.day, cell: ({ createdAt }) => Day(h, words, format.dayOf(createdAt)) },
                   {
                     name: titles.Customer,
-                    cell: ({ customer, service }) =>
+                    cell: ({ customer, purchase }) =>
                       h.div(
                         CustomerLink(h, words, visit, customer),
-                        service !== null && h.div.class("faint small").children(serviceTitle(words, texts, service)),
+                        purchase !== null && h.div.class("faint small").children(purchaseName(words, purchase)),
                       ),
                   },
                   {

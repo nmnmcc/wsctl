@@ -48,7 +48,6 @@ import type {
   IssueUpdateId,
   NetworkIssueId,
   OrderId,
-  PictureId,
   PriceChangeId,
   ProductId,
   PushBrowserId,
@@ -65,7 +64,6 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Measure } from "#domain/NetworkIssues";
-import type { PictureType } from "#domain/Pictures";
 import type { Rate } from "#domain/Rate";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
@@ -1211,30 +1209,6 @@ export const downloadProducts = snakeCase.table(
       .references(() => products.id),
   },
   (t) => [primaryKey({ columns: [t.downloadId, t.productId] }), index().on(t.productId)],
-);
-
-/** Pictures that texts of the operator show. */
-export const pictures = snakeCase.table(
-  "pictures",
-  {
-    id: id<PictureId>(),
-    name: text().notNull(),
-    type: text().$type<PictureType>().notNull(),
-    /** In pixels, as it is looked at. */
-    width: integer().notNull(),
-    height: integer().notNull(),
-    size: bigint({ mode: "number" }).notNull(),
-    storedAs: text().notNull(),
-    storeId: storeOf(),
-    createdAt: instant()
-      .notNull()
-      .default(sql`now()`),
-    /** Since when it is this file. Another one can take its place at the same address. */
-    since: instant()
-      .notNull()
-      .default(sql`now()`),
-  },
-  (t) => [unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** What disturbs the operation or will. As long as nothing is told of it, it is a draft and has no status. */

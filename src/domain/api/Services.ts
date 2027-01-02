@@ -7,6 +7,7 @@ import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
+import { License, LicenseQuestion, SignedAnswer } from "../Licenses.ts";
 import {
   ConsoleAccess,
   CourseSpan,
@@ -39,7 +40,7 @@ import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, 
 import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
 import { SpaceRead } from "../Space.ts";
 import { HostName } from "../Text.ts";
-import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, ServiceChange } from "../Upgrades.ts";
+import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, WantedChange } from "../Upgrades.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -362,6 +363,20 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params: { ...params, pass: PassId },
       error,
     }).annotate(NeedsOfCustomer, "services.access"),
+    /** The key of a service that is software, where its program runs, and how often it can go to another place. */
+    HttpApiEndpoint.get("license", "/services/:id/license", {
+      params,
+      success: Schema.NullOr(License),
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /**
+     * Frees the license from the place where its program runs, so that it belongs to the one where a program asks next. It
+     * is refused once that was done as often as the product allows within a year.
+     */
+    HttpApiEndpoint.post("releaseLicense", "/services/:id/license/releases", { params, error }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
     /** Shows the password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
     HttpApiEndpoint.post("showPassword", "/services/:id/shown-password", {
       params,
@@ -450,9 +465,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Works out what a change of the service costs. Nothing is ordered. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
-      payload: ServiceChange,
+      payload: WantedChange,
       success: ChangeQuote,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfCustomer, "services.change")
       .annotate(WhileLooking, true),
@@ -488,6 +503,22 @@ export class PassesApi extends HttpApiGroup.make("passes")
       params: { token: LinkToken },
       query: SignInTo,
       success: Schema.URLFromString,
+      error: limited,
+    }),
+  )
+  .middleware(VisitorAccess) {}
+
+/** What the programs of customers ask about their licenses. They sign in with nothing but the key. */
+export class LicensesApi extends HttpApiGroup.make("licenses")
+  .add(
+    /**
+     * Tells a program whether it may run. The first place that asks is the one where the license belongs. The answer is a JSON
+     * Web Token that is signed with `EdDSA`, and says itself until when the program can trust it. What is in it describes
+     * `LicenseAnswer`, and how to check it the guide about licenses.
+     */
+    HttpApiEndpoint.post("check", "/license-checks", {
+      payload: LicenseQuestion,
+      success: SignedAnswer,
       error: limited,
     }),
   )

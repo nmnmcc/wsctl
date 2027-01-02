@@ -186,6 +186,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "Nombres de las cuentas" },
     panelPasswordLength: { label: "Longitud de las contraseñas nuevas", help: "12–64" },
     panelPasswordSigns: { label: "Caracteres especiales en las contraseñas nuevas" },
+    hostDomainsOnce: {
+      label: "Alojar cada dominio una sola vez",
+      help: "Los clientes no pueden pedir un sitio web para un dominio que ya tiene uno aquí; el personal sí",
+    },
     acceptPaidOrders: {
       label: "Aceptar automáticamente los pedidos pagados",
       help: "Si no, el personal acepta cada pedido",
@@ -196,7 +200,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "Comprobar también el fraude en pedidos de clientes conocidos",
-      help: "Si no, solo hasta que esté activo el primer servicio o dominio; requiere un servicio de control de fraude",
+      help: "Si no, solo hasta que esté activo el primer servicio o dominio; por un servicio de control de fraude y según las reglas de abajo",
+    },
+    orderSignals: {
+      label: "Pedidos sospechosos",
+      help: "A partir de 100 puntos, un pedido espera al personal; hasta que esté activo el primer servicio o dominio, salvo que también se comprueben los clientes conocidos",
     },
     mailFirstInvoice: { label: "Enviar la primera factura por correo electrónico" },
     firstInvoiceDays: { label: "Plazo para pagar un pedido" },
@@ -285,6 +293,8 @@ export const settings: Messages["settings"] = {
     minimumPayout: { label: "Pago mínimo de comisiones" },
     commissionToBank: { label: "Pago de comisiones a cuentas bancarias" },
     commissionRenews: { label: "La comisión se aplica a" },
+    commissionAddons: { label: "Comisión sobre complementos" },
+    domainCommission: { label: "Comisión sobre dominios" },
     affiliatesRememberedFor: { label: "Periodo de atribución" },
     affiliatesJoin: { label: "Los clientes pueden unirse por sí mismos" },
     affiliatesTold: { label: "Informe mensual de afiliados" },

@@ -280,6 +280,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     used: format.quantity(Quantity.make(80_000)),
     mailbox: "info@example.com",
     username: "example",
+    license: "SHOP-7KQ4M-XW2PD-9RTHB-C6VNE",
     validUntil: format.day(addDays(today, 30)),
     version: "2.1",
     view: messages.vocabulary.invoiceStatus.unpaid,

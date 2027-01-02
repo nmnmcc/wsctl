@@ -722,16 +722,19 @@ const payableOf = Effect.fnUntraced(function* (
 });
 
 /**
- * The ways that are offered for some invoices, of which so much is owed. If the operator holds customers to the one that
- * was chosen for them, it is that one, unless it takes the money no more: then it binds nobody.
+ * The ways that are offered for some invoices, of which so much is owed: those in which each of them can be paid. If the
+ * operator holds customers to the one that was chosen for them, it is that one, unless it takes the money no more: then it
+ * binds nobody.
  */
 export const offeredFor = Effect.fnUntraced(function* (
   payer: Ways.Payer,
-  invoices: ReadonlyArray<{ readonly gateway: GatewayName | null }>,
+  invoices: ReadonlyArray<Pick<Wish, "gateway" | "ways">>,
   owed: Amount.Amount,
 ) {
   const { settings } = yield* Office;
-  const taking = Ways.taking(yield* Ways.inUse, payer, owed);
+  const taking = Array.filter(Ways.taking(yield* Ways.inUse, payer, owed), ({ gateway }) =>
+    Array.every(invoices, (invoice) => allows(invoice, gateway)),
+  );
   const chosen = Array.dedupe(Array.map(invoices, Struct.get("gateway")));
   const isChosen = ({ gateway }: WayView) => Array.contains(chosen, gateway);
   const fixed = settings.gatewayChoice || chosen.length > 1 ? [] : Array.filter(taking, isChosen);
@@ -1161,11 +1164,20 @@ export const methodsOf = Effect.fn("Payments.methodsOf")(function* (
 /** The payment methods of the account. */
 export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer));
 
-/** What is to be paid with a payment method that is kept: by whom, in which way if one was chosen, and how much. */
-/** How something is to be paid: through a provider, and with a payment method before any other, if one was chosen. */
-export type Wish = Pick<typeof tables.services.$inferSelect, "gateway" | "payMethodId">;
-export const anyWay: Wish = { gateway: null, payMethodId: null };
+/**
+ * How something is to be paid: through a provider, and with a payment method before any other, if one was chosen, and
+ * otherwise in which ways only.
+ */
+export interface Wish extends Pick<typeof tables.services.$inferSelect, "gateway" | "payMethodId"> {
+  readonly ways: Ways.Only;
+}
+export const anyWay: Wish = { gateway: null, payMethodId: null, ways: [] };
 
+/** Whether something can be paid in a way, as it was chosen for it or is not ruled out. */
+const allows = ({ gateway, ways }: Pick<Wish, "gateway" | "ways">, way: GatewayName): boolean =>
+  way === gateway || Ways.isAmong(ways, way);
+
+/** What is to be paid with a payment method that is kept: by whom, in which way if one was chosen, and how much. */
 interface Due extends Wish {
   readonly payer: Ways.Payer;
   /** Nothing if it is not known yet. */
@@ -1179,11 +1191,11 @@ interface Due extends Wish {
  */
 export const methodsAmong = <A extends Pick<typeof tables.payMethods.$inferSelect, "expires" | "gateway" | "id">>(
   kept: ReadonlyArray<A>,
-  { amount, gateway, payer, payMethodId }: Due,
+  { amount, gateway, payer, payMethodId, ways: only }: Due,
   inUse: ReadonlyArray<Ways.WayInUse>,
   today: CalendarDate,
 ): ReadonlyArray<A> => {
-  const taking = Ways.taking(inUse, payer, amount);
+  const taking = Array.filter(Ways.taking(inUse, payer, amount), (way) => allows({ gateway, ways: only }, way.gateway));
   // A way that is off, or that does not take it, is as if none was chosen, and nothing kept with it can be charged.
   const chosen = Array.filter(taking, (way) => way.gateway === gateway);
   const ways = Array.filter(Array.isReadonlyArrayNonEmpty(chosen) ? chosen : taking, Struct.get("atRenewal"));
@@ -1211,11 +1223,15 @@ export const charged = Effect.gen(function* () {
   const inUse = yield* Ways.inUse;
   const kept = yield* keptBy(customer.id);
   const pays = yield* Mergers.payingFor(customer.id);
-  return ({ gateway, payMethodId }: Wish, amount: Amount.Amount, about: string | null): ReadonlyArray<KeptMethod> => {
+  return (
+    { gateway, payMethodId, ways }: Wish,
+    amount: Amount.Amount,
+    about: string | null,
+  ): ReadonlyArray<KeptMethod> => {
     const meant = Array.filter(kept, ({ id }) => pays(id, about));
     return isCharged({ ...customer, chargeExempt }, amount)
       ? Array.map(
-          methodsAmong(meant, { payer: customer, gateway, payMethodId, amount }, inUse, today),
+          methodsAmong(meant, { payer: customer, gateway, payMethodId, ways, amount }, inUse, today),
           Struct.pick(["id", "label", "name", "expires"]),
         )
       : [];
@@ -1242,7 +1258,7 @@ export const chargeOf = Effect.fnUntraced(function* (
   invoice: Parameters<typeof Ledger.balanceOf>[0] &
     Pick<
       Ledger.Invoice,
-      "chargeOn" | "chargesTried" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "payMethodId" | "status"
+      "chargeOn" | "chargesTried" | "dueOn" | "gateway" | "hold" | "id" | "owed" | "payMethodId" | "status" | "ways"
     >,
 ) {
   const day = invoice.status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
@@ -1324,7 +1340,7 @@ export const methodsFor = Effect.fnUntraced(function* (
   const { customer } = yield* Account;
   const { today } = yield* Office;
   const due = {
-    ...Struct.pick(invoice, ["gateway", "payMethodId"]),
+    ...Struct.pick(invoice, ["gateway", "payMethodId", "ways"]),
     payer: customer,
     amount: Ledger.balanceOf(invoice),
   };
@@ -1673,11 +1689,19 @@ export const available = remembering<ReadonlyArray<GatewayName>>()(
   ).pipe(Effect.withSpan("Payments.available")),
 );
 
-/** The ways in which someone can pay for an order that costs so much now. Staff can agree on more than the form offers. */
-export const forOrder = Effect.fnUntraced(function* (payer: Ways.Payer, total: Amount.Amount, isAgreed = false) {
+/**
+ * The ways in which someone can pay for an order that costs so much now, of those in which what they order is paid. Staff
+ * can agree on more than the form offers.
+ */
+export const forOrder = Effect.fnUntraced(function* (
+  payer: Ways.Payer,
+  total: Amount.Amount,
+  only: Ways.Only,
+  isAgreed = false,
+) {
   const taking = Ways.taking(yield* Ways.inUse, payer, total);
   return Array.map(
-    Array.filter(taking, ({ atOrder }) => atOrder || isAgreed),
+    Array.filter(taking, ({ atOrder, gateway }) => isAgreed || (atOrder && Ways.isAmong(only, gateway))),
     Struct.get("gateway"),
   );
 });
@@ -1764,8 +1788,9 @@ const fieldsFor = Effect.fnUntraced(function* (
 export const seenAtOrder = Effect.fnUntraced(function* (
   payer: Ways.Payer & Pick<Holder, "country" | "language">,
   owed: Money,
+  only: Ways.Only,
 ) {
-  const ways = yield* seen(yield* forOrder(payer, owed.amount));
+  const ways = yield* seen(yield* forOrder(payer, owed.amount, only));
   const beside = yield* besideOrders;
   return yield* Effect.forEach(ways, (way) =>
     Array.contains(beside, way.gateway)

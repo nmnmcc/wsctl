@@ -2,10 +2,18 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
-import { ProductId } from "#domain/Ids";
-import type { SellableProduct } from "#domain/Selling";
-import { lacksDomain, soFar, usual, type Written } from "#staff/pages/sales/OrderInput";
-import { blankDomain } from "#staff/pages/sales/SoldFields";
+import { BundleId, OptionValueId, ProductId } from "#domain/Ids";
+import type { SellableBundle, SellableProduct } from "#domain/Selling";
+import {
+  blankDomain,
+  lacksDomain,
+  soFar,
+  usual,
+  withBundle,
+  withDomains,
+  withoutRests,
+  type Written,
+} from "#staff/pages/sales/OrderInput";
 
 import { euro } from "../support/reader.ts";
 
@@ -37,6 +45,7 @@ const nothing: Written = {
   gateway: null,
   notes: "",
   remark: "",
+  affiliateId: null,
   isAccepted: true,
   isConfirmed: true,
   beginsAtOnce: false,
@@ -78,5 +87,72 @@ describe("What an order comes to while it is written", () => {
     assert.deepInclude(usual(offered), { cycle: "quarterly", fees: null });
     assert.isNotNull(usual(unpriced).fees);
     assert.isNull(usual(machine).fees);
+  });
+});
+
+/** The set and the place of each part. */
+const marks = ({ domains, products }: Pick<Written, "domains" | "products">) =>
+  Array.map([...products, ...domains], ({ bundled }) => bundled && `${bundled.set}.${bundled.part}`);
+
+describe("A bundle in an order", () => {
+  const given = [{ value: OptionValueId.make("0199a0b2-0000-7000-8000-00000000000a"), quantity: 2 }];
+  const addon = product("5");
+  const start: SellableBundle = {
+    id: BundleId.make("0199a0b2-0000-7000-8000-00000000000b"),
+    name: { en: "Good start" },
+    price: money(1000),
+    parts: [
+      {
+        _tag: "Product",
+        productId: hosting.id,
+        cycle: "annually",
+        quantity: 1,
+        choices: given,
+        addons: [{ productId: addon.id, quantity: 3 }],
+      },
+      { _tag: "Domain", extensions: [], kinds: ["transfer"], years: 2, extras: ["idProtection"] },
+    ],
+  };
+  const offered = [machine, hosting];
+  const once = withBundle(nothing, start, offered);
+
+  it("comes with all of its parts, as it has them", () => {
+    assert.deepStrictEqual(marks(once), ["1.0", "1.1"]);
+    assert.deepInclude(once.domains[0], { kind: "transfer", years: 2, extras: ["idProtection"] });
+    const { cart } = read({ ...once, domains: Array.map(once.domains, (one) => ({ ...one, name: "ada.example" })) });
+    assert.deepInclude(cart?.products[0], {
+      cycle: "annually",
+      choices: given,
+      addons: [{ productId: addon.id, quantity: 3, fees: null }],
+    });
+  });
+
+  it("has its price once all of its parts are filled in", () => {
+    const { cart, openNames } = read(once);
+    assert.deepStrictEqual(openNames, [""]);
+    assert.isUndefined(cart?.products[0]?.bundled);
+  });
+
+  it("is told from another one of the same", () => {
+    const twice = withBundle(once, start, offered);
+    assert.deepStrictEqual(marks(twice), ["1.0", "2.0", "1.1", "2.1"]);
+    const second = { products: Array.drop(twice.products, 1), domains: Array.drop(twice.domains, 1) };
+    assert.deepStrictEqual(marks(withBundle(second, start, offered)), ["2.0", "1.0", "2.1", "1.1"]);
+  });
+
+  it("is none any more without one of its parts", () => {
+    assert.deepStrictEqual(marks(withoutRests(once, [start])), ["1.0", "1.1"]);
+    assert.deepStrictEqual(marks(withoutRests({ ...once, domains: [] }, [start])), [undefined]);
+  });
+
+  it("has its product under its domain, unless that is another one", () => {
+    const domainsOf = (name: string) => Array.map(once.domains, (one) => ({ ...one, name }));
+    const entered = withDomains(once, domainsOf("ada.exam"), offered);
+    assert.strictEqual(entered.products[0]?.domain, "ada.exam");
+    const changed = withDomains(entered, domainsOf("ada.example"), offered);
+    assert.strictEqual(changed.products[0]?.domain, "ada.example");
+    assert.isNull(withDomains(changed, domainsOf(""), offered).products[0]?.domain);
+    const other = { ...changed, products: Array.map(changed.products, (one) => ({ ...one, domain: "b.example" })) };
+    assert.strictEqual(withDomains(other, domainsOf("c.example"), offered).products[0]?.domain, "b.example");
   });
 });

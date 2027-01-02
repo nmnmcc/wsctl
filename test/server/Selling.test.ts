@@ -10,6 +10,8 @@ import type { DomainsInPromotion } from "#domain/Promotions";
 import { Assortment, Choosable, type Sale, type Sold, SoldCart, type SoldProduct } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
 import { Slug } from "#domain/Text";
+import * as Affiliates from "#server/Affiliates";
+import * as Bundles from "#server/Bundles";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Notes from "#server/Notes";
@@ -44,6 +46,7 @@ const sell = (id: CustomerId, wanted: Wanted, values: Partial<Sale> = {}) =>
       gateway: null,
       notes: "",
       remark: "",
+      affiliateId: null,
       isAccepted: false,
       isConfirmed: true,
       invoicing: { _tag: "Sent" },
@@ -56,6 +59,11 @@ const sold = (productId: ProductId, cycle?: Recurring, values: Partial<typeof So
   addons: [],
   fees: null,
   ...values,
+});
+
+const partOf = (productId: ProductId) => ({
+  content: { _tag: "Product", productId, cycle: "monthly", quantity: 1, choices: [], addons: [] } as const,
+  discount: null,
 });
 
 /** Where the invoice of an order stands now. */
@@ -258,6 +266,69 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       yield* sell(id, { ...order, reduction });
       const [invoice] = yield* World.unpaid(id);
       assert.strictEqual(invoice?.total, quote.total);
+    }),
+  );
+
+  test.effect("can be a bundle at its price, if it is there as a whole", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const mail = yield* World.addProduct({ prices: { monthly: 500 } });
+      const bundleId = yield* operation(
+        Bundles.add({
+          name: { en: "Good start" },
+          slug: Slug.make("start"),
+          description: {},
+          groupId: null,
+          parts: [partOf(plan), partOf(mail)],
+          sums: { [World.usd]: Amount.make(1200) },
+          recurring: false,
+          startsOn: null,
+          endsOn: null,
+          maxUses: 1,
+        }),
+      );
+      const offered = Effect.map(World.onAccount(id, Selling.assortment), Struct.get("bundles"));
+      World.isWith((yield* offered)[0], { id: bundleId, price: World.dollars(1200) });
+      const both = {
+        products: [
+          sold(plan, "monthly", { bundled: { bundleId, set: "1", part: 0 } }),
+          sold(mail, "monthly", { bundled: { bundleId, set: "1", part: 1 } }),
+        ],
+      };
+      const quote = Effect.fnUntraced(function* (wanted: Wanted) {
+        return yield* reading(id, Selling.quote(yield* cartWith(wanted), "en"));
+      });
+      assert.strictEqual((yield* quote(both)).total, 1200);
+      const half = { products: Array.take(both.products, 1) };
+      yield* refusal(quote(half), "bundle_incomplete");
+      yield* refusal(sell(id, half), "bundle_incomplete");
+
+      const placed = yield* sell(id, both);
+      World.isWith(yield* inquiry(Orders.staffView(placed.id)), {
+        bundles: [{ id: bundleId, name: { en: "Good start" } }],
+      });
+      // It could be ordered once.
+      yield* refusal(sell(id, both), "bundle_not_offered");
+      assert.deepStrictEqual(yield* offered, []);
+    }),
+  );
+
+  test.effect("can have been brought by an affiliate, who earns with it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ affiliates: true });
+      const { id } = yield* World.addCustomer();
+      const affiliate = yield* World.addCustomer("Grace Hopper");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const wanted = { products: [sold(plan)] };
+      yield* refusal(sell(id, wanted, { affiliateId: affiliate.id }), "affiliate_unknown");
+      yield* World.onAccount(affiliate.id, Affiliates.join());
+      yield* refusal(sell(id, wanted, { affiliateId: id }), "affiliate_is_customer");
+      const { id: orderId, invoice } = yield* sell(id, wanted, { affiliateId: affiliate.id });
+      World.isWith((yield* inquiry(Orders.staffView(orderId))).affiliate ?? undefined, { name: "Grace Hopper" });
+      yield* World.pay({ id: (yield* Effect.fromNullishOr(invoice)).id, customerId: id }, "payment");
+      const { entries } = yield* World.onAccount(affiliate.id, Affiliates.commissionList({}));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("amount")), [World.dollars(100)]);
     }),
   );
 

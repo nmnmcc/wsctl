@@ -50,6 +50,7 @@ type Carried =
   | "mandate"
   | "passkey"
   | "puzzle"
+  | "quote"
   | "recoveryCodes"
   | "signOut"
   | "stockWait"

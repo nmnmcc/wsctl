@@ -19,6 +19,7 @@ import * as tables from "#server/database/schema/index";
 import * as HeldOrders from "#server/HeldOrders";
 import { inquiry, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
+import * as Pricing from "#server/Pricing";
 import * as Products from "#server/Products";
 import * as Promotions from "#server/Promotions";
 import * as Store from "#server/Store";
@@ -297,7 +298,8 @@ layer(World.layer, { buildPerTest: true })("Bundles", (test) => {
           renewals: null,
           cycles: [],
           products: [],
-          domains: null,
+          ...Pricing.unconditional,
+          subject: { _tag: "Products" },
           startsOn: null,
           endsOn: null,
           maxUses: null,

@@ -786,6 +786,8 @@ day before anything is signed with it, so applications notice nothing. If somebo
 backup and `WSCTL_SECRET_KEY`, replace it at once with `POST /api/staff/applications/signing-key`: what the old one has signed is
 worth nothing any more, and whoever is signing in to an application at that moment may have to begin again.
 
+Answers about [licenses](licenses.md) are signed with a key of their own, which never changes, as your software has its public half built in.
+
 #### Applications without a secret
 
 Under **Runs**, choose **In a browser or on a device** for what runs where everybody can look into it: a page that is only a script,
@@ -952,6 +954,7 @@ stays with them. The last administrator who may do everything can neither be loc
 | Names of domains to renew                   | 300 in an hour for a visitor                                   |
 | Tickets of people without an account        | 10 in an hour for a visitor                                    |
 | New links to such tickets                   | 20 in a day for an address, 10 of them for one stranger        |
+| Messages about a quote, with its link       | 20 in an hour for a quote                                      |
 | Messages and files                          | 60 in an hour for a visitor, and for a person who is signed in |
 | Mails to the departments                    | 10 in 15 minutes for an address                                |
 | Searches in the help that find nothing      | 20 in a day for a visitor. More are not noted                  |

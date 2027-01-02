@@ -258,6 +258,7 @@ export const kinds = {
     email: "Text",
     code: "Text",
     product: "Text",
+    domain: "Domain",
     invoice: "Text",
     writtenOn: "Day",
     maturesOn: "Day",

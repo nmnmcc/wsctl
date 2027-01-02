@@ -5,6 +5,7 @@
 import { Array, Effect, pipe, Predicate, Record, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
+import { ProductCommission } from "./Affiliates.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
@@ -23,6 +24,7 @@ import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName, AllowedAction, ModuleName } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { Series } from "./Numbering.ts";
+import { nothingCounts, SignalWeights } from "./OrderSignals.ts";
 import { OwnScripts, Statistics } from "./Others.ts";
 import { OwnAmount, PositiveOwnAmount } from "./OwnAmount.ts";
 import { OwnWords } from "./OwnWords.ts";
@@ -521,11 +523,15 @@ const usual = {
   /** Of new passwords of accounts at panels. */
   panelPasswordLength: setting(counting("named", 12, 64), 20),
   panelPasswordSigns: setting(Schema.Boolean, true),
+  /** Whether customers can order no second website for a domain that is hosted here. Staff can. */
+  hostDomainsOnce: setting(Schema.Boolean, false),
   acceptPaidOrders: setting(Schema.Boolean, true),
   /** Whether orders of customers without a running service wait until staff have looked at them. */
   checkNewCustomers: setting(Schema.Boolean, false),
   /** Whether a service that looks for fraud also assesses orders of customers who have something running. */
   assessKnownCustomers: setting(Schema.Boolean, false),
+  /** How much each of what may be suspicious counts until an order waits for staff. */
+  orderSignals: setting(SignalWeights, nothingCounts),
   mailFirstInvoice: setting(Schema.Boolean, true),
   /** How many days customers have for the first invoice of an order. */
   firstInvoiceDays: setting(Days, 0),
@@ -569,6 +575,10 @@ const usual = {
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
   /** Whether renewals earn commission too, and not only the first payment of a service. */
   commissionRenews: setting(Schema.Boolean, false),
+  /** Whether what is added to a service earns as the service does. */
+  commissionAddons: setting(Schema.Boolean, false),
+  /** What a domain earns, or nothing if that is what anything else does. */
+  domainCommission: setting(Schema.NullOr(ProductCommission), { _tag: "None" }),
   commissionMaturesAfter: setting(Days, 30),
   minimumPayout: setting(Money, OwnAmount.make(2500)),
   /** What whoever joins the affiliate programme gets for it. It can be paid out with the first commission. */
@@ -908,9 +918,11 @@ export const sectionOf = {
   accountNames: "services",
   panelPasswordLength: "services",
   panelPasswordSigns: "services",
+  hostDomainsOnce: "services",
   acceptPaidOrders: "services",
   checkNewCustomers: "services",
   assessKnownCustomers: "services",
+  orderSignals: "services",
   mailFirstInvoice: "services",
   firstInvoiceDays: "services",
   priceNoticeDays: "services",
@@ -954,6 +966,8 @@ export const sectionOf = {
   affiliates: "affiliates",
   commission: "affiliates",
   commissionRenews: "affiliates",
+  commissionAddons: "affiliates",
+  domainCommission: "affiliates",
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
   affiliatesGift: "affiliates",

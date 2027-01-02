@@ -48,6 +48,7 @@ import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
 import { MachineAction, MachineConnection } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { Weighed } from "./OrderSignals.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
@@ -413,6 +414,8 @@ export const Activity = Schema.TaggedUnion({
   OrderAccepted: Order,
   /** A service has said how likely the order is a fraud, and whether it waits for staff by that. */
   OrderAssessed: { ...Order, score: RiskScore, isHeld: Schema.Boolean },
+  /** It waits for staff by the rules for suspicious orders. */
+  OrderHeld: { ...Order, signals: Weighed },
   /** Without a cause, nobody said one: the customer did it, or nobody has paid. */
   OrderCancelled: { ...Order, cause: Schema.optionalKey(CancelReason) },
   OrderMarkedFraud: Order,
@@ -446,6 +449,9 @@ export const Activity = Schema.TaggedUnion({
   ForwardConsentAsked: { to: Text },
   ForwardConsentGiven: { by: Text },
   ForwardConsentDeclined: { by: Text },
+  /** The license of a program can go to another place. */
+  LicenseReleased: Service,
+  LicenseKeyReplaced: Service,
   /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
   PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
   PassWithdrawn: { ...Service, to: Text },
@@ -597,6 +603,8 @@ export const Activity = Schema.TaggedUnion({
   QuoteOpened: { quoteId: QuoteId, quote: Text },
   /** The customer has made it of their cart, for somebody at an address or for the owner of the account. */
   QuoteMade: { quoteId: QuoteId, quote: Text, recipient: Schema.NullOr(Text), until: CalendarDate },
+  /** Somebody has taken into their account what was written for somebody without one. */
+  QuoteTaken: { quoteId: QuoteId, quote: Text },
   /** A customer or staff have written to the other side about it. */
   QuoteMessaged: { quoteId: QuoteId, quote: Text },
   QuoteChangeRequested: { quoteId: QuoteId, quote: Text },

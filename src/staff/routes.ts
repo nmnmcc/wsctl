@@ -101,6 +101,7 @@ import {
   PictureId,
   PriceChangeId,
   ProductGroupId,
+  PriceSpanId,
   ProductId,
   ProjectId,
   ProjectTaskId,
@@ -535,6 +536,7 @@ export const StaffRoute = Route.union({
           "address",
           "reading",
           "limit",
+          "license",
         ]),
       ),
       /** What only its panel does with it, and is about to be done. */
@@ -983,7 +985,12 @@ export const StaffRoute = Route.union({
   ProductPrices: Route.make("/admin/products/:id/prices", {
     params: { id: ProductId },
     /** For which cycle and in which currency it is shown what customers pay. */
-    search: { cycle: Schema.optionalKey(Cycle), currency: Schema.optionalKey(CurrencyCode) },
+    search: {
+      cycle: Schema.optionalKey(Cycle),
+      currency: Schema.optionalKey(CurrencyCode),
+      /** After which entry the history of prices goes on. */
+      before: Schema.optionalKey(PriceSpanId),
+    },
   }),
   ProductDelivery: Route.make("/admin/products/:id/delivery", {
     params: { id: ProductId },
@@ -1017,7 +1024,9 @@ export const StaffRoute = Route.union({
       search: Schema.optionalKey(Schema.String),
       productId: Schema.optionalKey(ProductId),
       /** What sets an add-on up: staff, a change of the account of its service, or a panel by its name. */
-      delivery: Schema.optionalKey(Schema.Union([Schema.Literals(["Staff", "Nothing", "Feature"]), PanelName])),
+      delivery: Schema.optionalKey(
+        Schema.Union([Schema.Literals(["Staff", "Nothing", "License", "Feature"]), PanelName]),
+      ),
       status: Schema.optionalKey(ProductStatus),
     },
   }),

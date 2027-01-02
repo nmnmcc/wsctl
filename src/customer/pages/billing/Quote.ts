@@ -8,15 +8,10 @@ import { DownloadButton, LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
-import { OrderedWith } from "#components/OrderedWith";
 import { Page } from "#components/Page";
-import { PartyLines } from "#components/PartyLines";
-import { Prose } from "#components/Prose";
-import { QuoteLines } from "#components/QuoteLines";
 import { QuoteMessages } from "#components/QuoteMessages";
-import { QuoteSteps } from "#components/QuoteSteps";
-import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Status } from "#components/Show";
+import { Detail, Part } from "#components/Record";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { InvoiceId, QuoteId } from "#domain/Ids";
@@ -30,6 +25,7 @@ import { Visit } from "../../Visit.ts";
 import { AcceptQuote } from "./AcceptQuote.ts";
 import { ChangeQuote } from "./ChangeQuote.ts";
 import { Payment } from "./PayNow.ts";
+import { QuoteDetails, QuoteFigures, quoteContents } from "./QuoteParts.ts";
 import { QuoteReply } from "./QuoteReply.ts";
 import { QuoteState } from "./QuoteState.ts";
 
@@ -104,9 +100,7 @@ export const Quote = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages } = words;
-      const { document } = messages;
-      const { invoice, quotes: own } = texts.billing;
+      const { quotes: own } = texts.billing;
       const { form } = h.props.route.search;
 
       /** Whether whoever looks may accept it, which may place an order. */
@@ -140,16 +134,8 @@ export const Quote = Html.component({
               : ([AskAgainButton(h, { props: { subject: id, label: own.askAgain, look: "main" } })] as const);
       };
 
-      const paidIn = ({ deposit }: QuoteView) =>
-        deposit === null
-          ? own.atOnce
-          : h.div(
-              h.div(document.deposit(format.rate(deposit.share))),
-              h.div(document.rest(format.count(deposit.restAfter))),
-            );
-
       return LoadedPage(h, words, h.queries.quote, (quote) => {
-        const { currency, id, introduction, isExpired, notes, number, stage, subject, total, validUntil } = quote;
+        const { id, isExpired, number, stage, subject } = quote;
         const isOpen = stage === "delivered" && !isExpired;
         const isAccepting = isOpen && mayAccept(quote) && form === "accept";
         const mayChange = isOpen && quote.order === null;
@@ -205,37 +191,9 @@ export const Quote = Html.component({
                     },
                   }),
                 ],
-                figures: Figures(h, [
-                  [own.number, number],
-                  [own.sentOn, quote.sentOn === null ? null : Day(h, words, quote.sentOn)],
-                  [document.validUntil, Day(h, words, validUntil)],
-                  [own.version, format.number(quote.version)],
-                  [document.total, format.money({ amount: total, currency })],
-                ]),
+                figures: QuoteFigures(h, words, texts, quote),
                 aside: [
-                  Part(
-                    h,
-                    { title: own.details },
-                    Facts(h, [
-                      [own.contact, quote.contact],
-                      [own.payment, paidIn(quote)],
-                      [document.billTo, PartyLines(h, words, quote.buyer)],
-                      [invoice.issuer, PartyLines(h, words, quote.seller)],
-                      [
-                        texts.titles.Invoices,
-                        Array.isReadonlyArrayEmpty(quote.invoices)
-                          ? null
-                          : h.div.class("row").children(
-                              ...Array.map(quote.invoices, ({ id: raised, number: numbered }) =>
-                                h.a
-                                  .key(raised)
-                                  .attr("href", CustomerRoute.Invoice.href({ params: { id: raised } }))
-                                  .children(numbered ?? texts.titles.Invoice),
-                              ),
-                            ),
-                      ],
-                    ]),
-                  ),
+                  QuoteDetails(h, words, texts, quote),
                   Part(
                     h,
                     {
@@ -251,12 +209,7 @@ export const Quote = Html.component({
                   ),
                 ],
               },
-              introduction !== "" && Part(h, { title: own.about }, Prose(h, introduction)),
-              Part(h, { title: own.items }, QuoteLines(h, words, quote)),
-              OrderedWith(h, words, quote),
-              Array.isReadonlyArrayNonEmpty(quote.steps) &&
-                Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
-              notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
+              ...quoteContents(h, words, texts, quote),
             ),
         });
       });

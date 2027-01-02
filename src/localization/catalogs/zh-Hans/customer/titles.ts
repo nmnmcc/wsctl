@@ -65,6 +65,7 @@ export const titles: CustomerTexts["titles"] = {
   JointPayment: "合并支付账单",
   BankTransfer: "银行转账",
   SharedInvoices: "账单",
+  SharedQuote: "报价单",
   SharedPayment: "付款",
   SharedTransfer: "银行转账",
   MethodLink: "添加付款方式",

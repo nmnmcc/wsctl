@@ -28,7 +28,7 @@ interface Kind {
 
 const kinds = Effect.map(Database, ({ read }): Readonly<Record<Aged, Kind>> => {
   const { activities, attachments, connectionTests, dailyRuns, emailLogs, failures, hookDeliveries } = tables;
-  const { incomingMails, mailAccountDays, moduleLogs, ticketReplies, tickets } = tables;
+  const { incomingMails, licenseUses, mailAccountDays, moduleLogs, ticketReplies, tickets } = tables;
   const every = sql`true`;
   const closed = eq(tickets.status, "closed");
   const quiet = (than: DateTime.Utc) =>
@@ -62,6 +62,7 @@ const kinds = Effect.map(Database, ({ read }): Readonly<Record<Aged, Kind>> => {
         [hookDeliveries, lt(hookDeliveries.createdAt, than)],
         [connectionTests, lt(connectionTests.createdAt, than)],
         [mailAccountDays, lt(mailAccountDays.day, day)],
+        [licenseUses, lt(licenseUses.day, day)],
         // Money that has moved and is not booked waits for a decision, however long that takes.
         [failures, sql`${lt(failures.createdAt, than)} and ${isNull(failures.moved)}`],
         [dailyRuns, lt(dailyRuns.day, day)],

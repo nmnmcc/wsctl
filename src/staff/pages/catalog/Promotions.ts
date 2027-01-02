@@ -24,7 +24,7 @@ import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListProducts } from "./Parts.ts";
-import { domainsOf, lastingOf, ListPromotions, periodOf, PromotionState } from "./PromotionParts.ts";
+import { subjectOf, lastingOf, ListPromotions, periodOf, PromotionState } from "./PromotionParts.ts";
 
 class CountPromotions extends UiHttpApi.QueryService<CountPromotions>()("staff/CountPromotions", {
   ...queries,
@@ -156,16 +156,12 @@ export const Promotions = Html.component({
                           {
                             name: own.appliesTo,
                             cell: (_, one) =>
-                              one.domains !== null
-                                ? domainsOf(words, catalog, one.domains)
-                                : Array.isReadonlyArrayEmpty(one.products)
-                                  ? own.allProducts
-                                  : format.list([
-                                      ...Array.map(Array.take(one.products, mostNames), words.translate),
-                                      ...(one.products.length > mostNames
-                                        ? [messages.common.moreEffects(format.number(one.products.length - mostNames))]
-                                        : []),
-                                    ]),
+                              subjectOf(words, catalog, one.subject, [
+                                ...Array.map(Array.take(one.products, mostNames), words.translate),
+                                ...(one.products.length > mostNames
+                                  ? [messages.common.moreEffects(format.number(one.products.length - mostNames))]
+                                  : []),
+                              ]),
                           },
                           { name: own.period, cell: (_, one) => periodOf(words, catalog, one) },
                           {

@@ -64,6 +64,8 @@ export const needsOfHistory = {
   ForwardConsentAsked: "domains",
   ForwardConsentGiven: "domains",
   ForwardConsentDeclined: "domains",
+  LicenseReleased: "services",
+  LicenseKeyReplaced: "services",
   PassGiven: "services",
   PassWithdrawn: "services",
   PassUsed: "services",

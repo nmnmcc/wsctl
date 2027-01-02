@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Schema, Stream, Struct } from "effect";
+import { Array, Effect, Order, Schema, Stream, Struct } from "effect";
 
 import type { AffiliateChange, AffiliateStanding, AffiliateTerms, CommissionWay } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
@@ -296,6 +296,77 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
     }),
   );
 
+  test.effect("earn with domains and add-ons only if the settings say so, and then what they say", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer, code, seller } = yield* earned;
+      const { read } = yield* Database;
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const addon = yield* World.addAddon(plan, 300, 0);
+      const everything = (name: string) => ({
+        products: [{ ...World.cartProduct(plan), addons: [{ productId: addon, quantity: 1, choices: [] }] }],
+        domains: [World.cartDomain(name)],
+      });
+      /** What the affiliate earns with one more order, in the order of the amounts. */
+      const earnedWith = Effect.fnUntraced(function* (name: string) {
+        const before = yield* read.$count(tables.commissions);
+        const { invoice } = yield* World.order(buyer, everything(name), code);
+        yield* World.pay(invoice, `payment of ${name}`);
+        const after = yield* read.query.commissions.findMany({ orderBy: { id: "asc" } });
+        return Array.sort(Array.map(Array.drop(after, before), Struct.get("amount")), Order.Number);
+      });
+      assert.deepStrictEqual(yield* earnedWith("first.com"), [100]);
+      yield* World.setRules({ affiliates: true, commissionAddons: true, domainCommission: null });
+      assert.deepStrictEqual(yield* earnedWith("second.com"), [30, 100, 120]);
+      const own = { _tag: "Own", commission: share(5000), recurring: false } as const;
+      yield* World.setRules({ affiliates: true, domainCommission: own });
+      assert.deepStrictEqual(yield* earnedWith("third.com"), [60, 100]);
+      // What was agreed with them holds for domains as for every product, unless nobody earns with domains.
+      yield* agree(affiliateId, { commission: share(20_000), recurring: false });
+      assert.deepStrictEqual(yield* earnedWith("fourth.com"), [200, 240]);
+      yield* World.setRules({ affiliates: true });
+      assert.deepStrictEqual(yield* earnedWith("fifth.com"), [200]);
+
+      const { entries } = yield* inquiry(ofAccount(seller)(Affiliates.commissionList({})));
+      assert.deepStrictEqual(Array.dedupe(Array.flatMap(entries, ({ sold }) => Array.fromNullishOr(sold?._tag))), [
+        "Product",
+        "Domain",
+      ]);
+      const sold = yield* inquiry(Affiliates.staffCommissionList(affiliateId, {}));
+      assert.includeDeepMembers(
+        Array.flatMap(sold.entries, ({ purchase }) => (purchase?._tag === "Domain" ? [purchase.name] : [])),
+        ["second.com", "third.com", "fourth.com"],
+      );
+      const brought = yield* inquiry(Affiliates.brought(affiliateId, {}));
+      assert.strictEqual(
+        Array.countBy(brought.entries, ({ bought }) => bought?.purchase._tag === "Domain"),
+        5,
+      );
+      World.isWith((yield* inquiry(ofAccount(seller)(OwnAffiliate.view))) ?? undefined, { customers: 1 });
+      assert.strictEqual((yield* inquiry(ofAccount(seller)(OwnAffiliate.view)))?.lately.orders, 6);
+    }),
+  );
+
+  test.effect("earn with what is added later to what they have brought", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer } = yield* broughtFor(1000, { commissionAddons: true });
+      yield* World.work;
+      const { read } = yield* Database;
+      const service = yield* known(read.query.services.findFirst({ where: { customerId: buyer } }));
+      const addon = yield* World.addAddon(yield* Effect.fromNullishOr(service.productId), 300, 0);
+      const { invoice } = yield* World.order(buyer, {
+        products: [{ ...World.cartProduct(addon), parentId: service.id }],
+      });
+      yield* World.pay(invoice, "add-on");
+      const all = yield* read.query.commissions.findMany({ where: { affiliateId }, orderBy: { id: "asc" } });
+      assert.deepStrictEqual(Array.map(all, Struct.get("amount")), [100, 30]);
+      // It is no other order that they have brought.
+      const { lately } = yield* Effect.fromNullishOr(
+        yield* inquiry(ofAccount((yield* known(read.query.affiliates.findFirst())).customerId)(OwnAffiliate.view)),
+      );
+      assert.strictEqual(lately.orders, 1);
+    }),
+  );
+
   test.effect("earn with renewals of a product that says so, and with no others", () =>
     Effect.gen(function* () {
       const { buyer, code } = yield* earned;
@@ -365,7 +436,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       const { entries } = yield* inquiry(own(Affiliates.commissionList({})));
       assert.deepStrictEqual(Array.map(entries, Struct.omit(["createdAt", "id"])), [
         {
-          product: { en: "Plan 1" },
+          sold: { _tag: "Product", name: { en: "Plan 1" } },
           isRenewal: false,
           paid: World.dollars(1000),
           rate: Rate.Rate.make(10_000),
@@ -551,6 +622,24 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
       assert.deepStrictEqual(yield* balance, [0, 0, 0]);
       yield* refund(invoice.id, 1);
       assert.deepStrictEqual(yield* balance, [0, 0, 0]);
+    }),
+  );
+
+  test.effect("for a domain shrinks and goes with its payment as well", () =>
+    Effect.gen(function* () {
+      const { buyer, code } = yield* broughtFor(1000, { domainCommission: null });
+      const { read } = yield* Database;
+      const { invoice } = yield* World.order(buyer, { domains: [World.cartDomain("example.com")] }, code);
+      yield* World.pay(invoice, "domain");
+      const left = Effect.map(
+        known(read.query.commissions.findFirst({ orderBy: { id: "desc" } })),
+        Struct.get("amount"),
+      );
+      assert.strictEqual(yield* left, 120);
+      yield* refund(invoice.id, 600);
+      assert.strictEqual(yield* left, 60);
+      yield* strike(invoice.id);
+      assert.strictEqual(yield* left, 0);
     }),
   );
 

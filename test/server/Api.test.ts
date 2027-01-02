@@ -258,6 +258,14 @@ describe("The contract", () => {
       "paymentLinks.documents",
       "paymentLinks.document",
       "paymentLinks.documentXml",
+      "quoteLinks.view",
+      "quoteLinks.price",
+      "quoteLinks.open",
+      "quoteLinks.accept",
+      "quoteLinks.decline",
+      "quoteLinks.write",
+      "quoteLinks.askAgain",
+      "quoteLinks.document",
       "methodLinks.view",
       "methodLinks.keep",
       "sharedInvoices.view",
@@ -287,6 +295,7 @@ describe("The contract", () => {
       "store.quote",
       "passes.view",
       "passes.signIn",
+      "licenses.check",
       "forwardConsents.view",
       "forwardConsents.answer",
       "passwordLinks.view",
@@ -517,6 +526,8 @@ describe("The contract", () => {
       "services.makeBackup",
       // Whoever was let into the panel for a while gets in no more.
       "services.withdrawPass",
+      // A license that was let go belongs to the next website that asks with its key.
+      "services.releaseLicense",
       // The authority looks once more, or nothing comes of a request. The key goes only to a website of the same account.
       "services.checkCertificate",
       "services.giveUpCertificate",

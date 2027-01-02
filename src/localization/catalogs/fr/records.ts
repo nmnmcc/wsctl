@@ -391,6 +391,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, en attente de l’équipe`
       : `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, rien de suspect`,
+  OrderHeld: ({ order }) => `Commande ${order} en attente de l’équipe selon les règles sur les commandes suspectes`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined
       ? `Commande ${order} annulée`
@@ -489,6 +490,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `Demande d’accord à ${to} pour une redirection d’e-mails`,
   ForwardConsentGiven: ({ by }) => `Accord de ${by} pour une redirection d’e-mails`,
   ForwardConsentDeclined: ({ by }) => `Refus de ${by} pour une redirection d’e-mails`,
+  LicenseReleased: ({ service }) => `Licence du service ${service} libérée de son emplacement`,
+  LicenseKeyReplaced: ({ service }) => `Clé de licence du service ${service} remplacée`,
   PassGiven: ({ service, to, until }) =>
     `Envoi à ${to} d’un lien vers le panneau de contrôle de ${service}, valable jusqu’au ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Fin de l’accès de ${to} au panneau de contrôle de ${service}`,
@@ -659,6 +662,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Devis ${quote} établi pour le titulaire du compte, valable jusqu’au ${format.day(until)}`
       : `Devis ${quote} envoyé à ${recipient}, valable jusqu’au ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Devis ${quote} repris dans le compte`,
   QuoteMessaged: ({ quote }) => `Message au sujet du devis ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
   QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,

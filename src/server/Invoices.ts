@@ -1,6 +1,6 @@
 /** Raising invoices, changing them before they are final, and taking back what is unpaid. */
-import { and, eq, inArray, notInArray, or, sql } from "drizzle-orm";
-import { Array, Effect, Function, Order, pipe, Predicate, Result, Struct } from "effect";
+import { and, eq, inArray, ne, notInArray, or, sql } from "drizzle-orm";
+import { Array, Effect, Function, Option, Order, pipe, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -53,6 +53,7 @@ import {
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import { termsOf } from "./Terms.ts";
+import * as Ways from "./Ways.ts";
 
 /** What a line is for. Its kind says what it names. */
 type Subject =
@@ -113,6 +114,26 @@ export interface Bill {
   readonly told?: Amount.Amount | undefined;
 }
 
+/** Notes in which ways an invoice is paid, by what is on it. If these have none in common, it can be paid in any. */
+const noteWays = Effect.fnUntraced(function* (id: InvoiceId) {
+  const writer = yield* Writer;
+  const { invoiceItems: items, products, services, upgrades } = tables;
+  // What a service is exchanged for is paid as if it was ordered.
+  const found = yield* writer
+    .select({ ways: products.ways })
+    .from(items)
+    .leftJoin(services, eq(services.id, items.serviceId))
+    .leftJoin(upgrades, eq(upgrades.id, items.upgradeId))
+    .innerJoin(products, eq(products.id, sql`coalesce(${upgrades.productId}, ${services.productId})`))
+    .where(and(eq(items.invoiceId, id), ne(products.ways, [])))
+    .groupBy(products.id);
+  const ways = [...Option.getOrElse(Ways.together(Array.map(found, Struct.get("ways"))), () => [])];
+  yield* writer
+    .update(tables.invoices)
+    .set({ ways })
+    .where(and(eq(tables.invoices.id, id), ne(tables.invoices.ways, ways)));
+});
+
 const addLines = Effect.fn("Invoices.addLines")(function* (
   invoiceId: InvoiceId,
   lines: ReadonlyArray<Line & Partial<Tax.Settled>>,
@@ -127,6 +148,7 @@ const addLines = Effect.fn("Invoices.addLines")(function* (
       periodEnd: period?.end ?? null,
     })),
   );
+  yield* noteWays(invoiceId);
 });
 
 /** What a line says, for another invoice. */
@@ -492,6 +514,7 @@ export const unbill = Effect.fn("Invoices.unbill")(function* (lines: ReadonlyArr
         yield* writer
           .delete(tables.invoiceItems)
           .where(and(eq(tables.invoiceItems.invoiceId, id), inArray(tables.invoiceItems.id, [...ids])));
+        yield* noteWays(id);
         yield* auditAccount({ _tag: "InvoiceReduced", ...Ledger.reference(invoice) });
         return yield* recompute(invoice);
       }

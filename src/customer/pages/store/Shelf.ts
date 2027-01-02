@@ -6,9 +6,11 @@ import type { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { CalledByHeading } from "#components/Called";
 import { Icon } from "#components/Icon";
+import { PictureBeside } from "#components/Pictures";
 import { foreign } from "#components/Prose";
 import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
+import type { Amount } from "#domain/Amount";
 import type { Currency } from "#domain/Money";
 import type { Offer, StoreExtra, StoreGroup, StoreProduct } from "#domain/Store";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -21,6 +23,29 @@ export type StoreTexts = CustomerTexts["store"];
 /** What something on sale costs, and how often. */
 export const priceOf = (words: Wording, currency: Currency, { cycle, price }: Pick<Offer, "cycle" | "price">): string =>
   priceWithTerm(words, { amount: price, currency }, cycle);
+
+/** What something cost before it became cheaper, and by how much it did. */
+export const Before = <M>(
+  h: Html.H<M>,
+  { format }: Wording,
+  texts: StoreTexts,
+  currency: Currency,
+  before: Amount,
+  price: Amount,
+) =>
+  h.span
+    .class("before small")
+    .children(
+      h.s(format.money({ amount: before, currency })),
+      " ",
+      h.b(format.shareChange(before, price)),
+      " ",
+      h.span.class("faint").children(texts.lowestBefore),
+    );
+
+/** The words that set a product apart from the others of its section. */
+export const Label = <M>(h: Html.H<M>, words: Wording, label: StoreProduct["label"]) =>
+  label !== null && h.span.class("tag").attr("lang", foreign(words, label)).children(label.text);
 
 /** How long it is to be paid for, and how long it lasts, where that has an end. */
 export const Limits = <M>(
@@ -83,7 +108,7 @@ export const Compared = <M>(
 ) => {
   const { format, messages } = words;
   const { products, slug: section, traits } = group;
-  const offerOf = (offers: ReadonlyArray<Offer> & { readonly 0: Offer }) =>
+  const offerOf = <O extends Offer>(offers: ReadonlyArray<O> & { readonly 0: O }) =>
     Option.getOrElse(
       Array.findFirst(offers, (offer) => offer.cycle === cycle),
       () => offers[0],
@@ -109,19 +134,28 @@ export const Compared = <M>(
         h.thead(
           h.tr(
             h.td(),
-            ...Array.map(products, ({ id, name }) =>
+            ...Array.map(products, ({ id, label, name, picture }) =>
               h.th
                 .key(id)
-                .attrs({ scope: "col", lang: foreign(words, name) })
-                .children(name.text),
+                .attr("scope", "col")
+                .children(
+                  picture !== null && PictureBeside(h, picture),
+                  h.span.attr("lang", foreign(words, name)).children(name.text),
+                  Label(h, words, label),
+                ),
             ),
           ),
         ),
         h.tbody(
+          Array.some(products, ({ tagline }) => tagline !== null) &&
+            Line("tagline", null, ({ tagline }) =>
+              h.span.attr("lang", tagline === null ? undefined : foreign(words, tagline)).children(tagline?.text ?? ""),
+            ),
           Line("price", { text: texts.domain.price }, ({ offers }) => {
-            const { price, setupFee } = offerOf(offers);
+            const { before, price, setupFee } = offerOf(offers);
             return h.div(
               h.div.class("compared-price").children(format.shortMoney({ amount: price, currency })),
+              before !== null && Before(h, words, texts, currency, before, price),
               setupFee > 0 &&
                 h.div.class("faint small").children(texts.setupFee(format.money({ amount: setupFee, currency }))),
             );

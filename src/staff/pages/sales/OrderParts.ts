@@ -1,5 +1,5 @@
 /** Where an order is, what is in it, what there is to know before it is accepted, and what accepting it does. */
-import { Array, Option, pipe } from "effect";
+import { Array, Number, Option, pipe, Predicate, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -21,7 +21,7 @@ import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 import { changeName } from "#localization/Ordered";
 
-import { CustomerLink, InvoiceNumber, OrderLink, type Reader, serviceTitle } from "../../Links.ts";
+import { CustomerLink, InvoiceNumber, OrderLink, type Reader, ServiceLink, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
 import { optionsText } from "./Differences.ts";
@@ -331,13 +331,13 @@ const assessed = { waiting: "warn", held: "bad", passed: "good" } as const;
 export const Checks = <M, More extends View.Children<M>[number]>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
-  { checks }: Pick<StaffOrderView, "checks">,
+  { checks, heldFor }: Pick<StaffOrderView, "checks" | "heldFor">,
   /** What can be done about them. */
   more: More,
 ) => {
   const { checks: own } = texts.sales.order;
   const { format } = words;
-  const { account, assessment, country, earlier, email, failedPayments, frauds, owed, sameAddress } = checks;
+  const { account, assessment, country, earlier, email, failedPayments, frauds, hosted, owed, sameAddress } = checks;
   const nothing = h.span.class("faint").children("–");
   const found = (isFound: boolean) => (isFound ? Status(h, "bad", own.found) : Status(h, "good", own.none));
   const lines = <C extends View.Children<M>[number]>(all: ReadonlyArray<readonly [key: string, line: C]>) =>
@@ -349,9 +349,11 @@ export const Checks = <M, More extends View.Children<M>[number]>(
     [
       country.customer !== null && own.customer(format.country(country.customer)),
       country.card !== null && own.card(format.country(country.card)),
+      country.network !== null && own.network(format.country(country.network)),
     ],
     (place) => place !== false,
   );
+  const elsewhere = Array.filter([country.card, country.network], Predicate.isNotNull);
   const same = sameAddress ?? { customers: [], orders: [] };
   const from = [
     ...Array.map(
@@ -377,9 +379,9 @@ export const Checks = <M, More extends View.Children<M>[number]>(
           name: own.country,
           value: Array.isReadonlyArrayEmpty(places) ? nothing : Array.join(places, " · "),
           result:
-            country.customer === null || country.card === null
+            country.customer === null || Array.isReadonlyArrayEmpty(elsewhere)
               ? nothing
-              : country.customer === country.card
+              : Array.every(elsewhere, (other) => other === country.customer)
                 ? Status(h, "good", own.matches)
                 : Status(h, "bad", own.differs),
         },
@@ -423,6 +425,35 @@ export const Checks = <M, More extends View.Children<M>[number]>(
           value: lines(Array.map(frauds, (order) => [order.id, OrderLink(h, visit, order)] as const)),
           result: found(Array.isReadonlyArrayNonEmpty(frauds)),
         },
+        {
+          name: own.hosted,
+          value: lines(
+            Array.map(
+              hosted,
+              ({ customer, service }) =>
+                [
+                  service.id,
+                  h.span
+                    .class("row")
+                    .children(ServiceLink(h, words, visit, service), CustomerLink(h, words, visit, customer)),
+                ] as const,
+            ),
+          ),
+          result: found(Array.isReadonlyArrayNonEmpty(hosted)),
+        },
+        ...(heldFor === null
+          ? []
+          : [
+              {
+                name: own.heldFor,
+                value: h.div.children(
+                  ...Array.map(heldFor, ({ points, signal }) =>
+                    h.div.key(signal).children(own.weighed(own.signals[signal], format.number(points))),
+                  ),
+                ),
+                result: Status(h, "warn", format.number(Number.sumAll(Array.map(heldFor, Struct.get("points"))))),
+              },
+            ]),
         ...(assessment === null
           ? []
           : [

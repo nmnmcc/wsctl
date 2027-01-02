@@ -164,7 +164,8 @@ reads](moving-in.md#from-another-system-by-its-api). Nothing else reads them.
 - the customer and the address in the links to unsubscribe, at the end of mails with news.
 
 It also makes the marks by which wsctl knows that an administrator [answers a mail](mail.md#staff-answer-by-mail) it has
-sent, and the [link](installation.md#with-docker) with which it is set up.
+sent, those in the links to [quotes for people without an account](billing.md#a-quote-for-somebody-without-an-account), and
+the [link](installation.md#with-docker) with which it is set up.
 
 The passwords of people are not among them. Of those wsctl only keeps a hash, for which it needs no key.
 
@@ -217,6 +218,7 @@ with 1. **Status** and `wsctl doctor` also say for how much the old key is still
 After that the old key is only needed for what wsctl has given away, which cannot be sealed anew:
 
 - the links to unsubscribe in mails that were sent before, and the answers of staff by mail to notices of the last 30 days,
+- the links to quotes for people without an account, until the quotes are sent again or answered,
 - the addresses at which calendar programs of staff read the [calendar](operating.md#calendar). They make new ones there.
 
 So leave it in the list for a month or two, and then take it out. Backups of the database from before still need it, so

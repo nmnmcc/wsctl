@@ -23,6 +23,7 @@ import * as EuropeanUnion from "#domain/EuropeanUnion";
 import { type AllowedAction, MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
+import { OrderSignal } from "#domain/OrderSignals";
 import * as Outgoing from "#domain/Outgoing";
 import { PanelPage } from "#domain/PanelLinks";
 import { isInLatin } from "#domain/Places";
@@ -530,6 +531,7 @@ export const Settings = Html.component({
           services: () => [
             group(
               "orders",
+              fields.checkbox(cell("hostDomainsOnce"), said("hostDomainsOnce")),
               fields.checkbox(cell("acceptPaidOrders"), said("acceptPaidOrders")),
               fields.checkbox(cell("checkNewCustomers"), counting("checkNewCustomers")),
               fields.checkbox(cell("assessKnownCustomers"), said("assessKnownCustomers")),
@@ -541,6 +543,15 @@ export const Settings = Html.component({
                 ...said("handWork"),
                 options: departmentChoices,
               }),
+            ),
+            group(
+              "suspicion",
+              h.p.class("faint small").children(said("orderSignals").hint),
+              ...Array.map(OrderSignal.literals, (signal) =>
+                fields.integer(Form.at(cell("orderSignals"), signal), {
+                  label: texts.sales.order.checks.signals[signal],
+                }),
+              ),
             ),
             group(
               "accounts",

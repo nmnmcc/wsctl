@@ -24,6 +24,7 @@ import {
   Waiting,
 } from "./Drafts.ts";
 import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
+import { LicensingPart } from "./Licensing.ts";
 import { GetCatalogChoices, ListCertificateOffers } from "./Parts.ts";
 import { ListPackageServers, Placement, ReadPackages } from "./ServerPackages.ts";
 import { SettingStock, StockLine } from "./Stock.ts";
@@ -104,6 +105,7 @@ export const ProductDelivery = Html.component({
                       ),
                       fields.save(),
                     ),
+                  delivery._tag === "License" && LicensingPart(h, { key: "licensing", props: {} }),
                   delivery._tag === "Account" &&
                     Option.isSome(panel) &&
                     h.div

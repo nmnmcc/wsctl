@@ -356,6 +356,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、スタッフの確認待ち`
       : `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、問題なし`,
+  OrderHeld: ({ order }) => `注文 ${order} は疑わしい注文のルールによりスタッフの確認待ち`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `注文 ${order} を取消` : `注文 ${order} を取消：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
@@ -438,6 +439,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `${to} にメール転送への同意を依頼`,
   ForwardConsentGiven: ({ by }) => `${by} がメール転送に同意`,
   ForwardConsentDeclined: ({ by }) => `${by} がメール転送を拒否`,
+  LicenseReleased: ({ service }) => `サービス ${service} のライセンスを使用場所から解除`,
+  LicenseKeyReplaced: ({ service }) => `サービス ${service} のライセンスキーを変更`,
   PassGiven: ({ service, to, until }) =>
     `${service} のコントロールパネルへのリンクを ${to} に送信（有効期限 ${format.moment(until)}）`,
   PassWithdrawn: ({ service, to }) => `${to} による ${service} のコントロールパネルへのアクセスを終了`,
@@ -573,6 +576,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `アカウントの所有者宛ての見積書 ${quote} を作成（${format.day(until)} まで有効）`
       : `見積書 ${quote} を ${recipient} に送信（${format.day(until)} まで有効）`,
+  QuoteTaken: ({ quote }) => `見積書 ${quote} をアカウントに追加`,
   QuoteMessaged: ({ quote }) => `見積書 ${quote} についてメッセージを送信`,
   QuoteChangeRequested: ({ quote }) => `見積書 ${quote} の変更を依頼`,
   QuoteRenewalRequested: ({ quote }) => `見積書 ${quote} を再依頼`,

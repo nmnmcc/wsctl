@@ -5,7 +5,7 @@ import { orAllBut } from "./AllBut.ts";
 import { Amount, sum, times, zero } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
-import { Discount, DiscountKind } from "./Discount.ts";
+import { Amounts, Discount, DiscountKind } from "./Discount.ts";
 import { Rule } from "./Errors.ts";
 import { CustomerGroupId, CustomerId, ProductId, PromotionId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
@@ -39,14 +39,31 @@ export const isInOrder = fitting<{ readonly startsOn: CalendarDate | null; reado
 
 const Count = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
 
+/** What an order does with a domain. */
+export const PromotedDomainKind = Schema.Literals([...DomainKind.literals, "renew"]);
+
 /** The domains that a promotion is for. In each list, none means all. */
 export const DomainsInPromotion = Schema.Struct({
   extensions: Schema.UniqueArray(Extension).check(Schema.isMaxLength(500)),
-  /** Whether they are registered or brought from another registrar. */
-  kinds: Schema.UniqueArray(DomainKind),
+  /** Whether they are registered, brought from another registrar or renewed. */
+  kinds: Schema.UniqueArray(PromotedDomainKind),
   years: Schema.UniqueArray(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 }))),
 });
 export type DomainsInPromotion = typeof DomainsInPromotion.Type;
+
+/** What a promotion lowers the price of. */
+export const PromotionSubject = Schema.TaggedUnion({
+  /** New services. */
+  Products: {},
+  /** A change of a running service into one of the products, in one of the cycles. What it costs afterwards stays as it is. */
+  Changes: {},
+  /**
+   * Domains that are registered, transferred or renewed with an order. It lowers what the order costs, and neither later
+   * renewals nor names for which the registry asks more.
+   */
+  Domains: DomainsInPromotion.fields,
+});
+export type PromotionSubject = typeof PromotionSubject.Type;
 
 export const PromotionInput = Schema.Struct({
   code: PromotionCode,
@@ -54,14 +71,19 @@ export const PromotionInput = Schema.Struct({
   /** Whether renewals are discounted too, and how many if not all of them. */
   recurring: Schema.Boolean,
   renewals: Schema.NullOr(Count),
-  /** The cycles and products it is for; none means all. */
+  subject: PromotionSubject.pipe(usually({ _tag: "Products" as const })),
+  /** The cycles and products that it is for, unless it is for domains; none means all. */
   cycles: Schema.UniqueArray(Cycle),
   products: Schema.UniqueArray(ProductId),
   /**
-   * With it, the promotion is for domains and for no products. It lowers what the order costs, and neither renewals nor
-   * names for which the registry asks more.
+   * What the order has to cost at least before the promotion, without the taxes that are added to prices. Whoever pays in
+   * a currency that has no amount here cannot use the promotion.
    */
-  domains: Schema.NullOr(DomainsInPromotion).pipe(usually(null)),
+  minimum: Schema.NullOr(Amounts).pipe(usually(null)),
+  /** One of these products has to be in the same order; none means that nothing has to be. */
+  needs: Schema.UniqueArray(ProductId).pipe(usually([])),
+  /** Whether it is enough that the customer has one of them already, and it is active. */
+  needsPresent: Schema.Boolean.pipe(usually(false)),
   startsOn: Schema.NullOr(CalendarDate),
   endsOn: Schema.NullOr(CalendarDate),
   maxUses: Schema.NullOr(Count),
@@ -106,12 +128,12 @@ export const PromotionEntry = Schema.Struct({
   ...Struct.pick(PromotionInput.fields, [
     "code",
     "discount",
-    "domains",
     "endsOn",
     "maxUses",
     "recurring",
     "renewals",
     "startsOn",
+    "subject",
   ]),
   id: PromotionId,
   ...standing,
@@ -176,6 +198,12 @@ export const PromotionRefusal = Rule.pick([
   "promotion_other_cycle",
   "promotion_other_products",
   "promotion_in_bundle",
+  "promotion_for_changes",
+  "promotion_for_orders",
+  "promotion_other_change",
+  "promotion_nothing_due",
+  "promotion_minimum",
+  "promotion_needs_product",
 ]);
 export type PromotionRefusal = typeof PromotionRefusal.Type;
 
@@ -192,7 +220,7 @@ export const PromotionUse = Schema.Struct({
   /** What was ordered with it, what sold most first. */
   sold: Schema.Array(
     Schema.Struct({
-      /** The product, or nothing for a domain. */
+      /** The product, or nothing for a domain. What is renewed or changed for less stands by itself. */
       product: Schema.NullOr(TranslatedLine),
       extension: Schema.NullOr(Extension),
       cycle: Schema.NullOr(Cycle),
@@ -223,15 +251,18 @@ export const PromotionTrial = Schema.Struct({
     Struct.pick(PromotionInput.fields, [
       "cycles",
       "discount",
-      "domains",
       "endsOn",
       "groups",
+      "minimum",
+      "needs",
+      "needsPresent",
       "newCustomersOnly",
       "presentCustomersOnly",
       "products",
       "recurring",
       "renewals",
       "startsOn",
+      "subject",
     ]),
   ),
   /** Who orders: one of the customers, or somebody new. */

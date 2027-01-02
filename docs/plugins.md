@@ -48,6 +48,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
+| `@nmnmcc/wsctl-fraudlabspro`        | FraudLabs Pro, which does the same            |
 | `@nmnmcc/wsctl-hcaptcha`            | hCaptcha, which tells people from programs    |
 | `@nmnmcc/wsctl-turnstile`           | Cloudflare Turnstile, which does the same     |
 | `@nmnmcc/wsctl-recaptcha`           | Google reCAPTCHA, which does the same         |
@@ -1084,7 +1085,7 @@ export const products = Decider.make({
 | `Domain`     | for each domain in a cart                                               | another `first` price or `renewal`                          |
 | `Change`     | what a change of plan costs for the time that is paid for already       | another `charge`                                            |
 | `Cart`       | once for everything that is ordered, after all prices and promotions    | an `amount`: what is added, or below zero what is taken off |
-| `Commission` | for each payment of a service that an affiliate has brought             | another `earned`                                            |
+| `Commission` | for each payment of a service or domain that an affiliate has brought   | another `earned`                                            |
 | `LateFee`    | on the day on which a late fee would be added                           | `until`: the day on which wsctl asks again                  |
 | `Suspension` | on the day on which a service would be suspended, as it is not paid for | the same                                                    |
 

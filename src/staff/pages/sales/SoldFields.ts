@@ -17,13 +17,21 @@ import { CustomerId, ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { questionsWith } from "#domain/RegistryFields";
-import type { Assortment, Choosable, OwnDomainFees, OwnFees, Reduction, SellableProduct } from "#domain/Selling";
+import type {
+  Assortment,
+  Choosable,
+  OwnDomainFees,
+  OwnFees,
+  Reduction,
+  SellableBundle,
+  SellableProduct,
+} from "#domain/Selling";
 import { extensionOf, HostName, isInternational } from "#domain/Text";
-import { DomainExtra, type Quantities } from "#domain/Vocabulary";
+import { DomainExtra, DomainKind, type Quantities } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { rangeOf, usual, type Written, type WrittenItem } from "./OrderInput.ts";
+import { partIn, rangeOf, usual, type Written, type WrittenItem } from "./OrderInput.ts";
 
 export class GetChoosable extends UiHttpApi.QueryService<GetChoosable>()("staff/GetChoosable", {
   ...queries,
@@ -105,36 +113,49 @@ export const productName = ({ translate }: Wording, { sales }: StaffTexts, produ
   return isHidden ? sales.sell.hidden(whole) : whole;
 };
 
-/** The field that adds a product: one types a part of its name or its group, and takes it. */
+/** The field that adds a product or a bundle: one types a part of its name or its group, and takes it. */
 export const AddProduct = <M, Whole extends object>(
   { texts, words }: Scene,
   fields: Fields.Fields<M, Whole>,
-  { path, set, value }: Form.Cell<ReadonlyArray<WrittenItem>, Whole>,
-  products: ReadonlyArray<SellableProduct>,
+  whole: Whole,
+  { bundles, products }: Pick<Assortment, "bundles" | "products">,
   isDemanded: boolean,
+  adding: {
+    readonly product: (product: SellableProduct) => Whole;
+    readonly bundle: (bundle: SellableBundle) => Whole;
+  },
 ) => {
-  const own = texts.sales.sell;
-  const adding: Form.Cell<string, Whole> = {
-    path: `${path}.add`,
+  const { sell } = texts.sales;
+  const offered = [
+    ...Array.map(products, (product) => ({
+      value: product.id,
+      label: productName(words, texts, product),
+      add: () => adding.product(product),
+    })),
+    ...Array.map(bundles, (bundle) => ({
+      value: bundle.id,
+      label: texts.sales.named(texts.titles.Bundles, words.translate(bundle.name)),
+      add: () => adding.bundle(bundle),
+    })),
+  ];
+  const cell: Form.Cell<string, Whole> = {
+    path: "products.add",
     value: "",
     set: (id) =>
-      set([
-        ...value,
-        ...Array.map(
-          Array.filter(products, (each) => each.id === id),
-          usual,
-        ),
-      ]),
+      Option.match(
+        Array.findFirst(offered, ({ value }) => value === id),
+        { onNone: () => whole, onSome: ({ add }) => add() },
+      ),
   };
   const { contains } = makeComboboxFilter(words.language);
-  const sought = Array.filter(String.split(/\s+/)(fields.looking(adding)), String.isNonEmpty);
-  return fields.lookup(adding, {
-    label: own.addProduct,
+  const sought = Array.filter(String.split(/\s+/)(fields.looking(cell)), String.isNonEmpty);
+  return fields.lookup(cell, {
+    label: Array.isReadonlyArrayEmpty(bundles) ? sell.addProduct : sell.addAny,
     isDemanded,
     found: pipe(
-      products,
-      Array.map((each) => ({ value: each.id, label: productName(words, texts, each) })),
+      offered,
       Array.filter(({ label }) => Array.every(sought, (part) => contains(label, part))),
+      Array.map(Struct.pick(["label", "value"])),
     ),
     empty: words.messages.common.notFound,
   });
@@ -153,6 +174,10 @@ export const AddonField = <M, Whole extends object>(
       )
     : fields.integer(quantity, { label });
 
+/** Of which bundle something is a part. */
+const PartOf = <M>(h: Html.H<M>, { texts, words }: Scene, { name }: Pick<SellableBundle, "name">) =>
+  h.p.class("faint small").children(texts.sales.sell.partOf(words.translate(name)));
+
 const isOffered = ({ offers }: SellableProduct, wanted: Cycle) => Array.some(offers, ({ cycle }) => cycle === wanted);
 
 export const ProductFields = <M, Whole extends object>(
@@ -160,25 +185,37 @@ export const ProductFields = <M, Whole extends object>(
   scene: Scene,
   fields: Fields.Fields<M, Whole>,
   item: Form.Cell<WrittenItem, Whole>,
-  products: ReadonlyArray<SellableProduct>,
+  { bundles, products }: Pick<Assortment, "bundles" | "products">,
 ) => {
   const { id, texts, words } = scene;
   const { common, document } = words.messages;
   const { sales, titles } = texts;
   const { value } = item;
-  const { cycle, extras, productId } = value;
+  const { bundled, cycle, extras, given, productId } = value;
   const product = Array.findFirst(products, (each) => each.id === productId);
   const settings = Form.at(item, "settings");
   const fees = Form.at(item, "fees");
+  const part = Option.getOrNull(partIn(bundles, bundled));
+  /** What the bundle has chosen already, and nobody can choose otherwise. */
+  const fixed = part !== null && part.content._tag === "Product" ? part.content : null;
 
   const chosen = ({ addons, options }: Choosable) => {
     // Nothing is written as long as nobody has changed anything.
-    const complete = { ...settings, value: { ...settingsOf(options, []), ...settings.value } };
+    const complete = { ...settings, value: { ...settingsOf(options, given), ...settings.value } };
+    const openOptions = Array.filter(
+      options,
+      ({ values }) =>
+        !Array.some(values, ({ id: each }) => Array.some(fixed?.choices ?? [], (one) => one.value === each)),
+    );
+    const openAddons = Array.filter(
+      addons,
+      (addon) => !Array.some(fixed?.addons ?? [], (one) => one.productId === addon.id),
+    );
     return h.div.class("stack").children(
-      ...Array.map(options, (option) =>
+      ...Array.map(openOptions, (option) =>
         h.div.key(option.id).children(ChoiceField(words, fields, complete, [], option)),
       ),
-      ...Array.map(addons, ({ id: addonId, name, price, quantities }) => {
+      ...Array.map(openAddons, ({ id: addonId, name, price, quantities }) => {
         const extra: Form.Cell<(typeof extras)[string], Whole> = {
           path: `${item.path}.extras.${addonId}`,
           value: extras[addonId] ?? { quantity: 0, fees: null },
@@ -204,15 +241,19 @@ export const ProductFields = <M, Whole extends object>(
     ...Option.match(product, {
       onNone: () => [],
       onSome: (found) => [
-        h.strong(productName(words, texts, found)),
+        h.div(h.strong(productName(words, texts, found)), part !== null && PartOf(h, scene, part)),
         found.payType === "recurring" &&
+          (fixed === null || fixed.cycle === null) &&
           fields.select(Form.at(item, "cycle"), {
             label: sales.service.cycle,
             options: cyclesOf(words, found, fees.value !== null),
           }),
-        found.quantities !== "one" && fields.integer(Form.at(item, "quantity"), { label: document.quantity }),
+        found.quantities !== "one" &&
+          fixed === null &&
+          fields.integer(Form.at(item, "quantity"), { label: document.quantity }),
         fields.optionalText(Form.at(item, "domain"), { label: titles.Domain, isDemanded: found.needsName }),
-        ...(found.payType === "free"
+        // A part of a bundle costs what the bundle says.
+        ...(found.payType === "free" || fixed !== null
           ? []
           : FeesFields(scene, fields, {
               ...fees,
@@ -236,18 +277,6 @@ export const ProductFields = <M, Whole extends object>(
 type OwnDomain = typeof OwnDomainFees.Encoded;
 type WrittenDomain = Written["domains"][number];
 
-export const blankDomain: WrittenDomain = {
-  name: "",
-  kind: "register",
-  years: 1,
-  authCode: null,
-  extras: [],
-  nameservers: [],
-  language: null,
-  fees: null,
-  questions: [],
-};
-
 /** What the registry of a name asks, if its extension is sold. */
 const askedFor = (extensions: Scene["extensions"], name: string): ReadonlyArray<AskedField> =>
   pipe(
@@ -259,15 +288,26 @@ const askedFor = (extensions: Scene["extensions"], name: string): ReadonlyArray<
 
 export const SoldDomainFields = <M, Whole extends object>(
   h: Html.H<M>,
-  { currency, extensions, texts: { sales, titles }, words }: Scene,
+  scene: Scene,
   fields: Fields.Fields<M, Whole>,
   domain: Form.Cell<WrittenDomain, Whole>,
+  bundles: ReadonlyArray<SellableBundle>,
 ) => {
+  const {
+    currency,
+    extensions,
+    texts: { sales, titles },
+    words,
+  } = scene;
+  const part = Option.getOrNull(partIn(bundles, domain.value.bundled));
+  const fixed = part !== null && part.content._tag === "Domain" ? part.content : null;
+  const kinds = fixed === null || Array.isReadonlyArrayEmpty(fixed.kinds) ? DomainKind.literals : fixed.kinds;
   const { messages } = words;
   const own = sales.sell;
   const { path, set, value: fees } = Form.at(domain, "fees");
   const blankFees: OwnDomain = { first: noNumber, renewal: noNumber };
   return h.div.class("stack").children(
+    part !== null && PartOf(h, scene, part),
     fields.text(
       {
         ...Form.at(domain, "name"),
@@ -282,22 +322,30 @@ export const SoldDomainFields = <M, Whole extends object>(
             ),
           }),
       },
-      { label: titles.Domain },
+      {
+        label: titles.Domain,
+        hint:
+          fixed === null || Array.isReadonlyArrayEmpty(fixed.extensions)
+            ? undefined
+            : words.format.list(fixed.extensions),
+      },
     ),
-    fields.select(Form.at(domain, "kind"), {
-      label: sales.order.kind,
-      options: Array.map(["register", "transfer"] as const, (value) => ({
-        value,
-        label: messages.vocabulary.domainKind[value],
-      })),
-    }),
-    fields.integer(Form.at(domain, "years"), { label: own.years }),
+    kinds.length > 1 &&
+      fields.select(Form.at(domain, "kind"), {
+        label: sales.order.kind,
+        options: Array.map(kinds, (value) => ({ value, label: messages.vocabulary.domainKind[value] })),
+      }),
+    (fixed === null || fixed.years === null) && fields.integer(Form.at(domain, "years"), { label: own.years }),
     domain.value.kind === "transfer" &&
       fields.optionalText(Form.at(domain, "authCode"), { label: sales.domain.authCode }),
     // What the extension does not offer is refused when the price is asked.
     fields.checks(Form.at(domain, "extras"), {
       label: sales.domain.extras,
-      options: Array.map(DomainExtra.literals, (value) => ({ value, label: messages.vocabulary.domainExtra[value] })),
+      options: pipe(
+        DomainExtra.literals,
+        Array.filter((extra) => !Array.contains(fixed?.extras ?? [], extra)),
+        Array.map((value) => ({ value, label: messages.vocabulary.domainExtra[value] })),
+      ),
     }),
     Option.exists(Schema.decodeOption(HostName)(domain.value.name), isInternational) &&
       domain.value.kind === "register" &&
@@ -307,10 +355,11 @@ export const SoldDomainFields = <M, Whole extends object>(
         options: nameLanguages(words),
       }),
     ...QuestionFields(h, words, fields, Form.at(domain, "questions"), askedFor(extensions, domain.value.name)),
-    fields.checkbox(
-      { path, value: fees !== null, set: (isOwn) => set(isOwn ? blankFees : null) },
-      { label: own.ownPrice, hint: sales.agreedHint },
-    ),
+    fixed === null &&
+      fields.checkbox(
+        { path, value: fees !== null, set: (isOwn) => set(isOwn ? blankFees : null) },
+        { label: own.ownPrice, hint: sales.agreedHint },
+      ),
     fees !== null && fields.amount(Form.at({ path, set, value: fees }, "first"), currency, { label: sales.first }),
     fees !== null &&
       fields.amount(Form.at({ path, set, value: fees }, "renewal"), currency, { label: own.eachRenewal }),

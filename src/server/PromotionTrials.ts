@@ -8,6 +8,7 @@ import { PromotionCode, type PromotionTrial, type PromotionTrialResult } from "#
 import * as Tax from "#domain/Tax";
 
 import * as CartPricing from "./CartPricing.ts";
+import { Database } from "./database/Database.ts";
 import { Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Shoppers from "./Shoppers.ts";
@@ -58,6 +59,7 @@ const renewalsOf = (
 /** Prices the order as the store would on that day, with the promotion if whoever orders could use it. */
 export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: PromotionTrial) {
   const office = yield* Office;
+  const { read } = yield* Database;
   const { buyer: who, domains, on, products, promotion: terms } = trial;
   const draft = {
     ...terms,
@@ -68,6 +70,10 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
     oncePerCustomer: false,
     products: Array.map(terms.products, (id) => ({ id })),
     groups: Array.map(terms.groups, (id) => ({ id })),
+    needs: yield* read.query.products.findMany({
+      where: { id: { in: [...terms.needs] } },
+      columns: { id: true, name: true },
+    }),
   };
   const reckoned = Effect.gen(function* () {
     const { language } = office.settings;
@@ -111,7 +117,7 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
         adjustments: [],
       },
       buyer,
-      [],
+      CartPricing.nothingRenewed,
     );
     const services = Array.flatMap(yield* Effect.forEach(priced.products, Effect.fromResult), (item) => [
       item,

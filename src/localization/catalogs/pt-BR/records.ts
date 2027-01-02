@@ -393,6 +393,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Pedido ${order} analisado contra fraude: ${format.number(score)} de 100, aguarda a equipe`
       : `Pedido ${order} analisado contra fraude: ${format.number(score)} de 100, nada suspeito`,
+  OrderHeld: ({ order }) => `Pedido ${order} aguarda a equipe pelas regras de pedidos suspeitos`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `Pedido ${order} cancelado` : `Pedido ${order} cancelado: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Pedido ${order} marcado como fraude`,
@@ -482,6 +483,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ForwardConsentAsked: ({ to }) => `Consentimento para encaminhar e-mails pedido a ${to}`,
   ForwardConsentGiven: ({ by }) => `${by} aceitou o encaminhamento de e-mails`,
   ForwardConsentDeclined: ({ by }) => `${by} recusou o encaminhamento de e-mails`,
+  LicenseReleased: ({ service }) => `Licença do serviço ${service} liberada do lugar em que estava`,
+  LicenseKeyReplaced: ({ service }) => `Chave de licença do serviço ${service} substituída`,
   PassGiven: ({ service, to, until }) =>
     `Link do painel de controle de ${service} enviado a ${to}, válido até ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Acesso de ${to} ao painel de controle de ${service} encerrado`,
@@ -645,6 +648,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     recipient === null
       ? `Orçamento ${quote} feito para titular da conta, válido até ${format.day(until)}`
       : `Orçamento ${quote} enviado a ${recipient}, válido até ${format.day(until)}`,
+  QuoteTaken: ({ quote }) => `Orçamento ${quote} incluído na conta`,
   QuoteMessaged: ({ quote }) => `Mensagem sobre o orçamento ${quote}`,
   QuoteChangeRequested: ({ quote }) => `Alteração do orçamento ${quote} solicitada`,
   QuoteRenewalRequested: ({ quote }) => `Orçamento ${quote} solicitado novamente`,

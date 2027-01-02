@@ -835,7 +835,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/store/web-hosting?currency=EUR"), { waitUntil: "networkidle" }));
       const table = page.locator("main .compared");
       const texts = (selector: string) => asked(() => table.locator(selector).allInnerTexts());
-      assert.deepStrictEqual(yield* texts("thead th"), ["Trial", "Starter", "Business"]);
+      assert.deepStrictEqual(yield* texts("thead th"), ["Trial", "Starter", "Business\nMost popular"]);
       // All of them have a certificate and backups, which says nothing about which one to take.
       const names = ["Storage", "Websites", "Mailboxes", "TLS certificate", "Daily backups"];
       assert.deepStrictEqual((yield* texts("tbody th")).slice(2, 7), names);

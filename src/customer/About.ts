@@ -4,6 +4,7 @@
  */
 import { Array, DateTime, pipe } from "effect";
 
+import { PictureRoute } from "#components/Pictures";
 import { beginningOf } from "#components/Prose";
 import * as Amount from "#domain/Amount";
 import type { FrameView } from "#domain/Front";
@@ -28,14 +29,21 @@ export const company = (site: Named, { accounts }: Pick<FrameView, "accounts">) 
   ...(Array.isReadonlyArrayNonEmpty(accounts) ? { sameAs: Array.map(accounts, ({ url }) => url) } : {}),
 });
 
-export const product = (site: Named, { currency, description, group, isSoldOut, name, offers, slug }: StoreProduct) => {
+export const product = (
+  site: Named,
+  { currency, description, group, isSoldOut, name, offers, picture, slug, tagline }: StoreProduct,
+) => {
   const path = CustomerRoute.Product.href({ params: { group: group.slug, product: slug } });
+  const told = description.text || (tagline?.text ?? "");
   const prices = Array.map(offers, ({ price }) => price);
   const shown = (price: Amount.Amount) => Amount.format(price, currency.decimals);
   return {
     "@type": "Product",
     name: name.text,
-    ...(description.text === "" ? {} : { description: description.text }),
+    ...(told === "" ? {} : { description: told }),
+    ...(picture === null
+      ? {}
+      : { image: new URL(PictureRoute.Picture.href({ params: { id: picture.id } }), site.url).href }),
     brand: companyOf(site),
     offers: {
       "@type": "AggregateOffer",

@@ -74,6 +74,7 @@
     "@nmnmcc/wsctl-epp": "workspace:*",
     "@nmnmcc/wsctl-facture": "workspace:*",
     "@nmnmcc/wsctl-fossbilling": "workspace:*",
+    "@nmnmcc/wsctl-fraudlabspro": "workspace:*",
     "@nmnmcc/wsctl-gocardless": "workspace:*",
     "@nmnmcc/wsctl-gogetssl": "workspace:*",
     "@nmnmcc/wsctl-hcaptcha": "workspace:*",

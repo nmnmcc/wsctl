@@ -258,6 +258,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   tool: SiteTool.literals,
   total: [money],
   until: ["2026-03-31", null],
+  signals: [[{ signal: "card_country", points: 100 }]],
   ways: [[], ["password", "totp"]],
   where: [null, "sftp://backups@backup.example:22/wsctl"],
   month: ["2026-11-01"],

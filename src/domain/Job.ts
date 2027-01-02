@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 /** What wsctl does by itself, later and outside of transactions, and how it fails. */
+import { Brought } from "./Affiliates.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
@@ -255,7 +256,7 @@ export const Job = Schema.TaggedUnion({
   /** Asks a service that looks for fraud about an order. */
   Assess: { orderId: OrderId },
   /** Gives an affiliate the commission about which a plugin could not decide when the invoice was paid. */
-  Earn: { invoiceId: InvoiceId, serviceId: ServiceId },
+  Earn: { invoiceId: InvoiceId, brought: Brought },
   /** Has a program for accounting get a document of an invoice. */
   Submit: { submissionId: SubmissionId, invoiceId: InvoiceId },
   /** Tells a service for sales taxes of a document of an invoice. */

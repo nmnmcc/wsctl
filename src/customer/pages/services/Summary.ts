@@ -43,6 +43,7 @@ import { DeedForm } from "./DeedForm.ts";
 import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
 import { LeadHome, RecordChanges } from "./LeadHome.ts";
+import { License } from "./License.ts";
 import * as Machine from "./Machine.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
@@ -487,6 +488,7 @@ export const Summary = Html.component({
               may("domains.change") &&
               RecordChanges(h, { props: { id: registration.id } }),
             isWebsite && Pieces(h, { props: { service } }),
+            rights.seesLicense && License(h, { props: { id } }),
             status === "suspended" &&
               Option.match(AsyncResult.value(h.queries.owed), {
                 onNone: () => null,

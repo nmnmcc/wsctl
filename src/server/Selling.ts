@@ -8,7 +8,7 @@ import { reasonOf } from "#domain/Errors";
 import type { CustomerId, DomainId, InvoiceId, OrderId, PayMethodId, ProductId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { KeptMethod } from "#domain/Payments";
-import { PromotionCode } from "#domain/Promotions";
+import { PromotionCode, type PromotionSubject } from "#domain/Promotions";
 import type {
   Assortment,
   DomainRenewal,
@@ -24,6 +24,9 @@ import { needsName } from "#domain/TemporaryAddress";
 import { SoldProductStatus } from "#domain/Vocabulary";
 
 import * as Acceptance from "./Acceptance.ts";
+import * as Affiliates from "./Affiliates.ts";
+import * as BundleOffers from "./BundleOffers.ts";
+import * as BundlePrices from "./BundlePrices.ts";
 import * as CartQuotes from "./CartQuotes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ticketOrders } from "./database/schema/index.ts";
@@ -113,6 +116,7 @@ export const assortment = Effect.gen(function* () {
     ),
   );
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
+  const viewer = { ...buyer, prices: undefined, taxedIn: null, followsAddress: false };
   return {
     currency,
     taxes: buyer.taxes,
@@ -131,14 +135,19 @@ export const assortment = Effect.gen(function* () {
         }),
       ),
     })),
-    extensions: yield* Effect.forEach(
-      yield* Store.extensionsFor({ ...buyer, prices: undefined, taxedIn: null, followsAddress: false }),
-      (offered) => {
-        const place = HashMap.get(places, offered.extension);
-        const questions = Option.isNone(place) ? Effect.succeed([]) : RegistryFields.askedAt(place.value);
-        return Effect.map(questions, (fields) => ({ ...offered, fields }));
-      },
-    ),
+    extensions: yield* Effect.forEach(yield* Store.extensionsFor(viewer), (offered) => {
+      const place = HashMap.get(places, offered.extension);
+      const questions = Option.isNone(place) ? Effect.succeed([]) : RegistryFields.askedAt(place.value);
+      return Effect.map(questions, (fields) => ({ ...offered, fields }));
+    }),
+    bundles: Array.flatMap((yield* BundleOffers.find(undefined, viewer)).bundles, ({ id, name, offer, parts }) => {
+      const contents = Array.map(parts, Struct.get("content"));
+      const isSold = Array.every(
+        contents,
+        (content) => content._tag === "Domain" || Array.some(products, (product) => product.id === content.productId),
+      );
+      return offer !== null && isSold ? [{ id, name, parts: contents, price: money(offer.price) }] : [];
+    }),
     contact: {
       ...Struct.pick(customer, ["name", "company", "email", "address"]),
       phone: customer.phone ?? "",
@@ -154,13 +163,19 @@ export const choosable = Effect.fn("Selling.choosable")(function* (id: ProductId
   return Upgrades.choosableIn(yield* asked(Pricing.findProduct(id, currency.code)), cycle, buyer, currency);
 });
 
+/** What an own discount is for. */
+const subjectOf = ({ domains }: Extract<Reduction, { _tag: "Own" }>): PromotionSubject =>
+  Predicate.isNull(domains) ? { _tag: "Products" } : { _tag: "Domains", ...domains };
+
 /** What is taken off, as the one who wants it would enter it. */
 const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer: Pricing.Buyer) {
   if (Predicate.isNull(reduction)) return null;
   if (reduction._tag === "Code") return reduction.code;
   if (!isIn(reduction.discount, buyer.currency)) return yield* refuse("promotion_not_valid");
   return {
-    ...Struct.pick(reduction, ["discount", "domains", "recurring", "renewals"]),
+    ...Struct.pick(reduction, ["discount", "recurring", "renewals"]),
+    ...Pricing.unconditional,
+    subject: subjectOf(reduction),
     products: Array.map(reduction.products, (id) => ({ id })),
     id: null,
     code: PromotionCode.make("-"),
@@ -180,6 +195,7 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
   const [refused] = [
     ...Array.getFailures(quoted.products),
     ...Array.getFailures(quoted.domains),
+    ...Array.getFailures(Array.map(quoted.bundles, Struct.get("parts"))),
     ...Array.getFailures([quoted.promotion]),
   ];
   if (refused !== undefined) return yield* refused;
@@ -195,7 +211,9 @@ export const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) 
   const { today } = yield* Office;
   const code = yield* Promotions.secretCode;
   yield* Promotions.add({
-    ...Struct.pick(reduction, ["discount", "domains", "products", "recurring", "renewals"]),
+    ...Struct.pick(reduction, ["discount", "products", "recurring", "renewals"]),
+    ...Pricing.unconditional,
+    subject: subjectOf(reduction),
     code,
     cycles: [],
     startsOn: today,
@@ -230,6 +248,7 @@ const askedFor = Effect.fnUntraced(function* (
 
 /** Orders something for the customer, as staff have agreed it with them. */
 const order = Effect.fn("Selling.sell")(function* ({
+  affiliateId,
   cart,
   invoicing,
   isAccepted,
@@ -243,15 +262,20 @@ const order = Effect.fn("Selling.sell")(function* ({
   const { domains, products, reduction } = cart;
   const promotion = yield* codeOf(reduction);
   if (Predicate.isNotNull(promotion)) yield* Pricing.lockPromotion(promotion);
+  yield* BundlePrices.lock(cart);
   const priced = yield* Renewals.cart(
     { products, domains, renewals: [], renewedServices: [], renewedNames: [], promotion },
     buyer,
   );
   yield* Orders.areNamed(priced.products);
   const isPaid = invoicing._tag === "None";
+  const affiliate = affiliateId === null ? undefined : yield* Affiliates.asAffiliate(affiliateId);
   if (invoicing._tag === "Charged") yield* asked(Payments.methodOf(customer.id, invoicing.payMethodId));
-  const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
+  const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff", affiliateId: affiliate?.id });
   const { id, number } = booked.order;
+  if (affiliate !== undefined) {
+    yield* auditAccount({ _tag: "OrderReferred", ...Orders.reference(booked.order), affiliate: affiliate.name });
+  }
   if (ticketId !== undefined) yield* askedFor(booked.order, ticketId);
   if (remark !== "") yield* Notes.about({ _tag: "Order", id }, remark);
 
