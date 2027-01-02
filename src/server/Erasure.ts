@@ -44,6 +44,7 @@ import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { Account, accountWording, auditAccount, Office } from "./Operation.ts";
+import * as OrderStates from "./OrderStates.ts";
 import { ofDispute } from "./Reference.ts";
 import * as Services from "./Services.ts";
 
@@ -310,10 +311,7 @@ const end = Effect.fnUntraced(function* () {
     .update(domains)
     .set({ status: "cancelled" })
     .where(and(eq(domains.customerId, customerId), inArray(domains.status, [...OpenDomainStatus.literals])));
-  yield* writer
-    .update(orders)
-    .set({ status: "cancelled" })
-    .where(and(eq(orders.customerId, customerId), eq(orders.status, "pending")));
+  yield* OrderStates.become(and(eq(orders.customerId, customerId), eq(orders.status, "pending")), "cancelled");
 });
 
 /** How an account closes if its customer wants it. */
