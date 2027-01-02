@@ -198,6 +198,9 @@ const written = Effect.fnUntraced(function* (status: Status) {
       : [[own.disk, own.ofDisk(fileSize(vitals.disk.free), fileSize(vitals.disk.size))] as const]),
     [own.allFiles, own.files(count(vitals.files), fileSize(vitals.fileBytes))],
     ...(vitals.backups === null ? [] : [[own.lastBackup, moment(vitals.backups.madeAt, own.noBackup)] as const]),
+    ...(vitals.backups === null || vitals.backups.keyProvenAt === null
+      ? []
+      : [[own.backupKey, instantWithZone(vitals.backups.keyProvenAt)] as const]),
     ...(vitals.lastUpdate === null ? [] : updateOf(vitals.lastUpdate, instantWithZone(vitals.lastUpdate.at))),
   ])}\n\n${
     isSetUp && Array.isReadonlyArrayEmpty(findings)

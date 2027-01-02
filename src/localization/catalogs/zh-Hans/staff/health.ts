@@ -9,7 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "正常",
     check: {
       WorkPaused: "后台工作",
-      RestoreFailed: "恢复测试",
+      RestoreFailed: "恢复测试（数据库和文件）",
       BackupDirectoryClosed: "备份目录",
       SecretsLost: "已保存机密的密钥",
       KeyReplaced: "已保存机密的旧密钥",
@@ -141,6 +141,7 @@ export const health: StaffTexts["health"] = {
     jobs: "等待中的任务",
     lastBackup: "上次备份",
     noBackup: "尚无已完成的备份",
+    backupKey: "备份私钥已确认",
     planBackups: "设置备份",
     lastUpdate: "上次更新",
     fromTo: (from: string | null, to: string) => (from === null ? `${to} 的插件` : `从 ${from} 到 ${to}`),

@@ -709,6 +709,8 @@ export const backupPlan = snakeCase.table(
     keepDays: integer().notNull(),
     /** The public key for which copies are sealed. Whoever has the other half is the only one who can open them. */
     sealedFor: text(),
+    /** When wsctl asked for the other half the last time that somebody had it. Nothing is sealed for a key that nobody has shown. */
+    sealProvenAt: instant(),
     withStores: boolean().notNull().default(true),
     isTested: boolean().notNull().default(true),
     /** With it, wsctl signs in to an SFTP server. */
@@ -730,6 +732,7 @@ export const backupPlan = snakeCase.table(
     check("backup_plan_every", sql`24 % ${t.every} = 0`),
     check("backup_plan_hours", sql`(${t.hour} IS NULL) = (${t.every} IS NULL)`),
     check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
+    check("backup_plan_seal", sql`(${t.sealedFor} IS NULL) = (${t.sealProvenAt} IS NULL)`),
   ],
 );
 

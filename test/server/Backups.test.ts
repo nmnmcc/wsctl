@@ -3,6 +3,7 @@ import { PgClient } from "@effect/sql-pg";
 import { assert, layer } from "@effect/vitest";
 import {
   Array,
+  Cause,
   Config,
   Context,
   DateTime,
@@ -47,6 +48,7 @@ import * as TestDatabase from "../support/database.ts";
 import { addDepartment, answerOf, upload } from "../support/desk.ts";
 import { addBucketForPictures, addPicture } from "../support/files.ts";
 import * as S3 from "../support/s3.ts";
+import { answerWith, sealFor } from "../support/seals.ts";
 import { SftpServer, type Trouble, user } from "../support/sftp.ts";
 import * as World from "../support/world.ts";
 
@@ -69,7 +71,6 @@ const usual: BackupPlan = {
   isElsewhere: false,
   timing: { _tag: "AfterDailyWork" },
   keepDays: 7,
-  sealedFor: null,
   withStores: true,
   isTested: false,
 };
@@ -260,20 +261,20 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
         assert.deepStrictEqual(yield* told, { backups: null, missed: [nowhere] });
 
         yield* Backups.save(inBucket(yield* addBucket));
-        assert.deepStrictEqual(yield* told, { backups: { madeAt: null }, missed: [] });
+        assert.deepStrictEqual(yield* told, { backups: { madeAt: null, keyProvenAt: null }, missed: [] });
         yield* TestClock.adjust("30 hours");
         assert.deepStrictEqual(yield* told, {
-          backups: { madeAt: null },
+          backups: { madeAt: null, keyProvenAt: null },
           missed: [{ _tag: "BackupLate", isPlanned: true, madeAt: null }],
         });
 
         const madeAt = yield* DateTime.now;
         yield* Backups.make;
         yield* TestClock.adjust("25 hours");
-        assert.deepStrictEqual(yield* told, { backups: { madeAt }, missed: [] });
+        assert.deepStrictEqual(yield* told, { backups: { madeAt, keyProvenAt: null }, missed: [] });
         yield* TestClock.adjust("5 hours");
         assert.deepStrictEqual(yield* told, {
-          backups: { madeAt },
+          backups: { madeAt, keyProvenAt: null },
           missed: [{ _tag: "BackupLate", isPlanned: true, madeAt }],
         });
 
@@ -401,7 +402,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       const madeAt = yield* DateTime.now;
       const ended = yield* Effect.exit(World.handle({ _tag: "Backup" }, 1));
       assert.strictEqual(ended._tag, "Success", "the copy is there, so the job is done");
-      assert.deepStrictEqual((yield* inquiry(Health.state)).vitals.backups, { madeAt });
+      assert.deepStrictEqual((yield* inquiry(Health.state)).vitals.backups, { madeAt, keyProvenAt: null });
       const all = [...old, "backups/wsctl-20250115T120000Z.tar"];
       assert.deepStrictEqual(yield* server.held, all);
       yield* World.work;
@@ -601,27 +602,89 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
     }),
   );
 
-  test.effect("can be sealed for a key that wsctl does not have", () =>
+  test.effect("are sealed for a key that wsctl does not have, and only once somebody has shown that they have it", () =>
     Effect.gen(function* () {
-      const target = { _tag: "Store", storeId: yield* addBucket } as const;
-      const { identity, recipient } = yield* Envelope.keyLike("");
+      const key = yield* Envelope.keyLike("");
+      const { recipient } = key;
+      const seal = Effect.map(inquiry(Backups.view), Struct.get("seal"));
       const misspelt = `${String.slice(0, -1)(recipient)}${String.endsWith("q")(recipient) ? "p" : "q"}`;
-      assert.strictEqual(yield* answerOf(Backups.save({ ...usual, target, sealedFor: misspelt })), "recipient_unfit");
-      yield* Backups.save({ ...usual, target, sealedFor: recipient, isTested: true });
+      assert.strictEqual(yield* answerOf(Backups.challenge({ recipient: misspelt })), "recipient_unfit");
+
+      // Whoever asks gets no further, and neither does whoever makes something up.
+      yield* Backups.save({ ...inBucket(yield* addBucket), isTested: true });
+      const answer = yield* answerWith(key);
+      const now = DateTime.toEpochMillis(yield* DateTime.now);
+      const other = yield* Envelope.keyLike("");
+      const another = yield* answerWith(other);
+      yield* Effect.forEach(
+        ["", "yes", `${now}`, `${now}.`, `${now + 1}.${String.split(".")(answer)[1]}`, another],
+        (said) =>
+          Effect.gen(function* () {
+            assert.strictEqual(yield* answerOf(Backups.seal({ recipient, answer: said })), "seal_unproven", said);
+          }),
+      );
+      assert.isNull(yield* seal);
+      yield* Backups.make;
+      assert.deepStrictEqual(yield* names, ["wsctl-20250115T120000Z.tar"]);
+
+      yield* TestClock.adjust("2 hours");
+      yield* Backups.seal({ recipient, answer });
+      assert.deepStrictEqual(yield* seal, { recipient, provenAt: DateTime.makeUnsafe("2025-01-15T12:00:00Z") });
       yield* Backups.make;
       const [name = ""] = yield* names;
-      assert.strictEqual(name, "wsctl-20250115T120000Z.tar.age");
+      assert.strictEqual(name, "wsctl-20250115T140000Z.tar.age");
       const content = yield* Stream.mkUint8Array(yield* Backups.copy(name));
       assert.isTrue(Envelope.isClosed(content));
-      const entries = yield* unpacked(Envelope.open([identity])(Stream.make(content)));
+      const entries = yield* unpacked(Envelope.open([key.identity])(Stream.make(content)));
       assert.isTrue(HashMap.has(entries, "database.dump"));
-      const another = yield* Envelope.keyLike(recipient);
-      World.isWith(yield* Effect.flip(Stream.runDrain(Envelope.open([another.identity])(Stream.make(content)))), {
+      World.isWith(yield* Effect.flip(Stream.runDrain(Envelope.open([other.identity])(Stream.make(content)))), {
         reason: "Refused",
       });
-      // It could be tested all the same.
+      assert.includeMembers(yield* tags, ["BackupsPlanned", "BackupsSealed"]);
+    }),
+  );
+
+  test.effect("say when somebody last had the key, which no test of theirs does", () =>
+    Effect.gen(function* () {
+      const key = yield* Envelope.keyLike("");
+      const { recipient } = key;
+      const provenAt = Effect.map(inquiry(Backups.view), ({ seal }) => seal && DateTime.formatIso(seal.provenAt));
+      yield* Backups.save({ ...inBucket(yield* addBucket), isTested: true });
+      yield* sealFor(key);
+
+      yield* TestClock.adjust("8 days");
+      yield* Backups.make;
       World.isWith(yield* lastFound, { files: 0, lost: 0 });
-      assert.include(yield* tags, "BackupsPlanned");
+      assert.strictEqual(yield* provenAt, "2025-01-15T12:00:00.000Z");
+
+      // What was opened long ago says nothing of today.
+      const kept = yield* answerWith(key);
+      yield* TestClock.adjust("25 hours");
+      assert.strictEqual(yield* answerOf(Backups.seal({ recipient, answer: kept })), "seal_unproven");
+      assert.strictEqual(yield* provenAt, "2025-01-15T12:00:00.000Z");
+      yield* sealFor(key);
+      assert.strictEqual(yield* provenAt, "2025-01-24T13:00:00.000Z");
+      const { vitals } = yield* inquiry(Health.state);
+      assert.deepStrictEqual(vitals.backups?.keyProvenAt, DateTime.makeUnsafe("2025-01-24T13:00:00Z"));
+
+      // Another plan leaves the key as it is, and without a plan it stays as well.
+      yield* Backups.save(usual);
+      assert.strictEqual(yield* provenAt, "2025-01-24T13:00:00.000Z");
+
+      yield* Backups.unseal;
+      assert.isNull(yield* provenAt);
+      World.isWith(yield* Effect.flip(Backups.unseal), { _tag: "NotFound" });
+      assert.includeMembers(yield* tags, ["BackupsSealed", "BackupSealProven", "BackupsUnsealed"]);
+    }),
+  );
+
+  test.effect("are sealed for no key in the database without the moment at which somebody had it", () =>
+    Effect.gen(function* () {
+      yield* Backups.save(usual);
+      const { recipient } = yield* Envelope.keyLike("");
+      const sql = yield* SqlClient.SqlClient;
+      const error = yield* Effect.flip(sql`update backup_plan set sealed_for = ${recipient}`);
+      assert.include(Cause.pretty(Cause.fail(error)), "backup_plan_seal");
     }),
   );
 
@@ -704,22 +767,23 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       const [earlier = ""] = yield* files.readDirectory(directory);
       const strange = yield* files.readFile(path.join(directory, earlier));
 
-      const { recipient } = yield* Envelope.keyLike("");
-      yield* Effect.forEach([null, recipient], (sealedFor) =>
+      const sealing = Effect.flatMap(Envelope.keyLike(""), sealFor);
+      yield* Effect.forEach([Effect.void, sealing], (before) =>
         Effect.gen(function* () {
           yield* TestClock.adjust("8 days");
+          yield* before;
           // Whoever can write there waits until wsctl has looked at it.
           const readings = yield* Ref.make(0);
           const swapping: Place = {
             ...copies,
             read: (name) =>
               Stream.unwrap(
-                Effect.map(Ref.getAndUpdate(readings, Number.increment), (before) =>
-                  before === 0 ? copies.read(name) : Stream.make(strange),
+                Effect.map(Ref.getAndUpdate(readings, Number.increment), (times) =>
+                  times === 0 ? copies.read(name) : Stream.make(strange),
                 ),
               ),
           };
-          yield* writing(copies)(Backups.save({ ...plan, sealedFor, isTested: true }));
+          yield* writing(copies)(Backups.save({ ...plan, isTested: true }));
           yield* writing(swapping)(Backups.make);
           assert.strictEqual(yield* Ref.get(readings), 2);
           const { lastTest } = yield* inquiry(Backups.view);

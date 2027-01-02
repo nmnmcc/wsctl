@@ -154,6 +154,8 @@ export const rule: Messages["rule"] = {
   backup_directory_missing: "WSCTL_BACKUP_DIR sin definir en el servidor",
   sftp_key_missing: "Falta la clave de wsctl",
   recipient_unfit: "Clave pública no válida",
+  seal_unproven: "Respuesta incorrecta o de hace más de un día",
+  private_key_wrong: "Clave privada mal escrita o de otro par de claves",
   work_paused: "Trabajo en pausa desde una restauración",
   delivery_server_missing: "No hay ningún servidor SFTP para informes",
   canned_reply_in_use: "Una regla o una acción programada envía esta respuesta predefinida",
