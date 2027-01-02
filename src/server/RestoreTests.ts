@@ -12,6 +12,7 @@ import { Dumper } from "./database/Dumper.ts";
 import { customers, invoices } from "./database/schema/index.ts";
 import type { Kept } from "./stores/Stores.ts";
 import * as Stores from "./stores/Stores.ts";
+import * as Tally from "./stores/Tally.ts";
 
 const keyOf = ({ storeId, storedAs }: Kept) => `${storeId} ${storedAs}`;
 
@@ -31,22 +32,33 @@ const count = Effect.fnUntraced(function* (
   } satisfies Restored;
 });
 
-/** Restores a backup, and answers what was in it. */
+/**
+ * Restores a backup, and answers what was in it. PostgreSQL does all that stands in one, and others may be able to write
+ * to where it lies. So it is read to its end before, and only goes on if it is still what wsctl has written there.
+ */
 export const restored = Effect.fn("RestoreTests.restored")(function* (
   content: Archive.Content,
-  asked: { readonly identities: ReadonlyArray<Redacted.Redacted>; readonly withStores: boolean },
+  asked: {
+    readonly written: Tally.Total;
+    readonly identities: ReadonlyArray<Redacted.Redacted>;
+    readonly withStores: boolean;
+  },
 ) {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const dump = path.join(yield* Effect.orDie(files.makeTempDirectoryScoped()), "database.dump");
   const there = yield* Ref.make(Array.empty<Kept>());
-  yield* Archive.unpack(content, asked.identities, {
+  const read = yield* Tally.make;
+  // What is longer than that is another one, however long it goes on.
+  const known = read.through(Stream.limitBytes(content, asked.written.size, () => Stream.empty));
+  yield* Archive.unpack(known, asked.identities, {
     database: (bytes) =>
       Stream.run(bytes, files.sink(dump, { mode: 0o600 })).pipe(
         Effect.catchTag("PlatformError", (error) => Effect.die(error)),
       ),
     file: (file, _size, bytes) => Effect.andThen(Stream.runDrain(bytes), Ref.update(there, Array.append(file))),
   });
+  yield* read.isWritten(asked.written);
   const beside = yield* Dumper.use(({ restoreBeside }) => restoreBeside(dump));
   return yield* Effect.provideService(count(yield* Ref.get(there), asked), Database, beside);
 }, Effect.scoped);

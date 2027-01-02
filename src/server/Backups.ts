@@ -20,7 +20,6 @@ import {
   Order,
   Path,
   Predicate,
-  type Redacted,
   Result,
   Schema,
   Stream,
@@ -60,7 +59,7 @@ import * as Failures from "./Failures.ts";
 import { Jobs } from "./Jobs.ts";
 import { isTaken, throughout } from "./Lease.ts";
 import type { Place } from "./modules/FileStore.ts";
-import { isModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
+import { isModuleError, ofSystem } from "./modules/ModuleError.ts";
 import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
 import * as RestoreTests from "./RestoreTests.ts";
 import * as Envelope from "./security/Envelope.ts";
@@ -390,11 +389,7 @@ const verify = Effect.fnUntraced(
   function* (place: Place, name: CopyName, written: Tally.Total) {
     const read = yield* Tally.make;
     yield* Stream.runDrain(read.through(place.read(name)));
-    const { digest, size } = yield* read.total;
-    if (size !== written.size || digest !== written.digest) {
-      return yield* unreachable("What was read was not what had been written.");
-    }
-    return undefined;
+    yield* read.isWritten(written);
   },
   (checking, place, name) => Effect.onError(checking, () => Effect.ignore(place.remove(name))),
 );
@@ -412,12 +407,8 @@ const isTestDue = Effect.fnUntraced(function* (now: DateTime.Utc) {
 }, Effect.orDie);
 
 /** Restores a copy from where it lies, and writes down what came of it. Whatever that is, the copy is there. */
-const test = Effect.fnUntraced(function* (
-  id: BackupRunId,
-  content: ReturnType<Place["read"]>,
-  { identities, withStores }: { readonly identities: ReadonlyArray<Redacted.Redacted>; readonly withStores: boolean },
-) {
-  const [took, exit] = yield* Effect.timed(Effect.exit(RestoreTests.restored(content, { identities, withStores })));
+const test = Effect.fnUntraced(function* (id: BackupRunId, ...copy: Parameters<typeof RestoreTests.restored>) {
+  const [took, exit] = yield* Effect.timed(Effect.exit(RestoreTests.restored(...copy)));
   const came: RestoreTest = {
     took: Math.round(Duration.toMillis(took)),
     found: Exit.isSuccess(exit) ? exit.value : null,
@@ -458,7 +449,7 @@ export const make = Effect.gen(function* () {
     ),
   );
   const step = takes(id);
-  const { place, size } = yield* Effect.scoped(
+  const { place, ...written } = yield* Effect.scoped(
     Effect.gen(function* () {
       const dump = path.join(yield* Effect.orDie(files.makeTempDirectoryScoped()), "database.dump");
       yield* step(
@@ -473,17 +464,17 @@ export const make = Effect.gen(function* () {
       );
       const attachmentBytes = Number.sumAll(Array.flatMap(held, (one) => Array.map(one.files, (file) => file.size)));
       yield* note(id, { attachmentBytes });
-      const written = yield* Tally.make;
+      const packed = yield* Tally.make;
       const recipients = Array.filter([sealedFor, testKey?.recipient], Predicate.isNotNullish);
-      const content = written.through(yield* Archive.pack(dump, held, recipients));
+      const content = packed.through(yield* Archive.pack(dump, held, recipients));
       yield* step(
         "write",
         Effect.ensuring(
           where.write(name, content, draft),
-          Effect.flatMap(written.size, (writtenBytes) => note(id, { writtenBytes })),
+          Effect.flatMap(packed.size, (writtenBytes) => note(id, { writtenBytes })),
         ),
       );
-      const total = yield* written.total;
+      const total = yield* packed.total;
       yield* step("verify", verify(where, name, total));
       return { ...total, place: where };
     }),
@@ -491,13 +482,13 @@ export const make = Effect.gen(function* () {
   yield* operation(
     Effect.gen(function* () {
       yield* Failures.settle("backup");
-      yield* audit({ _tag: "BackupMade", name, size });
+      yield* audit({ _tag: "BackupMade", name, size: written.size });
       yield* Jobs.use((jobs) => jobs.offer({ _tag: "Prune" }, { id: "prune" }));
     }),
   );
-  yield* Effect.annotateLogs(Effect.logInfo("A backup was made"), { name, size });
+  yield* Effect.annotateLogs(Effect.logInfo("A backup was made"), { name, size: written.size });
   const identities = testKey === null ? [] : [testKey.identity];
-  if (isDue) yield* test(id, place.read(name), { identities, withStores });
+  if (isDue) yield* test(id, place.read(name), { written, identities, withStores });
 }).pipe(throughout("backup"), Effect.withSpan("Backups.make"));
 
 /** The copies in a place, the newest first. */

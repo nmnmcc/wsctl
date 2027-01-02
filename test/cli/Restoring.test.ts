@@ -104,6 +104,20 @@ layer(Layer.merge(World.layer, copying), { buildPerTest: true })("A backup", (te
         const path = yield* Path.Path;
         const { directory, file } = yield* backedUp(null);
         const env = yield* untouched;
+
+        // Whoever has a key has sealed their backups. This one is not theirs, or not as it was.
+        const key = path.join(directory, "key.txt");
+        yield* files.writeFileString(key, Redacted.value((yield* Envelope.keyLike("")).identity));
+        const open = yield* run(["restore", file, "--key", key], env);
+        assert.include(open.err, "not sealed");
+        assert.strictEqual(open.code, 65);
+        const none = path.join(directory, "none.txt");
+        yield* files.writeFileString(none, "# public key: age1\n");
+        const keyless = yield* run(["restore", file, "--key", none], env);
+        assert.include(keyless.err, "no private key");
+        assert.strictEqual(keyless.code, 65);
+        assert.isEmpty(yield* meddle(env, (sql) => sql`select tablename from pg_tables where schemaname = 'public'`));
+
         const whole = yield* files.readFile(file);
         const half = path.join(directory, "half.tar");
         // Its end and the last file are missing.

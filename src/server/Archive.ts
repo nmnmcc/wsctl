@@ -127,15 +127,27 @@ const fileAt = (path: string): Option.Option<Kept> => {
 /** A backup as it comes from where it lies. */
 export type Content = Stream.Stream<Uint8Array, ModuleError>;
 
-/** Opens a backup if it is sealed, for which one of the keys is needed. */
+/**
+ * Opens a backup if it is sealed, for which one of the keys is needed. Whoever has keys has sealed theirs, so one without a
+ * seal is not theirs: it may have been put in the place of theirs by somebody who does not know for whom they seal.
+ */
 const opened = (content: Content, identities: ReadonlyArray<Redacted.Redacted>) =>
   Stream.unwrap(
     Effect.map(Stream.peel(content, Sink.head<Uint8Array>()), ([start, rest]): Content => {
       const whole = Stream.concat(Stream.fromIterable(Option.toArray(start)), rest);
-      if (!Option.exists(start, Envelope.isClosed)) return whole;
-      return Array.isReadonlyArrayNonEmpty(identities)
-        ? Envelope.open(identities)(whole)
-        : Stream.fromEffect(refused("The backup is sealed, and only its private key opens it."));
+      const hasKeys = Array.isReadonlyArrayNonEmpty(identities);
+      if (Option.exists(start, Envelope.isClosed)) {
+        return hasKeys
+          ? Envelope.open(identities)(whole)
+          : Stream.fromEffect(refused("The backup is sealed, and only its private key opens it."));
+      }
+      return hasKeys
+        ? Stream.fromEffect(
+            refused(
+              "The backup is not sealed, although there is a key for it. Somebody else may have put it there in the place of a sealed one.",
+            ),
+          )
+        : whole;
     }),
   );
 

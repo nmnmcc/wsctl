@@ -2,6 +2,7 @@
 import { Array, Effect, Ref, Stream } from "effect";
 import { Digest } from "effect/crypto";
 
+import { unreachable } from "../modules/ModuleError.ts";
 import { joined, sizeOf } from "./Bytes.ts";
 
 /** A file is digested in pieces of this size, whatever pieces it comes in, and so never held as a whole. */
@@ -48,13 +49,22 @@ export const make = Effect.gen(function* () {
     return yield* Ref.set(passed, { size, held: [rest], digest: next });
   });
 
+  const total = Effect.flatMap(Ref.get(passed), ({ digest: chain, held, size }) =>
+    Effect.map(digestHex(Digest.sha256, joined([chain, ...held])), (whole): Total => ({ size, digest: whole })),
+  );
+
   return {
     /** The same file, which is counted as it passes. */
     through: <E, R>(content: Stream.Stream<Uint8Array, E, R>) => Stream.tap(content, note),
     /** How much has passed so far. */
     size: Effect.map(Ref.get(passed), ({ size }) => size),
-    total: Effect.flatMap(Ref.get(passed), ({ digest: chain, held, size }) =>
-      Effect.map(digestHex(Digest.sha256, joined([chain, ...held])), (whole): Total => ({ size, digest: whole })),
-    ),
+    total,
+    /** Fails unless what has passed is what was written. */
+    isWritten: (written: Total) =>
+      Effect.flatMap(total, ({ digest: whole, size }) =>
+        size === written.size && whole === written.digest
+          ? Effect.void
+          : unreachable("What was read was not what had been written."),
+      ),
   };
 });
