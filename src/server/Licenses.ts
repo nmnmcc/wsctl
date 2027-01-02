@@ -3,7 +3,7 @@
  * program is told is in `LicenseAnswers.ts`.
  */
 import { and, count, eq, gt, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
-import { Array, DateTime, Effect, Number, Option, pipe, Predicate, String, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, pipe, Predicate, Redacted, String, Struct } from "effect";
 
 import type { ServiceId } from "#domain/Ids";
 import { type License, LicenseKey, type LicenseTerms, type NewLicenseKey, type StaffLicense } from "#domain/Licenses";
@@ -81,8 +81,8 @@ const ownMoves = Effect.fnUntraced(function* (serviceId: ServiceId) {
   return Number.sumAll(Array.map(moved, Struct.get("count")));
 });
 
-/** The license of a service with its uses, or nothing if it is none. */
-export const staffView = Effect.fn("Licenses.staffView")(function* (serviceId: ServiceId) {
+/** The license of a service with its key and its uses, or nothing if it is none. */
+const whole = Effect.fnUntraced(function* (serviceId: ServiceId) {
   const license = yield* found(serviceId);
   if (license === undefined) return null;
   const { key, place, service, uses } = license;
@@ -94,13 +94,31 @@ export const staffView = Effect.fn("Licenses.staffView")(function* (serviceId: S
     usedAt: pipe(Array.head(uses), Option.match({ onNone: () => null, onSome: ({ lastAt }) => lastAt })),
     movesLeft: Predicate.isNull(moves) ? null : Math.max(0, moves - (yield* ownMoves(serviceId))),
     uses: Array.map(uses, Struct.omit(["serviceId"])),
-  } satisfies StaffLicense;
+  };
+});
+
+/**
+ * The license of a service as staff see it. Whoever has the key has the license, so it is only for a reader who may see
+ * the passwords of services.
+ */
+export const staffView = Effect.fn("Licenses.staffView")(function* (
+  serviceId: ServiceId,
+  { seesKey }: { readonly seesKey: boolean },
+) {
+  const license = yield* whole(serviceId);
+  return license === null ? null : ({ ...license, key: seesKey ? license.key : null } satisfies StaffLicense);
 });
 
 /** The license of a service as its customer sees it. */
 export const view = Effect.fn("Licenses.view")(function* (serviceId: ServiceId) {
-  const license = yield* staffView(serviceId);
+  const license = yield* whole(serviceId);
   return license === null ? null : (Struct.omit(license, ["uses"]) satisfies License);
+});
+
+/** The key of a service for a mail. A copy of the mail, and whoever does not get into the service, has none. */
+export const keyOf = Effect.fn("Licenses.keyOf")(function* (serviceId: ServiceId) {
+  const license = yield* found(serviceId);
+  return license === undefined ? null : Redacted.make(license.key);
 });
 
 /** Frees a license from its place, so that it belongs to the one that asks next. */
@@ -110,7 +128,7 @@ export const release = Effect.fn("Licenses.release")(function* (
 ) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const license = yield* asked(staffView(serviceId).pipe(Effect.map((one) => one ?? undefined)));
+  const license = yield* asked(whole(serviceId).pipe(Effect.map((one) => one ?? undefined)));
   if (license.place === null) return yield* refuse("license_unbound");
   if (isOwn && license.movesLeft === 0) return yield* refuse("license_moves_used");
   return yield* writer

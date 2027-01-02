@@ -37,7 +37,12 @@ old place first, or it asks there again and keeps the license.
 Staff see all of that on the page of the service, and below it every place from which programs have asked with the key, with their version and what they
 were told. Old entries go with [the other logs](operating.md). Staff can release a license as often as they want, and
 **Replace key**. If the customer has had a key in another system, type that one in, so that nothing changes for the program but
-the address where it asks. The search finds a service by its key.
+the address where it asks.
+
+Whoever has the key has the license, as a program shows nothing else. So among the staff only those read it, and type one in,
+who have the permission **Passwords and transfer codes**. The others see everything but the key, and can have a new one made.
+The search finds a service by its whole key, as a customer writes it to the support, and not by a part of it. A mail has the
+key only for those who get into the service, and neither **Sent emails** nor a copy of a mail has it.
 
 ## What a program is told
 

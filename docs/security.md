@@ -887,7 +887,7 @@ changed the role, and when:
   **Export people**, which is to take those who sign in away as a file.
 - For billing: **Refunds**, **View disputes**, **Respond to disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
-- For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to
+- For services and domains: **Passwords and transfer codes**, to see and set them, to read the key of a license and to get into panels, which is also needed to hand one to
   another customer or to have it stand for another account at a panel, and **Panel and registrar actions**, which is also
   needed to end one at once. The activity log keeps who has looked at a password.
 - For settings: **Server panels**, to get into them as the user that wsctl has there.

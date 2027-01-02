@@ -113,7 +113,10 @@ export type SignedAnswer = typeof SignedAnswer.Type;
 export const LicensePlace = Schema.Struct({ domain: Schema.String, address: Schema.String, directory: Schema.String });
 export type LicensePlace = typeof LicensePlace.Type;
 
-/** A license as its customer sees it. */
+/**
+ * A license as its customer sees it. Whoever has the key has the license, as a program shows nothing else: so it is for
+ * those who get into the service, like its password.
+ */
 export const License = Schema.Struct({
   key: LicenseKey,
   /** By what its place is known. Without any, it may run anywhere. */
@@ -142,6 +145,8 @@ export type LicenseUse = typeof LicenseUse.Type;
 /** A license as staff see it. */
 export const StaffLicense = Schema.Struct({
   ...License.fields,
+  /** Nothing for whoever may not see passwords (`services.passwords`). */
+  key: Schema.NullOr(LicenseKey),
   /** The latest uses, the last one first. */
   uses: Schema.Array(LicenseUse),
 });
