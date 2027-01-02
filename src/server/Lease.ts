@@ -4,7 +4,7 @@
  * it in a state that the records do not know.
  */
 import { eq, gt, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Struct } from "effect";
+import { Array, Duration, Effect, Struct } from "effect";
 
 import { Database, Writer } from "./database/Database.ts";
 import { leases } from "./database/schema/index.ts";
@@ -13,10 +13,18 @@ import { unreachable } from "./modules/ModuleError.ts";
 
 type Subjects = Array.NonEmptyReadonlyArray<string>;
 
-/** Whoever is stopped before giving it back keeps others waiting for no longer. */
-const term = sql`now() + interval '20 minutes'`;
+/** How long a lease lasts that is not made longer. What was begun elsewhere may go on there after its process has ended. */
+const wholeTerm = Duration.minutes(20);
 
-const take = Effect.fnUntraced(function* (subjects: Subjects) {
+/**
+ * How long one lasts that is made longer again and again, so that whoever ends before giving it back keeps others waiting for
+ * no longer. The job itself comes to the next worker two minutes after it was last seen with one that is gone.
+ */
+const shortTerm = Duration.seconds(90);
+
+const after = (term: Duration.Duration) => sql`now() + ${Duration.toSeconds(term)} * interval '1 second'`;
+
+const take = Effect.fnUntraced(function* (subjects: Subjects, term: Duration.Duration) {
   const { transaction } = yield* Database;
   return yield* transaction(
     Effect.gen(function* () {
@@ -27,7 +35,7 @@ const take = Effect.fnUntraced(function* (subjects: Subjects) {
           Array.map(subjects, (subject) => ({
             subject,
             holder: sql`uuidv7()`,
-            until: term,
+            until: after(term),
           })),
         )
         .onConflictDoUpdate({
@@ -57,7 +65,7 @@ export const exclusively =
   (...subjects: Subjects) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.acquireUseRelease(
-      take(subjects),
+      take(subjects, wholeTerm),
       () =>
         Effect.timeoutOrElse(effect, {
           duration: "15 minutes",
@@ -66,14 +74,22 @@ export const exclusively =
       giveBack,
     );
 
-/** Makes a lease last longer from time to time. It ends only if somebody else has it by now. */
+/** Makes a lease last longer again and again. It ends only if somebody else has it by now. */
 const keep = (taken: Taken) =>
   Database.use(({ transaction }) =>
-    transaction(Writer.use((writer) => writer.update(leases).set({ until: term }).where(ofHolders(taken)).returning())),
+    transaction(
+      Writer.use((writer) =>
+        writer
+          .update(leases)
+          .set({ until: after(shortTerm) })
+          .where(ofHolders(taken))
+          .returning(),
+      ),
+    ),
   ).pipe(
     Effect.map(Array.isReadonlyArrayNonEmpty),
     Effect.catchCause((cause) => Effect.as(Effect.logWarning("A lease was not made longer", cause), true)),
-    Effect.delay("5 minutes"),
+    Effect.delay("30 seconds"),
     Effect.repeat({ while: (isHeld) => isHeld }),
     Effect.andThen(refuse("action_in_progress")),
   );
@@ -82,7 +98,7 @@ const keep = (taken: Taken) =>
 export const throughout =
   (subject: string) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.acquireUseRelease(take([subject]), (taken) => Effect.raceFirst(effect, keep(taken)), giveBack);
+    Effect.acquireUseRelease(take([subject], shortTerm), (taken) => Effect.raceFirst(effect, keep(taken)), giveBack);
 
 /** Whether somebody works on a subject now. It is asked for together with what they work on, as both change at any time. */
 export const isTaken = (subject: string) =>
