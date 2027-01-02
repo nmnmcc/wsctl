@@ -1,5 +1,5 @@
 /** The command `install`: it sets a new installation up, with its first administrator. */
-import { Array, Config, Console, Effect, Option, Record, Schema, String, Struct } from "effect";
+import { Array, Config, Console, Effect, Option, Schema, String } from "effect";
 
 import { Installation } from "#domain/Installation";
 import { endonymOf, OwnLanguage } from "#domain/Language";
@@ -23,6 +23,20 @@ const Currency = CurrencyCode.check(
   Schema.makeFilter((code) => Array.contains(everyCurrency, code), expects("currency")),
 );
 
+const questions = {
+  company: { name: "company", message: "Name of the company", schema: Line },
+  zone: { name: "time-zone", message: "Time zone of the company", schema: ZoneName, usual: ownZone },
+  code: {
+    name: "currency",
+    message: "Currency of the company (ISO 4217)",
+    schema: Currency,
+    tidied: (text: string) => String.toUpperCase(String.trim(text)),
+  },
+  person: { name: "name", message: "Your name", schema: Line },
+  address: { name: "email", message: "Your email address", schema: Email },
+  password: { variable: "WSCTL_ADMIN_PASSWORD", message: "Password", schema: NewPassword },
+} as const;
+
 /** What was given as a flag. */
 interface Given {
   readonly company: Option.Option<string>;
@@ -40,39 +54,28 @@ export const install = ({ address, code, company, language: spoken, person, zone
     // The database may have no tables yet.
     const { applied } = yield* Migrations.progress;
     if (applied > 0 && (yield* Installations.isSetUp)) return yield* Console.log(isDone);
-    const secret = yield* Config.option(Config.Redacted("WSCTL_ADMIN_PASSWORD"));
-    const asked = {
-      "--company": company,
-      "--language": spoken,
-      "--time-zone": zone,
-      "--currency": code,
-      "--name": person,
-      "--email": address,
-      WSCTL_ADMIN_PASSWORD: secret,
-    };
-    yield* Asking.canAsk(Struct.keys(Record.filter<string, Option.Option<unknown>>(asked, Option.isNone)));
-    const companyName = yield* Asking.answer(company, Line, { name: "company", message: "Name of the company" });
+    const secret = yield* Config.option(Config.Redacted(questions.password.variable));
+    const known = yield* Effect.all([
+      Asking.said(company, questions.company),
+      Asking.chosen(spoken, "language"),
+      Asking.said(zone, questions.zone),
+      Asking.said(code, questions.code),
+      Asking.said(person, questions.person),
+      Asking.said(address, questions.address),
+      Asking.configured(secret, questions.password),
+    ]);
+    yield* Asking.requireAll(known);
+    const companyName = yield* Asking.answer(company, questions.company);
     const language = yield* Asking.choice(
       spoken,
       { name: "language", message: "Language of the company" },
       Array.map(OwnLanguage.literals, (value) => ({ title: endonymOf(value), value })),
     );
-    const timeZone = yield* Asking.answer(zone, ZoneName, {
-      name: "time-zone",
-      message: "Time zone of the company",
-      usual: ownZone,
-    });
-    const currency = yield* Asking.answer(code, Currency, {
-      name: "currency",
-      message: "Currency of the company (ISO 4217)",
-      tidied: (text) => String.toUpperCase(String.trim(text)),
-    });
-    const name = yield* Asking.answer(person, Line, { name: "name", message: "Your name" });
-    const email = yield* Asking.answer(address, Email, { name: "email", message: "Your email address" });
-    const password = yield* Asking.secret(secret, NewPassword, {
-      message: "Password",
-      variable: "WSCTL_ADMIN_PASSWORD",
-    });
+    const timeZone = yield* Asking.answer(zone, questions.zone);
+    const currency = yield* Asking.answer(code, questions.code);
+    const name = yield* Asking.answer(person, questions.person);
+    const email = yield* Asking.answer(address, questions.address);
+    const password = yield* Asking.secret(secret, questions.password);
     yield* Versions.upgrade([]);
     const administrator = { name, email, language, password };
     const isNew = Option.isSome(

@@ -313,6 +313,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
           said({ "time-zone": "Asia/Tokio" }),
           said({ company: "" }),
           said({}, { WSCTL_ADMIN_PASSWORD: "short" }),
+          said({ currency: "ZZZ", email: "ada" }, { WSCTL_ADMIN_PASSWORD: "short" }),
         ],
         Effect.map(({ code, err }) => ({ code, err: String.trim(err) })),
       );
@@ -321,6 +322,18 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         { code: 64, err: "--time-zone: Not the name of a time zone, such as Asia/Tokyo" },
         { code: 64, err: "--company: Required" },
         { code: 78, err: "WSCTL_ADMIN_PASSWORD: At least 12 characters" },
+        // Nobody corrects one only to read of the next.
+        {
+          code: 64,
+          err: Array.join(
+            [
+              "--currency: Not a currency of ISO 4217, such as EUR or JPY",
+              "--email: Not an email address",
+              "WSCTL_ADMIN_PASSWORD: At least 12 characters",
+            ],
+            "\n",
+          ),
+        },
       ]);
       // The way leads on to what is left to do. A second time changes nothing.
       const [first, second] = [yield* said({}), yield* said({})];

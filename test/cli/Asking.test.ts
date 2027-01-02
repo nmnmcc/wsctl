@@ -44,7 +44,11 @@ const typing = Effect.fnUntraced(function* <A, E, R>(lines: ReadonlyArray<string
   return { result, shown: yield* Ref.get(shown) };
 });
 
-const password = Asking.secret(Option.none(), NewPassword, { message: "Password", variable: "WSCTL_ADMIN_PASSWORD" });
+const password = Asking.secret(Option.none(), {
+  message: "Password",
+  schema: NewPassword,
+  variable: "WSCTL_ADMIN_PASSWORD",
+});
 
 layer(NodeServices.layer)("A password that somebody types without seeing it", (test) => {
   test.effect("begins anew after one that was refused", () =>

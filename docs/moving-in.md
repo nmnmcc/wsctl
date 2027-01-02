@@ -643,6 +643,70 @@ take them over, or here afterwards.
 | Conditions of promotions that wsctl cannot see to, such as a product that has to be ordered with it | They stand in its notes, such as `requires=2`                                                                                                                               | Leave the promotion stopped, or let it run without them                              |
 | How many of a product are left                                                                      | Nothing, as it does not say whether that is limited at all                                                                                                                  | Enter it as `stock`                                                                  |
 
+### What you have built yourself
+
+Modules and hooks that you have written for it do not run here. Most of them have a counterpart:
+
+| There                                                        | Here                                                                                                                                                       |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A file of hooks                                              | A plugin that [listens](writing-plugins.md#hearing-of-what-happens), or a [webhook](notifications.md#webhooks) to a program in any language                |
+| A provisioning module                                        | [A system of your own](integrations.md#a-system-of-your-own) without any plugin, or [a panel](plugin-systems.md#a-panel)                                   |
+| A registrar module                                           | [A registrar](plugin-systems.md#a-registrar)                                                                                                               |
+| A payment gateway module                                     | [A payment provider](plugin-systems.md#a-payment-provider)                                                                                                 |
+| A fraud module, a mail provider                              | [One that assesses orders](plugin-systems.md#a-service-that-assesses-orders), [one that delivers emails](plugin-systems.md#a-service-that-delivers-emails) |
+| An addon module                                              | A plugin with [pages](plugin-pages.md#a-page), [tables](writing-plugins.md#tables) and [commands](plugin-pages.md#a-command)                               |
+| A report, a widget of the first page                         | [A report](plugin-pages.md#a-report)                                                                                                                       |
+| A hook that gives another price, or adds something to a cart | [A decider](plugin-pages.md#a-decider)                                                                                                                     |
+| Templates, and hooks that write into a page                  | [A theme](plugin-looks.md#a-theme) and your own [texts](customizing.md). No plugin writes HTML                                                             |
+| Calls of the API, from outside or within                     | [The API](api.md) with a key, and [what a plugin may use](writing-plugins.md#what-a-plugin-may-use)                                                        |
+
+An event comes once it has happened, and once all of it is written down. Nobody is asked before, so what you know by a name that begins with
+`Pre` or has `Validate` in it has none here, apart from what [a decider](plugin-pages.md#a-decider) is asked. These are the events that
+most programs wait for. [Webhooks](notifications.md) and plugins know them by the same names, and the reference has all of them:
+
+| The hook there                                                                  | The event here                                               |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `ClientAdd`                                                                     | `AccountCreated`                                             |
+| `ClientEdit`                                                                    | `ProfileChanged`                                             |
+| `ClientClose`                                                                   | `AccountClosed`                                              |
+| `ClientDelete`                                                                  | `CustomerErased`                                             |
+| `AfterClientMerge`                                                              | `CustomersMerged`                                            |
+| `UserLogin`                                                                     | `SignedIn`                                                   |
+| `UserChangePassword`                                                            | `PasswordChanged`                                            |
+| `UserEmailVerificationComplete`                                                 | `EmailVerified`                                              |
+| `AfterShoppingCartCheckout`                                                     | `OrderPlaced`                                                |
+| `AcceptOrder`                                                                   | `OrderAccepted`                                              |
+| `CancelOrder`                                                                   | `OrderCancelled`                                             |
+| `AfterFraudCheck`                                                               | `OrderAssessed`                                              |
+| `FraudOrder`                                                                    | `OrderMarkedFraud`                                           |
+| `InvoiceCreation`, `InvoiceCreated`                                             | `InvoiceCreated`, and `InvoiceIssued` once it has its number |
+| `InvoicePaid`                                                                   | `InvoicePaid`                                                |
+| `AddInvoicePayment`                                                             | `PaymentReceived`                                            |
+| `InvoiceRefunded`                                                               | `PaymentRefunded`                                            |
+| `InvoiceCancelled`                                                              | `InvoiceCancelled`                                           |
+| `InvoiceUnpaid`                                                                 | `InvoiceReopened`                                            |
+| `InvoicePaymentReminder`                                                        | `PaymentReminded`                                            |
+| `InvoiceChangeGateway`                                                          | `InvoiceWayChosen`                                           |
+| `AddInvoiceLateFee`                                                             | `LateFeeAdded`                                               |
+| `AcceptQuote`                                                                   | `QuoteAccepted`                                              |
+| `AfterModuleCreate`                                                             | `ServiceSetUp`                                               |
+| `AfterModuleSuspend`, `AfterModuleUnsuspend`                                    | `ServiceSuspended`, `ServiceUnsuspended`                     |
+| `AfterModuleTerminate`                                                          | `ServiceTerminated`                                          |
+| `AfterModuleChangePackage`, `AfterModuleChangePassword`                         | `ServiceChanged`, `ServicePasswordChanged`                   |
+| `AfterModuleCreateFailed`                                                       | `JobFailed`, as for everything else that wsctl has given up  |
+| `AfterProductUpgrade`                                                           | `UpgradeApplied`                                             |
+| `ServiceEdit`, `DomainEdit`                                                     | `ServiceEdited`, `DomainEdited`                              |
+| `CancellationRequest`                                                           | `CancellationRequested`                                      |
+| `AfterRegistrarRegistration`, `AfterRegistrarTransfer`, `AfterRegistrarRenewal` | `DomainActed`. Its `action` is register, transfer or renew   |
+| `TicketOpen`, `TicketOpenAdmin`                                                 | `TicketOpened`                                               |
+| `TicketUserReply`, `TicketAdminReply`                                           | `TicketReplied`. `by` says who it was                        |
+| `TicketAddNote`                                                                 | `TicketNoted`                                                |
+| `TicketStatusChange`, `TicketPriorityChange`, `TicketDepartmentChange`          | `TicketEdited`. Its `changes` say what is different          |
+| `TicketClose`                                                                   | `TicketClosed`                                               |
+| `TicketMerge`, `TicketSplit`                                                    | `TicketsMerged`, `TicketSplit`                               |
+| `AffiliateActivation`, `AffiliateWithdrawalRequest`                             | `AffiliateJoined`, `PayoutRequested`                         |
+| `DailyCronJob`                                                                  | `DailyWorkDone`                                              |
+
 ### What stays there
 
 | What                                                                                                               | What to do instead                                                                                                                                                                                        |

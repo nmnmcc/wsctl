@@ -370,7 +370,7 @@ Some rules only make sure that something is meant. Their `unless` names a field:
 }
 ```
 
-What is missing, unknown or of the wrong kind comes first. What can only be judged once all that is right, such as a telephone number, which
+What is missing, unknown or of the wrong kind comes first. What can only be judged once all that is right, such as a phone number, which
 depends on the country, or a day that has to be after another, can come when you send it again.
 
 ### A name that is not known
@@ -694,6 +694,10 @@ customers find **API keys** in the menu of their account, where they make a key 
 - **Permissions** are [those of a member](security.md#people-and-accounts), without the one for members and contacts.
 - **Access** is **Read only** or **Read and change**. With the first, a program can read the invoices and not pay them.
 - **Validity** and **Allowed networks** are those of [your keys](#a-key).
+
+Their pages lead to `/api/openapi/customers.json`, from which programs make a client. They lead to no other website, so nobody is
+sent to [the reference](https://nmnmcc.github.io/wsctl/docs/api/reference/), which has the same calls for people under **Customers and visitors**. Name it
+in a help article if your customers write programs.
 
 With such a key in `CUSTOMER_KEY`:
 

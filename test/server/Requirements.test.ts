@@ -1,8 +1,9 @@
 /** What wsctl needs, as the guides say it and as the program finds it. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, ConfigProvider, Effect, FileSystem, Path, Record, String, Struct } from "effect";
+import { Array, ConfigProvider, Effect, FileSystem, Path, Predicate, Record, Schema, String, Struct } from "effect";
 
+import { EventName } from "#domain/Hooks";
 import { CellKind } from "#domain/Reports";
 import * as Requirements from "#server/Requirements";
 import * as Variables from "#server/Variables";
@@ -149,6 +150,20 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
         Array.map(String.split(cell, ", "), String.replaceAll("`", "")),
       );
       assert.sameMembers(described, CellKind.literals);
+    }),
+  );
+
+  it.effect("has every event that the guide names in the place of a hook elsewhere", () =>
+    Effect.gen(function* () {
+      const [, table = ""] = String.split(yield* read("docs/moving-in.md"), "| The event here");
+      const [events] = String.split(table, "\n\n");
+      const named = Array.flatMap(
+        Array.fromIterable(String.matchAll(/^\| .+? \| (.+?) +\|$/gm)(events)),
+        ([, cell = ""]) =>
+          Array.map(Array.fromIterable(String.matchAll(/`([A-Z]\w+)`/g)(cell)), ([, name = ""]) => name),
+      );
+      assert.isAbove(named.length, 40);
+      assert.deepStrictEqual(Array.filter(named, Predicate.not(Schema.is(EventName))), []);
     }),
   );
 });

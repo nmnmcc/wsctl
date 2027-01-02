@@ -35,6 +35,8 @@ through the same database, it takes part when a customer is [forgotten](#what-it
 If you only want to call wsctl from a program of yours, you need no plugin: that is what the [API](api.md) and [web hooks](notifications.md) are for. They also work with programs in
 any other language, and on another machine. A [system of your own](integrations.md#a-system-of-your-own) that sets up what you sell needs none either.
 
+If you have written modules and hooks for a WHMCS, [a table](moving-in.md#what-you-have-built-yourself) says what is in their place here.
+
 ## What a plugin cannot do
 
 - **Change what happens in ways of its own**, such as refuse an order or write a line on an invoice. It [decides](plugin-pages.md#a-decider) what wsctl asks it about, and
