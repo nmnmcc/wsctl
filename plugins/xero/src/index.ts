@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { texts } from "./texts.ts";
 import { xero } from "./Xero.ts";
 
-export default Plugin.make({ name: "xero", texts, provides: { exporters: { xero } } });
+export default Plugin.make({
+  name: "xero",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#files-for-xero-and-quickbooks",
+  texts,
+  provides: { exporters: { xero } },
+});

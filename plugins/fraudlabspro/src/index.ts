@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { fraudlabspro } from "./FraudLabsPro.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "fraudlabspro", texts, provides: { assessors: { fraudlabspro } } });
+export default Plugin.make({
+  name: "fraudlabspro",
+  manual: "https://nmnmcc.github.io/wsctl/docs/billing/#fraud-checks",
+  texts,
+  provides: { assessors: { fraudlabspro } },
+});

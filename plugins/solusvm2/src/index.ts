@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { solusvm2 } from "./SolusVm2.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "solusvm2", texts, provides: { panels: { solusvm2 } } });
+export default Plugin.make({
+  name: "solusvm2",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#solusvm-2",
+  texts,
+  provides: { panels: { solusvm2 } },
+});

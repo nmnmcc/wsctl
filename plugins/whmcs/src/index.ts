@@ -7,6 +7,7 @@ import { read } from "./Whmcs.ts";
 
 export default Plugin.make({
   name: "whmcs",
+  manual: "https://nmnmcc.github.io/wsctl/docs/moving-in/#from-a-whmcs",
   texts,
   provides: { importers: { whmcs: Importer.make({ settings, read }) } },
 });

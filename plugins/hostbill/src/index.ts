@@ -6,6 +6,7 @@ import { texts } from "./texts.ts";
 
 export default Plugin.make({
   name: "hostbill",
+  manual: "https://nmnmcc.github.io/wsctl/docs/moving-in/#from-a-hostbill",
   texts,
   provides: { importers: { hostbill: Importer.make({ settings, read }) } },
 });

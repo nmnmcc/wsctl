@@ -15,6 +15,7 @@ export { wechatPay, wechatPayGlobal };
 
 export default Plugin.make({
   name: "wechat-pay",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#wechat-pay",
   texts,
   provides: { gateways: { "wechat-pay": wechatPay, "wechat-pay-global": wechatPayGlobal } },
   migrations: "drizzle",

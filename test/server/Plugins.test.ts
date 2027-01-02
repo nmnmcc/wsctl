@@ -11,12 +11,15 @@ import * as Setting from "#plugin/Setting";
 import * as Connections from "#server/Connections";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
+import * as Stores from "#server/stores/Stores";
 
+import * as S3 from "../support/s3.ts";
 import * as World from "../support/world.ts";
 
 const pluginNamed = (name: string) =>
@@ -222,6 +225,38 @@ layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
       yield* Plugins.switchTo("vies", false);
       World.isWith(yield* pluginNamed("vies"), { enabled: false });
       World.isWith(yield* Effect.flip(Plugins.switchTo("worldpay", false)), { _tag: "NotFound" });
+    }),
+  );
+
+  test.effect("say of what they bring whether the operator uses it", () =>
+    Effect.gen(function* () {
+      const used = Effect.map(inquiry(Plugins.list), ({ plugins }) =>
+        Array.flatMap(plugins, ({ modules }) =>
+          Array.filterMap(modules, ({ isInUse, kind, name }) =>
+            isInUse === true ? Result.succeed(`${kind}:${name}`) : Result.failVoid,
+          ),
+        ),
+      );
+      const before = yield* used;
+      assert.notInclude(before, "taxService:taxjar");
+      assert.notInclude(before, "fileStore:s3");
+
+      const taxjar = { name: "taxjar", settings: { token: "one", taxCode: "", sandbox: false } };
+      yield* Modules.save("taxService", { ...taxjar, enabled: true });
+      yield* Stores.add({
+        name: "Files",
+        service: "s3",
+        settings: { ...S3.keys, endpoint: "https://s3.eu-west-1.example", region: "eu-west-1", bucket: "files" },
+      });
+      assert.sameMembers(yield* used, [...before, "taxService:taxjar", "fileStore:s3"]);
+
+      // An account that is switched off is set up, and yet nobody uses it.
+      yield* Modules.save("taxService", { ...taxjar, enabled: false });
+      assert.sameMembers(yield* used, [...before, "fileStore:s3"]);
+
+      // A language is there as soon as its plugin is.
+      const spanish = yield* pluginNamed("spanish");
+      assert.deepStrictEqual(Array.map(spanish?.modules ?? [], Struct.get("isInUse")), [null]);
     }),
   );
 

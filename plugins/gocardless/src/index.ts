@@ -4,4 +4,9 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 import { gocardless } from "./GoCardless.ts";
 import { texts } from "./texts.ts";
 
-export default Plugin.make({ name: "gocardless", texts, provides: { gateways: { gocardless } } });
+export default Plugin.make({
+  name: "gocardless",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#gocardless",
+  texts,
+  provides: { gateways: { gocardless } },
+});

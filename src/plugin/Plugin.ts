@@ -341,6 +341,8 @@ export interface Plugin {
   readonly name: string;
   readonly texts: Texts<unknown>;
   readonly provides: Provides;
+  /** Where one reads how it is set up. */
+  readonly manual?: string;
   /** What it does when it hears of what happens in wsctl. */
   readonly listens?: Listens;
   /** What becomes of what it keeps of customers when an account is erased, or joined with another. */
@@ -353,7 +355,8 @@ export interface Plugin {
  * Makes a plugin. Its name becomes part of addresses and keys: lower-case
  * letters, digits and hyphens, beginning with a letter. A plugin with tables
  * names the folder of their migrations, such as `drizzle`, beside its
- * `package.json`.
+ * `package.json`. The address in `manual` is where one reads how it is set up,
+ * such as `https://example.com/docs`: the forms for its settings lead there.
  *
  * @since 0.1.0
  */
@@ -361,6 +364,7 @@ export const make = <const P extends Provides, T extends Needed<P>>(plugin: {
   readonly name: string;
   readonly texts: Texts<T>;
   readonly provides: P;
+  readonly manual?: string;
   readonly listens?: Listens;
   readonly holds?: Holds;
   readonly migrations?: string;

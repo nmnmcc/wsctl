@@ -7,6 +7,7 @@ import { texts } from "./texts.ts";
 
 export default Plugin.make({
   name: "clientexec",
+  manual: "https://nmnmcc.github.io/wsctl/docs/moving-in/#from-a-clientexec",
   texts,
   provides: { importers: { clientexec: Importer.make({ settings, read }) } },
 });

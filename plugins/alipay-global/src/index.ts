@@ -8,6 +8,7 @@ export { alipayGlobal } from "./Antom.ts";
 
 export default Plugin.make({
   name: "alipay-global",
+  manual: "https://nmnmcc.github.io/wsctl/docs/integrations/#alipay-through-antom",
   texts,
   provides: { gateways: { "alipay-global": alipayGlobal } },
   migrations: "drizzle",
