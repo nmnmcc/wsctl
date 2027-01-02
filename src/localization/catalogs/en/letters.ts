@@ -95,6 +95,10 @@ export const letters: LetterWords = {
     ServiceKept: `${service}, continues`,
     LastDayAhead: `${service}, last day {{endsOn}}`,
     CertificateEnding: `Certificate expires {{validUntil}}: ${service}`,
+    CertificateWanted: `Names needed for a certificate: ${service}`,
+    CertificateProof: "Proof needed for a certificate: {{names}}",
+    CertificateIssued: "Certificate for {{names}}",
+    CertificateRefused: "No certificate for {{names}}",
     ServiceEnded: `${service}, ended`,
     ServiceDeletedSoon: `${service}, data deleted on {{until}}`,
     HoldingsGiven: "Moved to another customer: {{holdings}}",
@@ -277,6 +281,8 @@ export const letters: LetterWords = {
     metric: "Measured",
     name: "Name",
     nameservers: { one: "Name server", several: "Name servers" },
+    names: "Names",
+    website: "Website",
     network: "Network",
     newAddress: "New address",
     note: "Number",
@@ -376,6 +382,11 @@ export const letters: LetterWords = {
     former_methods:
       "The payment methods of the previous owner are deleted. Nothing is charged automatically until there is a new one.",
     goes_on: "The service continues, and its usage is charged.",
+    certificate_names: "The certificate is issued once we know for which names it is.",
+    certificate_proof:
+      "The authority wants to see that the names are yours before it issues the certificate. Your account shows what it looks for.",
+    certificate_again:
+      "The authority has ended the request. The certificate can be requested again, also for other names or with another proof.",
     certificate_due:
       "Most certificates are renewed by themselves earlier than this. Once it has expired, browsers warn visitors of the website.",
     held: "{{customer}} is not a participant in this ticket. Only staff can see the message until someone accepts it.",

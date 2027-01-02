@@ -10,7 +10,7 @@ import { AdminId, BillableId, CustomerId, ProductId, ProjectId, TicketId } from 
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { Policy, Taxable } from "./Tax.ts";
@@ -22,11 +22,10 @@ export const Hours = Schema.Finite.check(
   Schema.isMultipleOf(0.01, expects("two_decimals")),
 );
 
+const byTheHour = { hours: Hours, rate: Amount.Price };
+
 /** What something costs: an amount, or hours at a rate. */
-export const Worth = Schema.TaggedUnion({
-  Fixed: { amount: Amount.Price },
-  Hours: { hours: Hours, rate: Amount.Price },
-});
+export const Worth = Schema.TaggedUnion({ Fixed: { amount: Amount.Price }, Hours: byTheHour });
 export type Worth = typeof Worth.Type;
 
 export const costOf: (worth: Worth) => Amount.Amount = Worth.match({
@@ -108,24 +107,52 @@ export const following = (plan: Plan): Plan | null =>
 export const daysAhead = (plan: Plan | null, most: number): ReadonlyArray<CalendarDate.CalendarDate> =>
   plan === null || !("day" in plan) || most === 0 ? [] : [plan.day, ...daysAhead(following(plan), most - 1)];
 
-export const BillableInput = Schema.Struct({
+const item = {
   description: Line,
+  /** The day on which it was done, which its invoice says. What is invoiced again and again has none. */
+  doneOn: Schema.NullOr(CalendarDate.CalendarDate),
   worth: Worth,
   ...Taxable.fields,
-  plan: PlanInput,
   /** What only staff read. */
   note: OptionalLine,
-});
+};
+
+const doneOnce = fitting<Pick<BillableEntry, "doneOn" | "plan">>(
+  "doneOn",
+  "day_of_what_repeats",
+  ({ doneOn, plan }) => doneOn === null || plan?._tag !== "Every",
+);
+
+export const BillableInput = Schema.Struct({ ...item, plan: PlanInput }).check(doneOnce);
 export type BillableInput = typeof BillableInput.Type;
 
 /** Something that was invoiced for the last time keeps its record, and can be planned again. */
-export const BillableEdit = Schema.Struct({ ...BillableInput.fields, plan: Schema.NullOr(PlanInput) });
+export const BillableEdit = Schema.Struct({ ...item, plan: Schema.NullOr(PlanInput) }).check(doneOnce);
 export type BillableEdit = typeof BillableEdit.Type;
+
+/** What somebody has worked on a day. */
+export const WorkedLine = Schema.Struct({
+  doneOn: CalendarDate.CalendarDate,
+  description: Line,
+  ...byTheHour,
+});
+export type WorkedLine = typeof WorkedLine.Type;
+
+/** The hours of several days for one customer, such as those of a week. Each line becomes a billable item. */
+export const WorkInput = Schema.Struct({
+  lines: Schema.Array(WorkedLine).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+  ...Taxable.fields,
+  /** When all of them are invoiced. */
+  plan: Schema.TaggedUnion(once),
+});
+export type WorkInput = typeof WorkInput.Type;
 
 export const BillableEntry = Schema.Struct({
   id: BillableId,
   customer: CustomerName,
   description: Schema.String,
+  /** The day on which it was done, if it says one. */
+  doneOn: Schema.NullOr(CalendarDate.CalendarDate),
   worth: Worth,
   /** What it costs each time. */
   cost: Money,
@@ -160,6 +187,8 @@ export const Payer = Schema.Struct({
   /** Who is named on their invoices now: the customer, or the contact to whom invoices are written. */
   buyer: Buyer,
   taxes: Policy,
+  /** What an hour of work costs them, as it is agreed with them, with their group or for everybody. */
+  hourlyRate: Schema.NullOr(Amount.Price),
   /** The day on which their next invoice is issued by itself, if there will be one. */
   nextInvoiceOn: Schema.NullOr(CalendarDate.CalendarDate),
 });

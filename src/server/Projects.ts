@@ -66,11 +66,11 @@ import { workdaysUntil } from "#domain/WorkTime";
 import { Actor, actingAdmin, contactId } from "./Actor.ts";
 import { type StoredFile, sending } from "./Attachments.ts";
 import * as Authors from "./Authors.ts";
-import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, naming } from "./database/Search.ts";
 import * as Described from "./Described.ts";
+import * as HourlyRates from "./HourlyRates.ts";
 import { mailAdmin, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
@@ -224,14 +224,12 @@ const customerOf = Effect.fnUntraced(function* (id: CustomerId | null) {
   if (id === null) return null;
   const { read } = yield* Database;
   return yield* asked(
-    read.query.customers.findFirst({ where: { id }, columns: { id: true, name: true }, with: { money: true } }),
+    read.query.customers.findFirst({
+      where: { id },
+      columns: { id: true, name: true, hourlyRate: true },
+      with: { money: true, group: { columns: { hourlyRate: true } } },
+    }),
   );
-});
-
-/** What an hour of work usually costs whoever pays in a currency. */
-export const usualRate = Effect.fnUntraced(function* (currency: Quoted) {
-  const { settings } = yield* Office;
-  return settings.projectRate === null ? null : yield* Currencies.local(settings.projectRate, currency);
 });
 
 /** In what and how much a customer pays for the hours of a project, unless staff say otherwise. */
@@ -241,17 +239,17 @@ export const payer = Effect.fn("Projects.payer")(function* (id: CustomerId) {
     const { currency } = yield* Account;
     return {
       currency: Struct.pick(currency, ["code", "decimals"]),
-      rate: yield* usualRate(currency),
+      rate: yield* HourlyRates.ofAccount,
       prices: yield* TaskLists.prices(currency.code),
     } satisfies ProjectPayer;
   }).pipe(ofAccount(id));
 });
 
 /** The terms of a project for whoever pays it. An hour costs them from then on what it usually does, if nobody says more. */
-const termsFor = Effect.fnUntraced(function* (terms: ProjectTerms, currency: Quoted | null) {
+const termsFor = Effect.fnUntraced(function* (terms: ProjectTerms, customer: HourlyRates.Payer | null) {
   if (terms._tag === "Free") return terms;
-  if (terms._tag !== "Hours") return currency === null ? yield* refuse("project_without_customer") : terms;
-  return { ...terms, rate: currency === null ? null : (terms.rate ?? (yield* usualRate(currency))) };
+  if (terms._tag !== "Hours") return customer === null ? yield* refuse("project_without_customer") : terms;
+  return { ...terms, rate: customer === null ? null : (terms.rate ?? (yield* HourlyRates.of(customer))) };
 });
 
 /** What a project costs somebody else, who may pay in another currency. */
@@ -409,7 +407,7 @@ export const create = Effect.fn("Projects.create")(function* (
   const { taskListId } = input;
   const list =
     taskListId === null ? null : yield* asked(writer.query.taskLists.findFirst({ where: { id: taskListId } }));
-  const currency = (yield* customerOf(input.customerId))?.money ?? null;
+  const customer = yield* customerOf(input.customerId);
   yield* statusOf(input.status);
   yield* worker(input.assigneeId);
   // What a ticket is about is what the work that comes from it is about, unless staff say otherwise.
@@ -420,7 +418,7 @@ export const create = Effect.fn("Projects.create")(function* (
       ...input,
       serviceId,
       draft: input.draft?.href ?? null,
-      terms: yield* termsFor(costs?.terms ?? (yield* listedTerms(list, currency)), currency),
+      terms: yield* termsFor(costs?.terms ?? (yield* listedTerms(list, customer?.money ?? null)), customer),
       hours: costs?.hours ?? null,
     },
     {
@@ -455,7 +453,7 @@ const tasksOf = Effect.fnUntraced(function* (
  */
 export const comeWith = Effect.fn("Projects.comeWith")(function* (serviceId: ServiceId) {
   const { settings, today } = yield* Office;
-  const { currency, customer } = yield* Account;
+  const { customer } = yield* Account;
   const { read } = yield* Database;
   const { productId, projects: begun } = yield* known(
     read.query.services.findFirst({
@@ -465,7 +463,7 @@ export const comeWith = Effect.fn("Projects.comeWith")(function* (serviceId: Ser
     }),
   );
   if (!settings.projects || productId === null || Array.isReadonlyArrayNonEmpty(begun)) return;
-  const rate = yield* usualRate(currency);
+  const rate = yield* HourlyRates.ofAccount;
   yield* Effect.forEach(
     yield* TaskLists.ofProduct(productId),
     Effect.fnUntraced(function* (list) {
@@ -577,11 +575,11 @@ const isBound = Effect.fnUntraced(function* (id: ProjectId) {
 });
 
 /** The terms of a project that is for another customer now. It is worth as much to them, but nothing is without anybody. */
-const termsOfNext = Effect.fnUntraced(function* (project: Project, currency: Quoted | null) {
+const termsOfNext = Effect.fnUntraced(function* (project: Project, customer: HourlyRates.Payer | null) {
   const { terms } = project;
-  const former = (yield* customerOf(project.customerId))?.money ?? null;
-  if (former !== null && currency !== null) return converted(terms, former, currency);
-  return yield* termsFor(terms, currency);
+  const former = yield* customerOf(project.customerId);
+  if (former !== null && customer !== null) return converted(terms, former.money, customer.money);
+  return yield* termsFor(terms, customer);
 });
 
 /** The customer of a project, who is locked before the project is. */
@@ -622,7 +620,7 @@ export const edit = Effect.fn("Projects.edit")(function* (
           ...input,
           serviceId,
           ...(draft === undefined ? {} : { draft: draft?.href ?? null }),
-          terms: isOthers ? yield* termsOfNext(project, customer?.money ?? null) : project.terms,
+          terms: isOthers ? yield* termsOfNext(project, customer) : project.terms,
         })
         .where(eq(projects.id, id))
         .returning(),
@@ -649,7 +647,7 @@ export const setCosts = Effect.fn("Projects.setCosts")(function* (
     first(
       writer
         .update(projects)
-        .set({ terms: yield* termsFor(terms, customer?.money ?? null), hours })
+        .set({ terms: yield* termsFor(terms, customer), hours })
         .where(eq(projects.id, id))
         .returning(),
     ),
@@ -1200,7 +1198,10 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
     read.query.projects.findFirst({
       where: { id, ...seenBy(member) },
       with: {
-        customer: { ...ofName, with: { money: true } },
+        customer: {
+          columns: { ...ofName.columns, hourlyRate: true },
+          with: { money: true, group: { columns: { hourlyRate: true } } },
+        },
         assignee: colleague,
         service: ofCounted,
         state,
@@ -1304,7 +1305,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
         ? null
         : {
             currency,
-            rate: (terms._tag === "Hours" ? terms.rate : null) ?? (yield* usualRate(money)),
+            rate: (terms._tag === "Hours" ? terms.rate : null) ?? (yield* HourlyRates.of({ ...customer, money })),
             billed: worth,
             items,
             isPriceBilled: project.billableId !== null,

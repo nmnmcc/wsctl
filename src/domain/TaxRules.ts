@@ -23,7 +23,7 @@ import {
   Policy,
   type Ruled,
 } from "./Tax.ts";
-import { type Confirmable, confirmed, read, TaxIdCheck } from "./TaxId.ts";
+import { type Confirmable, confirmed, owesItself, read, TaxIdCheck } from "./TaxId.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { type Translated, TranslatedLine } from "./Translated.ts";
 
@@ -139,6 +139,8 @@ interface Region {
 
 /** What of a rule decides what somebody pays. */
 export interface TaxRule extends Pick<TaxRuleView, "area" | "country" | "level" | "name" | "rate" | "taxClassId"> {
+  /** The member state whose published rate it has, and so whose tax it is. */
+  readonly follows: CountryCode | null;
   /** Whether its rate is that of the tax of India as a whole. */
   readonly divided: boolean;
   /** Whether a service computes the tax at each address. */
@@ -151,7 +153,12 @@ export const applied = ({
   ...rule
 }: Pick<TaxRule, "area" | "country" | "level" | "name" | "rate" | "taxClassId"> & {
   readonly source: RateSource;
-}): TaxRule => ({ ...rule, divided: source._tag === "Divided", asked: source._tag === "Asked" });
+}): TaxRule => ({
+  ...rule,
+  follows: source._tag === "Published" ? source.country : null,
+  divided: source._tag === "Divided",
+  asked: source._tag === "Asked",
+});
 
 type Scope = Pick<TaxRule, "area" | "country" | "taxClassId">;
 
@@ -253,6 +260,14 @@ export const taxation = (
     const address = addressIn(where);
     return address !== null && isAskedAt(address) ? { address, isExempt } : null;
   };
+  /** The country whose tax is charged there. One that is without a rate is none. */
+  const taxedAt = (region: Region): CountryCode | null =>
+    pipe(
+      Array.map([null, ...classes], (id) => ruleAt(rules, region, 1, id)),
+      Array.getSomes,
+      Array.findFirst(({ asked, rate }) => asked || rate > 0),
+      Option.match({ onNone: () => null, onSome: ({ country, follows }) => follows ?? country ?? home.country }),
+    );
   const at = (address: Whereabouts | null): Policy => {
     const region = address ?? home;
     const usual = levelsAt(region, null);
@@ -263,6 +278,7 @@ export const taxation = (
         Array.filter((others) => !hasSameTaxes(usual, others)),
       ),
       place: placeOf(address, false),
+      taxedIn: taxedAt(region),
     };
     // Who pays nothing is charged net amounts, whatever the prices in the list contain.
     return { ...levels, compound, perLine, inclusive: taxInclusive && !isFree(levels), reverseCharge: false };
@@ -273,6 +289,7 @@ export const taxation = (
     isAsked: false,
     classes: [],
     place: null,
+    taxedIn: null,
     compound,
     perLine,
     inclusive: false,
@@ -283,12 +300,20 @@ export const taxation = (
   const contained = taxInclusive ? atHome : null;
   const isAbroad = (country: CountryCode) => home.country !== null && country !== home.country;
 
-  /** Whether someone is a company in another country, with a number of another country, and so owes the tax there. */
-  const isReversed = ({ address, ...who }: Taxed): boolean =>
-    taxes &&
-    Predicate.isNotNull(address) &&
-    isAbroad(address.country) &&
-    Option.exists(confirmed(who), ({ country }) => isAbroad(country));
+  /**
+   * Whether someone is a company in another country, and so owes the tax there. Everybody can read the numbers of others,
+   * so one says something only of whoever is where it is from.
+   */
+  const isReversed = (who: Taxed): boolean => {
+    const { address } = who;
+    return (
+      taxes &&
+      address !== null &&
+      isAbroad(address.country) &&
+      owesItself(address.country) &&
+      Option.exists(confirmed(who), ({ country }) => country === address.country)
+    );
+  };
   const policyFor = (who: Taxed): Policy =>
     isReversed(who)
       ? reversed
@@ -321,7 +346,7 @@ export const taxation = (
     isAsked: (who: Taxed): boolean => !who.taxExempt && !isReversed(who) && isAskedAt(who.address ?? home),
     /** Whether someone pays taxes only because nobody has confirmed their number yet. */
     awaits: (who: Taxed): boolean => {
-      const number = read(who.taxId);
+      const number = read(who.taxId, who.address?.country ?? null);
       const confirmedTaxId = Option.getOrNull(Option.map(number, ({ text }) => text));
       return !isFree(policyFor(who)) && isReversed({ ...who, confirmedTaxId });
     },

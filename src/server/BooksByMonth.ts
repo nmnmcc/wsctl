@@ -20,7 +20,7 @@ import type {
   BooksYearFilter,
 } from "#domain/Books";
 import { CalendarDate, Month, monthOf } from "#domain/CalendarDate";
-import { BookedId, BooksHandoverId, CustomerId, type InvoiceId, TransactionId } from "#domain/Ids";
+import { BookedId, BooksHandoverId, CustomerId, ExpenseId, type InvoiceId, TransactionId } from "#domain/Ids";
 import { oneMore, pageOf } from "#domain/Page";
 import { Rate } from "#domain/Rate";
 import { type BookAccounts, companyCountry } from "#domain/Settings";
@@ -31,13 +31,13 @@ import { actingAdmin } from "./Actor.ts";
 import { dayIn, isOwnCredit, salesOf } from "./Books.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { accountsOf, Booked, bookings, postingsIn, postingsOf, revenueAt } from "./Journal.ts";
+import { accountsOf, Booked, bookedAs, bookings, postingsIn, postingsOf, revenueAt } from "./Journal.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import * as Settings from "./Settings.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const { booksHanded, booksHandovers, creditEntries, customers, invoices, payouts, transactions } = tables;
+const { booksHanded, booksHandovers, creditEntries, customers, expenses, invoices, payouts, transactions } = tables;
 
 /** The rates by which revenue finds its accounts, and none for what has one in any case. */
 const rates = sql`case when (what ->> 'reverseCharge')::boolean then '[]'
@@ -128,7 +128,8 @@ const beginning = Effect.gen(function* () {
       (select min(${invoices.issuedOn}) from ${invoices} where ${invoices.isFinal} and ${invoices.past} is null),
       (select min(${transactions.paidOn}) from ${transactions} where not ${transactions.isPast}),
       (select min(${dayIn(creditEntries.createdAt, zone)}) from ${creditEntries} where ${isOwnCredit}),
-      (select min(${payouts.paidOn}) from ${payouts})
+      (select min(${payouts.paidOn}) from ${payouts}),
+      (select min(${expenses.paidOn}) from ${expenses})
     )::text as first`),
   );
   return (yield* Effect.orDie(decodeBeginning(row))).first;
@@ -157,11 +158,12 @@ const Moved = Schema.Struct({
     received: Amount.Amount,
     refunded: Amount.Amount,
     fees: Amount.Amount,
+    spent: Amount.Amount,
   }),
 });
 const decodeMoved = Schema.decodeUnknownEffect(Moved);
 
-/** What came in, went back and was kept on some days. A payment that is struck out never came. */
+/** What came in, went back, was kept and was spent on some days. A payment that is struck out never came. */
 const moneyIn = Effect.fnUntraced(function* (span: Span) {
   const { stream } = yield* Database;
   const amount = sql`(what ->> 'amount')::numeric`;
@@ -170,15 +172,17 @@ const moneyIn = Effect.fnUntraced(function* (span: Span) {
       select jsonb_build_object('currency', currency,
         'received', coalesce(sum(${amount}) filter (where what ->> '_tag' in ('Paid', 'Struck')), 0),
         'refunded', coalesce(-sum(${amount}) filter (where what ->> '_tag' = 'PaidBack'), 0),
-        'fees', sum((what ->> 'fee')::numeric)) as money
-      from bookings where what ->> '_tag' in ('Paid', 'PaidBack', 'Struck')
+        'fees', coalesce(sum((what ->> 'fee')::numeric), 0),
+        'spent', coalesce(sum((what ->> 'total')::numeric) filter (where what ->> '_tag' = 'Spent'), 0)) as money
+      from bookings where what ->> '_tag' in ('Paid', 'PaidBack', 'Struck', 'Spent')
       group by currency order by currency ->> 'code'`),
   );
   return yield* Effect.forEach(rows, (row) =>
-    Effect.map(Effect.orDie(decodeMoved(row)), ({ money: { currency, fees, received, refunded } }) => ({
+    Effect.map(Effect.orDie(decodeMoved(row)), ({ money: { currency, fees, received, refunded, spent } }) => ({
       received: { amount: received, currency },
       refunded: { amount: refunded, currency },
       fees: { amount: fees, currency },
+      spent: { amount: spent, currency },
     })),
   );
 });
@@ -198,10 +202,11 @@ export const view = Effect.fn("BooksByMonth.view")(function* (month: Month) {
   return {
     ...(found ?? { month, entries: 0, open: 0, unplaced: [], handedAt: null }),
     money: yield* moneyIn(span),
-    handovers: Array.map(handovers, ({ admin, handedAt, id }): BooksHandover => ({
+    handovers: Array.map(handovers, ({ accounts, admin, handedAt, id }): BooksHandover => ({
       id,
       handedAt,
       admin: admin?.name ?? null,
+      hasDebtors: accounts.debtors !== undefined,
       entries: sizes[id] ?? 0,
     })),
   } satisfies BooksMonthView;
@@ -211,7 +216,7 @@ const Listed = Schema.Struct({
   listed: Schema.Struct({
     id: BookedId,
     handoverId: Schema.NullOr(BooksHandoverId),
-    customer: Schema.Struct({ id: CustomerId, name: Schema.String }),
+    customer: Schema.NullOr(Schema.Struct({ id: CustomerId, name: Schema.String })),
     booked: Booked,
   }),
 });
@@ -222,7 +227,7 @@ type Subject = Pick<BooksEntry, "about" | "document">;
 const ofInvoice = (document: string, id: InvoiceId): Subject => ({ document, about: { _tag: "Invoice", id } });
 
 /** What an entry is called, and what it is about. */
-const subjectOf = (id: BookedId, { what }: Booked) => {
+const subjectOf = ({ id, what }: Booked) => {
   const ofMoney = ({ reference }: { readonly reference: string }): Subject => ({
     document: reference,
     about: { _tag: "Payment", id: TransactionId.make(id) },
@@ -237,6 +242,10 @@ const subjectOf = (id: BookedId, { what }: Booked) => {
     Granted: (): Subject => ({ document: "", about: null }),
     Moved: ({ invoice }): Subject => ({ document: invoice, about: null }),
     Commissioned: ({ reference }): Subject => ({ document: reference, about: null }),
+    Spent: ({ reference }): Subject => ({
+      document: reference,
+      about: { _tag: "Expense", id: ExpenseId.make(id) },
+    }),
   });
 };
 
@@ -258,10 +267,10 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* bookings({ ...spanOfMonth(month), part: only })}
       select jsonb_build_object('id', bookings.id, 'handoverId', bookings.handover_id,
-        'customer', jsonb_build_object('id', ${customers.id}, 'name', ${customers.name}),
-        'booked', jsonb_build_object('day', bookings.day::text, 'what', bookings.what, 'currency', bookings.currency,
-          'omission', bookings.omission)) as listed
-      from bookings join ${customers} on ${customers.id} = bookings.customer_id
+        'customer', case when ${customers.id} is not null
+          then jsonb_build_object('id', ${customers.id}, 'name', ${customers.name}) end,
+        'booked', ${bookedAs}) as listed
+      from bookings left join ${customers} on ${customers.id} = bookings.customer_id
       ${Array.isReadonlyArrayEmpty(wanted) ? sql`` : sql`where ${sql.join(wanted, sql` and `)}`}
       order by bookings.day desc, bookings.id desc limit ${oneMore({ limit })}`),
   );
@@ -272,8 +281,8 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
   const handovers = yield* handoversOf([month]);
   const found = yield* Effect.forEach(
     listed,
-    Effect.fnUntraced(function* ({ booked, customer, handoverId, id }) {
-      const { currency, day, what } = booked;
+    Effect.fnUntraced(function* ({ booked, customer, handoverId }) {
+      const { currency, day, id, what } = booked;
       const accounts = Option.match(
         Array.findFirst(handovers, (handover) => handover.id === handoverId),
         { onNone: () => settings.bookAccounts, onSome: Struct.get("accounts") },
@@ -290,7 +299,7 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
       return {
         id,
         day,
-        ...subjectOf(id, booked),
+        ...subjectOf(booked),
         customer,
         isHanded: handoverId !== null,
         postings: Array.map(postings, ({ amount, credit, debit, text }) => ({

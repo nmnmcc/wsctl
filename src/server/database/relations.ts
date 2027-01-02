@@ -420,6 +420,15 @@ export const relations = defineRelations(schema, (r) => ({
   supplierInvoices: {
     arrival: r.one.arrivals({ from: r.supplierInvoices.arrivalId, to: r.arrivals.id, optional: false }),
     files: r.many.supplierFiles(),
+    expense: r.one.expenses({ from: r.supplierInvoices.id, to: r.expenses.supplierInvoiceId }),
+  },
+  expenses: {
+    money: r.one.currencies({ from: r.expenses.currency, to: r.currencies.code, optional: false }),
+    files: r.many.expenseFiles(),
+    supplierInvoice: r.one.supplierInvoices({ from: r.expenses.supplierInvoiceId, to: r.supplierInvoices.id }),
+  },
+  expenseFiles: {
+    expense: r.one.expenses({ from: r.expenseFiles.expenseId, to: r.expenses.id, optional: false }),
   },
   supplierFiles: {
     invoice: r.one.supplierInvoices({
@@ -439,6 +448,7 @@ export const relations = defineRelations(schema, (r) => ({
   submissions: {
     invoice: r.one.invoices({ from: r.submissions.invoiceId, to: r.invoices.id, optional: false }),
     correction: r.one.corrections({ from: r.submissions.correctionId, to: r.corrections.id }),
+    transaction: r.one.transactions({ from: r.submissions.transactionId, to: r.transactions.id }),
   },
   taxRecords: {
     invoice: r.one.invoices({ from: r.taxRecords.invoiceId, to: r.invoices.id, optional: false }),

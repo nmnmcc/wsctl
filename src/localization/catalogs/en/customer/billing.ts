@@ -300,6 +300,7 @@ export const billing = {
     maturing: "Pending",
     paidOut: "Paid out",
     gift: "Joining bonus",
+    carried: "Carried over",
     withCommission: (amount: string) => `${amount}, payable with the first commission`,
     customers: "Customers",
     visits: "Visits",

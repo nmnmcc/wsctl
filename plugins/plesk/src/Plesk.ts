@@ -12,6 +12,7 @@ import { Array, Effect, Number, Option, pipe, Predicate, Record, Redacted, Schem
 import { Base64, type Xml } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
+import { certificatesOf } from "./Certificates.ts";
 import { mailOf } from "./Mail.ts";
 import { textsAt, within } from "./Reading.ts";
 import { zoneOf } from "./Zone.ts";
@@ -673,6 +674,7 @@ export const plesk = Panel.make({
       return {
         mail: mailOf({ one, read }, siteOf),
         zone: zoneOf({ one }, siteOf),
+        certificates: certificatesOf({ one, read }, siteOf),
         space,
         usage,
         // The customer may be there without the subscription.

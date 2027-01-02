@@ -67,6 +67,8 @@ export const searchable = {
   /** The provider writes it in a mail about the dispute. */
   dispute: ({ reference }: Columns<"reference">) => joined(reference),
   domain: ({ name }: Columns<"name">) => joined(name),
+  expense: ({ description, reference, supplier }: Columns<"description" | "reference" | "supplier">) =>
+    joined(supplier, description, reference),
   invoice: ({ number }: Columns<"number">) => joined(number),
   /** A mail that went out. */
   mail: ({ recipient, subject }: Columns<"recipient" | "subject">) => joined(subject, recipient),

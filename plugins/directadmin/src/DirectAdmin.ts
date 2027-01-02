@@ -25,6 +25,7 @@ import {
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
 import { backupsOf } from "./Backups.ts";
+import { certificatesOf } from "./Certificates.ts";
 import { keysOf } from "./Keys.ts";
 import { mailOf } from "./Mail.ts";
 import { redirectsOf } from "./Redirects.ts";
@@ -125,6 +126,15 @@ const LoginUrl = Schema.Struct({
 
 /** Why the newer interface did not do something. */
 const Problem = Schema.Struct({ type: Schema.String, message: Schema.optionalKey(Schema.String) });
+
+const explain = Effect.fnUntraced(function* (answered: Http.Answer) {
+  const problem = yield* Effect.option(Http.json(Problem)(answered));
+  const detail = Option.match(problem, {
+    onNone: () => `DirectAdmin answered with status ${answered.status}.`,
+    onSome: ({ message, type }) => message ?? type,
+  });
+  return yield* answered.status >= 500 ? Failure.unreachable(detail) : Failure.refused(detail);
+});
 
 /** A limit that is less than nothing is none. */
 const allocatedOf = ({ limit, unlimited }: typeof Allocation.Type): number | null =>
@@ -324,15 +334,18 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
     if (Http.isSuccess(answered)) return (yield* Http.json(LoginUrl)(answered)).url;
     if (answered.status === 404) return yield* Failure.unsupported("This version of DirectAdmin makes no login URLs.");
-    const problem = yield* Effect.option(Http.json(Problem)(answered));
-    const detail = Option.match(problem, {
-      onNone: () => `DirectAdmin answered with status ${answered.status}.`,
-      onSome: ({ message, type }) => message ?? type,
-    });
-    return yield* answered.status >= 500 ? Failure.unreachable(detail) : Failure.refused(detail);
+    return yield* explain(answered);
   });
 
-  return { ask, askOr, loginUrl, namesFrom, open, read, run };
+  /** Asks the newer interface for something that belongs to a website. */
+  const askNewer = (request: HttpClientRequest.HttpClientRequest) =>
+    Effect.filterOrElse(answer(HttpClientRequest.prependUrl(request, base)), Http.isSuccess, (answered) =>
+      answered.status === 404
+        ? Failure.refused("DirectAdmin does not know this website, or this version of it is too old for that.")
+        : explain(answered),
+    );
+
+  return { ask, askNewer, askOr, loginUrl, namesFrom, open, read, run };
 };
 
 /** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */
@@ -491,6 +504,7 @@ export const directadmin = Panel.make({
       /** The same connection as the user of an account, for whom whoever manages them may act. */
       const as = ({ username }: Panel.Held) => connect(http, { ...server, username: `${server.username}|${username}` });
       return {
+        certificates: certificatesOf(as),
         mail: mailOf(as),
         redirects: redirectsOf(as),
         ...(!reseller && {

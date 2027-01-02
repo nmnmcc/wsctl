@@ -104,6 +104,7 @@ export const list = Effect.gen(function* () {
       feature: products.feature,
       needsNothing: products.needsNothing,
       isLicense: sql<boolean>`${products.license} is not null`,
+      certificate: products.certificate,
       payType: products.payType,
       setup: products.setup,
       taxable: products.taxable,
@@ -118,8 +119,9 @@ export const list = Effect.gen(function* () {
     .from(products)
     .orderBy(asc(products.position), asc(products.id));
   const addons = yield* read.select().from(productAddons);
-  return Array.map(found, ({ feature, groupId, slug, ...product }) => ({
+  return Array.map(found, ({ certificate, feature, groupId, slug, ...product }) => ({
     ...product,
+    certificate: certificate?.offer.name ?? null,
     feature: feature?.key ?? null,
     packageName: packages.get(product.id)?.name || null,
     servers: packages.get(product.id)?.servers ?? [],
@@ -151,10 +153,13 @@ const deliveryColumns = (delivery: Delivery) => {
     feature: null,
     needsNothing: false,
     license: null,
+    certificate: null,
   };
   return Delivery.match(delivery, {
     Staff: () => Effect.succeed(none),
     Nothing: () => Effect.succeed({ ...none, needsNothing: true }),
+    Certificate: ({ offer, supplier }) =>
+      Effect.succeed({ ...none, needsNothing: true, certificate: { supplier, offer } }),
     Account: ({ plan, serverGroup }) =>
       Effect.map(planColumns(plan), (columns) => ({ ...none, ...columns, serverGroup })),
     Feature: ({ feature }) => Effect.succeed({ ...none, feature }),
@@ -163,6 +168,7 @@ const deliveryColumns = (delivery: Delivery) => {
 };
 
 const deliveryOf = Effect.fnUntraced(function* ({
+  certificate,
   feature,
   license,
   module: name,
@@ -172,6 +178,7 @@ const deliveryOf = Effect.fnUntraced(function* ({
 }: typeof products.$inferSelect) {
   if (Predicate.isNotNull(feature)) return Delivery.make({ _tag: "Feature", feature });
   if (Predicate.isNotNull(license)) return Delivery.make({ _tag: "License", terms: license });
+  if (Predicate.isNotNull(certificate)) return Delivery.make({ _tag: "Certificate", ...certificate });
   if (Predicate.isNull(name)) return Delivery.make({ _tag: needsNothing ? "Nothing" : "Staff" });
   const plan = yield* Effect.orDie(Schema.decodeEffect(Plan)({ name, settings }));
   return Delivery.make({ _tag: "Account", plan, serverGroup });

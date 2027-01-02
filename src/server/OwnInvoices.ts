@@ -213,7 +213,7 @@ const taxIdCheckOf = Effect.fnUntraced(function* ({
   reverseCharge,
 }: Pick<Ledger.Invoice, "buyer" | "reverseCharge">) {
   const { customer } = yield* Account;
-  const number = TaxId.read(buyer.taxId);
+  const number = TaxId.read(buyer.taxId, buyer.country);
   if (!reverseCharge || Option.isNone(number)) return null;
   const last = yield* TaxIdStates.lastAnswer(customer.id, number.value.text);
   if (last === undefined) return null;

@@ -65,6 +65,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
         "mails",
         "activity",
         "notes",
+        "assessments",
       ]);
       assert.deepStrictEqual(
         Array.map(all.parts["billing"]?.["invoices"] ?? [], (invoice) => invoice["id"]),

@@ -168,7 +168,9 @@ export const Connection = Html.component({
               ? h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)
               : kind === "decider"
                 ? h.a.attr("href", StaffRoute.Decisions.href({ search: { by: name } })).children(texts.titles.Decisions)
-                : null;
+                : kind === "exporter" && visit.sees("Books")
+                  ? h.a.attr("href", StaffRoute.Books.href()).children(texts.titles.Books)
+                  : null;
         // Many are told a key and nothing else, which is among the credentials.
         const isEmpty =
           further === null && merchant === null && notifications === null && Array.isReadonlyArrayEmpty(told);

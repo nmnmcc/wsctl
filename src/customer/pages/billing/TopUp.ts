@@ -183,6 +183,7 @@ export const TopUp = Html.component({
             Array.isReadonlyArrayNonEmpty(offered)
               ? fields.select(fields.cell("way"), {
                   label: common.payMethods.method,
+                  hint: way?.notice || undefined,
                   isDemanded: true,
                   options: Array.map(offered, ({ about, label, value }) => ({
                     value,

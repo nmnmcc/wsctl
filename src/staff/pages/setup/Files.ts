@@ -228,6 +228,7 @@ const whereIs = FilePlace.match({
   Customer: ({ id }) => StaffRoute.CustomerFiles.href({ params: { id } }),
   Download: ({ id }) => StaffRoute.Download.href({ params: { id } }),
   Campaign: ({ id }) => StaffRoute.Campaign.href({ params: { id } }),
+  Expense: ({ id }) => StaffRoute.Expense.href({ params: { id } }),
   SupplierInvoice: ({ id }) => StaffRoute.SupplierInvoices.href({ search: { id } }),
   Template: ({ id, message }) =>
     message === null

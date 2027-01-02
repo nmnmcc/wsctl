@@ -12,16 +12,19 @@ import { agree } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
 import type { OriginKind } from "#domain/Imports";
 
+import * as Affiliates from "../Affiliates.ts";
 import { Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import * as Jobs from "../Jobs.ts";
 import * as Licenses from "../Licenses.ts";
 import { first, known } from "../Operation.ts";
+import * as Quotes from "../Quotes.ts";
 import * as PaymentTokens from "../security/PaymentTokens.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Support from "../Support.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
+import type { Affiliates as Bringing } from "./Affiliates.ts";
 import type { Brought } from "./Catalogue.ts";
 import { oneOf } from "./Ground.ts";
 import type { Domains, Services } from "./Holdings.ts";
@@ -29,6 +32,7 @@ import type { Methods } from "./Methods.ts";
 import type { Moneys } from "./Money.ts";
 import { noonOf, type Passed } from "./Passing.ts";
 import type { Contacts, Customers, Users } from "./People.ts";
+import type { Quotes as Offers } from "./Quotes.ts";
 import type { Conversations } from "./Tickets.ts";
 
 /** What is billed regularly. */
@@ -40,9 +44,11 @@ export interface Judged {
   readonly customers: Customers;
   readonly contacts: Contacts;
   readonly methods: Methods;
+  readonly affiliates: Bringing;
   readonly services: Services;
   readonly domains: Domains;
   readonly money: Moneys;
+  readonly quotes: Offers;
   readonly conversations: Conversations;
 }
 
@@ -301,7 +307,41 @@ const payments = Effect.fnUntraced(function* ({
   );
 });
 
-const conversations = Effect.fnUntraced(function* ({ conversations: { messages, tickets } }: Judged) {
+/** Who brought customers, and what they brought them to. */
+const affiliates = Effect.fnUntraced(function* ({ affiliates: those, services }: Judged) {
+  const writer = yield* Writer;
+  const coming = valuesOf(those);
+  const named = yield* Effect.forEach(coming, ({ affiliate, code }) =>
+    Effect.map(code === null ? Affiliates.newCode : Effect.succeed(code), (own) => ({ ...affiliate, code: own })),
+  );
+  yield* inParts(named, (some) => writer.insert(tables.affiliates).values(some));
+  yield* inParts(
+    Array.flatMap(coming, ({ affiliate: { id: affiliateId }, agreed }) =>
+      agreed === null ? [] : [{ ...agreed, affiliateId }],
+    ),
+    (some) => writer.insert(tables.affiliateTerms).values(some),
+  );
+  yield* inParts(
+    Array.flatMap(valuesOf(services), ({ referral }) => Array.fromNullishOr(referral)),
+    (some) => writer.insert(tables.referrals).values(some),
+  );
+});
+
+const quotes = Effect.fnUntraced(function* ({ quotes: those }: Judged) {
+  const writer = yield* Writer;
+  const named = yield* Effect.forEach(valuesOf(those), ({ number, quote }) =>
+    Effect.map(number === null ? Quotes.newNumber : Effect.succeed(number), (own) => ({ ...quote, number: own })),
+  );
+  yield* inParts(named, (some) => writer.insert(tables.quotes).values(some));
+  yield* inParts(
+    Array.flatMap(valuesOf(those), ({ items, quote: { id: quoteId } }) =>
+      Array.map(items, (item) => ({ ...item, quoteId })),
+    ),
+    (some) => writer.insert(tables.quoteItems).values(some),
+  );
+});
+
+const conversations = Effect.fnUntraced(function* ({ conversations: { attachments, messages, tickets } }: Judged) {
   const writer = yield* Writer;
   const named = yield* Effect.forEach(valuesOf(tickets), ({ number, ticket }) =>
     Effect.gen(function* () {
@@ -316,6 +356,10 @@ const conversations = Effect.fnUntraced(function* ({ conversations: { messages, 
   yield* TicketStatuses.settle();
   const replies = Array.map(valuesOf(messages), ({ reply }) => reply);
   yield* inParts(replies, (some) => writer.insert(tables.ticketReplies).values(some));
+  yield* inParts(
+    Array.map(valuesOf(attachments), ({ attachment }) => attachment),
+    (some) => writer.insert(tables.attachments).values(some),
+  );
   // The others know already who waits for whom.
   const coming = new Set(Array.map(named, ({ id }) => id));
   const older = Array.filter(Array.dedupe(Array.map(replies, ({ ticketId }) => ticketId)), (id) => !coming.has(id));
@@ -364,15 +408,27 @@ export const write = Effect.fn("Writing.write")(function* (judged: Judged) {
   yield* people(judged);
   yield* methods(judged);
   yield* holdings(judged);
+  yield* affiliates(judged);
   yield* invoices(judged);
   yield* payments(judged);
+  yield* quotes(judged);
   yield* conversations(judged);
   yield* answers(judged);
 });
 
 /** Keeps that there was an import, and which record of the other system each new record was. */
 export const remember = Effect.fn("Writing.remember")(function* (
-  { contacts, conversations: { messages, tickets }, customers, domains, methods: saved, money, services }: Judged,
+  {
+    affiliates: bringing,
+    contacts,
+    conversations: { attachments, messages, tickets },
+    customers,
+    domains,
+    methods: saved,
+    money,
+    quotes: offers,
+    services,
+  }: Judged,
   goods: Brought["origins"],
   done: Pick<typeof tables.imports.$inferInsert, "adminId" | "counts" | "sums"> & { readonly source: string },
 ) {
@@ -384,12 +440,15 @@ export const remember = Effect.fn("Writing.remember")(function* (
     ...originsOf("contacts", contacts, ({ contact }) => contact),
     ...originsOf("methods", saved.methods, Function.identity),
     ...originsOf("mandates", saved.mandates, Function.identity),
+    ...originsOf("affiliates", bringing, ({ affiliate }) => affiliate),
     ...originsOf("services", services, ({ service }) => service),
     ...originsOf("domains", domains, ({ domain }) => domain),
     ...originsOf("invoices", money.invoices, ({ invoice }) => invoice),
     ...originsOf("payments", money.payments, Function.identity),
+    ...originsOf("quotes", offers, ({ quote }) => quote),
     ...originsOf("tickets", tickets, ({ ticket }) => ticket),
     ...originsOf("messages", messages, ({ customerId, reply: { id } }) => ({ id, customerId })),
+    ...originsOf("attachments", attachments, ({ attachment: { id }, customerId }) => ({ id, customerId })),
   ];
   yield* inParts(kept, (some) =>
     writer.insert(tables.origins).values(Array.map(some, (origin) => ({ ...origin, source: done.source, importId }))),

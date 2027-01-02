@@ -58,6 +58,35 @@ export const recording = (
     ? texts.billing.money.record(words.format.money({ amount: read(amount), currency }))
     : texts.titles.NewTransaction;
 
+/** The fields that say how money moved: through a provider, or in a way that staff name. */
+export const wayFields = <M, Whole extends object>(
+  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  fields: Fields.Fields<M, Whole>,
+  way: Form.Cell<typeof MoneyWay.Encoded, Whole>,
+) => {
+  const own = texts.billing.invoice;
+  const name = nameOfWay(way.value);
+  const isOther = !Predicate.isString(way.value);
+  return [
+    fields.select(
+      {
+        path: "way",
+        value: isOther ? otherWay : name,
+        set: (next) => way.set(next === otherWay ? { other: "" } : next),
+      },
+      {
+        label: words.messages.document.method,
+        options: [...gatewayChoices(words.naming), { value: otherWay, label: own.otherWay }],
+      },
+    ),
+    isOther &&
+      fields.text(
+        { path: `${way.path}.other`, value: name, set: (other) => way.set({ other }) },
+        { label: own.nameOfWay },
+      ),
+  ] as const;
+};
+
 export const MoneyFields = <M, Whole extends object, C extends View.Children<M>[number] = false>(
   h: Html.H<M>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
@@ -84,34 +113,18 @@ export const MoneyFields = <M, Whole extends object, C extends View.Children<M>[
 ) => {
   const { document } = words.messages;
   const { billing } = texts;
-  const own = billing.invoice;
-  const choices = gatewayChoices(words.naming);
   const name = nameOfWay(gateway.value);
-  const isOther = !Predicate.isString(gateway.value);
-  const named = isOther ? undefined : words.naming.modules[name];
+  const named = Predicate.isString(gateway.value) ? words.naming.modules[name] : undefined;
   return h.div.class("stack").children(
-    h.div.class("columns columns-s").children(
-      amount !== undefined && fields.amount(amount, currency, { label: document.amount, hint }),
-      purpose,
-      fields.day(paidOn, { label: billing.money.days[direction] }),
-      fields.select(
-        {
-          path: "way",
-          value: isOther ? otherWay : name,
-          set: (way) => gateway.set(way === otherWay ? { other: "" } : way),
-        },
-        {
-          label: document.method,
-          options: [...choices, { value: otherWay, label: own.otherWay }],
-        },
+    h.div
+      .class("columns columns-s")
+      .children(
+        amount !== undefined && fields.amount(amount, currency, { label: document.amount, hint }),
+        purpose,
+        fields.day(paidOn, { label: billing.money.days[direction] }),
+        ...wayFields({ texts, words }, fields, gateway),
+        fields.amount(fee, currency, { label: billing.fee }),
       ),
-      isOther &&
-        fields.text(
-          { path: `${gateway.path}.other`, value: name, set: (other) => gateway.set({ other }) },
-          { label: own.nameOfWay },
-        ),
-      fields.amount(fee, currency, { label: billing.fee }),
-    ),
     h.div.children(
       // A provider tells of its payments by itself, and they are known again by their number.
       fields.text(reference, {

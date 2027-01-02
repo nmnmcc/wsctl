@@ -73,7 +73,7 @@ layer(World.layer, { buildPerTest: true })("A secret of a connection", (test) =>
       assert.deepStrictEqual(after.account, before.account, "nothing else of the account is different");
       assert.deepStrictEqual(after.standing?.secrets, [
         {
-          name: "secretKey",
+          name: "restrictedKey",
           changedAt: before.standing?.secrets[0]?.changedAt ?? null,
           changedBy: null,
           endsOn: null,
@@ -97,14 +97,14 @@ layer(World.layer, { buildPerTest: true })("A secret of a connection", (test) =>
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong key." }));
-      World.isWith(yield* Effect.flip(replace("sk 2", "day", "secretKey")), { detail: "Wrong key." });
+      World.isWith(yield* Effect.flip(replace("rk_2", "day", "restrictedKey")), { detail: "Wrong key." });
       assert.isEmpty(yield* formerSettings);
       yield* Payments.saveGateway({
         name: stripe,
         enabled: false,
         settings: { keepMethods: true, publishableKey: "" },
       });
-      yield* replace("sk 2", "now", "secretKey");
+      yield* replace("rk_2", "now", "restrictedKey");
     }),
   );
 

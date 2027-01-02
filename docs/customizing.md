@@ -90,7 +90,8 @@ These stand around every page:
   each language if you like. That can be a page of another website, such as `https://example.com/terms`, or one here by its path.
   If you have no other website, write the text as a [help article](content.md#articles) and enter `/help/terms`, or whatever
   the end of its address is. Whoever follows it reads the article in their own language.
-- **Social accounts**: each shows as the sign of its network.
+- **Social accounts**: each is a link with the name of its network. wsctl has no logos of them, as LinkedIn, Meta and others
+  let nobody change how theirs look.
 - **Footer text** of every page. Like the announcement it is prose: an address in it becomes a link, and markup stays
   what it is, letters.
 

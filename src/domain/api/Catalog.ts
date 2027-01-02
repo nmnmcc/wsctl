@@ -69,6 +69,7 @@ import {
   PromotionView,
 } from "../Promotions.ts";
 import { ExtensionQuestions, ExtensionQuestionsInput } from "../RegistryFields.ts";
+import { SupplierOffers } from "../SiteCertificates.ts";
 import { Look, ProductPreview } from "../Store.ts";
 import { CurrencyCode, Extension } from "../Text.ts";
 import { TranslationView } from "../Translations.ts";
@@ -100,6 +101,15 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
      * makes licenses.
      */
     HttpApiEndpoint.get("licensing", "/licensing", { success: Schema.NullOr(Licensing), error }),
+
+    /**
+     * The certificates that the connected suppliers sell, of which a product can be made. A supplier that does not answer has
+     * none.
+     */
+    HttpApiEndpoint.get("certificateOffers", "/certificate-offers", {
+      success: Schema.Array(SupplierOffers),
+      error,
+    }),
 
     /** The groups of products, in the order of the shop. */
     HttpApiEndpoint.get("groups", "/product-groups", { success: Schema.Array(ProductGroupEntry), error }),

@@ -17,6 +17,7 @@ import { finerDecimals, type Quantity, type UnitPrice } from "#domain/Metering";
 import type { Currency, Money } from "#domain/Money";
 import * as Phone from "#domain/Phone";
 import * as Rate from "#domain/Rate";
+import type { CertificateName } from "#domain/SiteCertificates";
 import type { Span } from "#domain/Spans";
 import type { CountryCode, CurrencyCode, Extension, HostName } from "#domain/Text";
 import { normalized } from "#domain/Unicode";
@@ -468,7 +469,7 @@ const build = (reader: Reader) => {
     script: (code: string): string => new Intl.DisplayNames(locale, { type: "script" }).of(code) ?? code,
     phone: Phone.format,
     /** A domain name in the script it was registered in. */
-    host: (name: Extension | HostName): string => punycode.toUnicode(name),
+    host: (name: CertificateName | Extension | HostName): string => punycode.toUnicode(name),
     /** Sorts texts as a dictionary of the language does. */
     order: Order.make<string>((self, that) => {
       const result = collator.compare(self, that);

@@ -283,6 +283,7 @@ export const billing: CustomerTexts["billing"] = {
     maturing: "Nicht bestätigt",
     paidOut: "Ausgezahlt",
     gift: "Startguthaben",
+    carried: "Übertrag",
     withCommission: (amount) => `${amount}, auszahlbar mit der ersten Provision`,
     customers: "Kundenkonten",
     visits: "Besuche",

@@ -5,18 +5,20 @@
  *
  * @since 0.1.0
  */
-import type { Effect } from "effect";
+import { Array, type Effect, Record } from "effect";
 
-import type { Taken } from "#server/modules/Importer";
+import { AddressedKind } from "#domain/FormerAddresses";
+import type { Plan, Taken } from "#server/modules/Importer";
 import type { ModuleError } from "#server/modules/ModuleError";
 
 import { type ImporterKind, opening, type ReaderServices, type Settings } from "./Kinds.ts";
 
+export { AddressedKind } from "#domain/FormerAddresses";
 /** How often something is billed, in the words that the files have for it. */
 export { Cycle } from "#domain/Cycle";
 export type { FieldKind, ImportFile } from "#domain/Imports";
 export type { OptionKind, PayType } from "#domain/Vocabulary";
-export type { Line, Lines, Plan, Taken, Told } from "#server/modules/Importer";
+export type { Enclosure, Line, Lines, Plan, Taken, Told } from "#server/modules/Importer";
 
 /**
  * Makes a reader. It changes nothing in the other system and nothing in wsctl:
@@ -88,3 +90,39 @@ export const make = <S extends Settings>({
   readonly settings: S;
   readonly read: (settings: S["Type"]) => Effect.Effect<Taken, ModuleError, ReaderServices>;
 }): ImporterKind<S> => ({ settings, read: opening(settings, read) });
+
+/**
+ * Where the addresses of the other system lead here, for the plan. Links in old
+ * mails, bookmarks and search engines lead on by them. The first part has the
+ * addresses of records by what these are. `{id}` stands for the ID of the
+ * record there, `{name}` for a number or a name that it keeps, and `*` for any
+ * text. The second part has addresses that always lead to the same page here.
+ *
+ * **Example** (A system with numbered invoices)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Importer } from "@nmnmcc/wsctl/plugin"
+ *
+ * const addresses = Importer.addresses(
+ *   { invoices: ["/invoice.php?id={id}"] },
+ *   { "/shop/*": "/store" }
+ * )
+ *
+ * deepStrictEqual(addresses, [
+ *   { from: "/invoice.php?id={id}", to: { _tag: "Record", kind: "invoices" } },
+ *   { from: "/shop/*", to: { _tag: "Page", page: "/store" } }
+ * ])
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const addresses = (
+  records: Readonly<Partial<Record<AddressedKind, ReadonlyArray<string>>>>,
+  pages: Readonly<Record<string, string>>,
+): NonNullable<Plan["addresses"]> => [
+  ...Array.flatMap(AddressedKind.literals, (kind) =>
+    Array.map(records[kind] ?? [], (from) => ({ from, to: { _tag: "Record", kind } as const })),
+  ),
+  ...Array.map(Record.toEntries(pages), ([from, page]) => ({ from, to: { _tag: "Page", page } as const })),
+];

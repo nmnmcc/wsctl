@@ -2,7 +2,7 @@
 import { Array, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { type Format, type Receiving, Syntax } from "#domain/Electronic";
+import type { Format, Receiving, Syntax } from "#domain/Electronic";
 import { type ParticipantId, type Scheme, schemes } from "#domain/Peppol";
 import type { SiteView } from "#domain/Site";
 
@@ -91,21 +91,27 @@ export const ReceivingFields = <M, Whole extends object>(
 /** A Peppol ID as people read it. */
 export const peppolIdText = ({ scheme, value }: ParticipantId): string => `${scheme}:${value}`;
 
-/** The e-invoice of a document in each syntax, as buttons beside the one for its PDF. */
+/** The e-invoice of a document in each syntax that it has, as buttons beside the one for its PDF. */
 export const ElectronicButtons = <M>(
   h: Html.H<M>,
   { messages }: Wording,
   site: Pick<SiteView, "url">,
+  syntaxes: ReadonlyArray<Syntax>,
   pathOf: (syntax: Syntax) => string,
 ) =>
-  Array.map(Syntax.literals, (syntax) =>
+  Array.map(syntaxes, (syntax) =>
     DownloadButton(h, site, { label: messages.common.einvoice[syntax], path: pathOf(syntax) }),
   );
 
 /** The same as links, as a row of a table has them. */
-export const ElectronicLinks = <M>(h: Html.H<M>, { messages }: Wording, hrefOf: (syntax: Syntax) => string) =>
+export const ElectronicLinks = <M>(
+  h: Html.H<M>,
+  { messages }: Wording,
+  syntaxes: ReadonlyArray<Syntax>,
+  hrefOf: (syntax: Syntax) => string,
+) =>
   h.span.class("row").children(
-    Array.map(Syntax.literals, (syntax) =>
+    Array.map(syntaxes, (syntax) =>
       h.a
         .key(syntax)
         .attrs({ href: hrefOf(syntax), rel: "external", download: "" })

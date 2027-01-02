@@ -49,6 +49,7 @@ import { Metering } from "./Metering.ts";
 import { Recurring } from "./Recurring.ts";
 import { GetRelocation, RelocationNotice } from "./Relocating.ts";
 import { ServiceAccount } from "./ServiceAccount.ts";
+import { ServiceCertificate } from "./ServiceCertificate.ts";
 import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { ServiceLicense } from "./ServiceLicense.ts";
@@ -414,6 +415,7 @@ export const Service = Html.component({
                 (abilities.machine || Array.isReadonlyArrayNonEmpty(abilities.actions)) &&
                   Machine(h, { props: { service, abilities, title } }),
                 ServiceContents(h, h.reads, service, course),
+                ServiceCertificate(h, { props: { id } }),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
                 service.isLicense && ServiceLicense(h, { props: { id, isReplacing: form === "license" } }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),

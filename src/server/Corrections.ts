@@ -4,13 +4,14 @@
  * What the invoice holds then may be more or less than that, which is for the
  * ledger to settle.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { Array, Effect, pipe, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import * as Corrections from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
+import type { CorrectionId } from "#domain/Ids";
 import * as Tax from "#domain/Tax";
 import type { CorrectionKind, Standing } from "#domain/Vocabulary";
 
@@ -68,7 +69,17 @@ const write = Effect.fnUntraced(function* (invoice: Invoice, { assessed, dueOn, 
   const number = yield* Numbers.take(kind);
   const policy = policyOf(invoice);
   const payer = yield* payerOf(customer);
+  // Its description names it before it is there.
+  const { id } = yield* known(
+    first(
+      writer
+        .select({ id: sql<CorrectionId>`uuidv7()` })
+        .from(tables.invoices)
+        .where(eq(tables.invoices.id, invoice.id)),
+    ),
+  );
   const document: Electronic.Document = {
+    id,
     kind,
     number,
     issuedOn: today,
@@ -80,24 +91,18 @@ const write = Effect.fnUntraced(function* (invoice: Invoice, { assessed, dueOn, 
     paid: Amount.zero,
   };
   const electronic = yield* Electronic.ofCorrection(invoice, policy, payer, document);
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(tables.corrections)
-        .values({
-          ...totals,
-          assessed,
-          invoiceId: invoice.id,
-          adminId: yield* actingAdmin,
-          kind,
-          number,
-          issuedOn: today,
-          reason,
-          electronic,
-        })
-        .returning({ id: tables.corrections.id }),
-    ),
-  );
+  yield* writer.insert(tables.corrections).values({
+    ...totals,
+    id,
+    assessed,
+    invoiceId: invoice.id,
+    adminId: yield* actingAdmin,
+    kind,
+    number,
+    issuedOn: today,
+    reason,
+    electronic,
+  });
   const isHeld = yield* Clearances.order(invoice, policy, payer, document, id);
   yield* Electronic.orderDelivery(electronic, invoice.id, id, isHeld);
   yield* auditAccount({

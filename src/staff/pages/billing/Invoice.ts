@@ -211,7 +211,7 @@ export const Invoice = Html.component({
           h,
           { title: titles.Corrections },
           h.ul.class("brief").children(
-            ...Array.map(all, ({ einvoice, id, issuedOn, kind, number, reason, total }) =>
+            ...Array.map(all, ({ id, issuedOn, kind, number, reason, syntaxes, total }) =>
               h.li.key(id).children(
                 h.div.children(
                   h.a
@@ -223,11 +223,11 @@ export const Invoice = Html.component({
                     .children(document.numbered(vocabulary.documentKind[kind], number)),
                   h.div.class("faint small").children(format.day(issuedOn)),
                   reason !== "" && h.div.class("faint small").children(reason),
-                  einvoice !== null &&
+                  Array.isReadonlyArrayNonEmpty(syntaxes) &&
                     h.div
                       .class("small")
                       .children(
-                        ElectronicLinks(h, words, (syntax) =>
+                        ElectronicLinks(h, words, syntaxes, (syntax) =>
                           addressIn(visit.site, addresses.staffDocuments.correctionXml({ params: { id, syntax } })),
                         ),
                       ),
@@ -470,12 +470,12 @@ export const Invoice = Html.component({
                 InvoiceActions(h, {
                   props: Struct.pick(invoice, [
                     "customer",
-                    "einvoice",
                     "hold",
                     "id",
                     "isProforma",
                     "lines",
                     "status",
+                    "syntaxes",
                     "ways",
                   ]),
                 }),

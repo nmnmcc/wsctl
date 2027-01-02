@@ -37,6 +37,7 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "公司地址" },
     companyAddressAbroad: { label: "公司地址（拉丁字母）", help: "向其他语言的读者显示" },
     companyTaxId: { label: "税号" },
+    taxNumbers: { label: "其他国家/地区的税号", help: "用于收取当地税款的账单" },
     language: { label: "默认语言" },
     offeredLanguages: { label: "面向客户的语言", help: "始终包含默认语言" },
     footerLinks: { label: "页面底部的链接" },
@@ -84,6 +85,7 @@ export const settings: Messages["settings"] = {
     debitNoteNumbers: { label: "借项通知单编号" },
     selfBillingNumbers: { label: "自开账单编号" },
     invoiceDaysBefore: { label: "为续费开具账单" },
+    hourlyRate: { label: "每小时费率" },
     onlyOneUnpaid: {
       label: "每项服务仅一张未付账单",
       help: "有未付账单时不再为该服务开新账单，付清后补开",
@@ -254,7 +256,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "客户最长登录时间（天）" },
 
     projects: { label: "项目" },
-    projectRate: { label: "每小时费率" },
     projectsShown: { label: "客户可见的项目" },
     affiliates: { label: "推广计划" },
     commission: { label: "佣金" },

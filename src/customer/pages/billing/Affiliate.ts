@@ -408,6 +408,10 @@ export const Affiliate = Html.component({
           Figures(h, [
             [own.payable, h.span.class("figure").children(format.money(affiliate.payable))],
             [own.maturing, h.span.class("figure").children(format.money(affiliate.maturing))],
+            [
+              own.carried,
+              affiliate.carried.amount > 0 ? h.span.class("figure").children(format.money(affiliate.carried)) : null,
+            ],
             [own.paidOut, h.span.class("figure").children(format.money(affiliate.paidOut))],
             [own.customers, h.span.class("figure").children(format.number(affiliate.customers))],
           ]),

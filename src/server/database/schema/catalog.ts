@@ -53,7 +53,7 @@ import type {
 import { IncludedDomain } from "#domain/IncludedDomains";
 import { LicenseTerms } from "#domain/Licenses";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
-import type { GatewayName, ModuleName, PanelName, RegistrarName } from "#domain/Modules";
+import { type GatewayName, ModuleName, type PanelName, type RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
@@ -63,6 +63,7 @@ import { OwnFields } from "#domain/RegistryFields";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint, Storage } from "#domain/Servers";
+import { CertificateOffer } from "#domain/SiteCertificates";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CountryCode, type CurrencyCode, type Email, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -348,6 +349,8 @@ export const products = snakeCase.table(
     needsNothing: boolean().notNull().default(false),
     /** What is said of the licenses that it makes, if it makes any. Then there is nothing else to set up. */
     license: json(LicenseTerms),
+    /** The certificate that a service is for, as its supplier sells it. Its customer says for which names. */
+    certificate: json(Schema.Struct({ supplier: ModuleName, offer: CertificateOffer })),
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
@@ -415,6 +418,7 @@ export const products = snakeCase.table(
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
     check("products_nothing", sql`not ${t.needsNothing} or (${t.module} is null and ${t.feature} is null)`),
     check("products_license", sql`${t.license} is null or ${t.needsNothing}`),
+    check("products_certificate", sql`${t.certificate} is null or ${t.needsNothing}`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),
@@ -801,6 +805,7 @@ export const customerGroups = snakeCase.table(
     id: id<CustomerGroupId>(),
     name: text().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    hourlyRate: ownAmount(),
     taxExempt: boolean().notNull().default(false),
     chargeExempt: boolean().notNull().default(false),
     noticeExempt: boolean().notNull().default(false),
@@ -815,6 +820,7 @@ export const customerGroups = snakeCase.table(
   (t) => [
     unique("customer_groups_name_taken").on(t.name),
     check("customer_groups_discount", sql`${t.discount} between 0 and 100000`),
+    check("customer_groups_hourly_rate", sql`${t.hourlyRate} >= 0`),
   ],
 );
 

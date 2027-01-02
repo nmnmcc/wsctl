@@ -5,9 +5,9 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, Option, Predicate, Record, Redacted, Struct } from "effect";
 
-import { addDays, addYears } from "#domain/CalendarDate";
+import { addDays, addYears, type CalendarDate } from "#domain/CalendarDate";
 import { printedOf } from "#domain/CustomFields";
-import type { DomainOrder, DomainOrderOutcome, OrderedContact } from "#domain/DomainOrders";
+import type { DomainOrder, DomainOrderOutcome, OrderedContact, OrderedSetup } from "#domain/DomainOrders";
 import type { DomainId } from "#domain/Ids";
 import type { HandWork } from "#domain/Job";
 import { type Contacts, inRoles, onlyRegistrant, Role } from "#domain/Registrant";
@@ -97,11 +97,12 @@ const peopleIn = (contacts: Contacts): ReadonlyArray<OrderedContact> =>
   }));
 
 /** What is ordered for a domain of the account, as the domain is now. */
-export const contentOf = Effect.fn("DomainOrders.contentOf")(function* (domain: Domains.Domain, work: HandWork) {
-  const { settings, today } = yield* Office;
-  const { authCode, expiresOn, name, nextDue, registrant, registryValues, years } = domain;
+export const contentOf = Effect.fn("DomainOrders.contentOf")(function* (
+  { authCode, expiresOn, name, nextDue, years }: Domains.Domain,
+  work: HandWork,
+) {
+  const { today } = yield* Office;
   const isRenewal = work === "renew";
-  const asked = yield* RegistryFields.askedAt(yield* RegistryFields.placeOf(domain));
   return {
     work,
     name,
@@ -109,27 +110,27 @@ export const contentOf = Effect.fn("DomainOrders.contentOf")(function* (domain: 
     expiresOn: isRenewal ? expiresOn : null,
     // A renewal is paid until its next day, and a new domain for its years.
     expiresThen: isRenewal ? nextDue : addYears(today, years),
-    setup: isRenewal
-      ? null
-      : {
-          contacts: peopleIn(inRoles(onlyRegistrant(registrant), settings.domainContact)),
-          nameservers: yield* Registration.destinationOf(domain),
-          idProtection: Domains.has(domain, "idProtection"),
-          answers: Array.flatMap(asked, (field) => Option.toArray(printedOf(field, registryValues[field.key] ?? ""))),
-        },
     hasCode: work === "transfer" && Predicate.isNotNull(authCode),
   } satisfies DomainOrder;
 });
 
-/** The order that a link is for, as long as nobody has said what has come of it. */
-const find = Effect.fnUntraced(function* (token: Redacted.Redacted) {
-  const { read } = yield* Database;
-  const order = yield* read.query.domainOrders.findFirst({
-    where: { digest: { eq: yield* Tokens.digestOf(token) } },
-    with: { domain: { columns: { customerId: true } } },
-  });
-  return order ?? null;
+/** What a domain gets with an order. Nothing for a renewal, which changes nothing of it. */
+export const setupOf = Effect.fn("DomainOrders.setupOf")(function* (domain: Domains.Domain, work: HandWork) {
+  if (work === "renew") return null;
+  const { settings } = yield* Office;
+  const { registrant, registryValues } = domain;
+  const asked = yield* RegistryFields.askedAt(yield* RegistryFields.placeOf(domain));
+  return {
+    contacts: peopleIn(inRoles(onlyRegistrant(registrant), settings.domainContact)),
+    nameservers: yield* Registration.destinationOf(domain),
+    idProtection: Domains.has(domain, "idProtection"),
+    answers: Array.flatMap(asked, (field) => Option.toArray(printedOf(field, registryValues[field.key] ?? ""))),
+  } satisfies OrderedSetup;
 });
+
+/** The order that a link is for, as long as nobody has said what has come of it. */
+const find = (token: Redacted.Redacted) =>
+  Effect.flatMap(Tokens.digestOf(token), (digest) => DomainWork.openOrderOf({ digest: { eq: digest } }));
 
 /** What whoever has a link is to do. Nothing if the link is good no more. */
 export const view = Effect.fn("DomainOrders.view")(function* (token: Redacted.Redacted) {
@@ -146,12 +147,28 @@ export const code = Effect.fn("DomainOrders.code")(function* (token: Redacted.Re
   const order = yield* find(token);
   if (Predicate.isNull(order) || order.work !== "transfer") return yield* refuse("link_expired");
   const vault = yield* Vault;
-  return yield* ofAccount(order.domain.customerId)(
+  return yield* withAccount(order.domain.customerId)(
     Effect.gen(function* () {
-      const { authCode } = yield* Domains.domainFrom(order.domainId);
-      return Predicate.isNull(authCode) ? null : yield* vault.open("authCode", authCode);
+      const domain = yield* Domains.domainFrom(order.domainId);
+      if (Predicate.isNull(domain.authCode)) return null;
+      yield* auditAccount({ _tag: "DomainOrderCodeShown", ...Domains.reference(domain), to: order.recipient });
+      return yield* vault.open("authCode", domain.authCode);
     }),
   );
+});
+
+/** A registry may take some days, and counts from the day on which it is done. */
+const leeway = 31;
+
+/**
+ * Takes the word of somebody outside for the day on which a domain expires only if it is about what was ordered, as nobody
+ * here looks after it until then. A domain that is transferred may bring along the year that is paid for elsewhere.
+ */
+const checkDay = Effect.fnUntraced(function* ({ expiresThen, work }: DomainOrder, expiresOn: CalendarDate) {
+  const { today } = yield* Office;
+  if (expiresOn <= today) return yield* refuse("day_not_ahead");
+  const latest = addDays(work === "transfer" ? addYears(expiresThen, 1) : expiresThen, leeway);
+  return expiresOn > latest ? yield* refuse("domain_order_day") : undefined;
 });
 
 /** Records what has come of an order. Its link does not work again. */
@@ -176,6 +193,7 @@ export const settle = Effect.fn("DomainOrders.settle")(function* (
       const ordered = yield* Domains.domainFrom(domainId);
       const said = { ...Domains.reference(ordered), work, by };
       if (outcome._tag === "Done") {
+        yield* checkDay(yield* contentOf(ordered, work), outcome.expiresOn);
         yield* auditAccount({ _tag: "DomainOrderDone", ...said });
         return yield* Registration.recordWork(domainId, { work, expiresOn: outcome.expiresOn });
       }

@@ -2,7 +2,7 @@
  * Readers of other systems. What one has read becomes the files and the plan of an import, which people can read,
  * correct and take over like any others.
  */
-import type { Effect, Schema } from "effect";
+import { type Effect, Schema } from "effect";
 
 import type { ImportFile, ImportPlan, RowOf } from "#domain/Imports";
 
@@ -18,8 +18,9 @@ export type Lines = { readonly [File in ImportFile]?: ReadonlyArray<Line<File>> 
 /**
  * What somebody has to know of besides the files, as it is not brought or comes in another way:
  * - `drafts`: invoices that were never issued
+ * - `accepted`: quotes that somebody has accepted, as the invoices for them come
  * - `returns`: invoices that only reverse another one, which comes as refunded
- * - `attachments`: files of tickets
+ * - `attachments`: files of tickets, as they are not there any more or nobody gives them away
  * - `fields`: values of custom fields
  * - `kept`: cards and bank accounts that can be charged, and that no payment provider has
  * - `options`: configurable options of services
@@ -38,6 +39,7 @@ export type Lines = { readonly [File in ImportFile]?: ReadonlyArray<Line<File>> 
  */
 export type Told =
   | "drafts"
+  | "accepted"
   | "returns"
   | "attachments"
   | "fields"
@@ -59,10 +61,21 @@ export type Told =
 /** What the files name differently than wsctl does, with the name of the other system. */
 export type Plan = typeof ImportPlan.Encoded;
 
+/** What a file is called that comes along. The reader makes that up, as what it was called there never becomes a path. */
+export const EnclosureName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][\w-]{0,99}(?:\.[A-Za-z0-9]{1,10})?$/));
+
+/** A file that the lines name, such as one that was sent with a ticket. */
+export interface Enclosure {
+  readonly name: string;
+  /** Asks for it. That is done for one after the other, as there can be many and large ones. */
+  readonly content: Effect.Effect<Uint8Array, ModuleError>;
+}
+
 /** What was read of another system. */
 export interface Taken {
   readonly plan: Plan;
   readonly lines: Lines;
+  readonly enclosures?: ReadonlyArray<Enclosure>;
   /** How many there are of what does not come, or comes in another way. */
   readonly told: Readonly<Partial<Record<Told, number>>>;
 }

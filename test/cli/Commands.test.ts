@@ -60,6 +60,12 @@ const behind = Effect.gen(function* () {
   return { env, name };
 });
 
+/** Has Node.js name each file that it loads, in the errors of the program. */
+const naming = `--import=data:text/javascript,${encodeURIComponent(`
+  import { registerHooks } from "node:module";
+  registerHooks({ load: (url, context, next) => (console.error(url), next(url, context)) });
+`)}`;
+
 const settled = Layer.merge(NodeServices.layer, TestDatabase.copying);
 
 layer(settled, { timeout: "2 minutes" })("The program", (it) => {
@@ -151,6 +157,17 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(err, /^[^\n]*email[^\n]* See `wsctl recover --help`\.\n$/);
       assert.strictEqual(code, 64);
     }),
+  );
+
+  it.effect.each(["--help", "--version", "keygen", "work --help", "stauts"])(
+    "has nobody wait for what other commands work with: %s",
+    (command) =>
+      Effect.gen(function* () {
+        const { err } = yield* run(String.split(command, " "), { NODE_OPTIONS: naming });
+        const loaded = String.split(err, "\n");
+        assert.isTrue(Array.some(loaded, String.endsWith("/src/main.ts")), err);
+        assert.deepStrictEqual(Array.filter(loaded, String.includes("/src/server/")), []);
+      }),
   );
 
   it.effect("says of every task of the daily work what it does", () =>
@@ -527,6 +544,45 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("lets wsctl invoice some days beside another system, and says where the two differ", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const { join, resolve } = yield* Path.Path;
+      const home = yield* files.makeTempDirectoryScoped();
+      const [first, later] = [join(home, "first"), join(home, "later")];
+      const write = (folder: string, contents: Readonly<Record<string, string>>) =>
+        Effect.andThen(
+          files.makeDirectory(folder, { recursive: true }),
+          Effect.forEach(Record.toEntries(contents), ([name, text]) => files.writeFileString(join(folder, name), text)),
+        );
+      const env = yield* installedBy(resolve("."));
+      yield* write(first, {
+        "import.json": '{"source": "old-system", "readOn": "2025-01-15"}',
+        "customers.csv": "id,email,name\n7,grace@navy.example,Grace\n8,ken@bell.example,Ken\n",
+        "services.csv":
+          "id,customer,name,status,cycle,recurringAmount,registeredOn,paidUntil\n1,7,Hosting,active,monthly,10,2024-02-01,2025-02-01\n2,8,Hosting,active,monthly,5,2024-02-01,2025-02-01\n",
+      });
+      yield* write(later, {
+        "import.json": '{"source": "old-system"}',
+        "invoices.csv":
+          "id,customer,number,status,issuedOn,total\n1,7,A-1,unpaid,2025-01-18,10\n2,8,A-2,unpaid,2025-01-19,6\n",
+        "lines.csv": "invoice,description,amount,service\n1,Hosting,10,1\n2,Hosting,6,2\n",
+      });
+      const undated = yield* run(["import", "compare", first, later], env);
+      assert.include(undated.err, `Say it with --until 2026-12-31, or as "readOn" in its import.json.`);
+      assert.strictEqual(undated.code, 64);
+      const before = yield* run(["import", "compare", first, later, "--until", "2025-01-10"], env);
+      assert.include(before.err, "The later folder has to be written after the first one");
+
+      const { code, err, out } = yield* run(["import", "compare", first, later, "--until", "2025-01-31"], env);
+      assert.match(out, /^✗ Ken \(8\): A-2, .*6\.00, Hosting, but here .*5\.00 on /m, err);
+      assert.match(out, /^The same +1 invoice$/m);
+      assert.match(out, /^Different +1 invoice$/m);
+      assert.match(out, /^Together +\S*16\.00 there, \S*15\.00 here$/m);
+      assert.strictEqual(code, 1, err);
+    }),
+  );
+
   it.effect("says which other systems can be read, and what each asks for", () =>
     Effect.gen(function* () {
       const { code, err, out } = yield* run(["import", "systems"], {});
@@ -563,7 +619,10 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(strange.err, /^FOSSBilling does not ask for adress\. /);
       assert.strictEqual(strange.code, 64);
       const nobody = yield* readFrom("abacus", {}, {});
-      assert.match(nobody.err, /^No plugin reads abacus\. There are whmcs, hostbill, fossbilling\.\n$/);
+      assert.match(
+        nobody.err,
+        /^No plugin reads abacus\. There are whmcs, hostbill, fossbilling, blesta, clientexec, wisecp\.\n$/,
+      );
       assert.strictEqual(nobody.code, 64);
       // What ends the command is said once, and not in its log as well.
       const away = yield* readFrom(

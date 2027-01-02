@@ -1,5 +1,5 @@
 /** Reads another system that a test plays, as `wsctl import from` does. */
-import { Array, Effect, Layer, type Schema } from "effect";
+import { Array, Effect, Layer, type Schema, String } from "effect";
 
 import { services } from "#plugin/Testing";
 import { filesOf } from "#server/imports/Taken";
@@ -12,3 +12,7 @@ export const readFrom = Effect.fnUntraced(function* (system: string, settings: S
   const { read } = yield* Effect.orDie(Effect.fromOption(Array.findFirst(readers, ({ name }) => name === system)));
   return yield* read(settings).pipe(Effect.flatMap(filesOf), Effect.provide(yield* Layer.build(services(http))));
 });
+
+/** What a file has, line by line. */
+export const linesOf = (file: Uint8Array | undefined) =>
+  String.split(String.trim(new TextDecoder().decode(file)), /\r?\n/);

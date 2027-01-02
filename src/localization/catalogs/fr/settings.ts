@@ -37,6 +37,10 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "Adresse de l’entreprise" },
     companyAddressAbroad: { label: "Adresse en caractères latins", help: "Pour les lecteurs d’autres langues" },
     companyTaxId: { label: "Numéro fiscal" },
+    taxNumbers: {
+      label: "Numéros fiscaux dans d’autres pays",
+      help: "Pour les factures avec la taxe du pays concerné",
+    },
     language: { label: "Langue par défaut" },
     offeredLanguages: { label: "Langues proposées aux clients", help: "Langue par défaut toujours comprise" },
     footerLinks: { label: "Liens au bas de chaque page" },
@@ -87,6 +91,7 @@ export const settings: Messages["settings"] = {
     debitNoteNumbers: { label: "Numéros des notes de débit" },
     selfBillingNumbers: { label: "Numéros des autofacturations" },
     invoiceDaysBefore: { label: "Facturer les renouvellements" },
+    hourlyRate: { label: "Taux horaire" },
     onlyOneUnpaid: {
       label: "Une seule facture impayée par service",
       help: "Pas d’autre facture pour un service tant qu’une reste impayée ; les périodes manquées suivent",
@@ -266,7 +271,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Déconnexion des clients dans tous les cas (jours)" },
 
     projects: { label: "Projets" },
-    projectRate: { label: "Taux horaire" },
     projectsShown: { label: "Projets visibles par les clients" },
     affiliates: { label: "Programme d’affiliation" },
     commission: { label: "Commission" },

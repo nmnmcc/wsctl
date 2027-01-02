@@ -24,6 +24,7 @@ const policy = (
   isAsked: false,
   classes: [],
   place: null,
+  taxedIn: null,
   compound,
   inclusive,
   perLine,

@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, Registrar } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Registrars, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Record, type Schema, String, Struct } from "effect";
+import { Array, Effect, Exit, Fiber, Record, type Schema, String, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import { namecheap } from "../src/Namecheap.ts";
 
@@ -323,10 +324,19 @@ layer(database())("Namecheap", (it) => {
 
   it.effect("tells a registry what it asks beside the contacts, in the words of Namecheap", () =>
     Effect.gen(function* () {
-      const toldFor = Effect.fnUntraced(function* (domain: string, values: Readonly<Record<string, string | boolean>>) {
+      const toldFor = Effect.fnUntraced(function* (
+        domain: string,
+        values: Readonly<Record<string, string | boolean>>,
+        parameters: Readonly<Record<string, string>> = {},
+      ) {
         const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
-        yield* registrar.register({ ...registration, name: Registrar.HostName.make(domain), fields: valuesOf(values) });
-        const [, parameters] = yield* lastCall;
+        yield* registrar.register({
+          ...registration,
+          name: Registrar.HostName.make(domain),
+          fields: valuesOf(values),
+          parameters,
+        });
+        const [, sent] = yield* lastCall;
         const usual = [
           "DomainName",
           "Years",
@@ -335,7 +345,7 @@ layer(database())("Namecheap", (it) => {
           "WGEnabled",
           ...Record.keys(inTheirRoles),
         ];
-        return Record.filter(parameters, (_, parameter) => !Array.contains(usual, parameter));
+        return Record.filter(sent, (_, parameter) => !Array.contains(usual, parameter));
       });
       assert.deepStrictEqual(
         yield* toldFor("example.us", { us_nexus: "C31", us_nexus_country: "DE", us_purpose: "P1" }),
@@ -358,6 +368,13 @@ layer(database())("Namecheap", (it) => {
         ORGUKRegisteredfor: "Engines Ltd",
       });
       assert.deepStrictEqual(yield* toldFor("example.com", british), {});
+      // What stands for itself goes through, and changes nothing that is told anyway, whatever capitals it is written with.
+      const own = { Remark: "1", years: "9", registrantemailaddress: "eve@example.com", registrantNexus: "C12" };
+      assert.deepStrictEqual(yield* toldFor("example.us", { us_nexus: "C31" }, { ...own, apiuser: "eve" }), {
+        Remark: "1",
+        RegistrantNexus: "C31",
+      });
+      assert.deepStrictEqual(yield* toldFor("example.com", {}, { Command: "namecheap.domains.renew" }), {});
     }),
   );
 
@@ -395,8 +412,8 @@ layer(database())("Namecheap", (it) => {
 
   it.effect("tells the language of a name", () =>
     Effect.gen(function* () {
-      const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
       const codeOf = Effect.fnUntraced(function* (language: Registrar.NameLanguage | null) {
+        const { lastCall, registrar } = yield* open({ ...nothing, create: registered });
         yield* registrar.register({ ...registration, name: Registrar.HostName.make("xn--bcher-kva.com"), language });
         const [, parameters] = yield* lastCall;
         assert.strictEqual(parameters["DomainName"], "xn--bcher-kva.com");
@@ -1092,6 +1109,31 @@ layer(database())("Namecheap", (it) => {
       assert.strictEqual(yield* reasonOf({ status: 405, body: "<html>Too many requests</html>" }), "Unreachable");
       assert.strictEqual(yield* reasonOf({ status: 503, body: "Service Unavailable" }), "Unreachable");
       assert.strictEqual(yield* reasonOf(failed([1011102, "API Key is invalid"])), "Refused");
+    }),
+  );
+
+  it.effect("asks no more often than Namecheap allows, and waits for its turn for a minute at most", () =>
+    Effect.gen(function* () {
+      const { calls, registrar } = yield* open({
+        "users.getBalances": ok('<UserGetBalancesResult Currency="USD" AvailableBalance="4932.96" />'),
+      });
+      const balance = extra(registrar.balance);
+      const asking = yield* Effect.forkChild(
+        Effect.forEach(Array.range(1, 60), () => Effect.exit(balance), { concurrency: "unbounded" }),
+      );
+      const made = Effect.map(calls, Array.length);
+
+      yield* TestClock.adjust("1 second");
+      assert.strictEqual(yield* made, 10);
+      yield* TestClock.adjust("2 seconds");
+      assert.strictEqual(yield* made, 12);
+      yield* TestClock.adjust("1 minute");
+      const exits = yield* Fiber.join(asking);
+      const answered = Array.filter(exits, Exit.isSuccess);
+      assert.strictEqual(yield* made, answered.length);
+      assert.isAtLeast(answered.length, 45);
+      assert.isAtMost(answered.length, 50);
+      assert.include((yield* failureOf(Array.lastNonEmpty(exits))).detail, "50 calls a minute");
     }),
   );
 

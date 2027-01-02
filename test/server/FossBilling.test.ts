@@ -245,6 +245,19 @@ const answers = (action: string, asked: Entry): Option.Option<Schema.Json> => {
     "invoice/get_list": () => list(invoices),
     "invoice/transaction_get_list": () => list(transactions),
     "support/ticket_get_list": () => list(Array.map(tickets, Struct.omit(["messages"]))),
+    "invoice/tax_get_list": () =>
+      list([{ id: "1", level: null, name: "Sales tax", country: "US", state: "NY", taxrate: "4" }]),
+    "support/kb_category_get_list": () => list([{ id: 1, title: "Mail", description: "", articles: [] }]),
+    "support/kb_article_get_list": () => list([{ id: 5, title: "A mailbox", status: "active" }]),
+    "support/kb_article_get": () => ({
+      id: 5,
+      title: "A mailbox",
+      content: "Open the **settings**.",
+      status: "active",
+      views: 7,
+      created_at: "2024-03-01 10:00:00",
+      kb_article_category_id: 1,
+    }),
     "support/ticket_get": () => tickets[Number(id) - 1] ?? null,
   };
   return Option.map(Record.get(known, action), (answer) => answer());

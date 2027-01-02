@@ -4,9 +4,11 @@ description: What each panel, registrar, payment provider, tax authority, tax se
 order: 6
 ---
 
-wsctl speaks to thirteen panels, three registrars, one access point of Peppol, and the payment providers, tax
-authorities and tax services below, bank transfers among them. Each is a plugin that comes with wsctl, and [Writing a
-plugin](plugins.md) says how another one is added.
+wsctl speaks to the panels, registrars, payment providers, tax authorities, tax services, access points and other systems
+below. Each is a plugin that comes with wsctl, and [Writing a plugin](plugins.md) says how another one is added.
+
+**Each of these services has terms of its own.** You agree to them with the account that you have there, and they hold for what
+you do with wsctl as well. wsctl is neither made nor approved by any of them, and their names and marks are theirs.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
@@ -989,7 +991,7 @@ without a service of its own name is there only if it leads to none of your serv
 Under **Certificates with problems** are those whose certificates need care. In both,
 **Check all again** has all names looked at within minutes, at most once an hour. The report **Hosted domains** in **Reports** has those of all
 services as a file. Only public addresses are asked, on
-port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
+port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels, or from [those that you sell](#certificates). **Check domains every day**
 in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 If the website of a service here shows a certificate that expires within two weeks, its customer gets a mail, **Certificate of a
@@ -1018,6 +1020,9 @@ API Access, at the key in NameSilo's API Manager, in OpenSRS's Account Settings 
 Access Rules, in Enom's settings for resellers (for its test environment on the page of the test
 account), and in the settings for the API of a company on LogicBoxes. Openprovider and CentralNic Reseller can be told to let in no
 others, and registries mostly do so.
+
+**Namecheap takes only so many calls** with one key: 50 a minute, 700 an hour and 8000 a day. wsctl makes no more than that, whatever it
+has to do. The next one waits, and fails after a minute. Another program with the same key has its calls from the same share, and wsctl does not see those.
 
 At all of them but a registry itself wsctl looks up, registers, transfers and renews domains, changes their name servers, their contacts and the transfer
 lock, [hides the registrant](billing.md#extras-of-domains), keeps DNS records, makes name servers below a domain, [lists your
@@ -1213,6 +1218,12 @@ unless **Settings → Domains → Contact for all domains** names somebody. **Ed
 
 **Name servers** has those below the name of the domain itself with their addresses, and how many domains of the customer use each. **Edit** gives one
 other addresses.
+
+A domain is led to a name server below the domain of another customer only once the registry knows that name server, as far as the registrar
+lists them. Otherwise it could be made there below a domain whose owner was never asked. **Name server unknown to the
+registry** says so: the other customer, or you on the page of that domain, adds it under **Name servers** first. Your own name
+servers from the settings, extensions, products and servers need no such step, and domains at your registrar that wsctl does not know
+are not looked at.
 
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
@@ -1479,20 +1490,104 @@ ticked nor deleted before, since the customer has paid for it. If the domain can
 If somebody outside does this for you, such as a registry or a partner whose system no program can ask, enter their address as **Orders
 by email to** on the page of the extension. They get a mail for each domain that is to be registered, transferred or renewed, in
 the language of your company, with everything that is needed: the name, the years, the contacts with their addresses, the name
-servers, and the [answers to your questions](#questions-of-your-own). The code of a transfer is not in the mail, but on the page behind its
-link, where whoever has the mail asks for it. There they also say what came of the order. **Completed**, with the day on which the
-domain expires, does the same as your own press of **Registered**. **Not possible**, with the reason, puts the order among the
+servers, and the [answers to your questions](#questions-of-your-own). Only the mail says for whom the domain is. The page behind its
+link has the name, the years and the day, and the code of a transfer for whoever asks for it there. The activity log says who has
+read the code.
+
+On that page they also say what came of the order. **Completed**, with the day on which the
+domain expires, does the same as your own press of **Registered**. wsctl takes their word for a day that is about what you have
+ordered: up to a month later, and for a transfer a year more, as the domain brings along what was paid for it elsewhere. If it
+really expires later than that, enter the day yourself. **Not possible**, with the reason, puts the order among the
 [failed jobs](operating.md#work-in-the-background), and the staff are told.
 
 Until then the page of the domain says who has the order and since when, and the to-do is in the list without a mail about it. It is due after three days, so that an order that nobody has answered
-stands out there. You can still do the work yourself, and then the link in the mail is over. **Send order again** makes a new link, and the former one is
-over. Changes of the registrant and the name servers stay with
+stands out there. The link works for 14 days, and no longer than its recipient is the one who gets the orders of the extension. It is over as well once you have done the
+work yourself, and **Send order again** makes a new one in its place. Changes of the registrant and the name servers stay with
 the staff.
 
 What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
 Customers can change the registrant and the name servers of such a domain as well. wsctl notes what they want, and the
 entry that staff get is for them to have it done.
+
+## Certificates
+
+Most panels get certificates for their websites by themselves, at no cost. For whoever wants one of a certain authority, or one
+that names a company, you can sell those of a supplier. wsctl orders it, has the customer prove that the names are theirs,
+installs it at a panel, and sees to the next one before it ends, without a person.
+
+### Selling them
+
+1. Enter the supplier with **Settings → All connections → New connection**, and choose **Test**.
+2. Make a product, and choose **Certificate, ordered from** the supplier under **Panel** and then the certificate. wsctl reads there
+   what the supplier sells: what the authority looks into, for how many months it can be bought, and how many names it has.
+3. Give the product its prices. If a certificate can have more names than come with it, the **quantity** of the product is the
+   number of names. What they cost you is in the list of your supplier, and wsctl does not know it.
+
+A service is one certificate. It is active once it is paid, and its customer gets the mail **Names needed for a certificate**.
+On the page **Certificate** of the service they say:
+
+- for which **names** it is. The domain of the service and the same with `www` are proposed.
+- where the **private key** is. wsctl makes one, or they paste a certificate request (CSR) from the server on which it is. Then
+  the key never leaves that server, and wsctl can install nothing. A request is refused if anything in it is no host name, such as an IP
+  address or the name of a company where that of the domain belongs, as the authority reads all of it.
+- how they **prove** that the names are theirs: with a DNS record, with a file on the website, or with a mail to one of `admin`,
+  `administrator`, `hostmaster`, `postmaster` and `webmaster` at the domain. The page then shows what has to be where, each part with a
+  button that copies it. If a name is in a zone that wsctl keeps at a registrar, it enters the records itself. A name that
+  begins with `*.` cannot be proven with a file.
+- who the **applicant** is, which is the account if its address and its phone number are there. An authority that looks into a
+  company calls or writes to this one.
+- at which website it is **installed**, if they have hosting with you at cPanel & WHM, DirectAdmin or Plesk.
+
+wsctl looks whether the certificate is there, every few minutes at first and every three hours after a day, and **Check now** has the authority look at once. Then the customer
+gets the mail **Certificate issued** and can download it. They see the key as well if wsctl made it, and the log says who has seen it. Only
+customers order certificates and see their keys. Staff see on the page of the service how far it is, what the supplier calls the order
+and what it has said.
+
+### The next one
+
+No certificate is valid for a year anymore, so one that is paid for a year is issued several times. wsctl begins 30 days before
+the end, or after two thirds of its time if that is later. As long as the order at the supplier lasts, that costs nothing. After that wsctl buys another
+one, but only for a service that is paid beyond it. It buys for as many months as the service is paid at once, or for the fewest
+that the supplier sells. A product that is paid once gets what one order brings, and no other.
+
+Each has a key of its own, unless the customer has pasted a request, which is used again. If the supplier wants another proof, the
+customer gets a mail for what wsctl cannot enter itself. A certificate that is refused is tried again a week later.
+
+If a call fails, or a panel refuses the certificate, that is in **Operations → Status → Health** like all that other systems
+did not do, and wsctl tries again. When a service ends, its certificate stays valid until its last day. An order that has brought none yet
+is cancelled at the supplier, and nothing is revoked.
+
+### Where they are installed
+
+| Panel       | How                                                                                                                                                                         | The automatic certificates of the panel                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cPanel      | As `install_ssl` of the user, whose package needs the feature `sslinstall`. Certificates and keys are called `wsctl`, the domain and the time, and those before are deleted | AutoSSL leaves it alone until it has ended, unless it is told to replace certificates that are about to                                                         |
+| DirectAdmin | As the certificate of the domain, as the user of the account, which the login key has to allow                                                                              | Switched off for the name, and on again once no bought one follows there. If they are on for the domain, DirectAdmin then deletes the last one and gets its own |
+| Plesk       | As `wsctl` and the domain among the certificates of the subscription                                                                                                        | SSL It! replaces it only after it has ended, with **Keep websites secured**                                                                                     |
+
+Only the website of the service itself shows the certificate. What else is at its account, such as a subdomain or a further domain, keeps what it has,
+also if its name is in there. Enhance, HestiaCP, InterWorx and Virtualmin have no part in this. Customers install it there by hand.
+
+### GoGetSSL
+
+[GoGetSSL](https://www.gogetssl.com) sells certificates of Sectigo, DigiCert, GeoTrust, Thawte, RapidSSL and its own. Enter the
+**Username** of its client area and the **API password**, which you make there under Reseller Modules › API settings. It is another
+one than that of the account.
+
+- Names beyond those that come with a certificate cost you more there, so give the product a price for each.
+- One that is called a wildcard takes only names with `*.`. Where wildcards cost more than the other names of a certificate, wsctl sells it
+  without them, as a service has one price for each name.
+- If the balance does not cover an order, it waits at GoGetSSL until you pay it there. wsctl does not order it again.
+- wsctl writes `wsctl` and an ID of its own as the title of the technical contact. If the answer to an order is lost, it finds the order by
+  that and buys nothing twice, so leave the title as it is.
+- An order that is cancelled is looked at by GoGetSSL within 48 hours.
+- A CAA record can forbid an authority to issue certificates for a domain. Once it is changed, **Check now** has GoGetSSL look again.
+- Your customers have to accept the terms of the authority whose certificate they buy. Link to them in your own terms.
+
+wsctl follows the documentation of GoGetSSL, and was never tried with a real account. The same is true of installing at the three panels.
+
+Another supplier can be [added with a plugin](plugins.md#a-supplier-of-certificates).
 
 ## Payment providers
 
@@ -1531,13 +1626,16 @@ the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 ### Stripe
 
-1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`, and its **Publishable key**, which begins
-   with `pk_`.
-2. Leave the **Webhook signing secret** empty. When you save, wsctl creates a webhook endpoint in Stripe and keeps its secret.
+1. In the Stripe Dashboard under Developers › API keys, create a key with custom permissions, as [listed below](#permissions-at-stripe).
+   Stripe calls it a restricted key, or a secret key with permissions of its own. Enter it as **Restricted key**. It begins with
+   `rk_`, and one of the test mode with `rk_test_`. wsctl takes none that begins with `sk_`, which can do everything in your account.
+   Stripe does not allow programs such as wsctl to ask for one.
+2. Enter the **Publishable key** of the same mode, which begins with `pk_`.
+3. Leave the **Webhook signing secret** empty. When you save, wsctl creates a webhook endpoint in Stripe and keeps its secret.
    An endpoint that is there already for the same address is deleted, as Stripe tells its secret only once.
-3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
+4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
 
-Stripe only takes an address that it can reach from outside, and a restricted key has to be allowed to write webhook endpoints.
+Stripe only takes an address that it can reach from outside, and the key has to be allowed to write webhook endpoints.
 Otherwise create one there by hand, with the address `https://my.example.com/api/gateways/stripe/notifications` and your own
 `WSCTL_URL` in front, and enter its secret, which begins with `whsec_`. The form shows the address and these events:
 
@@ -1584,6 +1682,44 @@ save theirs there, the form therefore offers only what can be charged again.
 
 The clock of your server has to be right: a notification that is more than five minutes old is turned away.
 
+#### Permissions at Stripe
+
+No payment works without these:
+
+| Permission          | Access | What wsctl does with it                                                    |
+| ------------------- | ------ | -------------------------------------------------------------------------- |
+| Checkout Sessions   | Write  | Sends customers to the page of Stripe                                      |
+| Payment Intents     | Write  | Has customers pay in the form, charges what is kept, looks up each payment |
+| Charges and Refunds | Write  | Reads what a payment cost, and refunds it                                  |
+| Payment Methods     | Write  | Reads what was paid with, changes and removes what is kept                 |
+| Balance             | Read   | Reads the fee of each payment, and what Stripe holds                       |
+
+These are for what stands beside them, and only that is missing without them:
+
+| Permission                    | Access | What wsctl does with it                                                                                 |
+| ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| Customers                     | Write  | Keeps payment methods, each for its customer. No payment works without it while you keep them           |
+| Setup Intents                 | Write  | Keeps one without a payment                                                                             |
+| Mandates                      | Read   | Removes a bank account whose mandate has ended                                                          |
+| Payment Method Configurations | Read   | Lets staff choose [which kinds of payment method](billing.md#kept-payment-methods) a customer may leave |
+| Payment Disputes              | Write  | Shows disputes, answers them and gives them up. Also needed to look up a payment by its reference       |
+| Files                         | Write  | Sends files with an answer                                                                              |
+| Payouts                       | Read   | Knows [what Stripe sends to your bank](billing.md#transfers-that-your-bank-tells-of)                    |
+| Balance Transaction Sources   | Read   | Tells which payments are in a payout or [still on their way](#what-the-providers-hold)                  |
+| Balance Settings              | Read   | Tells the day of the next payout                                                                        |
+| Accounts                      | Read   | Tells whose account it is, so that nobody puts a key of another one in place of yours                   |
+| Webhook Endpoints             | Write  | Creates the webhook endpoint. Take it away afterwards if you like                                       |
+
+For [Stripe Tax](#tax-services), a key needs **Tax Settings, Registrations** to read, and **Tax Calculations, Transactions** to write. It
+can be the same key, or better one of its own.
+
+**Test** asks for what every payment needs and, if payment methods are kept, for customers and setup intents. It changes nothing, so it cannot
+know whether the key may write. What a key may not do is in **Operations → Logs → Module calls** with the name of the
+permission that is missing, as Stripe says it. You can change the permissions of a key at Stripe at any time.
+
+> **Nobody has tried this list with a real key.** It is made from Stripe's [list of what each permission
+> allows](https://docs.stripe.com/keys/permissions-reference). That does not say what the account itself is read with, which should be **Accounts**.
+
 #### Bank debits
 
 SEPA Direct Debit and ACH Direct Debit come with Stripe once you switch them on there; the form of Stripe shows the mandate
@@ -1604,6 +1740,10 @@ To create the webhook by hand, give it the address `https://my.example.com/api/g
 `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`,
 `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED`, `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` and
 `CUSTOMER.DISPUTE.RESOLVED`, and enter its ID.
+
+Where customers choose PayPal, wsctl writes "Powered by PayPal" and that they need an account there unless PayPal lets them
+pay as a guest. The terms of PayPal want both from whoever does not use its own button, so they stay when you give PayPal
+another name in wsctl.
 
 PayPal takes the money only when the customer comes back to wsctl. Who closes the window before that has not paid.
 
@@ -1839,7 +1979,8 @@ your own wallet. It needs BTCPay Server 2.4 or later. wsctl has never been tried
 network first.
 
 1. Enter the **Address** where customers open it, and the **Store ID** from Settings › General of the store.
-2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices and to view them. With
+2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices, to view them and to
+   view your stores. With
    the one to modify webhooks, wsctl makes the webhook as you save, and you can take it away after that. None that moves money is needed.
 3. Without that permission, add a webhook in the store for the address `https://my.example.com/api/gateways/btcpay/notifications`, with
    automatic redelivery and the events about payments that were received and settled, and invoices that are settled, expired or
@@ -1847,9 +1988,13 @@ network first.
 
 If BTCPay Server reaches wsctl at an address of a private network, allow that with its option `ssrfexceptions`.
 
-The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth then at the rate of BTCPay
-Server, so what comes late, in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
+The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth at the rate that the
+customer was shown, so what comes in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
 
+- The rate holds until the page of BTCPay Server expires. What comes after that is booked with what it is worth then, so nobody gains by
+  waiting for another rate. Without the permission to view your stores, or while no exchange answers, wsctl does not know it. The
+  payment is then under **Operations → Status → Health**: record it with what it was worth and with its reference, and choose **Try
+  again**.
 - You pay back at BTCPay Server, where the customer claims the money with a link, and note the refund in wsctl.
 - An invoice that you mark as settled there brings no money into wsctl. Record such a payment yourself.
 - A network fee that it adds to what a customer pays is not booked.
@@ -1970,13 +2115,8 @@ A dash stands where the provider does not tell. Under **In transit and held** is
 out yet and each dispute that holds money, with the fee and a link to it in wsctl. Whoever may not see disputes sees
 of those only the reference.
 
-So that staff can choose [which kinds of payment method](billing.md#kept-payment-methods) a customer may leave, a restricted
-key has to be able to read the payment method configurations.
-
-A restricted key of Stripe has to be able to read the balance, its transactions, its settings and disputes. Without the
-first there is no balance at all, and without one of the others only what comes from it is missing. To know what Stripe
-[sends to your bank](billing.md#transfers-that-your-bank-tells-of), wsctl has to be able to read the payouts as well.
-PayPal says that a balance can take up to three hours to appear, and tells it only to an app that may use its Transaction
+The key of Stripe needs [some permissions](#permissions-at-stripe) for that. Without the one for the balance there is none at
+all, and without one of the others only what comes from it is missing. PayPal says that a balance can take up to three hours to appear, and tells it only to an app that may use its Transaction
 Search API.
 
 ### If notifications do not arrive
@@ -2008,11 +2148,12 @@ paid back of it. At Authorize.net you find a refund by its own number. UnionPay 
 They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what wsctl makes of
 the answer. Switch them on with **New connection** in **Settings → Tax authorities**.
 
-|                      | VIES                                                               | HMRC                                  |
-| -------------------- | ------------------------------------------------------------------ | ------------------------------------- |
-| Knows the numbers of | the member states of the European Union, and Northern Ireland (XI) | the United Kingdom (GB)               |
-| Needs                | nothing                                                            | an application, which is free         |
-| Proves a question to | operators with a VAT number of the European Union or with XI       | operators with a VAT number of the UK |
+|                       | Knows the numbers of                                               | Needs                         | Proves a question to                                         |
+| --------------------- | ------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------ |
+| VIES                  | the member states of the European Union, and Northern Ireland (XI) | nothing                       | operators with a VAT number of the European Union or with XI |
+| HMRC                  | the United Kingdom (GB)                                            | an application, which is free | operators with a VAT number of the UK                        |
+| Brønnøysundregistrene | Norway                                                             | nothing                       | nobody                                                       |
+| UID register          | Switzerland                                                        | nothing                       | nobody                                                       |
 
 VIES passes each question on to the member state. Some of them are away for hours now and then, and some do not tell the
 name and the address that belong to a number.
@@ -2022,22 +2163,44 @@ asks it only if a [tax rule follows them](billing.md#rates-of-the-european-union
 rates](billing.md#several-currencies) lack comes from the European Central Bank, which needs none either.
 
 For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk), add an application for production,
-subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
-each application before it opens production to it. The **Test environment** only knows
-invented numbers.
+subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. The **Test
+environment** only knows invented numbers.
+
+HMRC looks at each application before it opens production to it. Reckon with two weeks: for its API for VAT returns it names ten
+working days. The application is yours, so you accept the [terms of
+use](https://developer.service.hmrc.gov.uk/api-documentation/docs/terms-of-use), and HMRC asks you
+
+- who in your company is **responsible** for it,
+- for the address of a **privacy policy**, which has to say that you send VAT numbers of customers to HMRC,
+- whether data of customers is **encrypted** on its way and where it is stored. wsctl asks HMRC over HTTPS only and seals the client
+  secret. Everything else in the database is only encrypted if its disk is, which is for you to see to,
+- whether the program was **tested for vulnerabilities**, also with penetration tests,
+- and to report a **breach** of customer data within 72 hours.
+
+The terms have those in mind who write a program. What holds for whoever runs one that others wrote, they do not say, so tell
+HMRC that it is wsctl. wsctl is not "HMRC recognised", so never call it that, and do not use the logo of HMRC.
+
+Brønnøysundregistrene are the public registers of Norway, whose data is there for everybody under the
+[Norwegian licence for open data](https://data.norge.no/nlod/en/2.0). A company is valid there if it is registered for VAT, and one that
+is not still shows its name. The UID register of Switzerland lets everybody ask as well, but only so many times in a minute. What it turns
+away is asked again later. Both were written from what the registers publish, and never tried with them.
+
+No other country can be asked. In Australia the agreement for its register could not be read, and it may want answers deleted again that wsctl keeps
+as evidence. New Zealand does not publish numbers for GST, Brazil answers programs by contract only, and India shows its register to
+people alone. wsctl still checks [the form of these numbers](languages.md#names-and-addresses).
 
 ## Tax services
 
 They know the [sales tax of each address in the United States](billing.md#sales-tax-of-the-united-states), and are told what you
 have sold there. Set one up with **Settings → All connections → New connection**. If several are on, the first of the table is asked.
 
-|                   | Stripe Tax                                             | TaxJar                                       | Avalara AvaTax                                            |
-| ----------------- | ------------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------- |
-| Needs             | an account at Stripe, also without payments through it | a plan with the API, Professional at present | an account for AvaTax, and the code of your company there |
-| Has a code for    | web hosting                                            | software as a service, not hosting           | web hosting, domain names and SSL certificates            |
-| Takes invoices in | every currency                                         | US dollars only                              | every currency                                            |
-| Writes down       | the tax that it has computed for the invoice           | the tax that you have charged                | the tax that you have charged, and beside it its own      |
-| Test environment  | a key for tests                                        | a sandbox with a key of its own              | a sandbox with an account of its own                      |
+|                   | Stripe Tax                                                                 | TaxJar                                       | Avalara AvaTax                                            |
+| ----------------- | -------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------- |
+| Needs             | a restricted key of an account at Stripe, also without payments through it | a plan with the API, Professional at present | an account for AvaTax, and the code of your company there |
+| Has a code for    | web hosting                                                                | software as a service, not hosting           | web hosting, domain names and SSL certificates            |
+| Takes invoices in | every currency                                                             | US dollars only                              | every currency                                            |
+| Writes down       | the tax that it has computed for the invoice                               | the tax that you have charged                | the tax that you have charged, and beside it its own      |
+| Test environment  | a key for tests                                                            | a sandbox with a key of its own              | a sandbox with an account of its own                      |
 
 At each of them, enter the states in which you have to charge the tax. In the others it says that the tax is zero. What it says
 is one amount for each kind of thing in a document, without the parts of which it consists. A fixed fee, such as the one
@@ -2417,6 +2580,9 @@ wsctl keeps the name that e-invoice.be gives a document before it sends it, so t
 answer to handing it over gets lost, wsctl hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be
 tells no reason when a delivery fails, so **Failed** says only that it did. Its app may know more.
 
+It sends Peppol BIS Billing 3.0 alone. What follows a [variant of a country](billing.md#variants-of-peppol), such as those of
+Australia, Japan and Singapore, is never handed to it.
+
 It hands out what [suppliers send you](billing.md#invoices-of-suppliers), with the original in UBL and the files that came with it. It has to be the access point where they reach
 you: a Peppol ID can receive at one only.
 
@@ -2427,15 +2593,33 @@ see that.
 ## Programs for accounting
 
 They get [each invoice, credit note and debit note](operating.md#straight-into-a-program-for-accounting) as soon as it is
-issued. There is one so far: [Lexware Office](https://www.lexware.de), which was called lexoffice before and is for companies in Germany.
+issued, and [what it got of each payment](operating.md#straight-into-a-program-for-accounting), if they take that. Connect one with **Settings → All connections → New connection**.
 
-Make an API key at [app.lexware.de/addons/public-api](https://app.lexware.de/addons/public-api), with access to contacts, vouchers, files
-and the profile, and enter it with **Settings → All connections → New connection**. wsctl asks for nothing else: whether you
-are a small business, and where you tax sales to private persons elsewhere in the European Union, it reads from
+|                       | Lexware Office            | sevdesk                 | Moneybird                 |
+| --------------------- | ------------------------- | ----------------------- | ------------------------- |
+| For companies in      | Germany                   | Germany                 | the Netherlands           |
+| A document becomes    | A voucher                 | A receipt               | An external sales invoice |
+| Payments              | No, as its API takes none | Yes, if you want        | Yes, if you want          |
+| A customer is told by | Email address and name    | The customer number     | The customer number       |
+| Where revenue goes    | By the taxes, see below   | To one account of yours | To one category of yours  |
+| Other currencies      | No                        | No                      | No                        |
+
+Each document has its PDF there. Have your tax adviser look at the first ones of each kind. What a program has no place for that wsctl could know is among the [failed
+jobs](operating.md#work-in-the-background), and you enter it there by hand: documents with two different taxes, with a tax that a [service](#tax-services) has computed, or with a
+payment in advance beside other things.
+
+**Xero** and **QuickBooks** have no connection, but [files](#files-for-xero-and-quickbooks) that you load there.
+
+> **None of the three was ever tried for real.** They are written from the public references of their APIs: [Lexware
+> Office](https://developers.lexware.io/docs/), [sevdesk](https://api.sevdesk.de/) and [Moneybird](https://developer.moneybird.com/).
+
+### Lexware Office
+
+[Lexware Office](https://www.lexware.de) was called lexoffice before. Make an API key at [app.lexware.de/addons/public-api](https://app.lexware.de/addons/public-api), with access to contacts, vouchers, files
+and the profile. wsctl asks for nothing else: whether you are a small business, and where you tax sales to private persons elsewhere in the European Union, it reads from
 Lexware Office itself.
 
-Each document becomes a voucher there, with its PDF. It stays open until you assign its payment in Lexware Office, whose API
-takes no payments. Whoever pays becomes a contact. A contact that you have already is used if it has the same email
+A voucher stays open until you assign its payment in Lexware Office. A contact that you have already is used if it has the same email
 address and the same name, and it then gets the address, the phone number and the VAT number that wsctl has. One with several
 addresses, email addresses, phone numbers or persons is left as it is, as Lexware Office lets nobody else change it.
 
@@ -2448,14 +2632,78 @@ addresses, email addresses, phone numbers or persons is left as it is, as Lexwar
 | others elsewhere in the European Union, if you tax them where they live | Elektronische Dienstleistung in EU-Land steuerpflichtig |
 | outside the European Union, without taxes                               | Dienstleistungen an Drittländer                         |
 
-Have your tax adviser look at the first ones of each kind. Lexware Office keeps books in euros only, so documents in other
-currencies do not go there. Documents with two different taxes, with a tax that a [service](#tax-services) has computed, with a
-payment in advance beside other things, or for which a company in Germany owes the tax have no place there that wsctl could
-know. They are among the
-[failed jobs](operating.md#work-in-the-background), and you enter them there by hand.
+Documents for which a company in Germany owes the tax have no category there.
 
-> **This was never tried with a real Lexware Office.** It is written from the [public reference of its
-> API](https://developers.lexware.io/docs/).
+### sevdesk
+
+Take the **API token** from the settings of your user in [sevdesk](https://my.sevdesk.de/admin/userManagement), and name the **revenue account** by its number, such as 8400. The tax rule of a document follows from its taxes:
+
+| Sold to                                   | Tax rule at sevdesk                 |
+| ----------------------------------------- | ----------------------------------- |
+| anyone, by a small business               | Steuer nicht erhoben nach §19 UStG  |
+| anyone, with taxes of Germany             | Umsatzsteuerpflichtige Umsätze      |
+| companies in Germany, who owe the tax     | Reverse Charge gem. §13b UStG       |
+| outside the European Union, without taxes | Nicht im Inland steuerbare Leistung |
+
+sevdesk takes no receipts through its API yet for **companies elsewhere in the European Union** who owe the tax, and for others there whom you tax where they live. wsctl asks it which
+rules the account allows, and a document with another one is refused. So is one whose tax was rounded for each line and not for the whole, as sevdesk computes it anew.
+
+For payments, make an account with file import in sevdesk, under "Zahlungen", and give its name as the **payment account**. Each payment becomes a transaction there, which is booked
+on the receipt at once. Do not take one that your bank fills as well, or everything is there twice. Money that goes back from an invoice after it was booked, such as a returned debit, is among the
+failed jobs: sevdesk undoes what was booked on a receipt only as a whole.
+
+A customer is a contact with the customer number `wsctl-1001`, if theirs is 1001 here. It has the name and the VAT number. The address is on the PDF.
+
+### Moneybird
+
+Make an **API token** at [moneybird.com/user/applications/new](https://moneybird.com/user/applications/new) for yourself, with access to sales invoices and to settings. The **number of the administration**
+stands in the address of every page once you have signed in. The **revenue category** is the name of one of yours. Without it Moneybird takes its default one.
+
+What is taxed gets the active VAT rate for sales that charges as much, of the country whose tax it is. Make one in Moneybird for each country where you charge its tax. Moneybird can have several rates that
+charge nothing and only differ in where they are declared, so you name them: one for **untaxed sales**, one for **reverse charge in the EU**, and one for **sales outside the EU**. Leave empty what you do not
+sell. A document that needs a rate that you have not named is refused, and so is one whose tax was rounded for each line and not for the whole, as Moneybird computes it anew.
+
+With **Enter payments** each payment is entered at its invoice with its reference, by which you find it at your bank. Do not switch it on if you assign the transactions of your bank to the invoices in
+Moneybird, or everything is paid twice. A payment that is taken back as a whole is removed there. If only a part of it is, it is among the failed jobs.
+
+## Files for Xero and QuickBooks
+
+There is no connection to Xero and QuickBooks. wsctl runs on your own server, so every company that uses it would need a key of its own there. Xero lets such an app be
+used by one company only, and not be offered to others, and Intuit wants whoever makes the program to register it, answer for it and have it examined.
+
+Both import invoices from files, though, in formats that they publish for everybody, and wsctl writes these. Set up **Xero** or **QuickBooks Online** with **Settings → All connections →
+New connection**. The files are then with [the books](operating.md#files-for-other-programs-for-accounting) for staff who may see customers, and nothing goes there by itself.
+
+|                            | Xero                                   | QuickBooks Online                        |
+| -------------------------- | -------------------------------------- | ---------------------------------------- |
+| Documents                  | Invoices, credit notes and debit notes | Invoices and debit notes                 |
+| Amounts                    | Without the tax, which stands beside   | With the tax, which QuickBooks takes out |
+| In one file                | Up to 500 rows                         | Up to 100 documents and 1,000 rows       |
+| What they are called there | By the settings here                   | Said at the import                       |
+| After the import           | Drafts, which you approve              | Invoices                                 |
+
+Each tax rate of a document is a row, and what is not taxed is another one. A customer is called by the name, or the company, and the customer number, such as
+`Ada Lovelace (1001)`, as both programs tell customers by nothing but their name. Do not change the name there, or the next file makes a second one. Other currencies
+have to be set up there first.
+
+> **None of these files was ever loaded into Xero or QuickBooks.** They are written after the help of
+> [Xero](https://central.xero.com/s/article/Import-customer-invoices) and
+> [QuickBooks](https://quickbooks.intuit.com/learn-support/en-uk/help-article/import-export-files/import-multiple-invoices/L7E9Xrd8l_GB_en_GB).
+> Load one with a few invoices first, and look at each.
+
+**Xero** needs the **code of the revenue account** from your chart of accounts, such as 200, and the names of your tax rates as they stand in its tax settings:
+
+- **Tax rates** has one in each line, after the rate: `20 20% (VAT on Income)`. One of another country has that before it, such as `FR 20 France 20%`. All others are
+  for the country of your company.
+- **Tax rate for sales without tax** is one such as `No VAT`, and **Tax rate where the buyer owes the tax** the one for reverse charge, if you have such sales.
+
+A document with a rate that has no name here is not in the file. **Order of the date** is **Month first** for an organisation in the United States, and **Day first** for all others. In Xero, open "Invoices" in the
+sales menu, press "Import", choose the file, and say that the amounts are tax exclusive. Xero skips invoices whose number it has already.
+
+**QuickBooks Online** needs no settings here, as it asks at the import. Choose "Import data" in its settings, then "Invoices", and the file. Dates are written `DD/MM/YYYY`, and amounts are inclusive of tax. Then
+it asks which of its tax codes each of these is: `20%` is a rate of the country of your company, `FR 20%` one of another country, `Reverse charge` what the buyer owes the tax for, and
+`No tax` what has none. It takes no negative amounts, so enter credit notes by hand. A document whose tax was rounded for each line and not for the whole is not in the file either, as
+QuickBooks computes it anew. A company in the United States that has sales tax set up in QuickBooks cannot import invoices there.
 
 ## Programs for newsletters
 
@@ -2465,17 +2713,13 @@ program](mail.md#newsletters-from-another-program) says who is on the list, what
 Connect one with **Settings → All connections → New connection**. You can use several at the same time. Each keeps one list. What wsctl writes
 there has names of its own, so that your own fields, attributes and tags stay as they are. wsctl makes the fields that are missing.
 
-|                                  | Mailchimp                                   | Brevo                                       | listmonk                                    | Mautic                                                                   |
-| -------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| The list                         | An audience                                 | A list                                      | A list                                      | A segment                                                                |
-| What is known of somebody        | Fields such as `WS_GROUP`, and the language | Attributes such as `WS_GROUP`               | The attribute `wsctl`, and the name         | Fields such as `wsctl_group`                                             |
-| Their products                   | Tags                                        | The attribute `WS_PRODUCTS`                 | In the attribute `wsctl`                    | Tags                                                                     |
-| Who counts as unsubscribed there | Whoever is unsubscribed                     | Whoever is blocklisted or has left the list | Whoever has left the list or is blocklisted | Whoever is not to be contacted by email, or was taken out of the segment |
-| Who agrees here again            | Confirms it in an email from Mailchimp      | Is on the list at once                      | Is on the list, unless they are blocklisted | Is in the segment at once                                                |
-
-**Mailchimp** needs an API key, from "Profile", "Extras" and "API keys", and the audience ID, under "Audience", "Settings" and "Audience name and
-defaults". Whoever is no customer any more is deleted for good there. Mailchimp takes such an address again only through one of its own forms,
-so a former customer who comes back with the same address is among the rejected ones.
+|                                  | Brevo                                       | listmonk                                    | Mautic                                                                   |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
+| The list                         | A list                                      | A list                                      | A segment                                                                |
+| What is known of somebody        | Attributes such as `WS_GROUP`               | The attribute `wsctl`, and the name         | Fields such as `wsctl_group`                                             |
+| Their products                   | The attribute `WS_PRODUCTS`                 | In the attribute `wsctl`                    | Tags                                                                     |
+| Who counts as unsubscribed there | Whoever is blocklisted or has left the list | Whoever has left the list or is blocklisted | Whoever is not to be contacted by email, or was taken out of the segment |
+| Who agrees here again            | Is on the list at once                      | Is on the list, unless they are blocklisted | Is in the segment at once                                                |
 
 **Brevo** needs an API key, from "Settings" and "SMTP & API", and the number of the list, which stands after `#` beside its name. Whoever
 unsubscribes from one email of Brevo gets no more campaigns of any list.
@@ -2490,5 +2734,18 @@ filters.
 
 If listmonk or Mautic runs in your own network, name that in [`WSCTL_REACHABLE_NETWORKS`](configuration.md).
 
-> **None of the four was ever tried for real.** They are written from the public references of their APIs, and from the source code of
+> **None of the three was ever tried for real.** They are written from the public references of their APIs, and from the source code of
 > listmonk and Mautic.
+
+### Mailchimp
+
+There is no connection to Mailchimp. Its [API Use Policy](https://mailchimp.com/legal/api_use/) is meant to bind whoever develops a program that
+connects to it, and not only whoever uses one: they would have to let Mailchimp examine their books and systems, and answer for damages.
+
+You can load your customers there as a file, though. Make an export of **Customers** with [**Reports → Exports**](operating.md#exports),
+with the columns **Email**, **Customer** and whatever else you want to know there. Filter **Wants news and offers** by **All**, and
+**Status** by **Active** and **Inactive**. Mailchimp imports contacts from CSV files.
+
+Neither side hears of what changes at the other. Whoever unsubscribes at Mailchimp still wants news here until somebody changes that, so do not
+write to the same people with wsctl as well. Whoever unsubscribes here is missing in the next file but stays on the list there. So make a second
+export of those who chose **None**, and import it there as unsubscribed.

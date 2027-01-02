@@ -29,7 +29,7 @@ const besides = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
             name: "mollie",
             enabled: true,
             settings: {
-              secretKey: Redacted.make("sk"),
+              restrictedKey: Redacted.make("rk_1"),
               webhookSecret: Redacted.make("whsec"),
               keepMethods: true,
               publishableKey: "",

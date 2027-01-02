@@ -24,6 +24,8 @@ export const connections = {
     taxService: "Tax services",
     invoiceSystem: "National invoice systems",
     mailingList: "Newsletters",
+    exporter: "Accounting files",
+    certificateSupplier: "Certificates",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */
   funds: {
@@ -64,6 +66,8 @@ export const connections = {
   },
   /** What a program for accounting has got. */
   submitted: {
+    /** A line below a document of which a payment was told. */
+    payment: (amount: string): string => `Payment: ${amount}`,
     entered: "Entered this month",
     waiting: "Waiting",
     failed: "Failed",

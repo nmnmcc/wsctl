@@ -58,12 +58,25 @@ export interface ModuleWords<Fields> {
 
 /**
  * The words of a payment provider, which customers read too: what the button
- * says with which they pay through it, such as "Pay by card".
+ * says with which they pay through it, such as "Pay by card", and the `notice`
+ * that the provider wants to be beside it, if it wants one.
  *
  * @since 0.1.0
  */
 export interface GatewayWords<Fields> extends ModuleWords<Fields> {
   readonly pay: string;
+  readonly notice?: string;
+}
+
+/**
+ * The words of a service that tells people from programs, with the `notice`
+ * that it wants to be on every page where its widget runs, if it wants one. A
+ * link in it is written as in Markdown.
+ *
+ * @since 0.1.0
+ */
+export interface CaptchaWords<Fields> extends ModuleWords<Fields> {
+  readonly notice?: string;
 }
 
 /**
@@ -133,7 +146,11 @@ interface WordsOf<Kinds> {
   readonly rateSources: UsualWords<Kinds>;
   readonly relays: UsualWords<Kinds>;
   readonly assessors: UsualWords<Kinds>;
-  readonly captchas: UsualWords<Kinds>;
+  readonly captchas: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
+      ? CaptchaWords<S["fields"]>
+      : never;
+  };
   /** wsctl itself has the words for the setting `audience`. */
   readonly secondSteps: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
@@ -150,6 +167,8 @@ interface WordsOf<Kinds> {
   readonly themes: { readonly [Name in keyof Kinds]: PlainWords };
   readonly languages: { readonly [Name in keyof Kinds]: PlainWords };
   readonly mailingLists: UsualWords<Kinds>;
+  readonly exporters: UsualWords<Kinds>;
+  readonly certificateSuppliers: UsualWords<Kinds>;
   readonly reports: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }
       ? ReportWords<Columns>

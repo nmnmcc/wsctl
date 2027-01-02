@@ -1058,11 +1058,13 @@ export const logicboxes = Registrar.make({
               return {
                 years,
                 ns: yield* account.nameserversOr(nameservers),
-                ...attributes({
-                  ...Registrar.Attributes.answersOf(ofOrder, name, { fields, parameters: withOrder(parameters) }),
-                  ...(language === null ? {} : { idnLanguageCode: languageCodeOf(name, language) }),
-                  ...accepted,
-                }),
+                ...attributes(
+                  Registrar.Attributes.together(
+                    Registrar.Attributes.answersOf(ofOrder, name, { fields, parameters: withOrder(parameters) }),
+                    language === null ? {} : { idnLanguageCode: languageCodeOf(name, language) },
+                    accepted,
+                  ),
+                ),
               };
             }),
             // Whether the registry is still busy with it is known by the order.

@@ -95,6 +95,10 @@ export const letters: LetterWords = {
     ServiceKept: `Serviço mantido: ${service}`,
     LastDayAhead: `Último dia em {{endsOn}}: ${service}`,
     CertificateEnding: `O certificado vence em {{validUntil}}: ${service}`,
+    CertificateWanted: `Nomes necessários para um certificado: ${service}`,
+    CertificateProof: "Comprovação necessária para um certificado: {{names}}",
+    CertificateIssued: "Certificado para {{names}}",
+    CertificateRefused: "Nenhum certificado para {{names}}",
     ServiceEnded: `Serviço encerrado: ${service}`,
     ServiceDeletedSoon: `Dados excluídos em {{until}}: ${service}`,
     HoldingsGiven: "Transferido para outro cliente: {{holdings}}",
@@ -277,6 +281,8 @@ export const letters: LetterWords = {
     metric: "Medição",
     name: "Nome",
     nameservers: { one: "Servidor de nomes", several: "Servidores de nomes" },
+    names: "Nomes",
+    website: "Site",
     network: "Rede",
     newAddress: "Novo endereço",
     note: "Número",
@@ -376,6 +382,11 @@ export const letters: LetterWords = {
     former_methods:
       "As formas de pagamento do titular anterior foram excluídas. Nada é cobrado automaticamente até que haja uma nova.",
     goes_on: "O serviço continua, e o que ele usa é cobrado.",
+    certificate_names: "O certificado é emitido assim que soubermos para quais nomes ele é.",
+    certificate_proof:
+      "A autoridade quer ver que os nomes são seus antes de emitir o certificado. Sua conta mostra o que ela procura.",
+    certificate_again:
+      "A autoridade encerrou o pedido. O certificado pode ser solicitado de novo, também para outros nomes ou com outra comprovação.",
     certificate_due:
       "A maioria dos certificados é renovada automaticamente antes disso. Depois do vencimento, os navegadores alertam quem visita o site.",
     held: "{{customer}} não participa deste chamado. Só a equipe vê a mensagem até que alguém a libere.",

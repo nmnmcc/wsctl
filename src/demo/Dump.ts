@@ -2,7 +2,8 @@
  * The database that the demo begins with. A hosting company lives through some
  * months until now, which takes about a minute, and its database is put away.
  */
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { PgliteClient } from "@effect/sql-pglite";
 import { Array, Clock, Context, Duration, Effect, Layer, Logger, LogLevel, Redacted, Schema } from "effect";
 import { HttpClient } from "effect/http";

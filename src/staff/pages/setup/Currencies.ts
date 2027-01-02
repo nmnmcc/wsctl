@@ -360,7 +360,15 @@ export const Currencies = Html.component({
                             }),
                           },
                         }),
-                        list(exchange, main),
+                        h.div
+                          .class("stack")
+                          .children(
+                            list(exchange, main),
+                            main.code !== "EUR" &&
+                              Array.some(currencies, ({ published }) => published !== null && published.by === null)
+                              ? h.p.class("faint").children(own.rebased(main.code))
+                              : null,
+                          ),
                         followers(exchange),
                       );
                     },

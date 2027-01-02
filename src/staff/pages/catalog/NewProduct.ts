@@ -16,15 +16,17 @@ import type { PackageServer } from "#domain/Packages";
 import { PaidCycle } from "#domain/Prices";
 import { noNumber } from "#domain/Problem";
 import { ProductStart } from "#domain/Products";
+import type { SupplierOffers } from "#domain/SiteCertificates";
 import { ProductKind } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { AccountInputs, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
+import { AccountInputs, CertificateInputs, kindFor, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
 import {
   GetCatalogChoices,
+  ListCertificateOffers,
   ListProductGroups,
   ListProducts,
   newShelf,
@@ -81,15 +83,30 @@ export const setupFields = <M>(
   texts: StaffTexts,
   form: Fields.Parts<StartValues>,
   fields: Fields.Fields<M, StartValues>,
-  { panels, servers }: { readonly panels: CatalogChoices["panels"]; readonly servers: ReadonlyArray<PackageServer> },
+  {
+    panels,
+    servers,
+    suppliers = [],
+  }: {
+    readonly panels: CatalogChoices["panels"];
+    readonly servers: ReadonlyArray<PackageServer>;
+    readonly suppliers?: ReadonlyArray<SupplierOffers>;
+  },
 ) => {
   const { value } = form.whole;
   const { delivery } = value;
-  const ways: Readonly<Record<string, StartValues["delivery"]>> = usualWays(panels);
+  const ways: Readonly<Record<string, StartValues["delivery"]>> = usualWays(panels, suppliers);
   return [
     fields.select(
-      { path: "delivery", value: wayOf(delivery), set: (way) => ({ ...value, delivery: ways[way] ?? delivery }) },
-      { label: texts.catalog.products.panel, options: waysToSetUp(words, texts, panels) },
+      {
+        path: "delivery",
+        value: wayOf(delivery),
+        set: (way) => {
+          const next = ways[way] ?? delivery;
+          return { ...value, delivery: next, kind: kindFor(next, value.kind) };
+        },
+      },
+      { label: texts.catalog.products.panel, options: waysToSetUp(words, texts, panels, suppliers) },
     ),
     ...(delivery._tag === "Account"
       ? AccountInputs(
@@ -99,6 +116,15 @@ export const setupFields = <M>(
           fields,
           { path: "delivery", value: delivery, set: (next) => ({ ...value, delivery: next }) },
           { panels, servers, isBrief: true },
+        )
+      : []),
+    ...(delivery._tag === "Certificate"
+      ? CertificateInputs(
+          texts,
+          words,
+          fields,
+          { path: "delivery", value: delivery, set: (next) => ({ ...value, delivery: next }) },
+          suppliers,
         )
       : []),
   ] as const;
@@ -115,8 +141,10 @@ const StartInputs = <M>(
     panels: known,
     servers,
     shelves,
+    suppliers,
   }: {
     readonly servers: ReadonlyArray<PackageServer>;
+    readonly suppliers: ReadonlyArray<SupplierOffers>;
     readonly shelves: Shelves;
     readonly panels: CatalogChoices["panels"];
     /** The default one first. */
@@ -160,7 +188,7 @@ const StartInputs = <M>(
         label: own.kind,
         options: Array.map(ProductKind.literals, (value) => ({ value, label: productKind[value] })),
       }),
-    ...setupFields(h, words, texts, form, fields, { panels: known, servers }),
+    ...setupFields(h, words, texts, form, fields, { panels: known, servers, suppliers }),
     ...(place._tag === "Addon"
       ? []
       : ShelfFields(
@@ -199,6 +227,7 @@ export const NewProduct = Html.component({
     products: { query: ListProducts, args: () => ({}) },
     others: { query: GetCatalogChoices, args: () => ({}) },
     servers: { query: ListPackageServers, args: () => ({}) },
+    suppliers: { query: ListCertificateOffers, args: () => ({}) },
   },
 })
   .make({
@@ -209,7 +238,7 @@ export const NewProduct = Html.component({
       const { currencies } = visit.site;
       const { catalog } = texts;
       const { back, status } = h.props;
-      const { groups, others, products, servers } = h.queries;
+      const { groups, others, products, servers, suppliers } = h.queries;
       return h.div.children(
         Array.isReadonlyArrayNonEmpty(currencies) &&
           Loaded(
@@ -229,6 +258,7 @@ export const NewProduct = Html.component({
                     shelves,
                     panels: Array.filter(panels, ({ enabled, name }) => enabled && Array.contains(served, name)),
                     servers: all,
+                    suppliers: AsyncResult.getOrElse(suppliers, () => []),
                     currencies,
                     back,
                   }),
@@ -243,6 +273,7 @@ export const NewProduct = Html.component({
       ListProducts.layer,
       GetCatalogChoices.layer,
       ListPackageServers.layer,
+      ListCertificateOffers.layer,
       StartProduct.layer,
     ]),
   );

@@ -28,6 +28,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h at ${rate})`,
+  done: (day, what) => `${day}: ${what}`,
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – setup fee`,
@@ -259,6 +260,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Entered invoice ${number} in ${program}`
       : `Entered ${vocabulary.documentKind[correction.kind]} ${correction.number} on invoice ${number} in ${program}`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `Entered payment ${reference} for invoice ${number} in ${program}: ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `Invoice ${number} at ${system}: ${vocabulary.clearanceState[state]}`
@@ -310,6 +313,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
   MailboxRemoved: ({ service, address }) => `Deleted the mailbox ${address} of service ${service}`,
   SiteForwardsChanged: ({ service }) => `Changed the forwarded addresses of service ${service}`,
+  CertificateOrdered: ({ names, service }) => `Requested a certificate for ${format.list(names)}: ${service}`,
+  CertificateIssued: ({ names, service }) => `Certificate for ${format.list(names)} issued: ${service}`,
+  CertificateInstalled: ({ names, service }) => `Installed the certificate for ${format.list(names)}: ${service}`,
+  CertificateRefused: ({ names, service }) => `Certificate for ${format.list(names)} not issued: ${service}`,
+  CertificateGivenUp: ({ names, service }) => `Gave up the certificate for ${format.list(names)}: ${service}`,
+  CertificateKeyShown: ({ names, service }) =>
+    `Looked at the key of the certificate for ${format.list(names)}: ${service}`,
   SiteBackupOrdered: ({ service }) => `Requested a backup of service ${service}`,
   SiteBackupFailed: ({ service }) => `Backup of service ${service} failed`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
@@ -425,6 +435,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Revoked the link sent to ${to} to the transfer code of ${format.host(domain)}`,
   DomainOrderSent: ({ domain, to, work }) =>
     `Sent an order to ${to}: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `${to} read the transfer code of ${format.host(domain)} with the link of an order`,
   DomainOrderDone: ({ by, domain, work }) =>
     `${by} completed an order: ${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
@@ -498,6 +510,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Changed the billable item “${billable}”: ${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `Stopped the billable item “${billable}”`,
   BillableDeleted: ({ billable }) => `Deleted the billable item “${billable}”`,
+  ExpenseAdded: ({ amount, expense, supplier }) =>
+    `Added the expense “${expense}” at ${supplier}: ${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) =>
+    `Changed the expense “${expense}” at ${supplier}: ${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) =>
+    `Deleted the expense “${expense}” at ${supplier}: ${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `Added ${file} to the expense “${expense}”`,
+  ExpenseFileRemoved: ({ expense, file }) => `Deleted ${file} from the expense “${expense}”`,
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null
@@ -926,6 +946,8 @@ export const records: Messages["records"] = {
   taxService: "tax service",
   invoiceSystem: "national invoice system",
   mailingList: "newsletter program",
+  exporter: "format of accounting files",
+  certificateSupplier: "certificate supplier",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",
@@ -977,6 +999,7 @@ export const records: Messages["records"] = {
   ticketStatus: "ticket status",
   tld: "domain extension",
   trackingLink: "tracking link",
+  formerAddress: "old link",
   bundle: "bundle",
   user: "person",
 };

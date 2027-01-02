@@ -3,7 +3,7 @@
  * place for files, and the ways to mail servers, panels and printers.
  */
 import { Layer } from "effect";
-import { PersistedQueue, RateLimiter } from "effect/persistence";
+import { PersistedQueue } from "effect/persistence";
 
 import * as Queue from "./database/Queue.ts";
 import * as Documents from "./documents/Documents.ts";
@@ -23,7 +23,7 @@ import * as Worker from "./Worker.ts";
 export const core = Layer.mergeAll(Herald.layer, Fulfilment.layer, Vouched.layer, Machines.Known.layer).pipe(
   Layer.provideMerge(TaxServices.inquirer),
   Layer.provideMerge(Tallies.layer),
-  Layer.provideMerge(Layer.mergeAll(Jobs.layer, Site.layer, RateLimiter.layer)),
+  Layer.provideMerge(Layer.merge(Jobs.layer, Site.layer)),
   Layer.provideMerge(Vault.layer),
   Layer.provideMerge(Queue.layer),
 );

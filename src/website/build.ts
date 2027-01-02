@@ -1,5 +1,6 @@
 /** Makes the site: `node src/website/build.ts <directory>`. What was in the directory is gone then. */
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Console, Effect, Path, Schema, Stdio } from "effect";
 
 import * as Website from "./Website.ts";

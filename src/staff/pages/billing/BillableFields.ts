@@ -62,6 +62,7 @@ export const BillableFields = <M, Whole extends object>(
   form: Fields.Parts<Whole>,
   {
     description,
+    doneOn,
     note,
     plan,
     taxable,
@@ -69,6 +70,7 @@ export const BillableFields = <M, Whole extends object>(
     worth,
   }: {
     readonly description: Form.Cell<string, Whole>;
+    readonly doneOn: Form.Cell<string | null, Whole>;
     readonly worth: Form.Cell<Written["worth"], Whole>;
     readonly taxable: Form.Cell<boolean, Whole>;
     readonly taxClassId: Form.Cell<string | null, Whole>;
@@ -78,7 +80,7 @@ export const BillableFields = <M, Whole extends object>(
   {
     before = null,
     kinds,
-    payer: { currency, email, language, nextInvoiceOn, taxes },
+    payer: { currency, email, hourlyRate, language, nextInvoiceOn, taxes },
     take,
   }: {
     readonly payer: Payer;
@@ -105,7 +107,7 @@ export const BillableFields = <M, Whole extends object>(
     before === null ? [] : before.worth._tag === "Fixed" ? [before.worth] : [undefined, before.worth];
   const worths: Readonly<Record<Worth["_tag"], { readonly label: string; readonly blank: Written["worth"] }>> = {
     Fixed: { label: own.fixed, blank: { _tag: "Fixed", amount: noNumber } },
-    Hours: { label: own.byHours, blank: { _tag: "Hours", hours: noNumber, rate: noNumber } },
+    Hours: { label: own.byHours, blank: { _tag: "Hours", hours: noNumber, rate: hourlyRate ?? noNumber } },
   };
 
   const planned = plan.value;
@@ -139,6 +141,12 @@ export const BillableFields = <M, Whole extends object>(
         label: document.description,
         hint: was(description.value, before?.description, Function.identity),
       }),
+      // What is invoiced again and again was done on no day, but a day that stands there already is not hidden.
+      (plan.value?._tag !== "Every" || doneOn.value !== null) &&
+        fields.optionalDay(doneOn, {
+          label: own.doneOn,
+          hint: was(doneOn.value ?? "", before?.doneOn, (former) => format.day(CalendarDate.make(former))),
+        }),
     ),
     fields.segments(
       { path: "worthKind", value: cost._tag, set: (tag) => worth.set(worths[tag].blank) },

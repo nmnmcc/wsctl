@@ -46,7 +46,7 @@ export const texts: Texts = {
       panels: "ホスティングパネル",
       machines: "仮想サーバーとゲームサーバー",
       payments: "決済",
-      domains: "ドメイン",
+      domains: "ドメインと証明書",
       taxes: "税と電子請求書",
     },
     untried: "これらの接続は模擬システムで試験したもので、実際のアカウントではまだ試していません。",

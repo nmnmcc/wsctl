@@ -541,7 +541,16 @@ export const ServiceView = Schema.Struct({
 export type ServiceView = typeof ServiceView.Type;
 
 /** The pages about a service beside its first one. */
-export const ServicePart = Schema.Literals(["mail", "backups", "usage", "access", "console", "plan", "cancel"]);
+export const ServicePart = Schema.Literals([
+  "certificate",
+  "mail",
+  "backups",
+  "usage",
+  "access",
+  "console",
+  "plan",
+  "cancel",
+]);
 export type ServicePart = typeof ServicePart.Type;
 
 /** A change that was ordered for a service, and waits for its payment. */
@@ -564,6 +573,8 @@ export const OwnServiceView = Schema.Struct({
    */
   later: Schema.NullOr(Schema.Struct({ from: CalendarDate, prices: Prices })),
   abilities: PanelAbilities,
+  /** Whether it is a certificate, which its customer orders for some names and gets here. */
+  isCertificate: Schema.Boolean,
   /** The operating system that was chosen for it, which is not among the options then. */
   system: Schema.NullOr(ChosenOption),
   /** Whether it is suspended for a debt and runs again by itself once that is paid. */

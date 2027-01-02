@@ -134,8 +134,9 @@ import * as Modules from "#server/Modules";
 import type * as AccessPoint from "#server/modules/AccessPoint";
 import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
-import type { Bill, Buyer } from "#server/modules/Bookkeeper";
+import type { Bill, Buyer, Payment as BilledPayment } from "#server/modules/Bookkeeper";
 import type { CaptchaService } from "#server/modules/Captcha";
+import type { CertificateSupplier, WantedCertificate } from "#server/modules/CertificateSupplier";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
@@ -186,6 +187,7 @@ import * as UsagePricing from "#server/UsagePrices";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
+import * as Certificates from "./certificates.ts";
 import * as TestDatabase from "./database.ts";
 import { simulate } from "./http.ts";
 import { placedRegistrant } from "./places.ts";
@@ -308,6 +310,8 @@ export class Outside extends Context.Service<
     /** The buyers whom the program for accounting knows, by the IDs that it gives them, and what it has in its books. */
     readonly buyers: Ref.Ref<HashMap.HashMap<string, Buyer>>;
     readonly bills: Ref.Ref<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>;
+    /** What a program for accounting was told of payments, with by what it knows the bill of each. */
+    readonly paid: Ref.Ref<ReadonlyArray<{ readonly payment: BilledPayment; readonly bill: string }>>;
     /** The sales tax of an address, by its postcode and the code of what is sold, or by the postcode alone. */
     readonly salesTaxes: Ref.Ref<Readonly<Record<string, number>>>;
     /** What the service for sales taxes was told, with the reference of what a credit note gives something back of. */
@@ -353,6 +357,12 @@ export class Outside extends Context.Service<
     readonly peppol: Ref.Ref<ReadonlyArray<Handed>>;
     /** What suppliers have sent there, by its name. */
     readonly suppliers: Ref.Ref<HashMap.HashMap<string, Received>>;
+    /** The certificates that were bought, by what their supplier calls each order. */
+    readonly certificates: Ref.Ref<HashMap.HashMap<string, Certificates.Bought>>;
+    /** Whether that supplier does what it is asked, while its answers are lost. */
+    readonly isUnheard: Ref.Ref<boolean>;
+    /** What the websites at the panel show that were given a certificate. */
+    readonly installed: Ref.Ref<HashMap.HashMap<string, Panel.WebsiteCertificate>>;
   }
 >()("wsctl/test/Outside") {
   static readonly layer = Layer.effect(
@@ -386,6 +396,7 @@ export class Outside extends Context.Service<
       verdict: Ref.make<Assessor.Assessment>(harmless),
       buyers: Ref.make(HashMap.empty<string, Buyer>()),
       bills: Ref.make<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>([]),
+      paid: Ref.make<ReadonlyArray<{ readonly payment: BilledPayment; readonly bill: string }>>([]),
       salesTaxes: Ref.make<Readonly<Record<string, number>>>({}),
       sales: Ref.make<ReadonlyArray<{ readonly sale: Sale; readonly of: string | null }>>([]),
       taxIds: Ref.make(HashSet.empty<string>()),
@@ -410,6 +421,9 @@ export class Outside extends Context.Service<
       mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
       peppol: Ref.make<ReadonlyArray<Handed>>([]),
       suppliers: Ref.make(HashMap.empty<string, Received>()),
+      certificates: Ref.make(HashMap.empty<string, Certificates.Bought>()),
+      isUnheard: Ref.make(false),
+      installed: Ref.make(HashMap.empty<string, Panel.WebsiteCertificate>()),
     }),
   );
 }
@@ -581,6 +595,14 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
   backups: backupsAt(outside),
+  certificates: {
+    install: ({ domain }, certificate) =>
+      Effect.andThen(
+        called(outside, `certificate ${domain}`),
+        Ref.update(outside.installed, HashMap.set<string, Panel.WebsiteCertificate>(domain, certificate)),
+      ),
+    release: ({ domain }) => called(outside, `release ${domain}`),
+  },
   space: () =>
     Effect.as(asked(outside, "space"), {
       files: 900,
@@ -958,6 +980,45 @@ const authority = (outside: Outer): Authority.Authority => ({
     }),
 });
 
+const inShort = ({ code, months, names }: WantedCertificate) => `${code} ${months} ${Array.join(names, " ")}`;
+
+/** A supplier of certificates, which are proven once a test says so. */
+const certificateSupplier = (outside: Outer): CertificateSupplier => {
+  const heard = Effect.flatMap(Ref.get(outside.isUnheard), (isUnheard) =>
+    isUnheard ? Effect.fail(unreachable) : Effect.void,
+  );
+  /** Has one issued, unless it is there by the key that wsctl gave it. */
+  const buy = Effect.fnUntraced(function* (wanted: WantedCertificate) {
+    const all = yield* Ref.get(outside.certificates);
+    const before = HashMap.findFirst(all, (bought) => wanted.askedAt !== null && bought.wanted.key === wanted.key);
+    if (Option.isSome(before)) return before.value[0];
+    const reference = `order-${HashMap.size(all) + 1}`;
+    const state = { _tag: "Proving", proofs: Certificates.proofsOf(wanted) } as const;
+    yield* Ref.set(outside.certificates, HashMap.set(all, reference, { wanted, state }));
+    yield* heard;
+    return reference;
+  });
+  return {
+    offers: Effect.as(asked(outside, "offers"), [Certificates.offer]),
+    order: (wanted) => Effect.andThen(called(outside, `order ${inShort(wanted)}`), buy(wanted)),
+    reissue: (reference, wanted) =>
+      Effect.andThen(called(outside, `reissue ${reference} ${inShort(wanted)}`), buy(wanted)),
+    renew: (reference, wanted) => Effect.andThen(called(outside, `renew ${reference} ${inShort(wanted)}`), buy(wanted)),
+    find: (reference) =>
+      Effect.andThen(
+        asked(outside, `find ${reference}`),
+        Effect.flatMap(Ref.get(outside.certificates), (all) =>
+          Option.match(HashMap.get(all, reference), {
+            onNone: () => refused("Unknown order."),
+            onSome: ({ state }) => Effect.succeed(state),
+          }),
+        ),
+      ),
+    check: (reference, proof) => called(outside, `check ${reference} ${proof}`),
+    cancel: (reference) => called(outside, `cancel ${reference}`),
+  };
+};
+
 const accessPoint = (outside: Outer): AccessPoint.AccessPoint => ({
   trial: asked(outside, "trial"),
   upload: (ubl) =>
@@ -1216,6 +1277,10 @@ const salesTax = (outside: Outer): TaxService => {
   };
 };
 
+const limits = Layer.effectContext(
+  TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
+);
+
 /**
  * The plugins that come with wsctl, with Stripe, the VIES, the registrars, the
  * access point and three panels played. The bank transfer is the real one, as
@@ -1231,10 +1296,11 @@ const plugins = Loader.playing(
     };
     return {
       gateway: { stripe: gateway(outside) },
-      authority: { vies: authority(outside) },
+      authority: { vies: authority(outside), brreg: authority(outside), uid: authority(outside) },
       panel: ({ driver, name }) => panels[name] ?? driver,
       registrar: registrarsOf(play(registry(outside))),
       accessPoint: { einvoicebe: accessPoint(outside) },
+      certificateSupplier: { gogetssl: certificateSupplier(outside) },
       rateSource: {
         "open-exchange-rates": {
           latest: Effect.andThen(
@@ -1265,7 +1331,11 @@ const plugins = Loader.playing(
           enter: Effect.fnUntraced(function* (bill, buyer) {
             yield* called(outside, `enter ${bill.number}`);
             yield* Ref.update(outside.bills, Array.append({ bill, buyer }));
-            return { address: `https://app.lexware.de/${bill.number}` };
+            return { id: `bill-${bill.number}`, address: `https://app.lexware.de/${bill.number}` };
+          }),
+          pay: Effect.fnUntraced(function* (payment, bill) {
+            yield* called(outside, `pay ${payment.document.number}`);
+            yield* Ref.update(outside.paid, Array.append({ payment, bill }));
           }),
         },
       },
@@ -1280,7 +1350,7 @@ const plugins = Loader.playing(
       secondStep: { yubikey: codesOfKeys(outside), duo: approvals(outside) },
     };
   }),
-).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.merge(Mailbox.none, Wires.none)));
+).pipe(Layer.provideMerge(reaching), Layer.provide(Layer.mergeAll(Mailbox.none, Wires.none, limits)));
 
 const outer = Layer.mergeAll(
   Layer.effect(
@@ -1449,7 +1519,7 @@ const furnish = Effect.gen(function* () {
     name: "stripe",
     enabled: true,
     settings: {
-      secretKey: Redacted.make("sk"),
+      restrictedKey: Redacted.make("rk_1"),
       webhookSecret: Redacted.make("whsec"),
       keepMethods: true,
       publishableKey: "",
@@ -1474,10 +1544,6 @@ const furnish = Effect.gen(function* () {
  * would run their timers once for every minute of it.
  */
 const database = Layer.effectContext(TestClock.withLive(Layer.build(Layer.provideMerge(enrolled, TestDatabase.layer))));
-
-const limits = Layer.effectContext(
-  TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
-);
 
 /** Every test keeps files in a directory of its own. */
 const storage = Layer.unwrap(

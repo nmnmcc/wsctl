@@ -154,6 +154,21 @@ export const billing = {
     charged: "Tax charged",
     told: "Tax per service",
   },
+  expenses: {
+    search: "Supplier, purpose or reference",
+    purpose: "Purpose",
+    reference: "Invoice number or reference",
+    amount: "Amount with tax",
+    amountHint: "Negative for a refund",
+    tax: "Deductible tax in it",
+    accountHint: "Empty: account for other expenses",
+    again: "Enter again",
+    edit: "Edit expense",
+    entered: "Date of entry",
+    pays: "Pays",
+    enter: "Enter as expense",
+    done: "Entered as expense",
+  },
   suppliers: {
     search: "Number, supplier or tax ID",
     empty: "No supplier has sent an e-invoice yet",
@@ -224,6 +239,7 @@ export const billing = {
   },
   billables: {
     edit: "Edit billable item",
+    doneOn: "Done on",
     worth: "Price",
     fixed: "Fixed amount",
     byHours: "By the hour",
@@ -445,8 +461,10 @@ export const billing = {
     startedBy: "Started by",
     automatic: "Automatic charge",
     refundable: "Refundable",
-    /** A payment of which a part went back. */
-    returned: (amount: string) => `${amount} refunded`,
+    /** A payment of which a part was paid back. */
+    refundedPart: (amount: string) => `${amount} refunded`,
+    /** A payment of which a part was taken out of the books. */
+    struckPart: (amount: string) => `${amount} reversed`,
     processor: "Payment provider",
     struck: "Reversed",
     strikeQuestion: (reference: string) => `Reverse ${reference}`,
@@ -557,6 +575,7 @@ export const billing = {
     recurring: "Also for renewals",
     earnedBy: "Applies to",
     gift: "Joining bonus",
+    carried: "Carried over",
     edit: "Edit commission",
     editHint: "From the next payment on",
     commissions: "Commissions",

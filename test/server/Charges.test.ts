@@ -549,7 +549,7 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
         name: "stripe",
         enabled: false,
         settings: {
-          secretKey: Redacted.make("sk"),
+          restrictedKey: Redacted.make("rk_1"),
           webhookSecret: Redacted.make("whsec"),
           keepMethods: true,
           publishableKey: "",

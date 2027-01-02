@@ -66,6 +66,7 @@ import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { needsOfHit } from "#domain/Search";
 import { deletionOn } from "#domain/Services";
+import type { CertificateName } from "#domain/SiteCertificates";
 import { Suspension } from "#domain/Suspension";
 import type { Taxable } from "#domain/Tax";
 import * as Tax from "#domain/Tax";
@@ -89,7 +90,7 @@ import { permissionsIn } from "#localization/Allowed";
 import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
-import { orderFacts, orderTitle } from "#localization/DomainOrders";
+import { orderFacts, orderTitle, setupFacts } from "#localization/DomainOrders";
 import { usedText } from "#localization/Measures";
 import { changeName } from "#localization/Ordered";
 import { priceWithTerm } from "#localization/Priced";
@@ -116,6 +117,7 @@ import * as Debits from "../Debits.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as DomainOrders from "../DomainOrders.ts";
 import * as Domains from "../Domains.ts";
+import * as DomainWork from "../DomainWork.ts";
 import * as Endings from "../Endings.ts";
 import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
@@ -703,6 +705,28 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     });
     return { service, factsOf };
   });
+
+const mostNames = 3;
+
+/** A certificate that a service is for. Of many names, those stand there that fit into a line. */
+const aboutCertificate = Effect.fnUntraced(function* (
+  { names, serviceId }: { readonly names: ReadonlyArray<CertificateName>; readonly serviceId: ServiceId },
+  website: HostName | null = null,
+) {
+  const { factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+  const { href: link } = yield* Site.certificatePage(serviceId);
+  return {
+    facts: (wording: Wording) => ({
+      ...factsOf(wording),
+      link,
+      names: wording.format.list([
+        ...Array.map(Array.take(names, mostNames), wording.format.host),
+        ...(names.length > mostNames ? ["…"] : []),
+      ]),
+      website: website === null ? "" : wording.format.host(website),
+    }),
+  };
+});
 
 /** A suspended service with the invoices that it is to run again for, and those of the add-ons that it does not run without. */
 const aboutDebt = Effect.fnUntraced(function* (id: ServiceId) {
@@ -2198,6 +2222,14 @@ const abouts = {
     if (!isStill) return yield* new NotFound();
     return { facts: (wording) => ({ ...factsOf(wording), validUntil: wording.format.instantWithZone(validUntil) }) };
   }),
+  CertificateWanted: Effect.fnUntraced(function* ({ serviceId }) {
+    const { factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const { href: link } = yield* Site.certificatePage(serviceId);
+    return { facts: (wording) => ({ ...factsOf(wording), link }) };
+  }),
+  CertificateProof: (message) => aboutCertificate(message),
+  CertificateIssued: ({ website, ...message }) => aboutCertificate(message, website),
+  CertificateRefused: (message) => aboutCertificate(message),
   DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
     const { facts, service } = yield* aboutDebt(serviceId);
     const until = yield* Ahead.deletionOf(service);
@@ -2274,24 +2306,28 @@ const abouts = {
     };
   }),
   DomainOrdered: Effect.fnUntraced(function* ({ domainId: id, link }) {
-    const { read } = yield* Database;
     // It may be done or taken back before the mail is written.
-    const { domain, work } = yield* asked(
-      read.query.domainOrders.findFirst({
-        where: { domainId: id },
-        with: { domain: { columns: { customerId: true } } },
-      }),
+    const { domain, until, work } = yield* Effect.filterOrFail(
+      DomainWork.openOrderOf({ domainId: id }),
+      Predicate.isNotNull,
+      () => new NotFound(),
     );
-    const order = yield* ofAccount(domain.customerId)(
-      Effect.flatMap(Domains.domainFrom(id), (ordered) => DomainOrders.contentOf(ordered, work)),
+    const { order, setup } = yield* ofAccount(domain.customerId)(
+      Effect.flatMap(Domains.domainFrom(id), (ordered) =>
+        Effect.all({ order: DomainOrders.contentOf(ordered, work), setup: DomainOrders.setupOf(ordered, work) }),
+      ),
     );
     return {
       facts: (wording) => ({
         todo: orderTitle(wording, order),
         items: valuesOf(
-          Array.map(orderFacts(wording, order), ([label, value]) => ({ label, value })),
+          Array.map(
+            [...orderFacts(wording, order), ...(setup === null ? [] : setupFacts(wording, setup))],
+            ([label, value]) => ({ label, value }),
+          ),
           wording.messages,
         ),
+        validUntil: wording.format.day(until),
         link,
       }),
     };
@@ -2566,7 +2602,8 @@ const abouts = {
       read.query.taxIdChecks.findFirst({ where: { id }, with: { customer: true } }),
     );
     const isStill =
-      Option.isNone(confirmed(customer)) && Option.exists(readTaxId(customer.taxId), ({ text }) => text === number);
+      Option.isNone(confirmed(customer)) &&
+      Option.exists(readTaxId(customer.taxId, customer.address?.country ?? null), ({ text }) => text === number);
     if (!isStill) return yield* new NotFound();
     const { href: link } = yield* Site.profilePage;
     return { facts: () => ({ taxId: customer.taxId, link }) };

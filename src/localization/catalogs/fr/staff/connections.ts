@@ -24,6 +24,8 @@ export const connections: StaffTexts["connections"] = {
     taxService: "Calcul des taxes",
     invoiceSystem: "Systèmes nationaux de facturation",
     mailingList: "Newsletters",
+    exporter: "Fichiers comptables",
+    certificateSupplier: "Certificats",
   },
   funds: {
     balance: "Solde",
@@ -61,6 +63,7 @@ export const connections: StaffTexts["connections"] = {
     state: "Statut",
   },
   submitted: {
+    payment: (amount) => `Paiement : ${amount}`,
     entered: "Enregistrés ce mois-ci",
     waiting: "En attente",
     failed: "En échec",

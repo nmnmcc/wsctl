@@ -18,3 +18,6 @@ of the customer, the domain of the email address and an MD5 hash of the whole, w
 nothing of who the customer is. It is not told the name of the customer, nor what was ordered.
 
 Every order that is checked is a query that MaxMind charges.
+
+Its [terms](https://www.maxmind.com/en/minfraud-service-terms-of-use) forbid to tell customers or anybody else what minFraud said
+of an order, unless the law gives somebody a right to it. wsctl shows it to staff only.

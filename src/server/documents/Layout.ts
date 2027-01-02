@@ -17,11 +17,17 @@ import { type Block, type Group, joined, paginate, totalOf } from "./Pages.ts";
 import type { Fact, Sheet, Stationery, Table } from "./Sheet.ts";
 import { type Line, typeset, wrap } from "./Typesetting.ts";
 
-/** Folded there, a sheet shows its address in the window of an envelope. */
+/** Folded there, a letter shows its address in the window of an envelope. */
 const papers = {
   A4: { width: 595.28, height: 841.89, folds: [297.64, 595.28] },
   LETTER: { width: 612, height: 792, folds: [264, 528] },
 } as const;
+
+/** The paper as it lies. */
+const paperOf = ({ form, paper }: Pick<Sheet, "form" | "paper">) => {
+  const { folds, height, width } = papers[paper];
+  return form === "list" ? { width: height, height: width, folds: [] } : { width, height, folds };
+};
 const margin = 57;
 const top = 40;
 const bottom = 34;
@@ -40,6 +46,9 @@ interface Style {
   readonly color: string;
   readonly isBold?: boolean;
 }
+const smaller =
+  (scale: number) =>
+  (style: Style): Style => ({ ...style, size: style.size * scale });
 const titling: Style = { size: 28, color: ink, isBold: true };
 const sumOf: Style = { size: 22, color: ink, isBold: true };
 const company: Style = { size: 18, color: ink, isBold: true };
@@ -93,6 +102,11 @@ const abreast = (columns: ReadonlyArray<ReadonlyArray<Block>>): Block => {
 const each = (blocks: ReadonlyArray<Block>, apart = 0): ReadonlyArray<Group> =>
   Array.map(blocks, (block, index) => ({ apart: index === 0 ? apart : 0, blocks: [block] }));
 
+const isText = ({ kind }: Table["columns"][number]): boolean => kind === "text" || kind === "name";
+/** What a column with texts has at least, and how small a table is written at most that has no room as large as others. */
+const leastText = 70;
+const leastScale = 0.7;
+
 /** The room above a part with a title, and above the sums. */
 const partsApart = 18;
 const sumsApart = 14;
@@ -124,7 +138,7 @@ const mostInFoot = 16;
 
 /** Draws a sheet on pages of its own. */
 export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, library: Library): void => {
-  const paper = papers[sheet.paper];
+  const paper = paperOf(sheet);
   const right = paper.width - margin;
   const width = right - margin;
 
@@ -254,11 +268,57 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     });
 
   /** What stands in a cell. Further lines say more about the first, which stands out from them if it is a name. */
-  const cell = (text: string, isName: boolean, room: number, into: Element): ReadonlyArray<Entry> => {
+  const cell = (
+    text: string,
+    isName: boolean,
+    room: number,
+    into: Element,
+    sized: (style: Style) => Style,
+  ): ReadonlyArray<Entry> => {
     const lines = Array.fromIterable(String.linesIterator(text));
     const first = isName && lines.length > 1 ? strong : body;
-    return Array.flatMap(lines, (line, index) => write(line, index === 0 ? first : small, room, into));
+    return Array.flatMap(lines, (line, index) => write(line, sized(index === 0 ? first : small), room, into));
   };
+
+  /**
+   * How wide the columns of a table are. Numbers and words are not broken, and texts share the rest. Where that has no
+   * room, the titles are broken first, then all of it is written smaller, and then whatever is the widest is broken.
+   */
+  const placing = (columns: Table["columns"], rows: Table["rows"]) => {
+    const room = width - gutter * (columns.length - 1);
+    const needing = (titleOf: (label: string) => number) =>
+      Array.map(columns, (column, index) =>
+        isText(column)
+          ? leastText
+          : // A line is as wide as its parts only by and large.
+            1 +
+            Array.reduce(rows, titleOf(column.title), (most, row) =>
+              Number.max(most, widthOf(row[index] ?? "", strong)),
+            ),
+      );
+    const inOneLineEach = needing((label) => widthOf(label, strong));
+    const needed =
+      Number.sumAll(inOneLineEach) <= room
+        ? inOneLineEach
+        : needing((label) =>
+            Array.reduce(String.split(" ")(label), 0, (most, word) => Number.max(most, widthOf(word, strong))),
+          );
+    const scale = Number.clamp(room / Number.sumAll(needed), { minimum: leastScale, maximum: 1 });
+    const asked = Array.map(needed, (wide) => wide * scale);
+    const left = room - Number.sumAll(asked);
+    const texts = Array.filter(columns, isText).length;
+    return {
+      sized: smaller(scale),
+      widths:
+        left < 0
+          ? sharing(asked, room)
+          : Array.zipWith(columns, asked, (column, wide) =>
+              texts === 0 ? wide + left / columns.length : isText(column) ? wide + left / texts : wide,
+            ),
+    };
+  };
+  /** The room above and below a row. A list has many of them, and its page is low. */
+  const rowApart = sheet.form === "list" ? 3.5 : 7;
 
   /** A table whose head is on every page that the table is on. */
   const table = (
@@ -266,22 +326,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     { above, apart }: { readonly above: ReadonlyArray<Block>; readonly apart: number },
   ): ReadonlyArray<Group> => {
     const all = total === null ? rows : [...rows, total];
-    const natural = Array.map(columns, ({ kind, title: label }, index) =>
-      kind === "text" || kind === "name"
-        ? Option.none()
-        : // A line is as wide as its parts only by and large.
-          Option.some(
-            1 +
-              Array.reduce(all, widthOf(label, strong), (most, row) =>
-                Number.max(most, widthOf(row[index] ?? "", strong)),
-              ),
-          ),
-    );
-    const rest = width - gutter * (columns.length - 1) - Number.sumAll(Array.getSomes(natural));
-    const widths = Array.map(
-      natural,
-      Option.getOrElse(() => rest / Array.filter(natural, Option.isNone).length),
-    );
+    const { sized, widths } = placing(columns, all);
     const [, places] = Array.mapAccum(Array.zip(columns, widths), margin, (x, [column, room]) => [
       x + room + gutter,
       { x, width: room, isFlushRight: column.kind === "number", column },
@@ -294,7 +339,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
         ...beside(
           Array.map(places, (place) => ({
             ...place,
-            entries: write(place.column.title, strong, place.width, row?.add("TH", "Column")),
+            entries: write(place.column.title, sized(strong), place.width, row?.add("TH", "Column")),
           })),
         ),
         rule(ink, margin, right, 7, 7),
@@ -312,14 +357,16 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
           return {
             ...place,
             entries: isTotal
-              ? write(text, strong, place.width, into)
-              : cell(text, place.column.kind === "name", place.width, into),
+              ? write(text, sized(strong), place.width, into)
+              : cell(text, place.column.kind === "name", place.width, into, sized),
           };
         }),
       );
       const isLast = number === all.length - 1;
       return Array.map(blocks, (block, index) =>
-        index < blocks.length - 1 ? block : joined([block, isLast ? space(7) : rule(hairline, margin, right, 7, 7)]),
+        index < blocks.length - 1
+          ? block
+          : joined([block, isLast ? space(rowApart) : rule(hairline, margin, right, rowApart, rowApart)]),
       );
     });
     return Array.isReadonlyArrayEmpty(lines)
@@ -433,9 +480,6 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   const { stamp } = sheet;
   const onTop = stamp?.isOnTop === true ? [stamped(stamp)] : [];
 
-  // A long address goes on below the window, and still has some room between it and the title.
-  const letterhead = until(windowBottom, [until(windowTop, [masthead()]), parties(), space(partsApart)]);
-
   /** The title, and what matters most at the end of its last line. */
   const name = (): Block => {
     const room = width - (sheet.mark === "" ? 0 : widthOf(sheet.mark, marked) + 2 * gutter);
@@ -456,7 +500,20 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     return [joined([...before, ...Array.take(lines, 1)]), ...Array.drop(lines, 1)];
   };
 
-  const named = name();
+  const beginning =
+    sheet.form === "list"
+      ? [
+          masthead(),
+          space(partsApart),
+          name(),
+          space(4),
+          ...facts(sheet.facts, { x: margin, room: half }, { label: quiet, value: body }),
+        ]
+      : [
+          // A long address goes on below the window, and still has some room between it and the title.
+          until(windowBottom, [until(windowTop, [masthead()]), parties(), space(partsApart)]),
+          name(),
+        ];
   const subject =
     sheet.subject === ""
       ? []
@@ -594,7 +651,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
 
   const placed = paginate(
     [
-      { blocks: [...onTop, letterhead, named] },
+      { blocks: [...onTop, ...beginning] },
       ...each(introduction),
       ...items,
       ...summed,

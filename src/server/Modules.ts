@@ -26,6 +26,7 @@ import {
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Connection } from "#domain/Connections";
+import type { Variant } from "#domain/Electronic";
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -334,6 +335,8 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   taxService: ownTrial,
   invoiceSystem: ownTrial,
   mailingList: trialAlone(({ list }) => Effect.asVoid(list)),
+  exporter: trialAlone(nobodySays),
+  certificateSupplier: trialAlone(({ offers }) => Effect.asVoid(offers)),
 };
 
 const { formerSettings } = tables;
@@ -565,11 +568,14 @@ export const formerUntil = Effect.fn("Modules.formerUntil")(function* (kind: Acc
   return former?.until ?? null;
 });
 
-/** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules. */
+/** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules and formats of files. */
 const isMuteAs = (kind: AccountKind, name: ModuleName) =>
   Effect.map(
     Registry,
-    ({ gateway }) => kind === "decider" || (kind === "gateway" && gateway.get(name)?.nature.means === "transfer"),
+    ({ gateway }) =>
+      kind === "decider" ||
+      kind === "exporter" ||
+      (kind === "gateway" && gateway.get(name)?.nature.means === "transfer"),
   );
 
 /** What a form shows of settings that are stored: those that are no secrets, and the names of the secrets. */
@@ -934,7 +940,7 @@ const known = Effect.gen(function* () {
     open: [
       ...Array.map(among("gateway", registry.gateway), ({ label, name, nature }): readonly [ModuleName, Named] => [
         name,
-        { kind: "gateway", label, means: nature.means },
+        { kind: "gateway", label, ...Struct.pick(nature, ["means", "notice"]) },
       ]),
       ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
     ],
@@ -967,13 +973,27 @@ export const namedOpenly = Effect.map(known, ({ open }) => Record.fromEntries(op
 /** The name of something of a plugin in a language, or else in English, which every plugin has. */
 export const labelOf = (words: Words, name: string, language: Language): string => words[language] ?? words.en ?? name;
 
-/** The access point that is in use. Of several, the first one is. */
-export const accessPoint = Effect.gen(function* () {
+/** The access points in use that send what follows a variant of Peppol, or what follows none. */
+export const accessPointsFor = Effect.fn("Modules.accessPointsFor")(function* (variant: Variant | null) {
   const { accessPoint: modules } = yield* Registry;
-  const [name] = yield* offeredOf("accessPoint", modules.values());
-  if (name === undefined) return yield* new Refused({ rule: "einvoice_no_access_point" });
+  const offered = yield* offeredOf("accessPoint", modules.values());
+  return {
+    isAny: Array.isReadonlyArrayNonEmpty(offered),
+    fitting: Array.filter(offered, (name) =>
+      variant === null ? true : Array.contains(modules.get(name)?.nature.variants ?? [], variant),
+    ),
+  };
+});
+
+/** The access point for a document. Of several, the first one is. */
+export const accessPointFor = Effect.fn("Modules.accessPointFor")(function* (variant: Variant | null) {
+  const { fitting, isAny } = yield* accessPointsFor(variant);
+  const [name] = fitting;
+  if (name === undefined) {
+    return yield* new Refused({ rule: isAny ? "einvoice_variant_unsupported" : "einvoice_no_access_point" });
+  }
   return { name, accessPoint: yield* formerAccessPoint(name) };
-}).pipe(Effect.withSpan("Modules.accessPoint"));
+});
 
 /** The sources of exchange rates that are in use, by their names, in the order in which their plugins were loaded. */
 export const rateSources = Effect.gen(function* () {
@@ -1066,11 +1086,26 @@ export const bookkeepersInUse = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("Modules.bookkeepersInUse"));
 
+/** The formats of files for accounting that are in use, by their names, with what each is called. */
+export const exportersInUse = Effect.gen(function* () {
+  const { exporter: modules } = yield* Registry;
+  const names = yield* offeredOf("exporter", modules.values());
+  return Array.filterMap(modules.values(), ({ label, name }) =>
+    Array.contains(names, name) ? Result.succeed({ name, label }) : Result.failVoid,
+  );
+}).pipe(Effect.withSpan("Modules.exportersInUse"));
+
 /** The programs with mailing lists that are in use, by their names. */
 export const mailingListsInUse = Effect.gen(function* () {
   const { mailingList: modules } = yield* Registry;
   return yield* offeredOf("mailingList", modules.values());
 }).pipe(Effect.withSpan("Modules.mailingListsInUse"));
+
+/** The suppliers of certificates that are in use, by their names. */
+export const suppliersInUse = Effect.gen(function* () {
+  const { certificateSupplier: modules } = yield* Registry;
+  return yield* offeredOf("certificateSupplier", modules.values());
+}).pipe(Effect.withSpan("Modules.suppliersInUse"));
 
 /** A module that is in use, if it is. */
 export const ifInUse = Effect.fn("Modules.ifInUse")(function* <Kind extends AccountKind>(kind: Kind, name: ModuleName) {

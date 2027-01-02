@@ -1,5 +1,5 @@
 /** Finds out who calls the API, and lets them do what they may. */
-import { Array, Context, Effect, Layer, Option, Predicate, Redacted, Schema, type Types } from "effect";
+import { Array, Context, Effect, Layer, Option, Predicate, Redacted, type Types } from "effect";
 import type { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
@@ -28,7 +28,7 @@ import {
   StaffCaller,
   StaffIdentity,
   StaffInPerson,
-  TakesAway,
+  takenWith,
   UserAccess,
   VisitorAccess,
   WhileLooking,
@@ -36,7 +36,6 @@ import {
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden, NotFound, Unauthorized, Unconfirmed } from "#domain/Errors";
-import { TakenList } from "#domain/Exports";
 import { grants, type Need, onlyLooks } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 
@@ -122,17 +121,15 @@ const staffIdentity = Layer.effect(
  */
 const callerOf = ({ program, session }: StaffCaller["Service"]) => Redacted.make(program?.keyId ?? session.id);
 
-const isList = Schema.is(TakenList);
-
-/** Writes into the log which list goes away with the file that a call answers with, before anything of it does. */
+/** Writes into the log which lists go away with the file that a call answers with, before anything of it does. */
 const noted = Effect.map(
   // Everything else, such as who calls, is that of the call.
   Effect.map(Effect.context<Database | Herald | Inquirer>(), Context.pick(Database, Herald, Inquirer)),
   (services) =>
     <E, R>(called: Called, answer: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>) => {
-      const list = Option.filter(Context.getOption(annotationsOf(called), TakesAway), isList);
-      if (Option.isNone(list)) return answer;
-      const note = operation(audit({ _tag: "ListExported", kind: list.value }));
+      const lists = takenWith(annotationsOf(called));
+      if (Array.isReadonlyArrayEmpty(lists)) return answer;
+      const note = operation(Effect.forEach(lists, (kind) => audit({ _tag: "ListExported", kind }), { discard: true }));
       return Effect.andThen(beyond, Effect.tap(answer, Effect.orDie(Effect.provideContext(note, services))));
     },
 );
@@ -148,12 +145,15 @@ const staffAccess = Layer.effect(
         const { id, looksAs, needsSecondStep, needsService, permissions } = call.session;
         const annotations = annotationsOf(called);
         const onlyReads = Array.contains(changesNothing, called.endpoint.method);
-        const need = Option.getOrElse(needOfStaff(called.endpoint.method, annotations), () => []);
+        // What does not say what it needs is closed, as nothing is enough for it.
+        const need = Option.getOrElse(needOfStaff(called.endpoint.method, annotations), () => [[]]);
         // Who has to come from the service of the company, or to set up a second step, does nothing else before.
         if (need !== "self" && needsService) return yield* new Forbidden({ why: "service" });
         if (need !== "self" && needsSecondStep) return yield* new Forbidden({ why: "second_step" });
-        if (need !== "self" && need !== "any" && !Array.some(need, (each) => grants(permissions, each)))
-          return yield* new Forbidden({ why: "permission", needs: need });
+        if (need !== "self" && need !== "any") {
+          const lacking = Array.findFirst(need, (oneOf) => !Array.some(oneOf, (each) => grants(permissions, each)));
+          if (Option.isSome(lacking)) return yield* new Forbidden({ why: "permission", needs: lacking.value });
+        }
         // What everybody may do for themselves needs no permission, but it changes something all the same.
         const isIdle = call.program !== null && onlyLooks(call.program.permissions);
         if (isIdle && !onlyReads) return yield* new Forbidden({ why: "read_only" });

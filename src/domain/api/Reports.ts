@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import {
   BooksEntry,
   BooksEntryFilter,
+  BooksExport,
   BooksFilter,
   BooksMonthView,
   BooksTrial,
@@ -17,9 +18,10 @@ import { DeliveryServer, DeliveryServerInput, DispatchInput, DispatchRecipient, 
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { ExportContents, ExportFigure, ExportInput, ExportPreview, ExportView } from "../Exports.ts";
 import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
+import { ModuleName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { PluginReport } from "../PluginReports.ts";
-import { AnyReport, Headline, ReportFigure, ReportView } from "../Reports.ts";
+import { AnyReport, Headline, ReportChoices, ReportFigure, ReportFilter, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { TaxFilingInput, TaxReturnInput, TaxReturnList } from "../TaxReturns.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
@@ -34,6 +36,7 @@ const taxReturn = { id: TaxReturnId };
 /** A return with the first day of one of its periods. */
 const taxPeriod = { ...taxReturn, from: CalendarDate };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
+const archive = HttpApiSchema.StreamUint8Array({ contentType: "application/zip" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
   .add(
@@ -47,9 +50,12 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     ),
     /**
      * A report for the days that are asked for. Without them it is about this month, or about this quarter if it is
-     * about taxes or tickets, and about this year if it compares months.
+     * about taxes or tickets, and about this year if it compares months. Most reports can be about the customers of one group or one
+     * country alone, and those about services about one product or one server.
      */
-    HttpApiEndpoint.get("get", "/reports/:name", { params, query: SpanFilter, success: ReportView, error }),
+    HttpApiEndpoint.get("get", "/reports/:name", { params, query: ReportFilter, success: ReportView, error }),
+    /** The groups of customers, countries, products and servers that a report can be narrowed by. What it cannot be narrowed by is missing. */
+    HttpApiEndpoint.get("choices", "/reports/:name/choices", { params, success: ReportChoices, error }),
     /**
      * The reports that plugins bring and the administrator may see, as long as their plugin is on: what each is called, the
      * days that it is about, and its columns. Their names are of the plugin and the report, such as `our-bank:charges`, and
@@ -59,18 +65,28 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       NeedsOfStaff,
       "any",
     ),
-    /** The few figures that say the most about a report, for the same days. Most reports have none but the sums of their columns. */
+    /** The few figures that say the most about a report, for the same days and all of the business. Most reports have none but the sums of their columns. */
     HttpApiEndpoint.get("headlines", "/reports/:name/headlines", {
       params,
       query: SpanFilter,
       success: Schema.Array(Headline),
       error,
     }),
-    /** The whole report for a spreadsheet, for the same days, in the language of whoever asks. */
+    /** The whole report for a spreadsheet, about the same as it is asked for, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/reports/:name/file", {
       params,
-      query: SpanFilter,
+      query: ReportFilter,
       success: csv,
+      error,
+    }).annotate(TakesAway, "itself"),
+    /**
+     * The whole report on paper, with its sums, about the same as it is asked for. One with more than 500 rows is
+     * refused: only the file for a spreadsheet has all of those.
+     */
+    HttpApiEndpoint.get("print", "/reports/:name/print", {
+      params,
+      query: ReportFilter,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" }),
       error,
     }).annotate(TakesAway, "itself"),
     /** The exports that the administrator may see. */
@@ -239,6 +255,27 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       params: taxPeriod,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * The formats of files for other programs for accounting that are in use, each with what its file of some days has and
+     * what it lacks.
+     */
+    HttpApiEndpoint.get("booksExports", "/books/exports", {
+      query: BooksFilter,
+      success: Schema.Array(BooksExport),
+      error,
+    }).annotate(NeedsOfStaff, "billing"),
+    /**
+     * The invoices and notes of some days in one of these formats, as CSV, with whoever pays them. If the program takes no
+     * more at once, it is a ZIP file with several.
+     */
+    HttpApiEndpoint.get("booksExport", "/books/exports/:program", {
+      params: { program: ModuleName },
+      query: BooksFilter,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/octet-stream" }),
+      error,
+    })
+      .annotate(TakesAway, { allOf: ["books", "customers"] })
+      .annotate(NeedsOfStaff, "billing"),
     /** The postings of some days, in the language of whoever asks. */
     HttpApiEndpoint.get("journal", "/books/journal", { query: BooksFilter, success: csv, error })
       .annotate(TakesAway, "books")
@@ -246,6 +283,20 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     /** The postings of some days as a batch for DATEV, in German. */
     HttpApiEndpoint.get("datev", "/books/datev", { query: BooksFilter, success: csv, error })
       .annotate(TakesAway, "books")
+      .annotate(NeedsOfStaff, "billing"),
+    /**
+     * The customers that such a batch is about, with their names and addresses of today, as the debtors of DATEV. It needs
+     * that each customer has an account of their own, which the settings of the books say.
+     */
+    HttpApiEndpoint.get("datevDebtors", "/books/datev/debtors", { query: BooksFilter, success: csv, error })
+      .annotate(TakesAway, "customers")
+      .annotate(NeedsOfStaff, "billing"),
+    /**
+     * The invoices and notes of some days as PDFs for the archive of DATEV Unternehmen online, a ZIP file with the list
+     * `document.xml`. There are 5,000 of them at most. The postings of the batch name them if the settings of the books say so.
+     */
+    HttpApiEndpoint.get("datevDocuments", "/books/datev/documents", { query: BooksFilter, success: archive, error })
+      .annotate(TakesAway, "invoices")
       .annotate(NeedsOfStaff, "billing"),
   )
   .annotate(AreaOfStaff, "reports")

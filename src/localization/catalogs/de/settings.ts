@@ -37,6 +37,10 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "Adresse des Unternehmens" },
     companyAddressAbroad: { label: "Adresse in lateinischer Schrift", help: "Für alle, die eine andere Sprache lesen" },
     companyTaxId: { label: "Steuernummer" },
+    taxNumbers: {
+      label: "Steuernummern in anderen Ländern",
+      help: "Für Rechnungen mit der Steuer des jeweiligen Landes",
+    },
     language: { label: "Standardsprache" },
     offeredLanguages: { label: "Sprachen der Kundenseiten", help: "Standardsprache immer dabei" },
     footerLinks: { label: "Links am Ende jeder Seite" },
@@ -93,6 +97,7 @@ export const settings: Messages["settings"] = {
       help: "Der nächste Zeitraum eines Dienstes vor seiner Rechnung",
     },
     renewAheadDays: { label: "Vorzeitige Verlängerung je Zeitraum", help: "0: nicht möglich" },
+    hourlyRate: { label: "Stundensatz" },
     onlyOneUnpaid: {
       label: "Eine unbezahlte Rechnung je Dienst",
       help: "Keine weitere Rechnung für einen Dienst, solange eine offen ist; ausgelassene Zeiträume folgen",
@@ -266,7 +271,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Abmeldung der Kundschaft in jedem Fall (Tage)" },
 
     projects: { label: "Projekte" },
-    projectRate: { label: "Stundensatz" },
     projectsShown: { label: "Projekte im Kundenkonto sichtbar" },
     affiliates: { label: "Partnerprogramm" },
     commission: { label: "Provision" },

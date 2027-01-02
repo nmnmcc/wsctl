@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "订单",
     quotes: "报价单",
     billables: "可计费项目",
+    expenses: "支出",
     commissions: "推广佣金",
     services: "服务",
     transactions: "付款与退款",
@@ -34,6 +35,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "邮件",
     activity: "活动日志",
     notes: "内部备注",
+    assessments: "订单的欺诈检测",
   },
   dataRequestKind: {
     access: "查询所存数据",
@@ -610,6 +612,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "货币",
     gateway: "首选付款方式",
     chargeDay: "每月扣款日",
+    hourlyRate: "每小时费率",
     answers: "其他资料",
   },
   actorKind: {
@@ -763,6 +766,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "向税额计算服务报送单据",
     clear: "向国家账单系统报送单据",
     lookIntoInbox: "查收供应商账单",
+    certify: "获取证书",
     takeIn: "接收供应商账单",
     mail: "发送邮件",
     mailbox: "读取邮箱",

@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "注文",
     quotes: "見積書",
     billables: "請求対象の項目",
+    expenses: "経費",
     commissions: "アフィリエイトの報酬",
     services: "サービス",
     transactions: "お支払いと返金",
@@ -34,6 +35,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "メール",
     activity: "操作ログ",
     notes: "社内メモ",
+    assessments: "注文の不正検査",
   },
   dataRequestKind: {
     access: "保存データの開示",
@@ -616,6 +618,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "通貨",
     gateway: "優先するお支払い方法",
     chargeDay: "毎月の決済日",
+    hourlyRate: "時間単価",
     answers: "その他の情報",
   },
   actorKind: {
@@ -769,6 +772,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "税計算サービスへの書類の報告",
     clear: "国の請求書システムへの書類の報告",
     lookIntoInbox: "仕入先からの請求書の確認",
+    certify: "証明書の取得",
     takeIn: "仕入先からの請求書の取り込み",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",

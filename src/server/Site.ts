@@ -202,6 +202,9 @@ export const homePage = linkWithin(() => CustomerRoute.Home.href());
 /** Websites, other services and domains, all of which a mail can be about. */
 export const productsPage = linkWithin(() => CustomerRoute.Products.href());
 export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Service.href({ params: { id } }));
+/** Where its customer orders the certificate that a service is for, and sees what has to be done for it. */
+export const certificatePage = (id: ServiceId) =>
+  linkWithin(() => CustomerRoute.ServicePart.href({ params: { id, part: "certificate" } }));
 /** Where its customer chooses another plan for a service. */
 export const planPage = (id: ServiceId) =>
   linkWithin(() => CustomerRoute.ServicePart.href({ params: { id, part: "plan" } }));

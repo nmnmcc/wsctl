@@ -24,6 +24,8 @@ export const connections: StaffTexts["connections"] = {
     taxService: "稅額計算",
     invoiceSystem: "國家帳單系統",
     mailingList: "電子報",
+    exporter: "會計檔案",
+    certificateSupplier: "憑證",
   },
   funds: {
     balance: "餘額",
@@ -55,6 +57,7 @@ export const connections: StaffTexts["connections"] = {
     state: "狀態",
   },
   submitted: {
+    payment: (amount) => `付款：${amount}`,
     entered: "本月已記入",
     waiting: "等待中",
     failed: "失敗",

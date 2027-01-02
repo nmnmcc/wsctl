@@ -30,6 +30,7 @@ import { NoteInput } from "#domain/CustomerNotes";
 import { NewField } from "#domain/CustomFields";
 import { DispatchInput } from "#domain/Dispatches";
 import { NewDownload, NewVersion, pathOf } from "#domain/Downloads";
+import { ExpenseInput } from "#domain/Expenses";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput, type NameLetters } from "#domain/Extensions";
 import { TicketBill } from "#domain/Fees";
@@ -279,8 +280,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       taxes: true,
       nameservers: ["ns1.example.net", "ns2.example.net"],
       projects: true,
-      projectRate: 9000,
+      hourlyRate: 9000,
       projectsShown: ["tasks", "time", "files", "messages"],
+      askForCountries: true,
     }),
   });
   yield* setup.saveSettings({
@@ -291,6 +293,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       note: "Accounts for the books",
       bookAccounts: {
         receivable: "1130",
+        debtors: "10000",
         credit: "2150",
         revenue: [
           { rate: 10_000, account: "4110" },
@@ -306,9 +309,10 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         grants: "6290",
         commission: "6270",
         commissionAbroad: "6275",
+        expenses: "6200",
         inputTax: "1410",
       },
-      datev: { consultant: 29_098, client: 55_003, yearBegins: 4 },
+      datev: { consultant: 29_098, client: 55_003, yearBegins: 4, documents: true },
     }),
   });
   yield* setup.draftSettings({ payload: yield* given(SettingsChange, { suspendAfter: 14, terminateAfter: 60 }) });
@@ -2328,6 +2332,25 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toServer: false,
     }),
   });
+  yield* office.staff.expenses.add({
+    payload: yield* written(
+      ExpenseInput,
+      {
+        supplier: "Licence Depot",
+        description: "Licences of the control panels",
+        reference: "LD-2044",
+        paidOn: yield* Company.today,
+        currency: "EUR",
+        amount: 5900,
+        tax: 0,
+        account: null,
+        gateway: { other: "Bank transfer" },
+        supplierInvoiceId: null,
+        note: "",
+      },
+      [new File(["This sample has no real invoice here.\n"], "LD-2044.txt", { type: "text/plain" })],
+    ),
+  });
   const idOf = (email: string) =>
     Effect.orDie(
       Effect.map(Effect.fromOption(Array.findFirst(customers.entries, (each) => each.email === email)), ({ id }) => id),
@@ -2341,6 +2364,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(GroupInput, {
       name: "Agencies",
       discount: 10_000,
+      hourlyRate: 7500,
       taxExempt: false,
       chargeExempt: false,
       noticeExempt: false,
@@ -2784,6 +2808,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     params: { id },
     payload: yield* given(BillableInput, {
       description: "Pflege der Websites",
+      doneOn: null,
       worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
       taxable: true,
       taxClassId: null,

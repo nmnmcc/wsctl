@@ -11,4 +11,5 @@ click once.
 ## At Cloudflare
 
 1. Open an account. The domain of wsctl does not have to be at Cloudflare.
-2. Add a widget with the domain of wsctl and the mode "Managed".
+2. Add a widget with the domain of wsctl and the mode "Managed". If you choose "Invisible" instead, Cloudflare wants your
+   privacy policy to refer to its [Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/).

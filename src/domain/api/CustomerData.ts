@@ -24,8 +24,9 @@ export class CustomerDataApi extends HttpApiGroup.make("customerData")
     /** How much is kept of each part, and what a copy that is given out has to go by. */
     HttpApiEndpoint.get("survey", "/customers/:id/data/survey", { ...ofCustomer, success: DataSurvey }),
     /**
-     * The parts that are asked for, as JSON with all that is known of each record but passwords and secrets. Every
-     * download is in the activity log of the customer.
+     * The parts that are asked for, as JSON with all that is known of each record but passwords and secrets. What staff
+     * noted and what a service said of a fraud are only in it if they are named. Every download is in the activity log of
+     * the customer.
      */
     HttpApiEndpoint.get("file", "/customers/:id/data", {
       ...ofCustomer,

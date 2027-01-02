@@ -147,6 +147,9 @@
   }
 
   .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-s) var(--gap-l);
     margin-block-start: auto;
     padding: var(--gap-l) var(--margin) var(--gap-xl);
     border-block-start: 1px solid var(--ink);

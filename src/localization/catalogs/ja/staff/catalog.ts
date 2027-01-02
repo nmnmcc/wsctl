@@ -254,6 +254,11 @@ export const catalog: StaffTexts["catalog"] = {
     panel: "コントロールパネル",
     noPanel: "なし（スタッフが開設）",
     nothing: "なし（開設作業は不要）",
+    supplier: "証明書の仕入先",
+    certificate: "証明書",
+    certificateFrom: (name) => `証明書（${name} で注文）`,
+    certificateNames: ({ included, most }) =>
+      most === null ? `含まれる名前の数：${included}` : `含まれる名前の数：${included}。数量で ${most} まで追加可能`,
     whereabouts: "サーバーとパッケージ",
     sought: "名前、パッケージ",
     license: "ソフトウェアのライセンスキー",

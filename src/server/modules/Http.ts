@@ -30,9 +30,13 @@ import { Fingerprint } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
 import { type Unanswered, unanswered } from "#domain/Unanswered";
 
+import packageJson from "../../../package.json" with { type: "json" };
 import { calls, measured } from "../Measures.ts";
 import * as Outages from "../Outages.ts";
 import { ModuleError, undocumented, unreachable } from "./ModuleError.ts";
+
+/** How wsctl names itself to a service that wants to know which program asks, with the address of its website. */
+export const agent = `wsctl/${packageJson.version} (${packageJson.homepage})`;
 
 /** By what a company proves who it is: a certificate and its private key, both in PEM. */
 export interface Identity {
@@ -181,6 +185,21 @@ export const exchange = Effect.fn("Http.exchange", { kind: "client" })(
   timely,
   observed,
 );
+
+/** An answer to one question too many says how long to wait, or else a minute is enough for most. */
+const isTooMany = ({ status }: Answer): boolean => status === 429;
+const waitOf = ({ headers }: Answer): `${number} seconds` =>
+  `${Number(headers["retry-after"] ?? Number.NaN) || 60} seconds`;
+
+/**
+ * Like `exchange`, for whoever has many questions and all the time that they take: whenever the other side says that it was
+ * asked too often, it is asked again as soon as it allows that.
+ */
+export const patiently = (client: HttpClient.HttpClient, request: HttpClientRequest.HttpClientRequest) =>
+  exchange(client, request).pipe(
+    Effect.tap((answer) => (isTooMany(answer) ? Effect.sleep(waitOf(answer)) : Effect.void)),
+    Effect.repeat({ while: isTooMany }),
+  );
 
 /** Sends a request and reads nothing but the status of the answer. The client lets go of the rest, however long that is. */
 export const glance = Effect.fn("Http.glance", { kind: "client" })(

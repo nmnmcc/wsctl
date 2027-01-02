@@ -50,7 +50,7 @@ const CheckButton = Action.make("CheckButton", CustomerId, {
 export const TaxIdRecord = Html.component({
   name: "TaxIdRecord",
   props: Schema.Struct({
-    customer: Schema.Struct(Struct.pick(CustomerView.fields, ["id", "taxId", "taxIdState"])),
+    customer: Schema.Struct(Struct.pick(CustomerView.fields, ["id", "address", "taxId", "taxIdState"])),
     /** Checks before this one are listed. */
     before: Schema.optionalKey(TaxIdCheckId),
   }),
@@ -77,7 +77,9 @@ export const TaxIdRecord = Html.component({
       const { taxIds } = words.messages.document;
       const { before, customer } = h.props;
       const { id, taxIdState } = customer;
-      const current = Option.getOrNull(Option.map(read(customer.taxId), ({ text }) => text));
+      const current = Option.getOrNull(
+        Option.map(read(customer.taxId, customer.address?.country ?? null), ({ text }) => text),
+      );
       return h.div.class("stack-l stack").children(
         h.div.class("stack").children(
           taxIdState === null && customer.taxId !== "" && h.p(own.none),

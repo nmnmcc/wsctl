@@ -239,8 +239,10 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
     /** Texts called so that are shown as they are, or drawn with nothing but links, or no longer change. */
     const plain = String.split(
       `api_keys.description bank_entries.text billables.description billables.note calendar_events.text
-      data_requests.answer debits.text departments.description domain_notices.message downloads.body email_logs.body email_logs.message field_values.value
+      data_requests.answer debits.text departments.description domain_notices.message downloads.body email_logs.body email_logs.message
+      expenses.description expenses.note field_values.value
       fields.description incoming_mails.message invoice_items.description issue_compensations.note kept_calls.answer
+      license_uses.answer
       mail_filters.value mail_templates.message option_groups.description payment_links.note payout_requests.note
       product_traits.value product_versions.value project_messages.answer projects.draft quote_items.description
       quote_items.details setting_plans.note setting_versions.note setting_versions.value tax_filings.note

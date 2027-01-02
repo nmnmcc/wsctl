@@ -8,10 +8,10 @@ import { pipe, Schema, String } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { LicenseUseId, ProductId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
-import { OptionalLine } from "./Text.ts";
+import { Code, OptionalLine } from "./Text.ts";
 
 /** A key as the customer fills it into the program. Those of another system keep their looks. */
-export const LicenseKey = Schema.Trim.check(
+export const LicenseKey = Code.check(
   Schema.isPattern(/^[A-Za-z\d](?:[A-Za-z\d_-]{6,98})[A-Za-z\d]$/, expects("license_key")),
 ).pipe(Schema.brand("LicenseKey"));
 export type LicenseKey = typeof LicenseKey.Type;
@@ -23,7 +23,7 @@ export type LicenseMark = typeof LicenseMark.Type;
 /** What a product says of the licenses that it makes. */
 export const LicenseTerms = Schema.Struct({
   /** What every key begins with, such as `SHOP`. It can be left blank. */
-  prefix: Schema.Trim.check(Schema.isPattern(/^[A-Z\d]{0,12}$/, expects("license_prefix"))),
+  prefix: Code.check(Schema.isPattern(/^[A-Z\d]{0,12}$/, expects("license_prefix"))),
   /**
    * The first use ties a license to its place by all of these. At another one the program hears that it runs elsewhere.
    * Without any, it may run anywhere, and as often as the customer likes.
@@ -56,11 +56,11 @@ export const placeName: (domain: string) => string = (domain) =>
 
 /** What a program says when it asks. */
 export const LicenseQuestion = Schema.Struct({
-  key: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+  key: Code.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
   /** The name of the website that the program is, such as `shop.example`. Blank for one that is none. */
   domain: Schema.String.check(Schema.isMaxLength(300)),
   /** The folder in which it is. It can be left blank. */
-  directory: Schema.Trim.check(Schema.isMaxLength(500)),
+  directory: OptionalLine,
   /** Its own version, which staff see. It can be left blank. */
   version: OptionalLine.check(Schema.isMaxLength(50)),
   /** Some random characters. The answer has them too, so that nobody gives the program an old one. */

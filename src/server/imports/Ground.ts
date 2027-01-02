@@ -83,11 +83,11 @@ const wordsOf = (rows: ReadonlyArray<Pick<Row<ImportFile>, "cells">>, column: st
 
 /** The IDs that the files name, by what they are IDs of: the records themselves, and others that these belong to. */
 const namedIn = (files: Tables): Readonly<Record<OriginKind, ReadonlyArray<string>>> => ({
+  taxes: cellsOf(files.taxes, "id"),
   products: [
     ...cellsOf(files.products, "id"),
     ...wordsOf(files.products, "parents"),
-    ...wordsOf(files.options, "products"),
-    ...wordsOf(files.promotions, "products"),
+    ...Array.flatMap(["options", "promotions", "downloads"] as const, (file) => wordsOf(files[file], "products")),
     ...Array.flatMap(["prices", "fields", "services"] as const, (file) => cellsOf(files[file], "product")),
   ],
   options: [
@@ -96,16 +96,36 @@ const namedIn = (files: Tables): Readonly<Record<OriginKind, ReadonlyArray<strin
   ],
   fields: [...cellsOf(files.fields, "id"), ...cellsOf(files.answers, "field")],
   announcements: cellsOf(files.announcements, "id"),
+  categories: [
+    ...cellsOf(files.categories, "id"),
+    ...cellsOf(files.categories, "within"),
+    ...Array.flatMap(["articles", "downloads"] as const, (file) => cellsOf(files[file], "category")),
+  ],
+  articles: cellsOf(files.articles, "id"),
+  downloads: cellsOf(files.downloads, "id"),
   customers: [
     ...cellsOf(files.customers, "id"),
     ...Array.flatMap(
-      ["contacts", "methods", "mandates", "services", "domains", "invoices", "payments", "tickets", "answers"] as const,
+      [
+        "contacts",
+        "methods",
+        "mandates",
+        "affiliates",
+        "services",
+        "domains",
+        "invoices",
+        "payments",
+        "quotes",
+        "tickets",
+        "answers",
+      ] as const,
       (file) => cellsOf(files[file], "customer"),
     ),
   ],
   contacts: cellsOf(files.contacts, "id"),
   methods: cellsOf(files.methods, "id"),
   mandates: cellsOf(files.mandates, "id"),
+  affiliates: [...cellsOf(files.affiliates, "id"), ...cellsOf(files.services, "affiliate")],
   services: [
     ...cellsOf(files.services, "id"),
     ...cellsOf(files.services, "parent"),
@@ -118,11 +138,13 @@ const namedIn = (files: Tables): Readonly<Record<OriginKind, ReadonlyArray<strin
     ...cellsOf(files.payments, "invoice"),
   ],
   payments: cellsOf(files.payments, "id"),
+  quotes: [...cellsOf(files.quotes, "id"), ...cellsOf(files.items, "quote")],
   tickets: [
     ...cellsOf(files.tickets, "id"),
     ...Array.flatMap(["messages", "answers"] as const, (file) => cellsOf(files[file], "ticket")),
   ],
-  messages: cellsOf(files.messages, "id"),
+  messages: [...cellsOf(files.messages, "id"), ...cellsOf(files.attachments, "reply")],
+  attachments: cellsOf(files.attachments, "id"),
 });
 
 /** The records of a table by their IDs. */
@@ -384,7 +406,7 @@ export const survey = Effect.fn("Ground.survey")(function* (
   before: Before,
 ) {
   const { read } = yield* Database;
-  const { customers, domains, invoices, services, tickets } = tables;
+  const { customers, domains, invoices, services, ticketReplies, tickets } = tables;
   const met = yield* metBy(source, files, before);
   const same = new Map(
     Array.flatMap(Array.fromIterable(met), ([id, { account, isProven }]) =>
@@ -397,7 +419,7 @@ export const survey = Effect.fn("Ground.survey")(function* (
     ),
     ...Array.map(Array.fromIterable(same.values()), Struct.get("id")),
   ];
-  const [accounts, running, held, billed, asked] = yield* Effect.all([
+  const [accounts, running, held, billed, asked, said] = yield* Effect.all([
     read
       .select()
       .from(customers)
@@ -418,6 +440,10 @@ export const survey = Effect.fn("Ground.survey")(function* (
       .select()
       .from(tickets)
       .where(oneOf(tickets.id, recordsOf(before, "tickets"), "uuid")),
+    read
+      .select({ id: ticketReplies.id, createdAt: ticketReplies.createdAt })
+      .from(ticketReplies)
+      .where(oneOf(ticketReplies.id, recordsOf(before, "messages"), "uuid")),
   ]);
   return {
     before,
@@ -432,6 +458,7 @@ export const survey = Effect.fn("Ground.survey")(function* (
     domains: byId(held),
     invoices: byId(billed),
     tickets: byId(asked),
+    replies: byId(said),
   };
 });
 

@@ -24,6 +24,8 @@ export const connections: StaffTexts["connections"] = {
     taxService: "税計算",
     invoiceSystem: "国の請求書システム",
     mailingList: "ニュースレター",
+    exporter: "会計用ファイル",
+    certificateSupplier: "証明書",
   },
   funds: {
     balance: "残高",
@@ -58,6 +60,7 @@ export const connections: StaffTexts["connections"] = {
     state: "状態",
   },
   submitted: {
+    payment: (amount) => `支払い: ${amount}`,
     entered: "今月の登録済み",
     waiting: "待機中",
     failed: "失敗",

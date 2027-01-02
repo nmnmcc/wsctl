@@ -25,7 +25,7 @@ import type { Currency } from "#domain/Money";
 import type { FoundDomain, FoundSoFar, StoreExtensions } from "#domain/Store";
 import { Extension, HostName } from "#domain/Text";
 import { DomainKind } from "#domain/Vocabulary";
-import { decimalOf, written } from "#localization/Sheets";
+import { decimalOf, forSpreadsheets, written } from "#localization/Sheets";
 
 import { Basket, Change, changing, type Contents, empty } from "../../Basket.ts";
 import { OpenCart, toCart } from "../../CartSheet.ts";
@@ -71,7 +71,7 @@ const Save = Command.make(
   "SaveDomainList",
   { args: { name: Schema.String, rows: Cells, decimal: Schema.String } },
   ({ decimal, name, rows }) =>
-    written(Stream.fromIterable(rows), decimal).pipe(
+    written(Stream.fromIterable(rows), forSpreadsheets(decimal)).pipe(
       Stream.map((part) => Uint8Array.from(part)),
       Stream.runCollect,
       Effect.flatMap((parts) => HtmlFiles.download(new File([...parts], name, { type: "text/csv" }))),

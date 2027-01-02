@@ -2,7 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { Format } from "./Electronic.ts";
+import { Format, Syntax } from "./Electronic.ts";
 import { InvoiceId, JointPaymentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
@@ -76,6 +76,8 @@ export const SharedInvoice = Schema.Struct({
   balance: Money,
   /** What its customer receives of it. Only for those who receive e-invoices there is one. */
   einvoice: Schema.NullOr(Format),
+  /** The syntaxes in which there is a file of it. */
+  syntaxes: Schema.Array(Syntax),
 });
 export type SharedInvoice = typeof SharedInvoice.Type;
 

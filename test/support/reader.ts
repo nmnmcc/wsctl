@@ -46,6 +46,7 @@ const site: SiteView = {
   keepsPayMethods: true,
   chargesTaxes: false,
   looksAtDomains: true,
+  captchaNotice: null,
   jointPayments: true,
   projects: false,
   passwordLength: 12,

@@ -1356,11 +1356,11 @@ export const invoiceBillables = Effect.fn("Renewals.invoiceBillables")(function*
  * next invoice, or for staff to decide.
  */
 export const charge = Effect.fn("Renewals.charge")(function* (
-  items: ReadonlyArray<Omit<BillableInput, "note" | "plan">>,
+  items: ReadonlyArray<Omit<BillableInput, "doneOn" | "note" | "plan">>,
   invoicing: Invoicing,
 ) {
   const plan: PlanInput = invoicing === "next" ? { _tag: "NextInvoice" } : { _tag: "Held" };
-  const billables = yield* Effect.forEach(items, (item) => Billables.add({ ...item, plan, note: "" }));
+  const billables = yield* Effect.forEach(items, (item) => Billables.add({ ...item, doneOn: null, plan, note: "" }));
   if (invoicing === "now") yield* invoiceNow(billables);
   return billables;
 });

@@ -58,7 +58,7 @@ import { oneMore, size } from "#domain/Page";
 import type { FirstWay, SignUp } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import { GroupTerm, Term, type TermCounts, Terms, type TermsChange } from "#domain/Terms";
-import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import type { CountryCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import {
   AccountMailKind,
@@ -75,6 +75,7 @@ import { Arrival } from "./Arrivals.ts";
 import * as Blocks from "./Blocks.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
+import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -120,12 +121,6 @@ const { currencies, customerGroups, customers, domains, invoices, services, sess
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
-const currencyOf = Effect.fnUntraced(function* (code: CurrencyCode) {
-  const { read } = yield* Database;
-  const found = yield* read.query.currencies.findFirst({ where: { code } });
-  return found === undefined ? yield* refuse("currency_not_offered") : found.code;
-});
-
 /** Where somebody has said that they want no more news, unless they did so here. */
 interface ConsentWithdrawal {
   /** The mailing list elsewhere that they have left. */
@@ -156,7 +151,7 @@ const insert = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const address = yield* verifyPlace(values.address);
-  yield* currencyOf(values.currency);
+  yield* Currencies.onOffer(values.currency);
   const { id } = yield* known(
     first(
       writer
@@ -168,7 +163,7 @@ const insert = Effect.fnUntraced(function* (
   yield* CustomFields.answer({ _tag: "Customer", customerId: id }, answers, asking);
   yield* audit({ _tag: "AccountCreated", ...(signUp === undefined ? {} : { signUp }) }, id);
   yield* noteConsent(id, values.marketing, "none", values.language);
-  yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
+  yield* TaxIds.order({ id, address, taxId: values.taxId ?? "", confirmedTaxId: null });
   return id;
 });
 
@@ -327,13 +322,17 @@ export const written = ({
 
 /** Writes down what of an account is different now, once it was changed. `customer` is still what it was before. */
 const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, answered: ReadonlyArray<string>) {
-  const { customer } = yield* Account;
+  const { currency: before, customer } = yield* Account;
+  const currency = Struct.pick(before, ["code", "decimals"]);
   const isNew = (fact: keyof CustomerFacts) => after[fact] !== undefined && !Equal.equals(after[fact], customer[fact]);
   const changes = [
     ...Described.differing(
       ProfilePart.literals,
-      Described.customer(customer),
-      Described.customer({ ...customer, ...after }),
+      Described.customer(customer, currency),
+      Described.customer(
+        { ...customer, ...after },
+        after.currency === undefined ? currency : yield* Currencies.onOffer(after.currency),
+      ),
     ),
     ...(Array.isReadonlyArrayNonEmpty(answered) ? [{ field: "answers" as const, from: null, to: null }] : []),
   ];
@@ -374,7 +373,7 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
     facts,
     yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer"),
   );
-  yield* TaxIds.order({ ...customer, taxId: profile.taxId });
+  yield* TaxIds.order({ ...customer, address: facts.address, taxId: profile.taxId });
   return Array.isReadonlyArrayNonEmpty(changes)
     ? yield* Effect.asVoid(mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes }))
     : undefined;
@@ -432,12 +431,14 @@ export const edit = Effect.fn("Accounts.edit")(function* ({
 }: Omit<CustomerEdit, "payerId">) {
   const { customer } = yield* Account;
   const { currency, taxId } = values;
-  if (currency !== undefined) yield* currencyOf(currency);
+  if (currency !== undefined) yield* Currencies.onOffer(currency);
   const facts = {
     ...values,
     ...(address === undefined ? {} : { address: yield* verifyChange(address, customer.address) }),
-    // It is so much of the former currency.
-    ...(currency === undefined || currency === customer.currency ? {} : { chargeLimit: null }),
+    // They are so much of the former currency.
+    ...(currency === undefined || currency === customer.currency
+      ? {}
+      : { chargeLimit: null, hourlyRate: values.hourlyRate ?? null }),
   };
   if (Array.isReadonlyArrayNonEmpty(Struct.keys(facts))) yield* update(facts);
   if (groupId !== undefined) yield* join(groupId);
@@ -445,7 +446,9 @@ export const edit = Effect.fn("Accounts.edit")(function* ({
     facts,
     yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff"),
   );
-  if (taxId !== undefined) yield* TaxIds.order({ ...customer, taxId });
+  if (taxId !== undefined || facts.address !== undefined) {
+    yield* TaxIds.order({ ...customer, address: facts.address ?? customer.address, taxId: taxId ?? customer.taxId });
+  }
 });
 
 /** Changes what is agreed with the customer. The log tells of each term that is different now. */
@@ -515,7 +518,7 @@ export const view = Effect.gen(function* () {
     ]),
     postal: postalOf(customer.address),
     locked: lockedOf(customer, settings),
-    taxIdState: yield* TaxIdStates.ofAccount,
+    taxIdState: yield* TaxIdStates.ofOwner,
     entryLinks: settings.entryLinks ? customer.entryLinks : null,
     owner: owner.name,
     payer: Predicate.isNull(customer.payerId)

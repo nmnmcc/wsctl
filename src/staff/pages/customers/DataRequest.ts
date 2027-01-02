@@ -113,7 +113,11 @@ export const DataRequest = Html.component({
                 options: Array.map(DataPart.literals, (value) => ({
                   value,
                   label: vocabulary.dataPart[value],
-                  ...(value === "notes" ? { about: data.others } : {}),
+                  ...(value === "notes"
+                    ? { about: data.others }
+                    : value === "assessments"
+                      ? { about: data.assessed }
+                      : {}),
                   end: format.number(counts[value]),
                 })),
               }),

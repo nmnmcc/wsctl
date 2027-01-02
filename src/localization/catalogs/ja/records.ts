@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name}（${domain}）`,
   during: (what, period) => `${what}　${period}`,
   worked: (what, hours, rate) => `${what}（${hours} 時間 × ${rate}）`,
+  done: (day, what) => `${day}　${what}`,
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name}　初期費用`,
@@ -146,6 +147,8 @@ export const records: Messages["records"] = {
   taxService: "税計算サービス",
   invoiceSystem: "国の請求書システム",
   mailingList: "ニュースレター配信サービス",
+  exporter: "会計用ファイルの形式",
+  certificateSupplier: "証明書の仕入先",
   authority: "税務当局",
   staffNote: "メモ",
   calendarEvent: "予定",
@@ -197,6 +200,7 @@ export const records: Messages["records"] = {
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
   trackingLink: "計測リンク",
+  formerAddress: "旧リンク",
   bundle: "セット",
   user: "ユーザー",
 };
@@ -330,6 +334,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `請求書 ${number} を ${program} に登録`
       : `請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number} を ${program} に登録`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `請求書 ${number} の支払い ${reference} を ${program} に登録: ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `${system} での請求書 ${number}：${vocabulary.clearanceState[state]}`
@@ -375,6 +381,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
   MailboxRemoved: ({ service, address }) => `サービス ${service} のメールボックス ${address} を削除`,
   SiteForwardsChanged: ({ service }) => `サービス ${service} のメール転送を変更`,
+  CertificateOrdered: ({ names, service }) => `${format.list(names)} の証明書を申請：${service}`,
+  CertificateIssued: ({ names, service }) => `${format.list(names)} の証明書を発行：${service}`,
+  CertificateInstalled: ({ names, service }) => `${format.list(names)} の証明書をインストール：${service}`,
+  CertificateRefused: ({ names, service }) => `${format.list(names)} の証明書は発行されず：${service}`,
+  CertificateGivenUp: ({ names, service }) => `${format.list(names)} の証明書の申請を取り消し：${service}`,
+  CertificateKeyShown: ({ names, service }) => `${format.list(names)} の証明書の鍵を表示：${service}`,
   SiteBackupOrdered: ({ service }) => `サービス ${service} のバックアップを指示`,
   SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
@@ -472,6 +484,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CodeLinkWithdrawn: ({ domain, to }) =>
     `${to} に送ったドメイン ${format.host(domain)} の認証コードへのリンクを取り消し`,
   DomainOrderSent: ({ domain, to, work }) => `${to} に依頼を送信：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `${to} が依頼のリンクからドメイン ${format.host(domain)} の認証コードを表示`,
   DomainOrderDone: ({ by, domain, work }) => `${by} が依頼を完了：${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
     `${by} が依頼を辞退：${vocabulary.leftWork[work](format.host(domain))}（${reason}）`,
@@ -542,6 +556,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `請求項目「${billable}」を変更：${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `請求項目「${billable}」を停止`,
   BillableDeleted: ({ billable }) => `請求項目「${billable}」を削除`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を追加：${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を変更：${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を削除：${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `経費「${expense}」に ${file} を追加`,
+  ExpenseFileRemoved: ({ expense, file }) => `経費「${expense}」から ${file} を削除`,
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

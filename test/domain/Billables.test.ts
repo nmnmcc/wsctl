@@ -20,11 +20,29 @@ describe("Billables", () => {
     assert.strictEqual(costOf({ _tag: "Hours", hours: 0.07, rate }), 560);
   });
 
+  it("were done on a day only if they are invoiced once", () => {
+    const isRight = Schema.is(BillableInput);
+    const mayBe = (plan: BillableInput["plan"]) =>
+      isRight({
+        description: "Work",
+        doneOn: on("2025-01-10"),
+        worth: { _tag: "Fixed", amount: Amount.Amount.make(100) },
+        taxable: true,
+        taxClassId: null,
+        plan,
+        note: "",
+      });
+    const day = on("2025-02-01");
+    assert.isTrue(mayBe({ _tag: "On", day, ...terms }));
+    assert.isFalse(mayBe({ _tag: "Every", day, every: 1, step: "month", left: null, ...terms }));
+  });
+
   it("take hours with two decimals", () => {
     const isRight = Schema.is(BillableInput);
     const worked = (hours: number) =>
       isRight({
         description: "Work",
+        doneOn: null,
         worth: { _tag: "Hours", hours, rate: Amount.Amount.make(100) },
         taxable: true,
         taxClassId: null,

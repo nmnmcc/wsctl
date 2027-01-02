@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   worked: (what, hours, rate) => `${what}（${hours} 小时 × ${rate}）`,
+  done: (day, what) => `${day}：${what}`,
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name} – 开通费`,
@@ -145,6 +146,8 @@ export const records: Messages["records"] = {
   taxService: "税额计算服务",
   invoiceSystem: "国家账单系统",
   mailingList: "邮件营销服务",
+  exporter: "会计文件格式",
+  certificateSupplier: "证书供应商",
   authority: "税务机关",
   staffNote: "便笺",
   calendarEvent: "日程",
@@ -196,6 +199,7 @@ export const records: Messages["records"] = {
   ticketStatus: "工单状态",
   tld: "域名后缀",
   trackingLink: "跟踪链接",
+  formerAddress: "旧链接",
   bundle: "组合包",
   user: "用户",
 };
@@ -320,6 +324,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `将账单 ${number} 录入 ${program}`
       : `将针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number} 录入 ${program}`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `将账单 ${number} 的付款 ${reference} 录入 ${program}：${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `${system} 中的账单 ${number}：${vocabulary.clearanceState[state]}`
@@ -365,6 +371,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `更改服务 ${service} 的邮箱 ${address}`,
   MailboxRemoved: ({ service, address }) => `删除服务 ${service} 的邮箱 ${address}`,
   SiteForwardsChanged: ({ service }) => `更改服务 ${service} 的邮件转发`,
+  CertificateOrdered: ({ names, service }) => `申请 ${format.list(names)} 的证书：${service}`,
+  CertificateIssued: ({ names, service }) => `${format.list(names)} 的证书已签发：${service}`,
+  CertificateInstalled: ({ names, service }) => `安装 ${format.list(names)} 的证书：${service}`,
+  CertificateRefused: ({ names, service }) => `${format.list(names)} 的证书未签发：${service}`,
+  CertificateGivenUp: ({ names, service }) => `放弃 ${format.list(names)} 的证书申请：${service}`,
+  CertificateKeyShown: ({ names, service }) => `查看 ${format.list(names)} 的证书密钥：${service}`,
   SiteBackupOrdered: ({ service }) => `开始备份服务 ${service}`,
   SiteBackupFailed: ({ service }) => `服务 ${service} 备份失败`,
   SiteRestoreOrdered: ({ madeAt, service }) => `开始从 ${format.moment(madeAt)} 的备份恢复服务 ${service}`,
@@ -456,6 +468,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `已将域名 ${format.host(domain)} 的转移码链接发送至 ${to}，有效期至 ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) => `撤销了发送至 ${to} 的域名 ${format.host(domain)} 转移码链接`,
   DomainOrderSent: ({ domain, to, work }) => `向 ${to} 发送了委托：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) => `${to} 通过委托链接查看了域名 ${format.host(domain)} 的转移码`,
   DomainOrderDone: ({ by, domain, work }) => `${by} 完成了委托：${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
     `${by} 拒绝了委托：${vocabulary.leftWork[work](format.host(domain))}，${reason}`,
@@ -525,6 +538,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `修改待计费项目“${billable}”：${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `停止待计费项目“${billable}”`,
   BillableDeleted: ({ billable }) => `删除待计费项目“${billable}”`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `添加 ${supplier} 的支出“${expense}”：${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) => `修改 ${supplier} 的支出“${expense}”：${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) => `删除 ${supplier} 的支出“${expense}”：${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `向支出“${expense}”添加 ${file}`,
+  ExpenseFileRemoved: ({ expense, file }) => `从支出“${expense}”中删除 ${file}`,
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

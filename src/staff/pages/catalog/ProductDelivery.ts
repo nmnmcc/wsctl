@@ -25,7 +25,7 @@ import {
 } from "./Drafts.ts";
 import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { LicensingPart } from "./Licensing.ts";
-import { GetCatalogChoices } from "./Parts.ts";
+import { GetCatalogChoices, ListCertificateOffers } from "./Parts.ts";
 import { ListPackageServers, Placement, ReadPackages } from "./ServerPackages.ts";
 import { SettingStock, StockLine } from "./Stock.ts";
 import { ListSetups, ListTrials, SetupTable, Trying } from "./Trials.ts";
@@ -40,6 +40,7 @@ export const ProductDelivery = Html.component({
     ...frameQueries,
     choices: { query: GetCatalogChoices, args: () => ({}) },
     servers: { query: ListPackageServers, args: () => ({}) },
+    suppliers: { query: ListCertificateOffers, args: () => ({}) },
     trials: { query: ListTrials, args: ({ props: { route } }) => ({ params: { id: route.params.id } }) },
     setups: { query: ListSetups, args: ({ props: { route } }) => ({ params: { id: route.params.id } }) },
   },
@@ -49,7 +50,7 @@ export const ProductDelivery = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { choices, servers, setups, trials } = h.queries;
+      const { choices, servers, setups, suppliers, trials } = h.queries;
       const { params, search } = h.props.route;
       const own = texts.catalog;
       const here = StaffRoute.ProductDelivery.href({ params });
@@ -98,7 +99,7 @@ export const ProductDelivery = Html.component({
                         words,
                         texts,
                         form,
-                        known,
+                        { ...known, suppliers: AsyncResult.getOrElse(suppliers, () => []) },
                         marks,
                         StockLine(h, words, texts, params, product),
                       ),
@@ -137,6 +138,7 @@ export const ProductDelivery = Html.component({
       ...frameLayers,
       GetCatalogChoices.layer,
       ListPackageServers.layer,
+      ListCertificateOffers.layer,
       ReadPackages.layer,
       ListTrials.layer,
       ListSetups.layer,

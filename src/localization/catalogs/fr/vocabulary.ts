@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Commandes",
     quotes: "Devis",
     billables: "Éléments facturables",
+    expenses: "Dépenses",
     commissions: "Commissions des affiliés",
     services: "Services",
     transactions: "Paiements et remboursements",
@@ -34,6 +35,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "E-mails",
     activity: "Journal d’activité",
     notes: "Notes internes",
+    assessments: "Contrôles antifraude des commandes",
   },
   dataRequestKind: {
     access: "Informations sur les données conservées",
@@ -627,6 +629,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "Devise",
     gateway: "Moyen de paiement préféré",
     chargeDay: "Jour du prélèvement dans le mois",
+    hourlyRate: "Taux horaire",
     answers: "Autres informations",
   },
   actorKind: {
@@ -780,6 +783,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "Déclarer un document au service de calcul des taxes",
     clear: "Déclarer des documents à un système national de facturation",
     lookIntoInbox: "Relever les factures des fournisseurs",
+    certify: "Obtenir un certificat",
     takeIn: "Enregistrer la facture d’un fournisseur",
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte e-mail",

@@ -37,6 +37,10 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "Endereço da empresa" },
     companyAddressAbroad: { label: "Endereço em letras latinas", help: "Para quem lê em outros idiomas" },
     companyTaxId: { label: "Número fiscal" },
+    taxNumbers: {
+      label: "Números fiscais em outros países",
+      help: "Para faturas com o imposto do país correspondente",
+    },
     language: { label: "Idioma padrão" },
     offeredLanguages: { label: "Idiomas para clientes", help: "Idioma padrão sempre incluído" },
     footerLinks: { label: "Links no fim de cada página" },
@@ -93,6 +97,7 @@ export const settings: Messages["settings"] = {
       help: "O próximo período de um serviço antes da fatura",
     },
     renewAheadDays: { label: "Renovação antecipada, por ciclo", help: "0: não é possível" },
+    hourlyRate: { label: "Valor por hora" },
     onlyOneUnpaid: {
       label: "Uma fatura não paga por serviço",
       help: "Nenhuma outra fatura do serviço enquanto uma não é paga; os períodos pulados vêm depois",
@@ -266,7 +271,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Saída de clientes em qualquer caso (dias)" },
 
     projects: { label: "Projetos" },
-    projectRate: { label: "Valor por hora" },
     projectsShown: { label: "Projetos visíveis para os clientes" },
     affiliates: { label: "Programa de afiliados" },
     commission: { label: "Comissão" },

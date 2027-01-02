@@ -91,6 +91,7 @@ export const frame: StaffTexts["frame"] = {
     promotions: "Aucune promotion",
     bundles: "Aucune offre groupée",
     trackingLinks: "Aucun lien de suivi",
+    formerAddresses: "Aucun ancien lien",
     replies: "Aucune réponse type",
     rules: "Aucune règle",
     texts: "Aucun texte",

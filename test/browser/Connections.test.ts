@@ -3,11 +3,12 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Schema, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
+import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { AccountConnection } from "#domain/Connections";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { WayView } from "#domain/Payments";
-import { Email } from "#domain/Text";
+import { CurrencyCode, Email } from "#domain/Text";
 
 import { asked, listenTo, opened, settled, thereAre, wide } from "./person.ts";
 import { answerTo, at, looks, Office, services } from "./walk.ts";
@@ -200,6 +201,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
                 ...about,
                 kind: "credit_note",
                 number: "G-7",
+                payment: null,
                 state: "entered",
                 address: new URL("https://app.lexware.de/g-7"),
               },
@@ -207,6 +209,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
                 ...about,
                 kind: "invoice",
                 number: "R-12",
+                payment: { amount: Amount.make(11_90), currency: { code: CurrencyCode.make("EUR"), decimals: 2 } },
                 state: "failed",
                 address: null,
               },
@@ -226,7 +229,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       // The first page comes from the server with what is on it, and any other asks for that.
       yield* go(page, "/admin/connections/new?kind=bookkeeper");
       yield* asked(() => page.getByRole("link", { name: "Set up: Lexware Office", exact: true }).click());
-      yield* asked(() => page.getByRole("link", { name: "Invoice R-12", exact: true }).waitFor());
+      const paid = page
+        .getByRole("row")
+        .filter({ hasText: "Invoice R-12" })
+        .getByText("Payment: €11.90", { exact: true });
+      yield* asked(() => paid.waitFor());
       const row = page.getByRole("row").filter({ hasText: "Credit note G-7" });
       const leads = asked(() => row.getByRole("link", { name: "Open in the program: G-7" }).getAttribute("href"));
       assert.strictEqual(yield* leads, "https://app.lexware.de/g-7");
@@ -253,11 +260,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       Effect.gen(function* () {
         const page = yield* opened(yield* Office);
         const problems = listenTo(page);
-        const response = yield* answerTo(page, at("/api/staff/connections/mailingList/mailchimp"));
+        const response = yield* answerTo(page, at("/api/staff/connections/mailingList/brevo"));
         const { account } = yield* readConnection(yield* asked(() => response.text()));
         const now = yield* DateTime.now;
         const json = yield* Schema.encodeEffect(Schema.toCodecJson(AccountConnection))({
-          account: { ...account, settings: { audience: "a1b2c3d4e5" } },
+          account: { ...account, settings: { list: "7" } },
           standing: {
             ...wellAt(now),
             subscribers: {
@@ -277,7 +284,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
         });
         const ordered: Array<string> = [];
         yield* asked(() =>
-          page.route("**/api/staff/connections/mailingList/mailchimp", (route) => route.fulfill({ json })),
+          page.route("**/api/staff/connections/mailingList/brevo", (route) => route.fulfill({ json })),
         );
         yield* asked(() =>
           page.route("**/api/staff/mailing-lists/*/comparison", (route) => {
@@ -287,7 +294,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
         );
         yield* asked(() => page.setViewportSize(wide));
         yield* go(page, "/admin/connections/new?kind=mailingList");
-        yield* asked(() => page.getByRole("link", { name: "Set up: Mailchimp", exact: true }).click());
+        yield* asked(() => page.getByRole("link", { name: "Set up: Brevo", exact: true }).click());
         const row = page.getByRole("row").filter({ hasText: "lena@example.com" });
         yield* asked(() => row.getByText("This address looks fake.", { exact: true }).waitFor());
         yield* asked(() => row.getByRole("link", { name: "Lena Schmidt", exact: true }).waitFor());
@@ -296,7 +303,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
 
         yield* asked(() => page.getByRole("button", { name: "Compare now", exact: true }).click());
         yield* settled(page);
-        assert.deepStrictEqual(ordered, [at("/api/staff/mailing-lists/mailchimp/comparison")]);
+        assert.deepStrictEqual(ordered, [at("/api/staff/mailing-lists/brevo/comparison")]);
         assert.deepStrictEqual(problems, []);
       }).pipe(Effect.scoped),
   );
@@ -403,7 +410,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const save = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
       yield* asked(() => page.setViewportSize(wide));
       yield* go(page, "/admin/connections/gateway/stripe");
-      yield* asked(() => page.getByLabel("Secret key").fill("sk_test_1"));
+      yield* asked(() => page.getByLabel("Restricted key").fill("rk_test_1"));
       // Whoever enters no secret of the webhook has wsctl make one, unless the address is told by hand.
       yield* asked(() => page.getByText("Set up automatically at Stripe if the field below stays empty").waitFor());
       yield* asked(() => page.getByText("Set up manually", { exact: true }).click());

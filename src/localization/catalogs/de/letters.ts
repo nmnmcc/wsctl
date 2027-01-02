@@ -95,6 +95,10 @@ export const letters: LetterWords = {
     ServiceKept: `${service}, wird weitergeführt`,
     LastDayAhead: `${service}, letzter Tag {{endsOn}}`,
     CertificateEnding: `Zertifikat läuft ab, {{validUntil}}: ${service}`,
+    CertificateWanted: `Namen für ein Zertifikat benötigt: ${service}`,
+    CertificateProof: "Nachweis für ein Zertifikat benötigt: {{names}}",
+    CertificateIssued: "Zertifikat für {{names}}",
+    CertificateRefused: "Kein Zertifikat für {{names}}",
     ServiceEnded: `${service}, beendet`,
     ServiceDeletedSoon: `${service}, Löschen der Daten am {{until}}`,
     HoldingsGiven: "An ein anderes Kundenkonto übertragen: {{holdings}}",
@@ -277,6 +281,8 @@ export const letters: LetterWords = {
     metric: "Gemessen",
     name: "Name",
     nameservers: alike("Nameserver"),
+    names: "Namen",
+    website: "Website",
     network: "Netz",
     newAddress: "Neue Adresse",
     note: "Nummer",
@@ -378,6 +384,11 @@ export const letters: LetterWords = {
     former_methods:
       "Die Zahlungsmittel der Person, der das Konto bisher gehörte, sind gelöscht. Bis ein neues hinterlegt ist, wird nichts automatisch abgebucht.",
     goes_on: "Der Dienst läuft weiter, und sein Verbrauch wird berechnet.",
+    certificate_names: "Das Zertifikat wird ausgestellt, sobald wir wissen, für welche Namen es ist.",
+    certificate_proof:
+      "Die Zertifizierungsstelle will vor der Ausstellung sehen, dass die Namen Ihnen gehören. Wonach sie sucht, steht in Ihrem Kundenkonto.",
+    certificate_again:
+      "Die Zertifizierungsstelle hat den Antrag beendet. Das Zertifikat kann neu beantragt werden, auch für andere Namen oder mit einem anderen Nachweis.",
     certificate_due:
       "Die meisten Zertifikate werden früher von selbst erneuert. Nach dem Ablauf warnen Browser vor der Website.",
     held: "{{customer}} ist an dieser Anfrage nicht beteiligt. Nur das Team sieht die Nachricht, bis sie jemand freigibt.",

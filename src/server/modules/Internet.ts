@@ -6,7 +6,8 @@
  */
 import { connect } from "node:tls";
 
-import { NodeDns, NodeSocket } from "@effect/platform-node";
+import * as NodeDns from "@effect/platform-node/NodeDns";
+import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import { Array, Duration, Effect, Equal, Exit, HashMap, Layer, Option, pipe, Schema, Stream, String } from "effect";
 import type * as Digest from "effect/crypto/Digest";
 import { HttpClient, HttpClientRequest } from "effect/http";

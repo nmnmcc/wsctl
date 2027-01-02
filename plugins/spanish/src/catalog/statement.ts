@@ -13,6 +13,7 @@ export const statement: Messages["statement"] = {
   balance: "Saldo",
   inFavour: "Un saldo negativo es a su favor.",
   fee: (payment) => `Comisión por el pago ${payment}`,
+  spent: (supplier, description) => `${supplier}: ${description}`,
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
       format.list(invoices.map(({ invoice }) => invoice));

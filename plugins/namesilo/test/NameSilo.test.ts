@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, Registrar } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Registrars, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Option, String, Struct } from "effect";
+import { Array, Effect, Option, Record, String, Struct } from "effect";
 
 import { namesilo } from "../src/NameSilo.ts";
 
@@ -319,7 +319,8 @@ layer(database())("NameSilo", (it) => {
         ),
         contactAdd: ok("<contact_id>3</contact_id>"),
       });
-      yield* registrar.register({ ...registration, name: american, fields });
+      const asked = { remark: "1", USNC: "C12", fn: "Eve", EM: "eve@example.com", KEY: "other" };
+      yield* registrar.register({ ...registration, name: american, fields, parameters: asked });
       const parametersIn = Effect.fnUntraced(function* (wanted: string) {
         const [, parameters] = yield* Effect.fromOption(
           Array.findLast(yield* calls, ([command]) => command === wanted),
@@ -328,6 +329,9 @@ layer(database())("NameSilo", (it) => {
       });
       const added = yield* parametersIn("contactAdd");
       assert.deepStrictEqual([added["fn"], added["usnc"], added["usap"]], ["Ada", "C21", "P1"]);
+      // What the operator asks goes through, and changes nothing that is told anyway, whatever capitals it is written with.
+      assert.strictEqual(added["remark"], "1");
+      assert.deepStrictEqual(Array.intersection(Record.keys(added), ["USNC", "EM", "KEY"]), []);
       assert.strictEqual((yield* parametersIn("registerDomain"))["contact_id"], "3");
       yield* registrar.transfer({ ...arriving, name: american, fields, authCode: null });
       assert.strictEqual((yield* parametersIn("transferDomain"))["contact_id"], "3");

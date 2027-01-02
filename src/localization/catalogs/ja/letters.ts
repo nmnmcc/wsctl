@@ -95,6 +95,10 @@ export const letters: LetterWords = {
     ServiceKept: `サービスの継続：${service}`,
     LastDayAhead: `サービスの最終日 {{endsOn}}：${service}`,
     CertificateEnding: `証明書の有効期限 {{validUntil}}：${service}`,
+    CertificateWanted: `証明書の対象の名前のご入力：${service}`,
+    CertificateProof: "証明書のための所有の証明：{{names}}",
+    CertificateIssued: "{{names}} の証明書",
+    CertificateRefused: "{{names}} の証明書は発行されませんでした",
     ServiceEnded: `サービスの終了：${service}`,
     ServiceDeletedSoon: `データの削除日 {{until}}：${service}`,
     HoldingsGiven: "別のお客様への移管：{{holdings}}",
@@ -278,6 +282,8 @@ export const letters: LetterWords = {
     metric: "計測項目",
     name: "お名前",
     nameservers: alike("ネームサーバー"),
+    names: "対象の名前",
+    website: "ウェブサイト",
     network: "ネットワーク",
     newAddress: "新しいアドレス",
     note: "番号",
@@ -377,6 +383,10 @@ export const letters: LetterWords = {
     former_methods:
       "前の所有者のお支払い方法は削除されました。新しいお支払い方法が登録されるまで、自動決済は行われません。",
     goes_on: "サービスは継続し、使用分の料金が発生します。",
+    certificate_names: "対象の名前をご入力いただくと、証明書が発行されます。",
+    certificate_proof:
+      "認証局は、名前の所有を確認してから証明書を発行します。確認の対象はアカウントに表示されています。",
+    certificate_again: "認証局が申請を終了しました。別の名前や別の証明方法でも、もう一度申請できます。",
     certificate_due:
       "通常、証明書はこれより早く自動で更新されます。期限を過ぎると、サイトを開いた人にブラウザーが警告を表示します。",
     held: "{{customer}} はこのお問い合わせの参加者ではありません。許可されるまで、メッセージはスタッフにのみ表示されます。",

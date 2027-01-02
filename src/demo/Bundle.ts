@@ -4,10 +4,11 @@
  */
 import { gzipSync } from "node:zlib";
 
-import { Effect, Path, Record, String } from "effect";
+import { Effect, FileSystem, Path, Record, String } from "effect";
 import { build, type InlineConfig, type Plugin } from "vite";
 
 import { browsers } from "#style/Bundling";
+import * as Licenses from "#style/Licenses";
 
 const made = (config: InlineConfig) =>
   Effect.promise(() => build({ configFile: false, publicDir: false, base: "./", logLevel: "error", ...config }));
@@ -23,20 +24,25 @@ const packed = (): Plugin => ({
 });
 
 export const bundle = Effect.fn("Bundle.bundle")(function* (directory: string) {
+  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* path.fromFileUrl(new URL("./", import.meta.url));
+  const { folders, plugin } = Licenses.noting();
+  const plugins = [plugin];
 
   yield* made({
     root,
+    plugins,
     // A browser has no files, from which the server reads what it knows of countries.
     resolve: { alias: [{ find: /^\.\/Countries\.ts$/, replacement: path.join(root, "Countries.ts") }] },
     // The server renders every page. Their parts would be asked for one after the other, each over the network.
-    worker: { format: "es", plugins: () => [packed()], rolldownOptions: { output: { codeSplitting: false } } },
+    worker: { format: "es", plugins: () => [packed(), plugin], rolldownOptions: { output: { codeSplitting: false } } },
     build: { outDir: directory, emptyOutDir: false, target: browsers, chunkSizeWarningLimit: 4000 },
   });
   // A service worker rules over what lies below it, so that it is beside the page. Not every browser takes a module.
   yield* made({
     root,
+    plugins,
     build: {
       outDir: directory,
       emptyOutDir: false,
@@ -49,6 +55,7 @@ export const bundle = Effect.fn("Bundle.bundle")(function* (directory: string) {
   });
   // The same files as those of any installation. Some hosts leave out what begins with a dot.
   yield* Effect.promise(() =>
-    build({ logLevel: "error", build: { outDir: path.join(directory, "client"), manifest: "manifest.json" } }),
+    build({ logLevel: "error", plugins, build: { outDir: path.join(directory, "client"), manifest: "manifest.json" } }),
   );
+  yield* fs.writeFileString(path.join(directory, Licenses.licensesFile), yield* Licenses.text(folders));
 });

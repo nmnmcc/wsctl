@@ -295,15 +295,24 @@ const payerOf = Effect.fnUntraced(function* (ids: ReadonlyArray<InvoiceId>, gate
   return people.length === 1 ? (people[0] ?? null) : null;
 });
 
-const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Extract<Event, { _tag: "Paid" }>) {
+const bookPayment = Effect.fnUntraced(function* (
+  gateway: GatewayName,
+  { amount: told, ...event }: Extract<Event, { _tag: "Paid" }>,
+) {
   const { payableId, reference } = event;
+  if (Predicate.isString(told)) {
+    // Staff may have found out what it is worth, and have entered it.
+    return (yield* Ledger.isKnown(gateway, reference))
+      ? undefined
+      : yield* new Refused({ rule: "payment_worth_unknown", detail: told });
+  }
   const { currency, customer } = yield* Account;
   const invoices = yield* Payables.invoicesOf(payableId, customer.id);
   const [{ startedBy }] = invoices;
   const { amount, taken } =
-    event.amount.currency.code === currency.code
-      ? { amount: yield* Ledger.inAccountCurrency(event.amount), taken: undefined }
-      : yield* settled(gateway, payableId, event.amount);
+    told.currency.code === currency.code
+      ? { amount: yield* Ledger.inAccountCurrency(told), taken: undefined }
+      : yield* settled(gateway, payableId, told);
   const inBooks = (money: Money) =>
     taken === undefined ? Ledger.inAccountCurrency(money) : Ledger.inCurrencyOf({ amount, ...taken }, money);
   const payment = {
@@ -325,9 +334,9 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
         payment,
         true,
       );
-  if (Predicate.isNotNull(event.kept)) {
-    yield* keep(gateway, event.kept, { userId: yield* payerOf(ids, gateway) });
-  }
+  return Predicate.isNull(event.kept)
+    ? undefined
+    : yield* keep(gateway, event.kept, { userId: yield* payerOf(ids, gateway) });
 });
 
 /** Tells the customer that a payment takes some days, or that it did not go through. */
@@ -1091,7 +1100,9 @@ const bookTold = Effect.fnUntraced(function* (gateway: GatewayName, event: Event
       referenceOf(event),
       ...(money === null
         ? []
-        : [Amount.format(money.amount.amount, money.amount.currency.decimals), money.amount.currency.code]),
+        : Predicate.isString(money.amount)
+          ? [money.amount]
+          : [Amount.format(money.amount.amount, money.amount.currency.decimals), money.amount.currency.code]),
     ],
     " ",
   );

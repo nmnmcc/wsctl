@@ -106,6 +106,7 @@ type Plain = Extract<
   | "member"
   | "metric"
   | "name"
+  | "names"
   | "nameservers"
   | "network"
   | "note"
@@ -148,6 +149,7 @@ type Plain = Extract<
   | "license"
   | "validUntil"
   | "version"
+  | "website"
 >;
 
 /** The values that are made of more than one fact. */
@@ -184,7 +186,10 @@ export type Said =
   | "books_stay"
   | "new_server"
   | "blocked"
+  | "certificate_again"
   | "certificate_due"
+  | "certificate_names"
+  | "certificate_proof"
   | "closed"
   | "closes"
   | "change_again"
@@ -501,6 +506,10 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceKept: [rows("service", maybe("renewsOn")), link],
   LastDayAhead: [rows("service", "endsOn", maybe("deletedOn"), maybe("plans")), link],
   CertificateEnding: [rows("service", "validUntil"), say("certificate_due"), link],
+  CertificateWanted: [say("certificate_names"), rows("service"), link],
+  CertificateProof: [say("certificate_proof"), rows("service", "names"), link],
+  CertificateIssued: [rows("service", "names", maybe("website")), link],
+  CertificateRefused: [say("certificate_again"), rows("service", "names"), link],
   ServiceEnded: [rows("service", maybe("deletedOn"))],
   DeletionAhead: [rows("service", "deletedOn", "invoice", "balance"), link],
   ServiceDeletedSoon: [rows("service", "deletedOn"), link],
@@ -517,7 +526,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],
   DomainOfferDeclined: [rows("invited", "domain")],
   TransferCodeSent: [rows("domain", "linkUntil"), say("code_shown"), link],
-  DomainOrdered: [plain("{{items}}"), link],
+  DomainOrdered: [plain("{{items}}"), rows("linkUntil"), link],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
     link,

@@ -79,16 +79,12 @@ describe("The templates of mails", () => {
 
   it("name what each mail is about in its subject", () => {
     for (const { at, draft, name } of all) {
-      const needed = Array.filter(["invoice", "order", "quote", "domain"] as const, (variable) =>
-        // The invoice for a domain or a service is only among the values.
-        Array.contains<Variable>(
-          variable === "invoice" &&
-            Array.some(["domain", "product"] as const, (own) => Array.contains<Variable>(facts[name], own))
-            ? []
-            : facts[name],
-          variable,
-        ),
-      );
+      const has = (fact: Variable) => Array.contains<Variable>(facts[name], fact);
+      const needed = Array.filter(["invoice", "order", "quote", "domain", "names"] as const, (variable) => {
+        // The invoice for a domain or a service is only among the values, as is the domain of a service for other names.
+        if (variable === "invoice" && (has("domain") || has("product"))) return false;
+        return has(variable) && !(variable === "domain" && has("names"));
+      });
       for (const variable of needed) assert.include(fill(draft.subject, marks), marks[variable], at);
     }
   });

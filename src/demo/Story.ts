@@ -10,6 +10,7 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Agreed } from "#domain/Discount";
+import { ExpenseInput } from "#domain/Expenses";
 import { AccountInput } from "#domain/Modules";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueInput } from "#domain/NetworkIssues";
 import { Placement } from "#domain/Orders";
@@ -26,7 +27,7 @@ import { type Browser, given, open, signIn } from "./Browser.ts";
 import * as Company from "./Company.ts";
 import * as Debits from "./Debits.ts";
 import { Channels, Elsewhere, pay, putEarlier, question, scan, suspiciousAt } from "./Elsewhere.ts";
-import { furnish, people, placeHosting, signUp, staffEmail, unwanted } from "./Sample.ts";
+import { furnish, people, placeHosting, signUp, staffEmail, unwanted, written } from "./Sample.ts";
 import { passDay, settled, wait } from "./Time.ts";
 import { World } from "./World.ts";
 
@@ -273,7 +274,7 @@ const connect = Effect.fnUntraced(function* (office: Browser) {
         keepMethods: true,
         // The demo has no form of Stripe, which would need Stripe itself.
         publishableKey: "",
-        secretKey: Redacted.make("played"),
+        restrictedKey: Redacted.make("rk_played"),
         webhookSecret: Redacted.make("played"),
       },
     }),
@@ -682,6 +683,54 @@ const contest = Effect.fnUntraced(function* ({ staff: { staffBilling } }: Browse
   yield* settled;
 });
 
+/** Enters what the company has paid: the racks of each month, by the e-invoice for them, and the licences of its panels. */
+const spend = Effect.fnUntraced(function* ({ staff: { expenses, supplierInvoices } }: Browser) {
+  const { entries } = yield* supplierInvoices.list({ query: {} });
+  const today = yield* Company.today;
+  const paid = Array.filter(Array.reverse(entries), ({ issuedOn }) => CalendarDate.addDays(issuedOn, 5) <= today);
+  yield* Effect.forEach(
+    paid,
+    ({ id, issuedOn, number, supplier, total }) =>
+      Effect.gen(function* () {
+        const paidOn = CalendarDate.addDays(issuedOn, 5);
+        const common = {
+          paidOn,
+          currency: total.currency.code,
+          account: null,
+          note: "",
+          gateway: { other: "Bank transfer" },
+        };
+        yield* expenses.add({
+          payload: yield* written(ExpenseInput, {
+            ...common,
+            supplier: supplier.name,
+            description: "Racks and power",
+            reference: number,
+            amount: total.amount,
+            tax: 0,
+            supplierInvoiceId: id,
+          }),
+        });
+        yield* expenses.add({
+          payload: yield* written(
+            ExpenseInput,
+            {
+              ...common,
+              supplier: "Paneldepot GmbH",
+              description: "Licences of the control panels",
+              reference: `PD-${issuedOn}`,
+              amount: 53_55,
+              tax: 8_55,
+              supplierInvoiceId: null,
+            },
+            [new File(["The demo has no real invoice here.\n"], `PD-${issuedOn}.txt`, { type: "text/plain" })],
+          ),
+        });
+      }),
+    { discard: true },
+  );
+});
+
 /** Takes in a mail for the desk. */
 const takeIn = (letter: string) => Inbound.receive(Stream.succeed(new TextEncoder().encode(letter)));
 
@@ -710,6 +759,7 @@ export const live = Effect.gen(function* () {
     }),
   );
   yield* tidyUp(office);
+  yield* spend(office);
   yield* reconsider(office);
   yield* announce(office);
   yield* Bank.puzzle(office);

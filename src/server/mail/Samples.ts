@@ -203,6 +203,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     member: sample.customer,
     message: sample.message,
     metric: messages.vocabulary.metric.traffic,
+    names: "example.com",
     nameservers: listed(["ns1.example.net", "ns2.example.net"], Array.join("\n")),
     network: "203.0.113.10",
     note: write(settings.creditNoteNumbers ?? settings.invoiceNumbers, 1025, today),
@@ -283,6 +284,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     validUntil: format.day(addDays(today, 30)),
     version: "2.1",
     view: messages.vocabulary.invoiceStatus.unpaid,
+    website: "example.com",
     withdrawal: messages.document.withdrawal.confirmed(messages.document.withdrawal.request),
   } satisfies FactsFor<Exclude<Variable, (typeof common)[number]>>;
 });

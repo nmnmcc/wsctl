@@ -260,6 +260,13 @@ export const catalog: StaffTexts["catalog"] = {
     panel: "Panel",
     noPanel: "Keines, Einrichtung durch Mitarbeitende",
     nothing: "Keines, nichts einzurichten",
+    supplier: "Zertifikatsanbieter",
+    certificate: "Zertifikat",
+    certificateFrom: (name) => `Zertifikat, bestellt bei ${name}`,
+    certificateNames: ({ included, most }) =>
+      most === null
+        ? `Enthaltene Namen: ${included}`
+        : `Enthaltene Namen: ${included}. Weitere über die Menge, bis zu ${most}`,
     whereabouts: "Server und Paket",
     sought: "Name, Paket",
     license: "Lizenzschlüssel für Software",

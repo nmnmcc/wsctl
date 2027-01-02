@@ -58,6 +58,7 @@ export type {
   Panel,
   Archive,
   PanelBackups,
+  PanelCertificates,
   PanelDriver,
   PanelMail,
   PanelRedirects,
@@ -70,6 +71,7 @@ export type {
   Reached,
   RestoreState,
   Server,
+  WebsiteCertificate,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";
 export { forwardsIn, mailboxIn, type Retargeted, retargeted, type Targets } from "#server/modules/panels/Forwards";

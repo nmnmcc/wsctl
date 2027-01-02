@@ -1,13 +1,16 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref, String, Struct } from "effect";
+import { Array, Effect, HashMap, Ref, Schema, String, Struct } from "effect";
 
+import { DataPart, openParts, partsOf } from "#domain/CustomerData";
 import type { CustomerId, OrderId } from "#domain/Ids";
 import { ModuleName } from "#domain/Modules";
 import { nothingCounts, type SignalWeights } from "#domain/OrderSignals";
 import { CountryCode } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
+import * as CustomerData from "#server/CustomerData";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Documents from "#server/documents/Documents";
 import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
 import type { Assessment } from "#server/modules/Assessor";
@@ -216,6 +219,29 @@ layer(World.layer, { buildPerTest: true })("An order that a service assesses", (
       yield* on(placed.id, Acceptance.accept(placed.id));
       yield* World.work;
       assert.deepStrictEqual((yield* now(placed.id)).things, ["active", "active", "active"]);
+    }),
+  );
+
+  test.effect("is told apart from all else that is kept, as its service can forbid to tell the customer", () =>
+    Effect.gen(function* () {
+      yield* inUse;
+      yield* says(suspicious);
+      const { id } = yield* World.addCustomer();
+      yield* order(id);
+      yield* World.work;
+      const copyOf = Effect.fnUntraced(function* (parts: ReadonlyArray<DataPart>) {
+        const { content } = yield* World.onAccount(id, CustomerData.file(parts));
+        const { printable } = yield* World.onAccount(id, Documents.dataSheet(parts));
+        return [new TextDecoder().decode(content), yield* Schema.encodeEffect(World.Printed)(printable)] as const;
+      });
+      const [file, sheet] = yield* copyOf(Array.filter(DataPart.literals, (part) => part !== "assessments"));
+      for (const said of ["The address is anonymous", "r-2", "OrderAssessed"]) assert.notInclude(file, said);
+      assert.notInclude(sheet, "91 of 100");
+      const [itself, printed] = yield* copyOf(["assessments"]);
+      for (const said of ["The address is anonymous", "r-2", "OrderAssessed"]) assert.include(itself, said);
+      assert.include(printed, "91 of 100");
+      assert.deepStrictEqual(partsOf({}), openParts);
+      assert.notInclude(openParts, "assessments");
     }),
   );
 

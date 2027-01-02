@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { DisputeId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { Unvalued } from "./MoneyMoved.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { Line } from "./Text.ts";
 
@@ -22,7 +23,8 @@ export const FoundMovement = Schema.Struct({
   kind: Schema.Literals(["Paid", "Refunded", "Disputed"]),
   /** What the provider calls it. */
   reference: Schema.String,
-  amount: Money,
+  /** What came in the words of the provider, such as `0.0015 BTC`, if it does not know what that is worth. */
+  amount: Schema.Union([Money, Unvalued]),
   /** Nothing if the books do not have it, or not as it stands now. */
   booked: Schema.NullOr(BookedAs),
 });

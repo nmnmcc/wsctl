@@ -29,6 +29,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} Std. zu ${rate})`,
+  done: (day, what) => `${day}: ${what}`,
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – Einrichtungsgebühr`,
@@ -151,6 +152,8 @@ export const records: Messages["records"] = {
   taxService: "Steuerdienst",
   invoiceSystem: "nationales Rechnungssystem",
   mailingList: "Newsletter-Programm",
+  exporter: "Format für Buchhaltungsdateien",
+  certificateSupplier: "Zertifikatsanbieter",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",
@@ -202,6 +205,7 @@ export const records: Messages["records"] = {
   ticketStatus: "Status für Anfragen",
   tld: "Domainendung",
   trackingLink: "Tracking-Link",
+  formerAddress: "alter Link",
   bundle: "Bundle",
   user: "Person",
 };
@@ -353,6 +357,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Rechnung ${number} in ${program} erfasst`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} zu Rechnung ${number} in ${program} erfasst`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `Zahlung ${reference} für Rechnung ${number} in ${program} erfasst: ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `Rechnung ${number} bei ${system}: ${vocabulary.clearanceState[state]}`
@@ -408,6 +414,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `Postfach ${address} von Dienst ${service} geändert`,
   MailboxRemoved: ({ service, address }) => `Postfach ${address} von Dienst ${service} gelöscht`,
   SiteForwardsChanged: ({ service }) => `Weiterleitungen von Dienst ${service} geändert`,
+  CertificateOrdered: ({ names, service }) => `Zertifikat für ${format.list(names)} beantragt: ${service}`,
+  CertificateIssued: ({ names, service }) => `Zertifikat für ${format.list(names)} ausgestellt: ${service}`,
+  CertificateInstalled: ({ names, service }) => `Zertifikat für ${format.list(names)} installiert: ${service}`,
+  CertificateRefused: ({ names, service }) => `Zertifikat für ${format.list(names)} nicht ausgestellt: ${service}`,
+  CertificateGivenUp: ({ names, service }) => `Zertifikat für ${format.list(names)} zurückgezogen: ${service}`,
+  CertificateKeyShown: ({ names, service }) =>
+    `Schlüssel des Zertifikats für ${format.list(names)} angesehen: ${service}`,
   SiteBackupOrdered: ({ service }) => `Sicherung von Dienst ${service} angefordert`,
   SiteBackupFailed: ({ service }) => `Sicherung von Dienst ${service} fehlgeschlagen`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
@@ -531,6 +544,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Link zum Transfercode der Domain ${format.host(domain)} an ${to} zurückgezogen`,
   DomainOrderSent: ({ domain, to, work }) =>
     `Auftrag an ${to} gesendet: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `${to} hat den Transfercode der Domain ${format.host(domain)} über den Link eines Auftrags abgerufen`,
   DomainOrderDone: ({ by, domain, work }) =>
     `${by} hat einen Auftrag erledigt: ${vocabulary.leftWork[work](format.host(domain))}`,
   DomainOrderDeclined: ({ by, domain, reason, work }) =>
@@ -605,6 +620,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Abrechnungsposten „${billable}“ geändert: ${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `Abrechnungsposten „${billable}“ beendet`,
   BillableDeleted: ({ billable }) => `Abrechnungsposten „${billable}“ gelöscht`,
+  ExpenseAdded: ({ amount, expense, supplier }) =>
+    `Ausgabe „${expense}“ bei ${supplier} erfasst: ${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) =>
+    `Ausgabe „${expense}“ bei ${supplier} geändert: ${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) =>
+    `Ausgabe „${expense}“ bei ${supplier} gelöscht: ${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `${file} zur Ausgabe „${expense}“ hinzugefügt`,
+  ExpenseFileRemoved: ({ expense, file }) => `${file} aus der Ausgabe „${expense}“ gelöscht`,
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

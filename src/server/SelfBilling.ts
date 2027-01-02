@@ -105,7 +105,7 @@ export const issue = Effect.fn("SelfBilling.issue")(function* (
     recipient: Issuing.sellerOf(settings, language),
     charges: totals.charges,
     reverseCharge: taxes.reverseCharge,
-    electronic: yield* Electronic.ofSelfBilling({ number, supplier, taxes, totals, days }),
+    electronic: yield* Electronic.ofSelfBilling({ payoutId, number, supplier, taxes, totals, days }),
   });
   return { isBilled: true, total: totals.total };
 });

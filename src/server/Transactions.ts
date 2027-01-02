@@ -68,7 +68,7 @@ const tell = Effect.fnUntraced(function* (_tag: "PaymentRecorded" | "PayoutRecor
 type Worded<A extends { readonly gateway: MoneyWay }> = Omit<A, "gateway"> & { readonly gateway: string };
 
 /** The way as the books have it. Whoever names a provider means one that there is, or the one that they have already. */
-const inWords = Effect.fnUntraced(function* (way: MoneyWay, former?: string) {
+export const wayInWords = Effect.fnUntraced(function* (way: MoneyWay, former?: string) {
   const name = nameOfWay(way);
   if (Predicate.isString(way) && name !== former) yield* requireProvider(way);
   return name;
@@ -89,7 +89,7 @@ const bookReceived = Effect.fnUntraced(function* ({ asCredit, invoices, notify, 
 });
 
 export const receive = Effect.fn("Transactions.receive")(function* ({ gateway, ...money }: MoneyIn) {
-  return yield* bookReceived({ ...money, gateway: yield* inWords(gateway) });
+  return yield* bookReceived({ ...money, gateway: yield* wayInWords(gateway) });
 });
 
 /** Books money that was paid to the customer for no invoice. */
@@ -101,7 +101,7 @@ const bookPaidOut = Effect.fnUntraced(function* ({ fromCredit, notify, ...paymen
 });
 
 export const payOut = Effect.fn("Transactions.payOut")(function* ({ gateway, ...money }: MoneyOut) {
-  return yield* bookPaidOut({ ...money, gateway: yield* inWords(gateway) });
+  return yield* bookPaidOut({ ...money, gateway: yield* wayInWords(gateway) });
 });
 
 /** Books money that has arrived for one invoice. What it does not need becomes credit, as does all of it if it is paid. */
@@ -158,7 +158,7 @@ export const edit = Effect.fn("Transactions.edit")(function* (
 ) {
   const writer = yield* Writer;
   const found = yield* Ledger.movementOf(id);
-  const input = { ...noted, gateway: yield* inWords(gateway, found.gateway) };
+  const input = { ...noted, gateway: yield* wayInWords(gateway, found.gateway) };
   yield* Ledger.checkReference(input);
   const { note, paidOn } = input;
   const reference = referenceOf(found, input);
@@ -200,7 +200,7 @@ const putRight = Effect.fnUntraced(function* (id: TransactionId, input: Transact
   const writer = yield* Writer;
   const { asCredit, amount, gateway, invoices, notify, ...rest } = input;
   const found = yield* Ledger.movementOf(id);
-  const noted = { ...rest, gateway: yield* inWords(gateway, found.gateway) };
+  const noted = { ...rest, gateway: yield* wayInWords(gateway, found.gateway) };
   const isOut = found.amount < 0;
   const isNoted = Predicate.isNotNull(found.adminId);
   const isHanded = isNoted && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0;
@@ -301,8 +301,9 @@ type Columns = Pick<
   "amount" | "customerId" | "gateway" | "id" | "paidOn" | "reference" | "strikeOf"
 >;
 
-/** How much of some money went back to whoever paid it, which is what is not left of it. */
-const returnedOf = (money: Ledger.Booked) => Amount.subtract(money.amount, Ledger.leftOf(money).total);
+/** How much of some money went again with what is booked against it. */
+const goneWith = (booked: ReadonlyArray<Pick<Ledger.Booked, "amount">>) =>
+  Amount.negate(Amount.sumAll(Array.map(booked, Struct.get("amount"))));
 
 /** What makes that money is in a state. */
 const states = Effect.map(
@@ -466,7 +467,8 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
       ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck"]),
       kind: kindOf(transaction),
       amount: { amount: transaction.amount, currency: customer.money },
-      returned: { amount: returnedOf(transaction), currency: customer.money },
+      refunded: { amount: goneWith(transaction.refunds), currency: customer.money },
+      struck: { amount: goneWith(transaction.strikes), currency: customer.money },
       fee: { amount: transaction.fee, currency: customer.money },
       dispute: disputeAmong(disputes, customer.money),
       invoices: Array.map(transaction.allocations, Struct.get("invoice")),
@@ -537,7 +539,8 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     ]),
     kind,
     amount: { amount, currency },
-    returned: { amount: returnedOf(standing), currency },
+    refunded: { amount: goneWith(standing.refunds), currency },
+    struck: { amount: goneWith(standing.strikes), currency },
     fee: { amount: fee, currency },
     dispute: disputeAmong(found.disputes, currency),
     customer,

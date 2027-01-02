@@ -10,7 +10,7 @@ import { inquiry, operation } from "../Operation.ts";
 export const DomainOrdersLive = HttpApiBuilder.group(Api, "domainOrders", (handlers) =>
   handlers.handleAll({
     view: ({ params }) => inquiry(DomainOrders.view(params.token)),
-    code: ({ params }) => Effect.map(inquiry(DomainOrders.code(params.token)), (code) => ({ code })),
+    code: ({ params }) => Effect.map(operation(DomainOrders.code(params.token)), (code) => ({ code })),
     settle: ({ params, payload }) => operation(DomainOrders.settle(params.token, payload)),
   }),
 );

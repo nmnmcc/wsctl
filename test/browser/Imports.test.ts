@@ -23,6 +23,9 @@ const hosting = csv(
   "id,customer,product,status,cycle,recurringAmount,registeredOn,paidUntil",
   "10,1,Basic 5 GB,Active,Monthly,10.00,01.04.2021,01.01.2031",
 );
+/** Of two invoices that wsctl would write until the last day, the other system has written one. */
+const invoices = csv("invoices.csv", "id,customer,number,status,issuedOn,total", "1,1,2030-1,Unpaid,18.12.2030,10.00");
+const lines = csv("lines.csv", "invoice,description,amount,service", "1,Basic 5 GB,10.00,10");
 const plan = { ...csv("import.json", '{"source": "old-panel", "days": "dmy"}'), mimeType: "application/json" };
 
 layer(services, {
@@ -72,6 +75,20 @@ layer(services, {
       const wrong = [...(yield* strays(page)), ...(yield* obstacles(page)), ...(yield* cutOff(page))];
       assert.deepStrictEqual(wrong, []);
       yield* tried("Nothing rejected");
+
+      // Both systems invoice the same days, before anything is done in earnest.
+      const both = main
+        .locator("section.card")
+        .filter({ has: page.getByRole("heading", { name: "Days with both systems" }) });
+      yield* asked(() => both.getByLabel("Files from", { exact: true }).fill("2030-12-01"));
+      yield* asked(() => both.getByLabel("Later files from").fill("2031-01-31"));
+      yield* asked(() => both.locator("input[type=file]").first().setInputFiles([invoices]));
+      yield* asked(() => both.locator("input[type=file]").last().setInputFiles([lines]));
+      yield* asked(() => both.getByRole("button", { name: "Compare" }).click());
+      yield* asked(() =>
+        both.getByRole("row").filter({ hasText: "Kim Lee" }).filter({ hasText: "No invoice" }).waitFor(),
+      );
+      assert.deepStrictEqual([...(yield* strays(page)), ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
 
       yield* asked(() => main.getByRole("button", { name: "Import", exact: true }).click());
       const doubt = page.getByRole("alertdialog", { name: "Import 3 records" });

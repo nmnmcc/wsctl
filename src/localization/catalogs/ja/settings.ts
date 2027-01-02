@@ -37,6 +37,7 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "会社の住所" },
     companyAddressAbroad: { label: "住所のローマ字表記", help: "ほかの言語で読む方に表示" },
     companyTaxId: { label: "税務上の登録番号" },
+    taxNumbers: { label: "ほかの国の税務上の登録番号", help: "その国の税を課す請求書に記載" },
     language: { label: "既定の言語" },
     offeredLanguages: { label: "顧客向けの言語", help: "既定の言語は常に含まれます" },
     footerLinks: { label: "各ページ下部のリンク" },
@@ -87,6 +88,7 @@ export const settings: Messages["settings"] = {
     debitNoteNumbers: { label: "追加請求書の番号" },
     selfBillingNumbers: { label: "仕入明細書の番号" },
     invoiceDaysBefore: { label: "更新の請求書を発行する時期" },
+    hourlyRate: { label: "時間単価" },
     onlyOneUnpaid: {
       label: "未払いの請求書はサービスごとに 1 件",
       help: "未払いの請求書がある間は次の請求書を発行せず、支払い後に続けて発行します",
@@ -260,7 +262,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "お客様の強制ログアウト（日）" },
 
     projects: { label: "プロジェクト" },
-    projectRate: { label: "時間単価" },
     projectsShown: { label: "顧客へのプロジェクトの表示" },
     affiliates: { label: "アフィリエイトプログラム" },
     commission: { label: "報酬" },

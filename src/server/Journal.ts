@@ -7,36 +7,21 @@
  * what was only noted. Credit moves between what customers owe and what they
  * have paid in advance. Commission is an expense on the day on which an
  * affiliate gets it, be it as credit or as money.
- *
- * DATEV takes the format that it describes for a batch of postings
- * (Buchungsstapel). Its revenue accounts take the tax out by themselves, so
- * they get what a document charges with its tax, and a document with two taxes
- * cannot be told to them. Its file has only what is booked in euros, as an
- * exchange rate of today is none of the day of a payment. Whoever takes the file
- * can read what it lacks, and why.
  */
 import { sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Number, Option, pipe, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Schema, Stream } from "effect";
 
 import * as Amount from "#domain/Amount";
-import {
-  Batch,
-  type BooksFilter,
-  type BooksPart,
-  type BooksView,
-  journalColumns,
-  mostOmissions,
-  Omission,
-} from "#domain/Books";
+import { type BooksFilter, type BooksPart, journalColumns, Omission } from "#domain/Books";
 import { CalendarDate } from "#domain/CalendarDate";
 import { CreditReason } from "#domain/Credit";
 import { Refused } from "#domain/Errors";
 import { memberStates } from "#domain/EuropeanUnion";
-import { InvoiceId } from "#domain/Ids";
+import { BookedId, InvoiceId } from "#domain/Ids";
 import { Taken } from "#domain/Payments";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
-import { type BookAccounts, companyCountry, type Datev } from "#domain/Settings";
+import { AccountNumber, type BookAccounts, companyCountry, DebtorNumber } from "#domain/Settings";
 import { type Span, spanOf } from "#domain/Spans";
 import * as TaxId from "#domain/TaxId";
 import { CountryCode, CurrencyCode } from "#domain/Text";
@@ -49,7 +34,8 @@ import * as Modules from "./Modules.ts";
 import { asked, Office } from "./Operation.ts";
 import { type Reads, type Wording, wordingFor } from "./Wording.ts";
 
-const { affiliates, booksHanded, creditEntries, currencies, customers, invoices, payouts, selfBillings } = tables;
+const { affiliates, booksHanded, creditEntries, currencies, customers, expenses, invoices, payouts, selfBillings } =
+  tables;
 
 const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
 
@@ -99,10 +85,23 @@ const What = Schema.TaggedUnion({
     reverseCharge: Schema.Boolean,
     becameCredit: Schema.Boolean,
   },
+  /** What the operator has paid, with the tax in it. */
+  Spent: {
+    supplier: Schema.String,
+    description: Schema.String,
+    reference: Schema.String,
+    gateway: Schema.String,
+    total: Amount.Amount,
+    tax: Amount.Amount,
+    account: Schema.optionalKey(AccountNumber),
+  },
 });
 
 export const Booked = Schema.Struct({
+  id: BookedId,
   day: CalendarDate,
+  /** The number of the customer. What the operator has paid belongs to none. */
+  customer: Schema.NullOr(Schema.Int),
   what: What,
   currency: Schema.Struct({ code: CurrencyCode, decimals: Schema.Int }),
   /** Why DATEV cannot be told of it, or nothing. */
@@ -112,8 +111,13 @@ export type Booked = typeof Booked.Type;
 
 const decodeBooked = Schema.decodeUnknownEffect(Schema.Struct({ entry: Booked }));
 
+/** An entry of `bookings` as `Booked` has it. */
+export const bookedAs = sql`jsonb_build_object('id', bookings.id, 'day', bookings.day::text,
+  'customer', bookings.customer_number, 'what', bookings.what, 'currency', bookings.currency,
+  'omission', bookings.omission)`;
+
 /** The days that are asked about, and which entries of them. */
-interface Asked extends Span {
+export interface Asked extends Span {
   readonly part?: BooksPart | undefined;
 }
 
@@ -129,13 +133,14 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
   const { settings } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
   return sql`${documents(null)}, ${movements(null)}, bookings as (
-      select booked.day, booked.id, booked.customer_id, booked.what, ${booksHanded.handoverId} as handover_id,
+      select booked.day, booked.id, booked.customer_id, ${customers.number} as customer_number, booked.what,
+        ${booksHanded.handoverId} as handover_id,
         jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals}) as currency,
         case when ${currencies.code} <> 'EUR' then 'currency'
           when jsonb_path_exists(booked.what, '$.charges[*] ? (@.level == 2 && @.amount != 0)') then 'two_taxes'
           end as omission
       from (
-        select documents.day, documents.id, documents.customer_id, jsonb_strip_nulls(jsonb_build_object(
+        select documents.day, documents.id, documents.customer_id, null as currency, jsonb_strip_nulls(jsonb_build_object(
           '_tag', documents.kind, 'invoiceId', documents.invoice_id, 'invoice', documents.invoice,
           'note', documents.note, 'total', documents.total, 'charges', documents.charges,
           'funds', documents.funds, 'untaxed', documents.untaxed, 'reverseCharge', ${invoices.reverseCharge},
@@ -145,13 +150,13 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
         -- What only sells credit charges nothing.
         where documents.total <> documents.funds or documents.untaxed <> 0
         union all
-        select day, id, customer_id, jsonb_strip_nulls(jsonb_build_object(
+        select day, id, customer_id, null, jsonb_strip_nulls(jsonb_build_object(
           '_tag', kind, 'invoices', invoices, 'reference', reference, 'gateway', gateway, 'amount', amount,
           'fee', fee, 'allocated', allocated, 'credited', credited, 'taken', taken
         ))
         from movements
         union all
-        select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id}, ${creditEntries.customerId},
+        select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id}, ${creditEntries.customerId}, null,
           case when ${creditEntries.invoiceId} is null
             then jsonb_build_object('_tag', 'Granted', 'reason', ${creditEntries.reason}, 'amount', ${creditEntries.amount})
             else jsonb_build_object('_tag', 'Moved', 'invoice', coalesce(${invoices.number}, ''),
@@ -162,7 +167,7 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
         where (${creditEntries.invoiceId} is not null or ${grants(null)})
           and ${isOwnCredit} and ${creditEntries.reason} ->> '_tag' <> 'Commission'
         union all
-        select ${payouts.paidOn}, ${payouts.id}, ${affiliates.customerId}, jsonb_build_object(
+        select ${payouts.paidOn}, ${payouts.id}, ${affiliates.customerId}, null, jsonb_build_object(
           '_tag', 'Commissioned', 'reference', coalesce(${selfBillings.number}, ${payouts.reference}, ''),
           'total', ${payouts.amount} + bill.tax, 'tax', bill.tax,
           'reverseCharge', coalesce(${selfBillings.reverseCharge}, false), 'becameCredit', ${payouts.reference} is null
@@ -171,26 +176,32 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
         join ${affiliates} on ${affiliates.id} = ${payouts.affiliateId}
         left join ${selfBillings} on ${selfBillings.payoutId} = ${payouts.id}
         cross join lateral (select taxes_of(coalesce(${selfBillings.charges}, '[]')) as tax) as bill
+        union all
+        select ${expenses.paidOn}, ${expenses.id}, null, ${expenses.currency}, jsonb_strip_nulls(jsonb_build_object(
+          '_tag', 'Spent', 'supplier', ${expenses.supplier}, 'description', ${expenses.description},
+          'reference', ${expenses.reference}, 'gateway', ${expenses.gateway}, 'total', ${expenses.amount},
+          'tax', ${expenses.tax}, 'account', ${expenses.account}
+        ))
+        from ${expenses}
       ) as booked
-      join ${customers} on ${customers.id} = booked.customer_id
-      join ${currencies} on ${currencies.code} = ${customers.currency}
+      left join ${customers} on ${customers.id} = booked.customer_id
+      join ${currencies} on ${currencies.code} = coalesce(booked.currency, ${customers.currency})
       left join ${booksHanded} on ${booksHanded.entryId} = booked.id
       where booked.day between ${from}::date and ${until}::date and ${isAsked(part)}
     )`;
 });
 
 /** What was booked on the days of a span, in the order in which it was written. */
-const bookedIn = Effect.fnUntraced(function* (span: Asked) {
+export const bookedIn = Effect.fnUntraced(function* (span: Asked) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* bookings(span)}
-      select jsonb_build_object('day', day::text, 'what', what, 'currency', currency, 'omission', omission) as entry
-      from bookings order by day, id`),
+      select ${bookedAs} as entry from bookings order by day, id`),
   );
   return yield* Effect.forEach(rows, (row) => Effect.map(Effect.orDie(decodeBooked(row)), ({ entry }) => entry));
 });
 
-/** What DATEV asks of revenue that is taxed in another country of the European Union. */
+/** What programs ask of revenue that is taxed in another country of the European Union. */
 interface Abroad {
   /** The code of the country, or the number of the buyer, who owes the tax. */
   readonly place: string;
@@ -209,6 +220,8 @@ export interface Posting {
   readonly amount: Amount.Amount;
   readonly currency: Booked["currency"];
   readonly abroad: Abroad | null;
+  /** What is booked, if that is a document of wsctl: an invoice or a note. */
+  readonly issued: BookedId | null;
 }
 
 /** A posting whose amount is never negative: what would be, goes the other way. */
@@ -235,6 +248,15 @@ interface Taxed extends Revenue {
   readonly tax: string;
 }
 
+/**
+ * The account of what a customer owes: one of their own if customers have such, and otherwise that of all. It also is that
+ * of all for whoever comes after the last number that is of customers.
+ */
+export const owedOn = ({ debtors, receivable }: BookAccounts, customer: number | null): string => {
+  const own = debtors === undefined || customer === null ? "" : `${globalThis.Number(debtors) + customer}`;
+  return Schema.is(DebtorNumber)(own) && own.length === debtors?.length ? own : receivable;
+};
+
 /** The account for revenue that is taxed at a rate and sold to a country. One for that country comes before one for any. */
 export const revenueAt = ({ revenue }: BookAccounts, rate: Rate.Rate, country: CountryCode | null) => {
   const ofRate = Array.filter(revenue, (each) => each.rate === rate);
@@ -254,7 +276,9 @@ const revenueAccount = Effect.fnUntraced(function* (
   const isAbroad = (country: CountryCode) =>
     Array.contains(memberStates, country) && country !== companyCountry(settings);
   if (document.reverseCharge) {
-    const buyer = Option.filter(TaxId.read(document.taxId), ({ country }) => isAbroad(country));
+    const buyer = Option.filter(TaxId.read(document.taxId, document.country ?? null), ({ country }) =>
+      isAbroad(country),
+    );
     const abroad = Option.map(buyer, ({ text }): Abroad => ({ place: text, rate: null }));
     return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad), tax: accounts.tax } satisfies Taxed;
   }
@@ -316,18 +340,20 @@ const moneyAccount = (accounts: BookAccounts, gateway: string) => accounts.money
 /** The postings of what was booked. Those of nothing are left out. */
 export const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, messages }: Words) => {
   const change = messages.statement.change(format);
-  return ({ currency, day, what }: Booked): Effect.Effect<ReadonlyArray<Posting>, Refused, Office> => {
-    const about = (document: string, text: string, abroad: Abroad | null = null) => ({
+  return ({ currency, customer, day, id, what }: Booked): Effect.Effect<ReadonlyArray<Posting>, Refused, Office> => {
+    const owed = owedOn(accounts, customer);
+    const about = (document: string, text: string) => ({
       day,
       document,
       text,
       currency,
-      abroad,
+      abroad: null,
+      issued: null,
     });
     const charged = (document: Document, number: string, text: string) =>
       Effect.map(partsOf(accounts, document, isGross, format), (parts) =>
         Array.map(parts, ([{ abroad, account }, part]) =>
-          posting(about(number, text, abroad), accounts.receivable, account, part),
+          posting({ ...about(number, text), abroad, issued: id }, owed, account, part),
         ),
       );
     const moved = (money: Money, text: string) => {
@@ -335,7 +361,7 @@ export const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, m
       const at = moneyAccount(accounts, money.gateway);
       const noted = Amount.subtract(amount, Amount.sum(allocated, credited));
       return Effect.succeed([
-        posting(about(reference, text), at, accounts.receivable, allocated),
+        posting(about(reference, text), at, owed, allocated),
         posting(about(reference, text), at, accounts.credit, credited),
         posting(about(reference, text), at, accounts.noted, noted),
         posting(about(reference, messages.statement.fee(reference)), accounts.fees, at, fee),
@@ -359,12 +385,7 @@ export const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, m
         ]),
       Moved: ({ amount, invoice, reason }) =>
         Effect.succeed([
-          posting(
-            about(invoice, change.Granted({ _tag: "Granted", reason })),
-            accounts.receivable,
-            accounts.credit,
-            amount,
-          ),
+          posting(about(invoice, change.Granted({ _tag: "Granted", reason })), owed, accounts.credit, amount),
         ]),
       Commissioned: ({ becameCredit, reference, reverseCharge, tax, total }) => {
         const to = becameCredit ? accounts.credit : accounts.elsewhere;
@@ -373,6 +394,14 @@ export const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, m
         return Effect.succeed([
           posting(text, expense, to, Amount.subtract(total, tax)),
           posting(text, accounts.inputTax, to, tax),
+        ]);
+      },
+      Spent: ({ account = accounts.expenses, description, gateway, reference, supplier, tax, total }) => {
+        const from = moneyAccount(accounts, gateway);
+        const text = about(reference, messages.statement.spent(supplier, description));
+        return Effect.succeed([
+          posting(text, account, from, Amount.subtract(total, tax)),
+          posting(text, accounts.inputTax, from, tax),
         ]);
       },
     });
@@ -389,14 +418,14 @@ export const accountsOf = Effect.flatMap(Office, ({ settings }) =>
 );
 
 /** The accounts that hold for what is asked about. What was handed over keeps those that it had. */
-const accountsFor = Effect.fnUntraced(function* ({ part }: Asked) {
+export const accountsFor = Effect.fnUntraced(function* ({ part }: Asked) {
   if (part === undefined || part === "open") return yield* accountsOf;
   const { read } = yield* Database;
   const { accounts } = yield* asked(read.query.booksHandovers.findFirst({ where: { id: part } }));
   return accounts;
 });
 
-/** The postings of some days: those that DATEV takes, whose accounts take the tax out by themselves, or all. */
+/** The postings of some days: all, or those that DATEV takes, whose accounts take the tax out by themselves. */
 export const postingsIn = Effect.fnUntraced(function* (span: Asked, isForDatev: boolean, words: Words) {
   const accounts = yield* accountsFor(span);
   const booked = yield* bookedIn(span);
@@ -431,227 +460,5 @@ export const journal = Effect.fn("Journal.journal")(function* (
       wording,
       yield* Modules.named,
     ),
-  };
-});
-
-/** The fiscal year that a day is in, by the month in which such years begin. */
-const yearOf = (day: CalendarDate, begins: number) => {
-  const year = globalThis.Number(String.slice(0, 4)(day));
-  const month = globalThis.Number(String.slice(5, 7)(day));
-  const starts = month >= begins ? year : year - 1;
-  return {
-    first: CalendarDate.make(`${starts}-${two(begins)}-01`),
-    next: CalendarDate.make(`${starts + 1}-${two(begins)}-01`),
-  };
-};
-
-/** Whether DATEV can take the days of a span in one file. */
-const datevFor = (datev: Datev | null, { from, until }: Span): BooksView["datev"] =>
-  datev === null ? "not_set_up" : until < yearOf(from, datev.yearBegins).next ? "ready" : "two_years";
-
-const decodeBatch = Schema.decodeUnknownEffect(Schema.Struct({ batch: Batch }));
-
-/** What the file for DATEV has of some days, and what it lacks. */
-const batchOf = Effect.fnUntraced(function* (span: Asked) {
-  const { stream } = yield* Database;
-  const rows = yield* Stream.runCollect(
-    stream(sql`with ${yield* bookings(span)},
-      told as (
-        select (what ->> 'total')::numeric as total from bookings
-        where omission is null and what ->> '_tag' in ('Invoiced', 'Debited', 'Credited')
-      ),
-      named as (select * from bookings where omission is not null order by day, id limit ${mostOmissions})
-      select jsonb_build_object(
-        'documents', (select count(*) from told),
-        'total', (select coalesce(sum(total), 0) from told),
-        'omissions', (select count(*) from bookings where omission is not null),
-        'omitted', (
-          select coalesce(jsonb_agg(jsonb_build_object(
-            'day', day::text, 'kind', what ->> '_tag', 'reason', omission,
-            'document', coalesce(what ->> 'note', what ->> 'invoice', what ->> 'reference', ''),
-            'amount', jsonb_build_object('amount', coalesce(what -> 'total', what -> 'amount'), 'currency', currency)
-          ) order by day, id), '[]'::jsonb)
-          from named
-        )
-      ) as batch`),
-  );
-  return yield* Effect.orDie(
-    Effect.map(Effect.flatMap(Effect.fromOption(Array.head(rows)), decodeBatch), Struct.get("batch")),
-  );
-});
-
-/** Whether the files can be made for some days, and what that for DATEV would lack. */
-export const view = Effect.fn("Journal.view")(function* ({ part, ...filter }: BooksFilter) {
-  const { settings, today } = yield* Office;
-  const span = spanOf(filter, today);
-  const datev = datevFor(settings.datev, span);
-  return {
-    span,
-    isSetUp: settings.bookAccounts !== null,
-    datev,
-    batch: datev === "ready" ? yield* batchOf({ ...span, part }) : null,
-  } satisfies BooksView;
-});
-
-/** The signs of Windows-1252 that are not those of Latin-1 at the same place, which DATEV reads by default. */
-const windows: Readonly<Record<string, number>> = {
-  "€": 0x80,
-  "‚": 0x82,
-  ƒ: 0x83,
-  "„": 0x84,
-  "…": 0x85,
-  "†": 0x86,
-  "‡": 0x87,
-  ˆ: 0x88,
-  "‰": 0x89,
-  Š: 0x8a,
-  "‹": 0x8b,
-  Œ: 0x8c,
-  Ž: 0x8e,
-  "‘": 0x91,
-  "’": 0x92,
-  "“": 0x93,
-  "”": 0x94,
-  "•": 0x95,
-  "–": 0x96,
-  "—": 0x97,
-  "˜": 0x98,
-  "™": 0x99,
-  š: 0x9a,
-  "›": 0x9b,
-  œ: 0x9c,
-  ž: 0x9e,
-  Ÿ: 0x9f,
-};
-
-/** A text in Windows-1252. What it cannot write becomes a question mark. */
-const windows1252 = (text: string): Uint8Array =>
-  Uint8Array.from(Array.fromIterable(text), (sign) => {
-    const code = pipe(
-      sign,
-      String.codePointAt(0),
-      Option.getOrElse(() => 0x3f),
-    );
-    return code < 0x80 || Number.between({ minimum: 0xa0, maximum: 0xff })(code) ? code : (windows[sign] ?? 0x3f);
-  });
-
-/** The kinds of the fields of a row of a batch, as DATEV's sample writes them: N a number, T a text in quotes. */
-const fieldKinds =
-  "NTTNNTNNTNTTNTNTNNTTTTTTTTTTTTTTTTTTTTNTNTNTNNNTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTNNNTNNNTTNTNNNTTNTNTTNTNNNNNTNTTNTNN";
-
-/** The titles of the fields of a row of a batch, as DATEV names them in the line below the header. */
-const fieldTitles =
-  "Umsatz (ohne Soll/Haben-Kz);Soll/Haben-Kennzeichen;WKZ Umsatz;Kurs;Basis-Umsatz;WKZ Basis-Umsatz;" +
-  "Konto;Gegenkonto (ohne BU-Schlüssel);BU-Schlüssel;Belegdatum;Belegfeld 1;Belegfeld 2;Skonto;" +
-  "Buchungstext;Postensperre;Diverse Adressnummer;Geschäftspartnerbank;Sachverhalt;Zinssperre;" +
-  "Beleglink;Beleginfo - Art 1;Beleginfo - Inhalt 1;Beleginfo - Art 2;Beleginfo - Inhalt 2;" +
-  "Beleginfo - Art 3;Beleginfo - Inhalt 3;Beleginfo - Art 4;Beleginfo - Inhalt 4;Beleginfo - Art 5;" +
-  "Beleginfo - Inhalt 5;Beleginfo - Art 6;Beleginfo - Inhalt 6;Beleginfo - Art 7;Beleginfo - Inhalt 7;" +
-  "Beleginfo - Art 8;Beleginfo - Inhalt 8;KOST1 - Kostenstelle;KOST2 - Kostenstelle;Kost-Menge;" +
-  "EU-Land u. UStID (Bestimmung);EU-Steuersatz (Bestimmung);Abw. Versteuerungsart;Sachverhalt L+L;" +
-  "Funktionsergänzung L+L;BU 49 Hauptfunktionstyp;BU 49 Hauptfunktionsnummer;BU 49 Funktionsergänzung;" +
-  "Zusatzinformation - Art 1;Zusatzinformation- Inhalt 1;Zusatzinformation - Art 2;" +
-  "Zusatzinformation- Inhalt 2;Zusatzinformation - Art 3;Zusatzinformation- Inhalt 3;" +
-  "Zusatzinformation - Art 4;Zusatzinformation- Inhalt 4;Zusatzinformation - Art 5;" +
-  "Zusatzinformation- Inhalt 5;Zusatzinformation - Art 6;Zusatzinformation- Inhalt 6;" +
-  "Zusatzinformation - Art 7;Zusatzinformation- Inhalt 7;Zusatzinformation - Art 8;" +
-  "Zusatzinformation- Inhalt 8;Zusatzinformation - Art 9;Zusatzinformation- Inhalt 9;" +
-  "Zusatzinformation - Art 10;Zusatzinformation- Inhalt 10;Zusatzinformation - Art 11;" +
-  "Zusatzinformation- Inhalt 11;Zusatzinformation - Art 12;Zusatzinformation- Inhalt 12;" +
-  "Zusatzinformation - Art 13;Zusatzinformation- Inhalt 13;Zusatzinformation - Art 14;" +
-  "Zusatzinformation- Inhalt 14;Zusatzinformation - Art 15;Zusatzinformation- Inhalt 15;" +
-  "Zusatzinformation - Art 16;Zusatzinformation- Inhalt 16;Zusatzinformation - Art 17;" +
-  "Zusatzinformation- Inhalt 17;Zusatzinformation - Art 18;Zusatzinformation- Inhalt 18;" +
-  "Zusatzinformation - Art 19;Zusatzinformation- Inhalt 19;Zusatzinformation - Art 20;" +
-  "Zusatzinformation- Inhalt 20;Stück;Gewicht;Zahlweise;Forderungsart;Veranlagungsjahr;" +
-  "Zugeordnete Fälligkeit;Skontotyp;Auftragsnummer;Buchungstyp;USt-Schlüssel (Anzahlungen);" +
-  "EU-Land (Anzahlungen);Sachverhalt L+L (Anzahlungen);EU-Steuersatz (Anzahlungen);" +
-  "Erlöskonto (Anzahlungen);Herkunft-Kz;Buchungs GUID;KOST-Datum;SEPA-Mandatsreferenz;Skontosperre;" +
-  "Gesellschaftername;Beteiligtennummer;Identifikationsnummer;Zeichnernummer;Postensperre bis;" +
-  "Bezeichnung SoBil-Sachverhalt;Kennzeichen SoBil-Buchung;Festschreibung;Leistungsdatum;" +
-  "Datum Zuord. Steuerperiode;Fälligkeit;Generalumkehr (GU);Steuersatz;Land;Abrechnungsreferenz;" +
-  "BVV-Position;EU-Land u. UStID (Ursprung);EU-Steuersatz (Ursprung);Abw. Skontokonto";
-
-const two = (part: number) => String.padStart(2, "0")(`${part}`);
-
-/** A number with the comma that DATEV reads. */
-const decimal = (text: string) => String.replace(".", ",")(text);
-
-const quoted = (text: string) => `"${String.replaceAll('"', '""')(text)}"`;
-
-const digits = (day: CalendarDate) => String.replaceAll("-", "")(day);
-
-/** A document number as DATEV takes it: some signs, and at most 36 of them. */
-const documentOf = (number: string) => String.slice(0, 36)(String.replace(/[^\w$&%*+\-/]/g, "")(number));
-
-/** The postings of some days as a batch for DATEV. The words of its postings are German, as DATEV is. */
-export const datev = Effect.fn("Journal.datev")(function* ({ part, ...filter }: BooksFilter) {
-  const { now, settings, today } = yield* Office;
-  const span = spanOf(filter, today);
-  const numbers = yield* Effect.fromNullishOr(settings.datev).pipe(
-    Effect.mapError(() => new Refused({ rule: "datev_not_set_up" })),
-  );
-  if (datevFor(numbers, span) === "two_years") return yield* new Refused({ rule: "datev_span_in_two_years" });
-  const accounts = yield* accountsFor({ ...span, part });
-  const wording = yield* wordingFor({ language: "de", timeZone: null, region: CountryCode.make("DE") }, settings);
-  const postings = yield* postingsIn({ ...span, part }, true, wording);
-  const created = DateTime.toParts(DateTime.setZone(now, settings.timeZone));
-  const header = [
-    quoted("EXTF"),
-    "700",
-    "21",
-    quoted("Buchungsstapel"),
-    "13",
-    `${created.year}${two(created.month)}${two(created.day)}${two(created.hour)}${two(created.minute)}${two(created.second)}${String.padStart(3, "0")(`${created.millisecond}`)}`,
-    "",
-    quoted(""),
-    quoted(""),
-    quoted(""),
-    `${numbers.consultant}`,
-    `${numbers.client}`,
-    digits(yearOf(span.from, numbers.yearBegins).first),
-    `${accounts.receivable.length}`,
-    digits(span.from),
-    digits(span.until),
-    quoted(`wsctl ${digits(span.from)} ${digits(span.until)}`),
-    quoted(""),
-    "1",
-    "0",
-    "0",
-    quoted("EUR"),
-    "",
-    quoted(""),
-    "",
-    "",
-    quoted(""),
-    "",
-    "",
-    quoted(""),
-    quoted(""),
-  ];
-  const titles = String.split(fieldTitles, ";");
-  const rowOf = ({ abroad, amount, credit, day, debit, document, text }: Posting) => {
-    const given: Readonly<Record<string, string>> = {
-      "Umsatz (ohne Soll/Haben-Kz)": decimal(Amount.format(amount, 2)),
-      "Soll/Haben-Kennzeichen": "S",
-      Konto: debit,
-      "Gegenkonto (ohne BU-Schlüssel)": credit,
-      Belegdatum: `${String.slice(8, 10)(day)}${String.slice(5, 7)(day)}`,
-      "Belegfeld 1": documentOf(document),
-      Buchungstext: String.slice(0, 60)(text),
-      "EU-Land u. UStID (Bestimmung)": abroad?.place ?? "",
-      "EU-Steuersatz (Bestimmung)":
-        abroad === null || abroad.rate === null ? "" : decimal((abroad.rate / 1000).toFixed(2)),
-    };
-    return Array.zipWith(titles, Array.fromIterable(fieldKinds), (title, kind) => {
-      const value = given[title] ?? "";
-      return kind === "T" ? quoted(value) : value;
-    });
-  };
-  const lines = [header, titles, ...Array.map(postings, rowOf)];
-  return {
-    name: `EXTF_Buchungsstapel_${digits(span.from)}_${digits(span.until)}.csv`,
-    type: "text/csv; charset=windows-1252",
-    content: Stream.make(windows1252(Array.join(Array.map(lines, Array.join(";")), "\r\n") + "\r\n")),
   };
 });

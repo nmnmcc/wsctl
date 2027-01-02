@@ -680,7 +680,7 @@ A command that cannot do its work says why in a line, or in one line for each th
 ## Exports
 
 **Reports → Exports** puts together tables for a spreadsheet: of customers, the people who sign in, services, domains and orders, of invoices, their
-lines, credit and debit notes, payments, refunds and disputes, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
+lines, credit and debit notes, payments, refunds and disputes, and of quotes, billable items, commissions of affiliates and expenses. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
 there on the day it is downloaded. **Order in the file** says which column comes first: drag them, or use the arrow keys on
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
@@ -698,7 +698,7 @@ as not everybody [sees all of them](support.md).
 The file is written for the spreadsheet of whoever downloads it: in their language, with their decimal sign, and with a
 semicolon between the fields where the decimal sign is a comma. Days are written as 2026-12-31, which every spreadsheet reads
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
-knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
+knows it. A text that a spreadsheet would take for a formula begins with an apostrophe, in these files and in all others that are tables.
 
 Lists have an **Export** of their own, which makes a file of what they show, or of what is chosen in them. Whoever takes one is in the
 **Activity log**, as a file can go where nobody sees it any more: also with a report, the books, the recipients of a campaign,
@@ -713,7 +713,7 @@ that part, and the books belong to billing too. For the people who sign in, all 
 
 **Send regularly** above the reports, a report or an export has them go out by themselves: every day, on a day of the week, on
 a day of each month, or on the first day of each quarter, at an hour of your time zone. One mail can have any number of
-reports and exports. It says what each comes to, such as the net income of last month, and has a CSV file of each. A report is about the
+reports and exports. It says what each comes to, such as the net income of last month, and has a CSV file of each. The [PDF](billing.md#reports) of a report is only on its page. A report is about the
 time that you choose, which is the time since the last mail at first: yesterday, the last 7 days, the last month or the last quarter. An export has
 what is there at that moment.
 
@@ -747,8 +747,13 @@ the list says so, the sending is among the [failed jobs](#work-in-the-background
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
 have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, each with an account of its own for its tax where one for all tax will not do, revenue without tax and under reverse
 charge, which also gets what a [service](billing.md#sales-tax-of-the-united-states) has taxed without telling a rate, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
-noted, the fees that providers keep, commissions of affiliates at home and under reverse charge, and the tax in them that you get back. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
+noted, the fees that providers keep, commissions of affiliates at home and under reverse charge, [what you spend yourself](billing.md#expenses), and the tax that you get back. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
+
+All customers share the account of what they owe, unless you fill in **Customer accounts from**. Each then has an account of their own, as
+a debtor: that number plus the [customer number](support.md#a-customer-at-a-glance). With 10000, customer 1007 owes on account 11007. These accounts have one digit
+more than the others, by which programs for accounting tell them apart, and begin with 1 to 6, as those from 7 on are of suppliers. Whoever comes after the last of
+them, here 69999, stays on the shared account, so take longer numbers if you have more customers than that. Credit stays on one account for all.
 
 Beside the form stands what the accounts lead to that wait in the draft: each tax rate of the last twelve months that has none yet,
 with how many entries need it, and the postings of your newest invoice. What your accountant has already is not in it.
@@ -781,6 +786,8 @@ The postings come from the same entries as the statements of account, so the two
 - What an affiliate is paid is an expense on the day of the payout. It goes to their credit if they were paid with that, and otherwise comes from
   where money is that staff entered under another name. The tax on [an invoice for an affiliate](billing.md#invoices-for-affiliates) goes to
   the account for tax that you get back.
+- An [expense](billing.md#expenses) moves from where the money was to its account, and the tax that you get back out of it to that for such tax. What a
+  supplier pays back moves the other way.
 
 Each month has two files:
 
@@ -794,21 +801,51 @@ Each month has two files:
   only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
   taxes, which one account cannot take out. The month lists all that it lacks, with the reason. The [API](api.md) says so too, with what the
   documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
-  by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
+  by default.
 
-No other format is written. A program for accounting that wsctl speaks to gets the documents themselves instead.
+Two more go with the batch, if you want them:
+
+- **DATEV debtors**, once customers have accounts of their own: the customers of these days with their account, name,
+  company, address, email address, phone number, language and VAT number of today, in DATEV's format for debtors (_Debitoren/Kreditoren_).
+  Import it before the batch, so that the accounts have names. What is longer than DATEV takes is cut, and a postcode
+  with letters stands before the town, as DATEV takes only digits. A phone number begins with 00 in place of the plus, and a name with an
+  equals sign gets an apostrophe, as in every other file. Of a customer who was erased nothing is in it. Only staff who may see
+  customers can take this file.
+- **DATEV documents**, with **Settings → Books → Documents for the archive**: a ZIP file with the PDF of each invoice, credit note and debit note of these days, which **Belegtransfer** or
+  _Unternehmen online_ takes. They are filed there by year and month under _Buchführung_, as outgoing invoices, and each posting of the batch has the link to its
+  document. Load them before your accountant imports the batch. There are at most 5,000 in a file, and DATEV advises against more than about 100 MB: take
+  shorter periods with **Custom period** if you have more. Documents that the batch lacks are in it as well, for whoever books them by hand.
+
+These files follow the formats that DATEV describes for other programs. None was ever tried with DATEV itself, so have your accountant try
+the files of one month first.
+
+### Files for other programs for accounting
+
+**Xero** and **QuickBooks Online** import invoices from files. Set up what you need with **Settings → All connections → New connection**: what each asks for is in
+[Files for Xero and QuickBooks](integrations.md#files-for-xero-and-quickbooks). From then on each month and each handover has a
+file for it beside the others, and **Custom period** has one of any days. They need none of the accounts above. As such a file says who
+each customer is, only staff who may see customers can take it.
+
+Such a file has the invoices, credit notes and debit notes of these days, as far as the program takes them, and no payments: those reach the program from your bank. If the
+program takes only so many at once, you get a ZIP file with several, which you load one after the other. The month lists the documents that are not in the file, with the reason.
+Enter these by hand.
+
+A [plugin](plugins.md#a-format-of-files-for-accounting) can bring the format of another program.
 
 ### Straight into a program for accounting
 
 wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
-whoever pays it. [Lexware Office](integrations.md#programs-for-accounting) comes with wsctl, and a
-[plugin](plugins.md#a-program-for-accounting) can bring another one. Set it up with **Settings → All connections → New
+whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office, sevdesk and Moneybird](integrations.md#programs-for-accounting) come with wsctl, and a
+[plugin](plugins.md#a-program-for-accounting) can bring another one. Xero and QuickBooks get [files](#files-for-other-programs-for-accounting) instead. Set it up with **Settings → All connections → New
 connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
 
 - **Send earlier documents** on the page of the program has it get those that it lacks since a day of your choice, such as
-  the first of the year. It needs **Change** of billing.
-- The page says how many documents were entered this month, how many wait, and how many failed, and names the last ten with a
-  link to each in the program. Only staff who may see invoices see that.
+  the first of the year, and the payments since that day. It needs **Change** of billing.
+- The page says how many documents and payments were entered this month, how many wait, and how many failed, and names the last
+  ten with a link to each in the program. Only staff who may see invoices see that.
+- A payment goes there after the document that it pays. Money for an invoice is for that first, and then for its debit notes, as
+  the program keeps each of them by itself. What a credit note gives back is told for that. Money that came back another way,
+  such as by a dispute, is told for the invoice, as less than nothing. Each comes with its day, the way on which it came, and its reference.
 - A document that the program refuses is among the [failed jobs](#work-in-the-background), with the reason in the words of the program.
   Have it tried again there once the reason is gone, or enter it by hand. If the program does not answer, wsctl asks
   again for some hours before it gives up.
@@ -816,8 +853,10 @@ connection**. From then on each document goes there once it is issued, mostly wi
   [erased](security.md#erasing-a-customer) the program only learns what the document says.
 - If you use several programs, each of them gets every document.
 
-Not everything goes there: no payments, no drafts and pro forma invoices, no invoices that only sell credit, as that is no revenue, and
-no documents in a currency in which the program keeps no books. The page of the program does not count these. Use either this or the
+Not everything goes there: no drafts and pro forma invoices, no invoices that only sell credit, as that is no revenue, no
+documents in a currency in which the program keeps no books, and no payments to a program that takes none. What a document got from
+the credit of a customer or went back to that is told to none, as no money moved: mark such a document as paid there by hand.
+The page of the program does not count these. Use either this or the
 files above for the same months, or everything is booked twice.
 
 ## Tax returns
@@ -851,7 +890,7 @@ returns of its days as well.
 
 ## Where files are kept
 
-Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, [documents of suppliers](billing.md#invoices-of-suppliers), pictures of
+Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, [documents of suppliers](billing.md#invoices-of-suppliers), bills of [expenses](billing.md#expenses), pictures of
 staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a file store for them on
 **Settings → File storage**. A file store is a place at a service that keeps files. You can have as many as you like, at one
 service or at several:
@@ -889,7 +928,7 @@ With every kind in a file store, processes on [several machines](#several-proces
 
 Customers and strangers send files that your staff open, and staff put up files that customers load. With
 [`WSCTL_SCANNER`](configuration.md#a-virus-scanner), a scanner of yours looks at each of them before anybody can have it:
-the files of tickets, projects, quotes and accounts, downloads, what goes along with mails, and what suppliers send.
+the files of tickets, projects, quotes and accounts, downloads, what goes along with mails, what suppliers send, and the bills of expenses.
 
 | The scanner says | What happens                                                                                                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1210,10 +1249,16 @@ installation. What it answers is kept in memory, not in the database. To have Gi
 **Outgoing requests** on the same page has everything that wsctl asks of others without anybody waiting for it: whom, how often,
 when it did so last, and a switch for each or the way to it.
 
-One of them is a list of about 60 MB that the daily work takes from `ftp.ripe.net` once a month, in which the registries of the
-internet publish to whom they gave which addresses. By it the report [Attempts turned away](security.md#who-was-turned-away) knows
-the countries, and so do the [checks of an order](billing.md#suspicious-orders). wsctl takes the whole list, so nobody learns whom it looks for in it. It is taken only after somebody was turned
-away, and takes about 15 MB of the database.
+One of them is off until you switch it on: **Load the countries of networks every month**. With it the daily work takes a list of
+about 60 MB from `ftp.ripe.net` once a month, in which the registries of the internet publish to whom they gave which addresses.
+By it the report [Attempts turned away](security.md#who-was-turned-away) knows the countries, and so do the
+[checks of an order](billing.md#suspicious-orders). wsctl takes the whole list, so nobody
+learns whom it looks for in it. It is taken only after somebody was turned away or has signed in, and takes about 15 MB of the database.
+
+It is off because the RIPE NCC, from whose server it comes, does not clearly allow it. Its [copyright
+statement](https://www.ripe.net/about-us/legal/copyright-statement/) lets everyone use its material for private purposes, for
+research and for what is public and not commercial, and wants to be asked for what is passed on to others. wsctl passes the list
+on to nobody, but a hosting company is none of these. So ask the RIPE NCC before you switch it on.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well. So read what is new before each update: it may want an empty database.

@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a program for newsletters, a theme, a language, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a supplier of certificates, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a program for newsletters, a theme, a language, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
-A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [suppliers of certificates](#a-supplier-of-certificates), [payment
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [files for them](#a-format-of-files-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -36,6 +36,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-unionpay`            | UnionPay, for merchants in mainland China     |
 | `@nmnmcc/wsctl-vies`                | VIES, for VAT numbers of the European Union   |
 | `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
+| `@nmnmcc/wsctl-brreg`               | Brønnøysund, for VAT numbers of Norway        |
+| `@nmnmcc/wsctl-uid`                 | UID register, for VAT numbers of Switzerland  |
 | `@nmnmcc/wsctl-taxjar`              | TaxJar, for sales taxes of the United States  |
 | `@nmnmcc/wsctl-avalara`             | Avalara AvaTax, for the same                  |
 | `@nmnmcc/wsctl-ksef`                | KSeF, the invoice system of Poland            |
@@ -55,13 +57,19 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
 | `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
-| `@nmnmcc/wsctl-mailchimp`           | Mailchimp, which sends newsletters            |
-| `@nmnmcc/wsctl-brevo`               | Brevo, which does the same                    |
+| `@nmnmcc/wsctl-sevdesk`             | sevdesk, for accounting in Germany            |
+| `@nmnmcc/wsctl-moneybird`           | Moneybird, for accounting in the Netherlands  |
+| `@nmnmcc/wsctl-xero`                | Files of invoices for an import into Xero     |
+| `@nmnmcc/wsctl-quickbooks`          | The same for QuickBooks Online                |
+| `@nmnmcc/wsctl-brevo`               | Brevo, which sends newsletters                |
 | `@nmnmcc/wsctl-listmonk`            | listmonk, which does the same                 |
 | `@nmnmcc/wsctl-mautic`              | Mautic, which does the same                   |
 | `@nmnmcc/wsctl-whmcs`               | The records of a WHMCS, for an import         |
 | `@nmnmcc/wsctl-hostbill`            | The records of a HostBill, for an import      |
 | `@nmnmcc/wsctl-fossbilling`         | The records of a FOSSBilling, for an import   |
+| `@nmnmcc/wsctl-blesta`              | The records of a Blesta, for an import        |
+| `@nmnmcc/wsctl-clientexec`          | The records of a Clientexec, for an import    |
+| `@nmnmcc/wsctl-wisecp`              | The records of a WISECP, for an import        |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -83,6 +91,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-centralnic`          | CentralNic Reseller                           |
 | `@nmnmcc/wsctl-openprovider`        | Openprovider                                  |
 | `@nmnmcc/wsctl-epp`                 | Registries at which you are a registrar       |
+| `@nmnmcc/wsctl-gogetssl`            | Certificates for websites from GoGetSSL       |
 | `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
 | `@nmnmcc/wsctl-volume-discounts`    | Discounts by number, and for large orders     |
 | `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |
@@ -283,6 +292,9 @@ when another language has a text that English does not, or one of another kind. 
 `about` it, and the words of each setting. Pages name things and advise nobody, so keep these texts short, without a
 full stop. A report has the words of its columns in place of settings. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
 its `access`, with which staff let wsctl in.
+A payment provider or a captcha whose terms want something to be said on your pages, such as that customers need an account there, says it in its
+`notice`: wsctl shows that beside the payment provider, or at the foot of every page on which the widget can run. Only the one of a
+captcha can have links, which are written as in Markdown.
 Translate what is meant, as a native technical writer would, with the [words that wsctl
 uses](https://github.com/nmnmcc/wsctl/blob/main/GLOSSARY.md).
 
@@ -479,6 +491,7 @@ before they order. The `driver` does the rest:
 | `console`                       | gives an address that begins with `wss://` and a password, with which a browser gets to the screen and the keyboard of a machine once, if the provider itself has such a thing. The host has to be among `consoleHosts`, as the pages connect to no other                                                                             |
 | `redirects`                     | has addresses of the website of an account lead on to others, if the panel can. It lists those that can be told by a path, an address and a status alone, and leaves out all others                                                                                                                                                   |
 | `zone`                          | puts records of the domain name system beside the domain of an account, if the panel can. `takes` says which ones it keeps just as they are. wsctl hands out those that are missing there before a domain is led to it                                                                                                                |
+| `certificates`                  | has the website of the domain of an account show a certificate that was bought in place of the one that it has, if the panel can, leaves none of those that were bought before it, and keeps the panel from putting one of its own there. `release` has the panel see to that again, if it does not do so by itself                   |
 | `paidUntil`                     | hears until when the account is paid for, for a licence or anything else that you buy elsewhere for as long: once the account is made, with each payment for its next term, and when that is moved or taken back. The day can be earlier than the last one, and is `null` for what is not paid for by the term                        |
 | `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                                                                                                                                     |
 
@@ -492,12 +505,15 @@ an address of its own and the panel knows it by then, `create` returns that as w
 
 `Registrar.make` takes the settings, the `abilities` that the registrar has beyond what all have, what its registries ask
 (`fields`), and `open`. Every registrar can `check`, `register`, `transfer`, `renew` and `find` a domain, and change its
-name servers and its lock. An ability is a function of the same name besides these: the types ask for just those that
+name servers and its lock. If it makes name servers at the registry by itself, give it the ability `hosts` with a list of them: wsctl then
+leads no domain to one below the domain of another customer that is not there yet. An ability is a function of the same name besides these: the types ask for just those that
 `abilities` names, and wsctl offers customers and staff nothing else.
 
 An operator asks [questions of their own](integrations.md#questions-of-your-own) for an extension, and says what your registrar
 calls the answers. A registrar with the ability `parameters` gets them by these names, as `parameters` beside the `fields` of a
-registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one.
+registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one. If they go to the registrar
+among parameters of your own, put these after them with `Registrar.Attributes.together`: yours count then, also where a question has
+the name of one in other capitals, which many registrars do not tell apart.
 
 What the registry of an extension wants to know besides the contacts is data, not code:
 
@@ -529,9 +545,30 @@ more, and learns from the contacts how it ended.
 A second order costs its price again, so `Registrar.orderOnce` looks first whether the account has the domain already,
 and `Registrar.isRenewed` whether it has its years.
 
+## A supplier of certificates
+
+`CertificateSupplier.make` takes the settings and `open`, which gives a company of which the operator buys the
+[certificates that customers want](integrations.md#certificates):
+
+| Function  | What it does                                                                                                                                                                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offers`  | what it sells: the `code` by which it is ordered, what the authority looks into (`validation`), for how many `months`, how many `names` come with it and can be in it, whether those can or must begin with `*.` (`wildcards`), and how they can be proven (`proofs`) |
+| `order`   | buys a certificate for a request, and answers with the reference of the order                                                                                                                                                                                         |
+| `reissue` | has another one issued within an order that is paid, for the same names. It answers with a reference too, which can be the same                                                                                                                                       |
+| `renew`   | buys the next one before the order ends, if the supplier has a call of its own for that. Without it, wsctl uses `order`                                                                                                                                               |
+| `find`    | tells what has become of an order: `Proving` with what has to be where, `Issued` with the certificate, those above it and the day on which the order ends, or `Refused` with the reason                                                                               |
+| `check`   | has the authority look at once whether the names are proven                                                                                                                                                                                                           |
+| `cancel`  | gives up an order of which no certificate has come                                                                                                                                                                                                                    |
+
+wsctl makes the key and the request, enters the records that prove a name where it can, installs the certificate at the
+[panel](#a-panel) and sees to the next one. So nothing of that is up to you. An order costs money, and its answer can be lost. wsctl
+then orders again with the same `key`, and says in `askedAt` when it did so before. Look first whether the order is there, by something
+that the supplier gives back with it, and order again only if it is not.
+
 ## An access point
 
-`AccessPoint.make` takes the settings and `open`, which gives what takes e-invoices to their recipients over Peppol:
+`AccessPoint.make` takes the settings, the `variants` of Peppol that it sends besides Peppol BIS Billing 3.0 (`aunz` of Australia
+and New Zealand, `jp` of Japan, `sg` of Singapore, often none), and `open`, which gives what takes e-invoices to their recipients over Peppol:
 `trial` tries the settings, `upload` hands in a document, `send` has it sent from one participant to another, and
 `progress` tells later what became of it.
 
@@ -591,7 +628,8 @@ What the provider tells is a list of events. `notified`, `returned`, `charge` an
 | `Lapsed`       | `token`                                                                                                      | A kept one can be charged no more                                    |
 
 `reference` is what the provider calls the payment, the refund or the dispute. wsctl books each once by it, however often the
-provider tells of it. Of a payment by card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is
+provider tells of it. If money has come and nobody can say what it is worth, such as a coin that came after its rate was over, the
+`amount` of `Paid` is what came, in words such as `0.0015 BTC`. wsctl books nothing then, and the staff find out and enter it. Of a payment by card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is
 not that of the customer.
 
 If a provider has no `returned`, or it answers with nothing, the customer reads that the payment is under way until a notification
@@ -614,7 +652,8 @@ without wsctl taking part, and only with a `payee` it speaks of a transfer.
 ## A tax authority
 
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
-`check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
+`check`. Numbers of Europe begin with their prefix. Of others wsctl knows those of Australia, Brazil, India, New Zealand, Norway and
+Switzerland, by the code of the country. `check` answers what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
 
 ## A tax service
 
@@ -754,17 +793,38 @@ written, as wsctl removes what nobody refers to after a day.
 ## A program for accounting
 
 `Bookkeeper.make` takes the settings, the `currencies` in which the program keeps books if it does not take any, and `open`,
-which gives two functions. `customer` has the program know whoever pays, and answers with by what it knows them: wsctl gives that back
+which gives two functions, and a third if the program takes payments. `customer` has the program know whoever pays, and answers with by what it knows them: wsctl gives that back
 with the next document. `enter` enters an invoice, a credit note or a debit note, with what it charges and its PDF, and answers with
-the address at which people find it there. wsctl calls both [for each document](operating.md#straight-into-a-program-for-accounting) that is
+by what the program knows it and the address at which people find it there. wsctl calls both [for each document](operating.md#straight-into-a-program-for-accounting) that is
 issued, one document after the other.
 
 An answer can be lost on its way, and then the same document comes again. So look whether the program has one of this kind and number
 before you enter it. Fail with `Failure.refused` and a reason that says what to do if the program has no place for a
 document: staff read it, and enter the document by hand. Never enter it in a way that is only nearly right.
 
+`pay` tells what a document got of a payment, by what `enter` has answered for it: its day, the amount, the way on which the money came and
+its reference. A document can get several. The amount is negative if money went back: for a credit note that is its refund, and for an
+invoice a payment that is taken back, whose `strikes` is the `id` of that payment if it was noted by mistake. The `id` is the same when
+the payment comes again, so leave it where you find it: a payment must not be there twice. Give no `pay` if the program takes no
+payments, or if the settings say that it should not: then wsctl tells it of none.
+
 The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
 revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.
+
+## A format of files for accounting
+
+Some programs publish how they import documents from a file, and let no other program in. `Exporter.make` takes the settings and `open`,
+which gives three things. wsctl writes [the files](operating.md#files-for-other-programs-for-accounting) from them, and shows what they lack:
+
+- **`columns`**: the titles, as the program wants them.
+- **`rows`**: the rows of one document, each with a field for every column, or the reason why the program cannot have it. Never write a
+  document that is only nearly right: staff read the reason beside the document, and enter that by hand.
+- **`most`**: how many documents and rows the program takes in one file. wsctl makes further files of what is more, and keeps the rows of a
+  document together.
+
+wsctl does not ask about documents with a payment in advance, with two taxes on the same, or with a tax that has no rate: these are for a
+person in any program. `Setting.TaxNames` is a setting for what the program calls each rate of tax, and `Setting.taxNameIn` finds the one of a
+document. `Bookkeeper.isComputable` tells whether a program that computes the tax itself comes to the same.
 
 ## A program for newsletters
 
@@ -906,7 +966,8 @@ is stored.
 
 `Answers` has what most readers need for answers that promise little: `text`, `isYes`, `dayIn`, `idIn`, `sumOf` and others. If a list
 says how many there are, count what came, and fail with `Failure.unreachable` if something is missing: nobody would notice a customer who
-is not in the files. Ask with `Answers.politely`, as people work there meanwhile, and wait when the other system says that it was asked too often.
+is not in the files. Ask with `Answers.politely`, as people work there meanwhile, and with
+`Http.patiently`, which waits when the other system says that it was asked too often.
 
 ## A report
 
@@ -1179,6 +1240,9 @@ A module is given what its `open` asks for, and a plugin that hears of something
   has to be valid, and wsctl goes only where it goes with `Http`.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
+- `RateLimiter` of `effect/persistence`, for a system that takes only so many calls. It counts in the database, for all
+  processes of wsctl together. Its algorithm is `token-bucket`, as wsctl has no other, and a key begins with the name of your
+  plugin. The driver of Namecheap waits with it until it may ask again.
 
 The plugin API has what the plugins of wsctl need besides: money in the units of a provider (`Money`), XML (`Xml`),
 certificates (`Certificates`), tokens of OAuth (`Http.authorized`), whether a signature or another secret is the right one
@@ -1230,6 +1294,8 @@ brings. `open` takes it after the answers, and without one no mail server answer
 `converse` plays the servers at the other end of `Wires`: what each says to whoever has connected, and what it answers to
 what the module sends. A server that has said all it had to say has closed the connection. `open` takes it as its last argument, and without
 it nobody answers there either.
+
+The `RateLimiter` counts from nothing in every `open`, and its calls come back with the clock of the test.
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does. `hear` tells a plugin of an activity as wsctl does,
 and `heard` makes the entry with which a connector is told. Both take the customer whom it concerns: a plugin that keeps a row for

@@ -16,6 +16,7 @@ import {
   Payer,
   ProductOffer,
   ProductOfferFilter,
+  WorkInput,
 } from "../Billables.ts";
 import { ClearedElsewhere } from "../Clearances.ts";
 import { Collected, Collection } from "../Collecting.ts";
@@ -231,9 +232,9 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /**
-     * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, and
-     * those that it did not take. Later ones go there by themselves. Answers how many these are. They go there one after
-     * the other.
+     * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, the
+     * payments since then of those that it has, and what it did not take. Later ones go there by themselves. Answers how many
+     * documents these are, also those of which only a payment was missing. They go there one after the other.
      */
     HttpApiEndpoint.post("submitEarlier", "/bookkeepers/:bookkeeper/submissions", {
       params: { bookkeeper: BookkeeperName },
@@ -316,6 +317,16 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: customer,
       payload: BillableInput,
       success: BillableId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Notes the hours of several days at once, such as those of a week. Each line becomes a billable item, whose IDs come
+     * in the same order, and all of them are invoiced as the plan says.
+     */
+    HttpApiEndpoint.post("addWork", "/customers/:id/work", {
+      params: customer,
+      payload: WorkInput,
+      success: Schema.Array(BillableId),
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Work that will be on an invoice, or is: its next days, and the invoices that it was on. */
@@ -664,9 +675,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       query: DisputeSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    })
-      .annotate(NeedsOfStaff, "billing.disputes")
-      .annotate(TakesAway, "disputes"),
+    }).annotate(TakesAway, "disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */
     HttpApiEndpoint.get("dispute", "/disputes/:id", {
       params: { id: DisputeId },

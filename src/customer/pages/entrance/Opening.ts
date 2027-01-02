@@ -254,7 +254,10 @@ export const CompanyFields = <M, Whole extends object>(
                 address.country === ""
                   ? {
                       ...address,
-                      country: Option.match(TaxId.read(written), { onNone: () => "", onSome: Struct.get("country") }),
+                      country: Option.match(TaxId.read(written, null), {
+                        onNone: () => "",
+                        onSome: Struct.get("country"),
+                      }),
                     }
                   : address,
             }),

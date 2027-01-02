@@ -24,6 +24,7 @@ import {
   CustomerId,
   DepartmentId,
   DomainId,
+  ExpenseId,
   FailureId,
   InvoiceId,
   NetworkIssueId,
@@ -140,6 +141,8 @@ export const RecordKind = Schema.Literals([
   "taxService",
   "invoiceSystem",
   "mailingList",
+  "exporter",
+  "certificateSupplier",
   "admin",
   "affiliate",
   "announcement",
@@ -201,6 +204,7 @@ export const RecordKind = Schema.Literals([
   "ticketStatus",
   "tld",
   "trackingLink",
+  "formerAddress",
   "bundle",
   "user",
 ]);
@@ -213,6 +217,8 @@ const Invoice = { invoiceId: InvoiceId, invoice: Text };
 const Several = { matters: Schema.Array(Related), invoices: Schema.Array(Text) };
 /** Work or anything else that staff want to be paid for, by its description. */
 const Billable = { billableId: BillableId, billable: Text };
+/** What the operator itself has paid, by what it is for. */
+const Expense = { expenseId: ExpenseId, expense: Text };
 /** Some money, as the books name it. */
 const Movement = { transactionId: TransactionId, reference: Text };
 /** Money that goes back or is taken out of the books, and the entry that does it. */
@@ -379,6 +385,8 @@ export const Activity = Schema.TaggedUnion({
     correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
     program: Text,
   },
+  /** What the invoice, or one of its credit and debit notes, got of a payment is noted in a program for accounting. */
+  PaymentSubmitted: { ...Invoice, amount: Money, reference: Text, program: Text },
   /** A national system for invoices has taken the invoice, or one of its credit and debit notes, or refused it. */
   DocumentCleared: {
     ...Invoice,
@@ -389,6 +397,11 @@ export const Activity = Schema.TaggedUnion({
   /** An invoice of a supplier, or a note that corrects one, was taken in from where e-invoices arrive. */
   SupplierInvoiceReceived: { ...SupplierInvoice, kind: BillKind, total: Money, source: Text },
   SupplierInvoiceForwarded: { ...SupplierInvoice, kind: BillKind, to: Email },
+  ExpenseAdded: { ...Expense, supplier: Text, amount: Money },
+  ExpenseEdited: { ...Expense, supplier: Text, amount: Money },
+  ExpenseDeleted: { ...Expense, supplier: Text, amount: Money },
+  ExpenseFileAdded: { ...Expense, file: Text },
+  ExpenseFileRemoved: { ...Expense, file: Text },
   /** A program for accounting is to get the documents that it lacks since a day. */
   EarlierDocumentsSubmitted: { program: Text, since: CalendarDate, count: Schema.Int },
   /** Evidence was written down. Until it is submitted, it can still change. */
@@ -448,6 +461,12 @@ export const Activity = Schema.TaggedUnion({
   MailboxRemoved: { ...Service, address: Text },
   /** Other addresses of the domain of a service are forwarded at its panel. */
   SiteForwardsChanged: Service,
+  CertificateOrdered: { ...Service, names: Schema.Array(Text) },
+  CertificateIssued: { ...Service, names: Schema.Array(Text) },
+  CertificateInstalled: { ...Service, names: Schema.Array(Text) },
+  CertificateRefused: { ...Service, names: Schema.Array(Text) },
+  CertificateGivenUp: { ...Service, names: Schema.Array(Text) },
+  CertificateKeyShown: { ...Service, names: Schema.Array(Text) },
   SiteBackupOrdered: Service,
   SiteBackupFailed: Service,
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
@@ -525,6 +544,8 @@ export const Activity = Schema.TaggedUnion({
   CodeLinkWithdrawn: { ...Domain, to: Text },
   /** Somebody outside is asked to do something for a domain, and what they said of it. */
   DomainOrderSent: { ...Domain, work: HandWork, to: Text },
+  /** Whoever got the order has read the code of the transfer. */
+  DomainOrderCodeShown: { ...Domain, to: Text },
   DomainOrderDone: { ...Domain, work: HandWork, by: Text },
   DomainOrderDeclined: { ...Domain, work: HandWork, by: Text, reason: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },

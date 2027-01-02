@@ -93,8 +93,16 @@ prefecture in Japan, a state in India, no postcode in Hong Kong. Nothing but the
 wsctl cannot know every place. Where a country has a list of states, provinces or prefectures, the address names one of
 them from that list or none, so that tax rules for one of them find it.
 
-A tax number is stored as it was entered. If it is a VAT number of a European country and you have switched on the
-[authority](billing.md#reverse-charge) that knows it, wsctl asks that one whether it is valid.
+A tax number is stored as it was entered, and the field has the name that everyone in the country knows, such as ABN or GSTIN. One that is mistyped is
+refused where wsctl knows what the numbers of a country look like:
+
+- In the European Union and the United Kingdom, one that begins with the code of a country has to be as long as the numbers there.
+- In Australia (ABN), Brazil (CPF and CNPJ, also with letters), India (GSTIN), New Zealand (GST number), Norway (organisation number) and
+  Switzerland (UID with CHE), the check digits have to match as well. A VAT number of Europe is taken there too, and so are a PAN in India and an
+  NZBN in New Zealand.
+
+Elsewhere anything is taken. If you have switched on the [authority](billing.md#reverse-charge) that knows the number, wsctl asks that one whether it is
+valid.
 
 ## Documents
 

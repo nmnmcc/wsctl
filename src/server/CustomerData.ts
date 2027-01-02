@@ -10,6 +10,7 @@
 import { type AnyColumn, getTableColumns, type SQL, sql, type Table } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Record, Result, Schema, Stream, String } from "effect";
 
+import type { Activity } from "#domain/Activity";
 import type { DataPart } from "#domain/CustomerData";
 import { HistoryKind } from "#domain/History";
 import type { CustomerId } from "#domain/Ids";
@@ -171,6 +172,9 @@ const remarksOn = (table: Table, customer: AnyColumn, id: CustomerId): Source =>
   };
 };
 
+/** What the log says of an order once a service has answered whether it is a fraud. */
+const assessed: Activity["_tag"] = "OrderAssessed";
+
 const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSettings) => {
   const own = (table: Table, customer: AnyColumn) => ({ table, mine: sql`${customer} = ${id}` });
   const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
@@ -269,6 +273,7 @@ const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSe
     // What customers are told of on their pages. The rest of the log is written for staff, and names whom it has to.
     sql`${activities.activity} ->> '_tag' = any(${sql.param([...HistoryKind.literals])}::text[])`,
   );
+  const noted = apart(happened.kept, sql`${activities.activity} ->> '_tag' <> ${assessed}`);
   return {
     profile: {
       customer: ends.customer.shown,
@@ -400,7 +405,7 @@ const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSe
       projectMessages: said.kept,
       projectFiles: handed.kept,
       mails: mails.kept,
-      activities: happened.kept,
+      activities: noted.shown,
       orders: remarksOn(orders, orders.customerId, id),
       tickets: remarksOn(tickets, tickets.customerId, id),
       services: remarksOn(services, services.customerId, id),
@@ -415,8 +420,10 @@ const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSe
         disputeFiles.disputeId,
         sql`select ${disputes.id} from ${disputes} where ${disputes.customerId} = ${id}`,
       ),
-      // How likely a service took a fraud to be.
+    },
+    assessments: {
       orderAssessments: of(orderAssessments, orderAssessments.orderId, ordersOf),
+      activities: noted.kept,
     },
   } satisfies Readonly<Record<DataPart, Readonly<Record<string, Source>>>>;
 };
@@ -431,6 +438,7 @@ export const sources = Effect.gen(function* () {
 /** What each part is about. The rest of it says more of these, so they alone tell how much there is. */
 const mainOf = ({
   activity,
+  assessments,
   billing,
   domains: names,
   mails,
@@ -451,6 +459,7 @@ const mainOf = ({
   mails: [mails.mails],
   activity: [activity.activities],
   notes: Record.values(notes),
+  assessments: [assessments.orderAssessments],
 });
 
 const Rows = Schema.Struct({ rows: Schema.Array(Schema.Unknown) });

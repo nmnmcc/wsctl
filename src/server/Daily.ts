@@ -54,7 +54,7 @@ import { Recurring } from "#domain/Cycle";
 import type { ScheduledTask } from "#domain/DailySchedule";
 import { type DailyOrder, type DailyTask, inOrder, isLimited } from "#domain/DailyWork";
 import { waitsUntil } from "#domain/Hold";
-import type { DailyRunId } from "#domain/Ids";
+import type { CustomerId, DailyRunId } from "#domain/Ids";
 import { keptDays } from "#domain/OwnCart";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
@@ -472,6 +472,12 @@ const billedToday = Effect.gen(function* () {
     );
   const changing = Array.map(yield* Renewals.billedAnew, (id) => ({ id }));
   return Array.dedupeWith([...found, ...changing], (one, other) => one.id === other.id);
+});
+
+/** Invoices at once what the daily work invoices today of those customers who are meant. */
+export const invoiceAll = Effect.fnUntraced(function* (isMeant: (id: CustomerId) => boolean) {
+  const meant = Array.filter(yield* billedToday, ({ id }) => isMeant(id));
+  return Array.flatten(yield* Effect.forEach(meant, ({ id }) => withAccount(id)(Renewals.invoice)));
 });
 
 const renewals = part({
