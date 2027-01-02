@@ -58,7 +58,7 @@ export const placeName: (domain: string) => string = (domain) =>
 export const LicenseQuestion = Schema.Struct({
   key: Code.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
   /** The name of the website that the program is, such as `shop.example`. Blank for one that is none. */
-  domain: Schema.String.check(Schema.isMaxLength(300)),
+  domain: OptionalLine.check(Schema.isMaxLength(300)),
   /** The folder in which it is. It can be left blank. */
   directory: OptionalLine,
   /** Its own version, which staff see. It can be left blank. */
@@ -79,6 +79,12 @@ export const LicenseAnswer = Schema.Struct({
   nonce: Schema.String,
   /** The key that was asked about. */
   key: Schema.String,
+  /**
+   * The website and the folder that were asked about, as the program has said them. It compares both with where it is, as an
+   * answer about another place says nothing of this one, whoever has kept it or passed it on.
+   */
+  domain: Schema.String,
+  directory: Schema.String,
   /**
    * Whether the program may run. With `active` it may. Otherwise the service is suspended or has ended, the license belongs
    * to another place, or there is no such key.

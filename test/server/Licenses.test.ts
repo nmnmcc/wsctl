@@ -86,6 +86,8 @@ layer(World.layer, { buildPerTest: true })("A license for software", (test) => {
         iss: "https://my.example",
         nonce: "b7e1c0d2",
         key,
+        domain: "shop.example",
+        directory: "/srv/shop",
         state: "active",
         product: { id: productId, name: "Plan 1" },
         customer: "Engines",
@@ -99,7 +101,8 @@ layer(World.layer, { buildPerTest: true })("A license for software", (test) => {
         assert.strictEqual(yield* stateAt(key, same), "active");
       }
       const other = yield* ask(key, "copy.example", { ip: "203.0.113.4" });
-      World.isWith(other, { state: "elsewhere", features: {}, addons: [] });
+      // An answer says about which place it is, so that it is of no use at another one.
+      World.isWith(other, { state: "elsewhere", domain: "copy.example", features: {}, addons: [] });
       // It asks again soon, as the license may have been released by then.
       assert.strictEqual(other.exp - other.iat, 60 * 60);
       yield* TestClock.adjust(Duration.seconds(1));
@@ -341,6 +344,8 @@ layer(answering, { buildPerTest: true })("The program of the guide", (test) => {
       // It has just tried in vain, and leaves wsctl alone for a while.
       assert.strictEqual(yield* start("shop.example"), null);
       assert.strictEqual(yield* start("shop.example", { days: 1 }), "active");
+      // What it has kept is about one place, and is no answer at another one, whoever has put the file there.
+      assert.strictEqual(yield* start("copy.example", { days: 2, url: away }), null);
       assert.strictEqual(yield* start("shop.example", { days: 5, url: away }), "active");
       assert.strictEqual(yield* start("shop.example", { days: 8, url: away }), null);
       yield* files.remove(path.join(place, "kept.json"));
