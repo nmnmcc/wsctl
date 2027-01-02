@@ -497,6 +497,7 @@ export const Quote = Html.component({
                                   messages.entrance.signIn.email,
                                   h.a.attr("href", `mailto:${prospect.email}`).children(Breaking(h, prospect.email)),
                                 ],
+                                [common.country, format.country(prospect.address.country)],
                                 [customers.fields.language, endonymOf(prospect.language)],
                               ]),
                             ),

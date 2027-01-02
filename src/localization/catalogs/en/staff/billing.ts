@@ -269,6 +269,7 @@ export const billing = {
       Record<BillableShelf, string>
     >,
     offer: (name: string, cycle: string, price: string) => `${name}, ${cycle}: ${price}`,
+    withSetup: (price: string, setup: string): string => `${price} + ${setup} setup fee`,
     invoiceQuestion: (n: Count) => plural(n, { one: `Invoice ${n.text} item`, other: `Invoice ${n.text} items` }),
     invoiceConsequence: "One invoice per customer, issued immediately",
     search: "Description or customer",

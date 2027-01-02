@@ -193,7 +193,7 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
     {
       address: email,
       name,
-      reads: { language, region: address?.country ?? null, timeZone: null },
+      reads: { language, region: address.country, timeZone: null },
       customerId: null,
       getsIn: false,
     },

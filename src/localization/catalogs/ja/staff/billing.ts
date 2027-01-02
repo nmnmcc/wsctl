@@ -249,6 +249,7 @@ export const billing: StaffTexts["billing"] = {
     steps: { day: "日", week: "週間", month: "か月", year: "年" },
     states: { open: "未請求", held: "予定なし", planned: "予定あり", over: "請求済み" },
     offer: (name, cycle, price) => `${name}（${cycle}）：${price}`,
+    withSetup: (price, setup) => `${price}＋初期費用 ${setup}`,
     invoiceQuestion: (n: Count) => `${n.text} 件を請求する`,
     invoiceConsequence: "顧客ごとに 1 通の請求書をすぐに発行します",
     search: "内容または顧客",

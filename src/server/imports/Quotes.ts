@@ -8,6 +8,7 @@ import * as Currencies from "../Currencies.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import { Office } from "../Operation.ts";
+import { located } from "../Places.ts";
 import { type Ground, oneOf } from "./Ground.ts";
 import {
   all,
@@ -53,7 +54,9 @@ export const quotes = Effect.fn("Quotes.quotes")(function* (ground: Ground, file
     const address = addressOf(record);
     return Result.gen(function* () {
       const owner = yield* line.may("customer", record.customer, owners.find);
-      const { currency, guestEmail, guestName } = yield* all({
+      const { country, currency, guestEmail, guestName } = yield* all({
+        // What a quote comes to is taxed by it.
+        country: owner === null ? line.given("country", record.country) : Result.succeed(null),
         currency: line.must("currency", catalog.currency(record.currency ?? owner?.currency ?? own.code)),
         guestEmail: owner === null ? line.given("guestEmail", record.guestEmail) : Result.succeed(null),
         guestName: owner === null ? line.given("guestName", record.guestName) : Result.succeed(null),
@@ -87,7 +90,7 @@ export const quotes = Effect.fn("Quotes.quotes")(function* (ground: Ground, file
         sentAt,
         toldOn: sentAt === null ? null : (sentOn ?? null),
         createdAt: sentOn === undefined ? now : noonOf(sentOn),
-        ...(owner === null && guestEmail !== null && guestName !== null
+        ...(owner === null && country !== null && guestEmail !== null && guestName !== null
           ? {
               customerId: null,
               currency: currency.code,
@@ -95,7 +98,7 @@ export const quotes = Effect.fn("Quotes.quotes")(function* (ground: Ground, file
                 name: guestName,
                 email: guestEmail,
                 company,
-                address: address.value,
+                address: address.value ?? located({ country, area: record.area ?? "" }),
                 taxId: record.taxId ?? "",
                 language: record.language ?? settings.language,
               },

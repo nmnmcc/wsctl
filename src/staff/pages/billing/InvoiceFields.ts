@@ -14,7 +14,7 @@ import type { StaffVisit } from "#domain/Site";
 import * as Translated from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { ProductField } from "../../ProductField.ts";
+import { ProductLinesField } from "../../ProductField.ts";
 import { TaxClassField } from "../../TaxField.ts";
 import { LinesTotal, summable } from "./LinesTotal.ts";
 
@@ -96,10 +96,17 @@ export const LineFields = <M, Whole extends object>(
           ),
         ),
     }),
-    ProductField(h, { texts, words }, form, currency, ({ name, price, taxable, taxClassId }) => {
-      const line = { description: Translated.resolve(name, [language]), amount: price, taxable, taxClassId };
-      return lines.set([...Array.filter(lines.value, isWritten), line]);
-    }),
+    ProductLinesField(h, { texts, words }, form, currency, (costs) =>
+      lines.set([
+        ...Array.filter(lines.value, isWritten),
+        ...Array.map(costs, ({ name, price, taxable, taxClassId }) => ({
+          description: Translated.resolve(name, [language]),
+          amount: price,
+          taxable,
+          taxClassId,
+        })),
+      ]),
+    ),
     payer !== null &&
       LinesTotal(h, {
         props: { currency, input: summable({ _tag: "Customer", id: payer }, lines.value), part: "sum" },

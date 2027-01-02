@@ -508,6 +508,22 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
     }),
   );
 
+  test.effect("are taxed by the country of whoever has no account, also if no more is known of where they are", () =>
+    Effect.gen(function* () {
+      yield* taxed;
+      const address = { country: CountryCode.make("DE"), area: "" };
+      const id = yield* operation(
+        Quotes.create(input({ _tag: "Prospect", prospect: { ...prospect, address }, currency: World.usd })),
+      );
+      World.isWith(yield* staffView(id), { total: 3713 });
+      const invoice = yield* World.invoiceNow(yield* operation(Quotes.acceptFor(id, { ...usually, told })));
+      World.isTaxed(invoice, 513, { total: 3713 });
+      const { read } = yield* Database;
+      const customer = yield* known(read.query.customers.findFirst({ where: { id: invoice.customerId } }));
+      assert.deepStrictEqual(customer.address, address);
+    }),
+  );
+
   test.effect("give nobody an account by accident who has signed in with the address before", () =>
     Effect.gen(function* () {
       const { email, id: before } = yield* World.addCustomer();

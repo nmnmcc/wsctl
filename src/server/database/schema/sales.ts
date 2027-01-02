@@ -20,7 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { Address } from "#domain/Address";
+import type { Whereabouts } from "#domain/Address";
 import { SelfBilling } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { AssessmentState, Finding } from "#domain/Assessments";
@@ -2463,7 +2463,7 @@ export const quotes = snakeCase.table(
       .$type<CustomerId>()
       .references(() => customers.id),
     /** Whom it is for, if not for a customer, and in which currency. A customer has one in the account. */
-    prospect: json(Prospect).$type<Prospect & { readonly address: Placed<Address> | null }>(),
+    prospect: json(Prospect).$type<Prospect & { readonly address: Placed<Whereabouts> }>(),
     currency: text()
       .$type<CurrencyCode>()
       .references(() => currencies.code),

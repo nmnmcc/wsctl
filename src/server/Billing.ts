@@ -600,7 +600,7 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
           confirmedTaxId: null,
           taxExempt: false,
         });
-        const wording = yield* wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings);
+        const wording = yield* wordingFor({ language, region: address.country, timeZone: null }, settings);
         return yield* summed({ id: null, currency, taxes }, { discount: Rate.zero, relief }, wording);
       }),
   });

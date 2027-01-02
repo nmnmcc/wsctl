@@ -3621,6 +3621,9 @@ answers it, sends the quote again, or closes it. The answer goes to the customer
 
 ### A quote for somebody without an account
 
+Whoever writes it says in which country the recipient is, as the taxes of the quote follow that, and in which state where the
+country has a list of them. The rest of the address can be left to the recipient.
+
 The mail of such a quote has a link with a secret of its own, and so have its reminders and the answers of your staff. Whoever
 opens it reads the quote, downloads it, writes to you, declines it or requests it again, and needs no account for any of
 that. Only quantities and days of work are changed with an account.
@@ -3647,7 +3650,8 @@ it is to be theirs too. If the quote is for one of the accounts that they have, 
 As long as **Order and set up after acceptance** is on at a line that was taken from a product, accepting the quote orders it:
 as many services as the line says. The order needs nobody to accept it once more. Its services are set up when the product
 says so, which is mostly once the invoice is paid, and the page of the quote leads to the order, as the order does to the
-quote. Without that box the line is only billed, like one that you have written yourself.
+quote. Without that box the line is only billed, like one that you have written yourself. If the product has a setup fee, **Take
+from product** adds a second line with it, which you can change or remove.
 
 - The first period costs what the line says. Its discount is for that alone: each renewal costs the unit price, less what the
   [group](#customer-groups) of the customer pays less by then. The quote says so on the page and in the PDF.

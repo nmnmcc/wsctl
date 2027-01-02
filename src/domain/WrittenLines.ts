@@ -13,9 +13,9 @@ import { CountryCode, CurrencyCode } from "./Text.ts";
 export const LinesInput = Schema.Struct({
   payer: Schema.TaggedUnion({
     Customer: { id: CustomerId },
-    /** Somebody without an account, as far as it is known where they are. Without that, they are where the operator is. */
+    /** Somebody without an account. */
     Prospect: {
-      address: Schema.NullOr(Schema.Struct({ country: CountryCode, area: Schema.String })),
+      address: Schema.Struct({ country: CountryCode, area: Schema.String }),
       taxId: Schema.String.check(Schema.isMaxLength(100)),
       language: Language,
       currency: CurrencyCode,

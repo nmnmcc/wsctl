@@ -3399,6 +3399,22 @@ layer(services, {
       yield* asked(() => page.getByRole("textbox", { name: "Subject" }).fill("Two servers"));
       yield* asked(() => page.getByLabel(/^Take from product/u).selectOption({ label: "VPS S, Yearly: €72.00" }));
       yield* asked(() => field("Quantity").last().fill("2"));
+      // What it comes to is a promise, so nothing is taxed by a country that nobody has said.
+      yield* asked(() => field("Country or region").and(page.locator(":required:invalid")).waitFor());
+      assert.strictEqual(yield* asked(() => page.getByRole("heading", { name: "Total" }).count()), 0);
+      yield* asked(() => field("Country or region").selectOption("DE"));
+      yield* asked(() => page.getByText("€171.36").first().waitFor());
+
+      // What a product costs at its start is a line of its own.
+      const starter = { label: "Starter, Monthly: €5.00 + €9.00 setup fee" };
+      yield* asked(() => page.getByLabel(/^Take from product/u).selectOption(starter));
+      const descriptions = field("Description");
+      yield* thereAre(descriptions, 3);
+      assert.strictEqual(yield* asked(() => descriptions.last().inputValue()), "Starter – setup fee");
+      for (const line of ["Remove: 3", "Remove: 2"]) {
+        yield* asked(() => page.getByRole("button", { name: line }).click());
+      }
+      yield* thereAre(descriptions, 1);
       yield* asked(() => page.getByRole("checkbox", { name: "Order and set up after acceptance" }).waitFor());
       yield* looks(page, problems);
       yield* asked(() => page.getByRole("button", { name: "Save quote" }).click());
@@ -3412,7 +3428,7 @@ layer(services, {
       yield* thereAre(effects, 3);
       assert.deepStrictEqual(Array.map(yield* asked(() => effects.allInnerTexts()), String.replaceAll(/\s+/gu, " ")), [
         "New customer ines.moreau@example.com",
-        "Invoice €158.40",
+        "Invoice €171.36",
         "Order 2 × VPS S",
       ]);
       yield* looks(page, problems);

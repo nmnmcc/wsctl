@@ -3,7 +3,7 @@ import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import { AddressFields, blankAddress } from "#components/Address";
+import { WhereFields } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { currencies, languageOptions } from "#components/Profile";
@@ -24,7 +24,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { taxIdField } from "#localization/TaxId";
 
 import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
-import { ProductField } from "../../ProductField.ts";
+import { ProductLinesField } from "../../ProductField.ts";
 import { TaxClassField } from "../../TaxField.ts";
 import { LinesTotal, summable } from "./LinesTotal.ts";
 
@@ -47,6 +47,9 @@ export const blankLine = (taxable: boolean): Written["lines"][number] => ({
   taxable,
   taxClassId: null,
 });
+
+/** A country that staff have to choose, as nobody would notice that one proposed is wrong. */
+const nowhere = { country: "", area: "" };
 
 /** Where somebody is, as soon as that is written. The rest of their address says nothing of their taxes. */
 const knownPlace = Schema.decodeUnknownOption(LinesInput.fields.payer.cases.Prospect.fields.address);
@@ -104,7 +107,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
             ? { ...reader, prospect: { ...reader.prospect, email: value } }
             : {
                 _tag: "Prospect",
-                prospect: { name: "", company: "", email: value, address: null, taxId: "", language },
+                prospect: { name: "", company: "", email: value, address: nowhere, taxId: "", language },
                 currency: site.currencies[0]?.code ?? "",
               },
       ),
@@ -125,17 +128,15 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
           label: labels.language,
           options: languageOptions(words.languages, [prospect.value.language]),
         }),
-        fields.text(Form.at(prospect, "taxId"), taxIdField(address.value?.country, { label: labels.taxId })),
+        fields.text(Form.at(prospect, "taxId"), taxIdField(address.value.country, { label: labels.taxId })),
       ),
-      fields.checkbox(
-        {
-          path: "hasAddress",
-          value: address.value !== null,
-          set: (isKnown) => address.set(isKnown ? blankAddress(visit.site.companyCountry) : null),
-        },
-        { label: own.withAddress },
+      WhereFields(
+        h,
+        words,
+        fields,
+        { ...address, set: (where) => address.set(where ?? nowhere) },
+        { isDemanded: false, label: own.withAddress, hasArea: true },
       ),
-      address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
     );
   };
 
@@ -188,26 +189,31 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
       }),
     );
 
-  /** What the lines come to. Each service has a line of its own on the invoice, for which its taxes may be rounded. */
-  const summed = (payer: LinesInput["payer"]) =>
-    summable(
-      payer,
-      Array.flatMap(lines.value, (line) => {
-        const { product = null, quantity, taxable, taxClassId } = line;
-        const services = product === null || quantity > mostServices ? 1 : quantity;
-        return Option.match(costOf(line), {
-          onNone: () => [{ amount: noNumber, taxable, taxClassId }],
-          onSome: (cost) =>
-            Array.map(allocate(cost, Array.replicate(1, services)), (amount, index) => ({
-              amount,
-              taxable,
-              taxClassId,
-              ...(index === 0 ? renewalIn(line) : {}),
-            })),
-        });
-      }),
-      Option.getOrNull(knownDeposit(deposit.value)),
-    );
+  /**
+   * What the lines come to, once it is known whose taxes are added. Each service has a line of its own on the invoice, for
+   * which its taxes may be rounded.
+   */
+  const summed = (payer: LinesInput["payer"] | null) =>
+    payer === null
+      ? null
+      : summable(
+          payer,
+          Array.flatMap(lines.value, (line) => {
+            const { product = null, quantity, taxable, taxClassId } = line;
+            const services = product === null || quantity > mostServices ? 1 : quantity;
+            return Option.match(costOf(line), {
+              onNone: () => [{ amount: noNumber, taxable, taxClassId }],
+              onSome: (cost) =>
+                Array.map(allocate(cost, Array.replicate(1, services)), (amount, index) => ({
+                  amount,
+                  taxable,
+                  taxClassId,
+                  ...(index === 0 ? renewalIn(line) : {}),
+                })),
+            });
+          }),
+          Option.getOrNull(knownDeposit(deposit.value)),
+        );
 
   /** The days on which its reader is reminded, as soon as it is known when it ends. */
   const { value: last } = fields.cell("validUntil");
@@ -223,7 +229,8 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
   }: {
     readonly currency: Currency;
     readonly language: Language;
-    readonly payer: LinesInput["payer"];
+    /** Nobody is taxed before it is known where they are. */
+    readonly payer: LinesInput["payer"] | null;
   }) => {
     const input = summed(payer);
     return [
@@ -248,13 +255,13 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
             blank: blankLine(visit.taxWrittenLines),
             entry: lineFields(currency),
           }),
-          ProductField(
-            h,
-            { texts, words },
-            form,
-            currency,
-            ({ cycle, description, id, isOrderable, name, price, taxable, taxClassId }) => {
-              const line = {
+          ProductLinesField(h, { texts, words }, form, currency, (costs) =>
+            lines.set([
+              ...Array.filter(
+                lines.value,
+                ({ description: text, unitPrice }) => text !== "" || !Number.isNaN(unitPrice),
+              ),
+              ...Array.map(costs, ({ cycle, description, id, isOrderable, name, price, taxable, taxClassId }) => ({
                 ...blankLine(taxable),
                 description: Translated.resolve(name, [read]),
                 details: Translated.resolve(description, [read]),
@@ -262,13 +269,8 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
                 taxClassId,
                 // The change of a service is an order by itself.
                 product: isOrderable && !isOfChange ? { productId: id, cycle, domain: null } : null,
-              };
-              const written = Array.filter(
-                lines.value,
-                ({ description: text, unitPrice }) => text !== "" || !Number.isNaN(unitPrice),
-              );
-              return lines.set([...written, line]);
-            },
+              })),
+            ]),
           ),
         ),
         h.section.class("stack").children(
@@ -366,13 +368,15 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
                 (currency) => ({
                   currency,
                   language: reader.prospect.language,
-                  payer: {
-                    _tag: "Prospect" as const,
-                    address: Option.getOrNull(knownPlace(reader.prospect.address)),
-                    taxId: reader.prospect.taxId,
-                    language: reader.prospect.language,
-                    currency: currency.code,
-                  },
+                  payer: Option.getOrNull(
+                    Option.map(knownPlace(reader.prospect.address), (address) => ({
+                      _tag: "Prospect" as const,
+                      address,
+                      taxId: reader.prospect.taxId,
+                      language: reader.prospect.language,
+                      currency: currency.code,
+                    })),
+                  ),
                 }),
               ),
           Option.match({ onNone: () => [whom] as const, onSome: offer }),

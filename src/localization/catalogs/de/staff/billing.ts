@@ -258,6 +258,7 @@ export const billing: StaffTexts["billing"] = {
     steps: { day: "Tage", week: "Wochen", month: "Monate", year: "Jahre" },
     states: { open: "Nicht abgerechnet", held: "Nicht geplant", planned: "Geplant", over: "Abgerechnet" },
     offer: (name, cycle, price) => `${name}, ${cycle}: ${price}`,
+    withSetup: (price, setup) => `${price} + ${setup} Einrichtungsgebühr`,
     invoiceQuestion: (n: Count) =>
       plural(n, { one: `${n.text} Posten in Rechnung stellen`, other: `${n.text} Posten in Rechnung stellen` }),
     invoiceConsequence: "Eine Rechnung je Kundenkonto, sofort ausgestellt",

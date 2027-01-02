@@ -1,6 +1,6 @@
 /** What staff want to be paid for that is no service, and the lines that it becomes on invoices. */
 import { and, eq, inArray, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Record, Struct } from "effect";
 
 import {
   type BillableEdit,
@@ -37,6 +37,7 @@ import {
   Office,
   withAccount,
 } from "./Operation.ts";
+import { languagesHere, wordingFor } from "./Wording.ts";
 
 export type Billable = typeof tables.billables.$inferSelect;
 
@@ -272,15 +273,34 @@ export const withOwnerOf =
 /** What each product costs in a currency, for staff who sell it in words of their own. */
 export const offers = Effect.fn("Billables.offers")(function* (currency: CurrencyCode) {
   const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const wordings = yield* Effect.forEach(yield* languagesHere, (language) =>
+    Effect.map(
+      wordingFor({ language, region: null, timeZone: null }, settings),
+      (wording) => [language, wording] as const,
+    ),
+  );
   const products = yield* read.query.products.findMany({
     columns: { id: true, name: true, description: true, taxable: true, taxClassId: true, status: true, groupId: true },
-    with: { prices: { where: { currency }, columns: { cycle: true, price: true } } },
+    with: { prices: { where: { currency }, columns: { cycle: true, price: true, setupFee: true } } },
     orderBy: { position: "asc", id: "asc" },
   });
   return Array.flatMap(products, ({ groupId, prices, status, ...product }) =>
-    Array.map(prices, (price): ProductOffer => ({
+    Array.map(prices, ({ setupFee, ...price }): ProductOffer => ({
       ...product,
       ...price,
+      setup:
+        setupFee === 0
+          ? null
+          : {
+              name: Record.fromEntries(
+                Array.map(wordings, ([language, { messages, translate }]) => [
+                  language,
+                  messages.invoice.setupFee(translate(product.name)),
+                ]),
+              ),
+              price: setupFee,
+            },
       isOrderable: isSold(status) && groupId !== null,
     })),
   );

@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Address, type Whereabouts } from "#domain/Address";
+import { Address, type Region, type Whereabouts } from "#domain/Address";
 import { Language } from "#domain/Language";
 import { addressLines, formOf, isPostcodeOf, usualForm } from "#domain/Places";
 import { CountryCode } from "#domain/Text";
@@ -160,6 +160,52 @@ export const OptionalCountryField = <M, Whole extends object>(
     view: ({ codes }) => fields.optionalSelect(cell, { ...labelled, options: countries(format, codes) }),
   });
 
+/** One of the areas that a country has a list of. */
+const areaSelect = <M, Whole extends object>(
+  fields: Fields<M, Whole>,
+  cell: Form.Cell<string, Whole>,
+  areas: ReturnType<typeof formOf>["areas"],
+  labelled: Labelled,
+) =>
+  fields.select(cell, {
+    ...labelled,
+    options: Array.map(areas, ({ code, name }) => ({ value: code, label: name })),
+  });
+
+/**
+ * The state, the province or the like of somebody of whom no more than the country is known, where the country has a list of
+ * them. Taxes may differ among these.
+ */
+const AreaField = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  where: Form.Cell<typeof Region.Encoded, Whole>,
+) => {
+  const country = Schema.decodeOption(CountryCode)(where.value.country);
+  return PlaceForm(h, {
+    key: `${where.path}.area`,
+    props: { country, language: words.language },
+    view: ({ place }) =>
+      h.div.children(
+        Option.match(place, {
+          onNone: () => null,
+          onSome: ({ areas, parts }) =>
+            Array.isReadonlyArrayNonEmpty(areas) &&
+            Array.flatMap(parts, (each) =>
+              each.part === "area"
+                ? [
+                    areaSelect(fields, Form.at(where, each.part), areas, {
+                      label: words.messages.common.place[each.name],
+                    }),
+                  ]
+                : [],
+            ),
+        }),
+      ),
+  });
+};
+
 /** What an address has besides its country, which says what that is. */
 export const PartFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -205,10 +251,7 @@ export const PartFields = <M, Whole extends object>(
                     : undefined,
               };
               return each.part === "area" && Array.isReadonlyArrayNonEmpty(areas)
-                ? fields.select(cell, {
-                    ...options,
-                    options: Array.map(areas, ({ code, name }) => ({ value: code, label: name })),
-                  })
+                ? areaSelect(fields, cell, areas, options)
                 : fields.text(cell, options);
             }),
         }),
@@ -257,7 +300,16 @@ export const WhereFields = <M, Whole extends object>(
   words: Wording,
   fields: Fields<M, Whole>,
   { path, set, value }: Form.Cell<typeof Whereabouts.Encoded | null, Whole>,
-  { isDemanded, label }: { readonly isDemanded: boolean; readonly label: string },
+  {
+    hasArea = false,
+    isDemanded,
+    label,
+  }: {
+    /** Whether the area is asked for beside the country, as taxes can depend on it. */
+    readonly hasArea?: boolean;
+    readonly isDemanded: boolean;
+    readonly label: string;
+  },
 ) => {
   const known = value ?? { country: "", area: "" };
   const where = wholly({ path, set, value: known });
@@ -277,6 +329,7 @@ export const WhereFields = <M, Whole extends object>(
         },
         { label },
       ),
+    hasArea && !isDemanded && !isWhole && AreaField(h, words, fields, { path, value: known, set }),
     (isDemanded || isWhole) && PartFields(h, words, fields, where, isDemanded),
   );
 };

@@ -215,12 +215,12 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
       assert.deepStrictEqual(Array.map(summed.taxes, Struct.pick(["name", "amount", "base"])), [
         { name: "VAT", amount: Amount.make(190), base: Amount.make(1000) },
       ]);
-      const stranger = (country: string | null) =>
+      const stranger = (country: string) =>
         inquiry(
           Billing.sumLines({
             payer: {
               _tag: "Prospect",
-              address: country === null ? null : { country: CountryCode.make(country), area: "" },
+              address: { country: CountryCode.make(country), area: "" },
               taxId: "",
               language: "de",
               currency: World.usd,
@@ -229,8 +229,6 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
             lines,
           }),
         );
-      // As long as nobody knows where they are, they are where the operator is.
-      World.isWith(yield* stranger(null), { total: 1690 });
       assert.deepStrictEqual(Array.map((yield* stranger("DE")).taxes, Struct.get("name")), ["USt."]);
       World.isWith(yield* stranger("US"), { total: 1500, taxes: [] });
     }),

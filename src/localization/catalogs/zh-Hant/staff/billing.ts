@@ -247,6 +247,7 @@ export const billing: StaffTexts["billing"] = {
     steps: { day: "天", week: "週", month: "個月", year: "年" },
     states: { open: "未出帳", held: "未安排", planned: "已安排", over: "已出帳" },
     offer: (name, cycle, price) => `${name}（${cycle}）：${price}`,
+    withSetup: (price, setup) => `${price} + 開通費 ${setup}`,
     invoiceQuestion: (n: Count) => `為 ${n.text} 項出帳`,
     invoiceConsequence: "每位客戶一張帳單，立即開立",
     search: "內容或客戶",

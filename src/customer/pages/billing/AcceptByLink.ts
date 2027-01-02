@@ -10,6 +10,7 @@ import * as Form from "#components/Form";
 import { saying } from "#components/Saying";
 import { Words } from "#components/Words";
 import { FirstAccount } from "#domain/Accounts";
+import { addressIn } from "#domain/Address";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import { QuoteKey } from "#domain/QuoteLinks";
 import { OwnQuoteAcceptance, Prospect, QuoteView } from "#domain/Quotes";
@@ -80,7 +81,12 @@ const Saying = saying(Schema.NullOr(Stranger));
 /** What the operator knows of them already. An address is asked for as a whole if the quote has one. */
 const beginning = (visit: CustomerVisit, { address, company, name, taxId }: Prospect): OpeningWritten => {
   const usual = beginningOf(visit, name);
-  return { ...usual, company: company === "" ? usual.company : company, taxId, address: address ?? usual.address };
+  return {
+    ...usual,
+    company: company === "" ? usual.company : company,
+    taxId,
+    address: addressIn(address) ?? { ...usual.address, ...Struct.pick(address, ["area", "country"]) },
+  };
 };
 
 const Message = UiSchema.TaggedEnum({ Said: { said: Schema.NullOr(Stranger) }, Sent: { result: InvoiceName } });
@@ -120,7 +126,7 @@ export const AcceptByLink = Html.component({
       const { format, messages } = words;
       const { billing, entrance } = texts;
       const { back, reader, token } = h.props;
-      const visit = reader.address === null ? reads.visit : demanding(reads.visit, ["address"]);
+      const visit = addressIn(reader.address) === null ? reads.visit : demanding(reads.visit, ["address"]);
       const { privacyUrl, terms } = visit.frame;
       const priced = Option.getOrNull(AsyncResult.value(h.queries.priced));
       const quote = priced?._tag === "Found" ? priced.quote : h.props.quote;

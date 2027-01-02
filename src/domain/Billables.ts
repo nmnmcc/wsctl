@@ -252,6 +252,8 @@ export const ProductOffer = Schema.Struct({
   description: TranslatedNotes,
   cycle: Cycle.Cycle,
   price: Amount.Price,
+  /** What is paid once at its start, under the name that it has on an invoice, unless that is nothing. */
+  setup: Schema.NullOr(Schema.Struct({ name: TranslatedNotes, price: Amount.Price })),
   ...Taxable.fields,
   /** Whether an order can come of it, and not only words and a price: what is on sale and stands for itself, not an add-on. */
   isOrderable: Schema.Boolean,

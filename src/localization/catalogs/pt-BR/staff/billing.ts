@@ -273,6 +273,7 @@ export const billing: StaffTexts["billing"] = {
     steps: { day: "Dias", week: "Semanas", month: "Meses", year: "Anos" },
     states: { open: "Não faturado", held: "Não planejado", planned: "Planejado", over: "Faturado" },
     offer: (name, cycle, price) => `${name}, ${cycle}: ${price}`,
+    withSetup: (price, setup) => `${price} + ${setup} de taxa de instalação`,
     invoiceQuestion: (n: Count) =>
       plural(n, {
         one: `Faturar ${n.text} item`,

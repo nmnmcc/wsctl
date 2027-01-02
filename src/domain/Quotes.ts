@@ -1,7 +1,7 @@
 /** Quotes: offers with lines of their own, to customers and to people who are not customers yet. */
 import { Array, Predicate, Schema, Struct } from "effect";
 
-import { Address } from "./Address.ts";
+import { Whereabouts } from "./Address.ts";
 import { orAllBut } from "./AllBut.ts";
 import * as Amount from "./Amount.ts";
 import { addDays, CalendarDate, Year } from "./CalendarDate.ts";
@@ -72,8 +72,8 @@ export const Prospect = Schema.Struct({
   name: Line,
   company: OptionalLine,
   email: Email,
-  /** Decides about the taxes. */
-  address: Schema.NullOr(Address),
+  /** Where they are. What a quote comes to is a promise, so the country that decides about its taxes is always known. */
+  address: Whereabouts,
   taxId: OptionalCode,
   language: Language,
 });

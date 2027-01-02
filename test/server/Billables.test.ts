@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { and, eq } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -10,8 +11,9 @@ import * as BillableList from "#server/BillableList";
 import * as Billables from "#server/Billables";
 import * as Billing from "#server/Billing";
 import * as Composing from "#server/Composing";
-import { Database } from "#server/database/Database";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { Database, Writer } from "#server/database/Database";
+import { prices } from "#server/database/schema/index";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Renewals from "#server/Renewals";
 import * as Rewriting from "#server/Rewriting";
 
@@ -394,6 +396,29 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
       assert.lengthOf(stopped.invoices, 1);
       yield* World.liveThrough("2025-03-31");
       assert.lengthOf(yield* owedBy(id), 1);
+    }),
+  );
+
+  test.effect("are taken from a product with what it costs at its start, as an invoice calls that", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(prices)
+            .set({ setupFee: Amount.Amount.make(900) })
+            .where(and(eq(prices.productId, plan), eq(prices.cycle, "monthly"))),
+        ),
+      );
+      const offers = Array.filter(yield* inquiry(Billables.offers(World.usd)), ({ id }) => id === plan);
+      const { name } = yield* known(Effect.succeed(offers[0]));
+      assert.deepStrictEqual(
+        Array.map(offers, ({ cycle, price, setup }) => [cycle, price, setup?.price, setup?.name.en, setup?.name.de]),
+        [
+          ["monthly", 1000, 900, `${name.en} – setup fee`, `${name.en} – Einrichtungsgebühr`],
+          ["annually", 10_000, undefined, undefined, undefined],
+        ],
+      );
     }),
   );
 
