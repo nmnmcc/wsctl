@@ -55,6 +55,9 @@ interface Sample {
   readonly code: string;
 }
 
+/** Each installs a package, and then has a compiler and the tests of that package run as processes of their own. */
+const patience = 180_000;
+
 /** The files that a guide shows, each of which the paragraph before it names last. */
 const samplesOf = Effect.fnUntraced(function* (guide: string) {
   const text = yield* FileSystem.FileSystem.use((files) => files.readFileString(`docs/${guide}.md`));
@@ -137,49 +140,69 @@ layer(NodeServices.layer)("Plugins that are installed", (test) => {
     }),
   );
 
-  test.effect("come out of the first guide as it shows them, and as wsctl writes them by itself", () =>
-    Effect.gen(function* () {
-      const files = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const parent = yield* files.makeTempDirectoryScoped();
-      const cwd = yield* Scaffold.make("loyalty", "bare", parent);
-      const shown = yield* samplesOf("first-plugin");
-      yield* written(cwd, shown);
-      yield* all(cwd, ["install", "--offline"], ["migration"], ["check"], ["test"], ["build"]);
-      assert.isTrue(yield* files.exists(path.join(cwd, "dist/index.js")));
-      const readIn = (folder: string) =>
-        Effect.forEach(shown, ({ file }) => files.readFileString(path.join(folder, file)));
-      const another = yield* Scaffold.make("loyalty", "page", yield* files.makeTempDirectoryScoped());
-      assert.deepStrictEqual(yield* readIn(cwd), yield* readIn(another));
-      // What the other guides show goes on from there, each beside what is there already.
-      const more = Array.flatten(yield* Effect.forEach(["plugin-pages", "plugin-systems", "plugin-looks"], samplesOf));
-      yield* written(
-        cwd,
-        Array.map(more, ({ code }, index) => ({ code, file: `src/more${index}.ts` })),
-      );
-      yield* all(cwd, ["check"]);
-    }),
+  test.effect(
+    "come out of the first guide as it shows them, and as wsctl writes them by itself",
+    () =>
+      Effect.gen(function* () {
+        const files = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const parent = yield* files.makeTempDirectoryScoped();
+        const cwd = yield* Scaffold.make("loyalty", "bare", parent);
+        const shown = yield* samplesOf("first-plugin");
+        yield* written(cwd, shown);
+        yield* all(cwd, ["install", "--offline"], ["migration"], ["check"], ["test"], ["build"]);
+        assert.isTrue(yield* files.exists(path.join(cwd, "dist/index.js")));
+        const readIn = (folder: string) =>
+          Effect.forEach(shown, ({ file }) => files.readFileString(path.join(folder, file)));
+        const another = yield* Scaffold.make("loyalty", "page", yield* files.makeTempDirectoryScoped());
+        assert.deepStrictEqual(yield* readIn(cwd), yield* readIn(another));
+      }),
+    patience,
   );
 
-  test.effect("go on as the guide says, whose samples compile and pass their test", () =>
-    Effect.gen(function* () {
-      const parent = yield* FileSystem.FileSystem.use((files) => files.makeTempDirectoryScoped());
-      const cwd = yield* Scaffold.make("counter", "bare", parent);
-      yield* written(cwd, yield* samplesOf("writing-plugins"));
-      yield* all(cwd, ["install", "--offline"], ["migration"], ["check"], ["test"]);
-    }),
+  test.effect(
+    "go on from there as the other guides show it, each beside what is there already",
+    () =>
+      Effect.gen(function* () {
+        const parent = yield* FileSystem.FileSystem.use((files) => files.makeTempDirectoryScoped());
+        const cwd = yield* Scaffold.make("loyalty", "page", parent);
+        const more = Array.flatten(
+          yield* Effect.forEach(["plugin-pages", "plugin-systems", "plugin-looks"], samplesOf),
+        );
+        yield* written(
+          cwd,
+          Array.map(more, ({ code }, index) => ({ code, file: `src/more${index}.ts` })),
+        );
+        yield* all(cwd, ["install", "--offline"], ["check"]);
+      }),
+    patience,
+  );
+
+  test.effect(
+    "go on as the guide says, whose samples compile and pass their test",
+    () =>
+      Effect.gen(function* () {
+        const parent = yield* FileSystem.FileSystem.use((files) => files.makeTempDirectoryScoped());
+        const cwd = yield* Scaffold.make("counter", "bare", parent);
+        yield* written(cwd, yield* samplesOf("writing-plugins"));
+        yield* all(cwd, ["install", "--offline"], ["migration"], ["check"], ["test"]);
+      }),
+    patience,
   );
 
   for (const kind of [...Scaffold.kinds, "bare"] as const)
-    test.effect(`begin as a package with one ${kind}, which compiles, passes its tests and loads`, () =>
-      Effect.gen(function* () {
-        const files = yield* FileSystem.FileSystem;
-        const parent = yield* files.makeTempDirectoryScoped();
-        const cwd = yield* Scaffold.make("our-bank", kind, parent);
-        yield* all(cwd, ["install", "--offline"], ["check"], ["test"]);
-        assert.deepStrictEqual(yield* configured(cwd, parent)(loaded), [
-          { name: "our-bank", source: "directory", problems: [] },
-        ]);
-      }),
+    test.effect(
+      `begin as a package with one ${kind}, which compiles, passes its tests and loads`,
+      () =>
+        Effect.gen(function* () {
+          const files = yield* FileSystem.FileSystem;
+          const parent = yield* files.makeTempDirectoryScoped();
+          const cwd = yield* Scaffold.make("our-bank", kind, parent);
+          yield* all(cwd, ["install", "--offline"], ["check"], ["test"]);
+          assert.deepStrictEqual(yield* configured(cwd, parent)(loaded), [
+            { name: "our-bank", source: "directory", problems: [] },
+          ]);
+        }),
+      patience,
     );
 });

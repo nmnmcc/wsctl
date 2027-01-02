@@ -545,7 +545,7 @@ export const denial: Messages["denial"] = {
   outdated: "読み取り後に変更されています",
   unauthorized: {
     unknown: "ログインしていません",
-    no_key: "キーがありません。ヘッダー Authorization: Bearer … に入れてください",
+    no_key: "キーなし。ヘッダー Authorization: Bearer … に必要",
     malformed: "キーが不完全か、このシステムのものではありません",
     expired: "キーは有効期限が切れています",
     not_for_keys: "ログインした人だけが使える呼び出しです。キーでは使えません",

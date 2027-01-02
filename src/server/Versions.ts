@@ -160,13 +160,13 @@ export const upgrade = Effect.fn("Versions.upgrade")(function* (named: ReadonlyA
   return yield* Effect.gen(function* () {
     // Of two that begin at the same time, the second finds everything done.
     yield* sql`select pg_advisory_xact_lock(hashtext('wsctl'))`;
-    const { applied, gone, pending } = yield* Migrations.progress;
+    const { added, applied, gone, pending } = yield* Migrations.progress;
     if (applied === 0) {
       yield* Migrations.run(named);
       yield* transaction(record(running));
       return Upgraded.Made({ to });
     }
-    const isDone = Array.isReadonlyArrayEmpty([...pending, ...gone, ...named]);
+    const isDone = Array.isReadonlyArrayEmpty([...pending, ...added, ...gone, ...named]);
     if (isDone && Option.exists(Array.head(yield* latest), isRunning)) return Upgraded.Kept();
 
     yield* writersWait;

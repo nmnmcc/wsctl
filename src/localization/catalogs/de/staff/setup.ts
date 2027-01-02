@@ -1172,7 +1172,7 @@ export const setup: StaffTexts["setup"] = {
     offConsequence: (brought) =>
       Array.join([...Array.map(brought, (one) => ended[one]), "Einstellungen und Daten bleiben"], "; "),
     noPages: "Keine eingeschaltete Erweiterung hat Seiten",
-    readers: { staff: "Team", customers: "Kunden" },
+    readers: { staff: "Das Team", customers: "Die Kundschaft" },
     remains: "Daten entfernter Erweiterungen",
     forget: "Löschen",
     forgetQuestion: (name: string) => `Daten von ${name} löschen`,

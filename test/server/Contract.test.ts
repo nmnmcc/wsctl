@@ -130,6 +130,23 @@ layer(NodeServices.layer)("The description of the API", (it) => {
     }),
   );
 
+  it.effect("shows of a product and a server what an integration begins with, and nothing that it can leave out", () =>
+    Effect.gen(function* () {
+      const operations = operationsOf(yield* described);
+      const shown = (id: string) => {
+        const call = Array.findFirst(operations, ({ operationId }) => operationId === id);
+        return Record.keys(
+          partsOf(at(Option.getOrNull(call), "requestBody", "content", "application/json", "example")),
+        );
+      };
+      const [product, server] = [shown("catalog.addProduct"), shown("setup.addServer")];
+      assert.includeMembers(product, ["place", "delivery", "payment"]);
+      assert.includeMembers(server, ["hostname", "username", "secret"]);
+      assert.notIncludeMembers(product, ["withdrawable"]);
+      assert.notIncludeMembers(server, ["verified"]);
+    }),
+  );
+
   it.effect("begins with what a call does, as a list of calls has no more than that", () =>
     Effect.gen(function* () {
       // Each of these says something of another call, or only on which terms it is done.

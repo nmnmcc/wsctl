@@ -732,14 +732,12 @@ const server = {
 } as const;
 
 const wholes = new Map<SchemaAST.AST, Json>([
-  [ProductInput.ast, product],
-  [ServerInput.ast, server],
+  [Schema.toCodecJson(ProductInput).ast, product],
+  [Schema.toCodecJson(ServerInput).ast, server],
 ]);
 
 /** `about` is what the whole is, such as an `order`, by which its own fields get what they stand for. */
 export const exampleOf = (schema: Schema.Constraint, about: Names = []): Option.Option<Json> => {
   const { ast } = Schema.toCodecJson(schema);
-  return Option.orElse(Option.filter(Option.fromUndefinedOr(wholes.get(schema.ast)), takes(ast)), () =>
-    valueFor(ast, about),
-  );
+  return Option.orElse(Option.filter(Option.fromUndefinedOr(wholes.get(ast)), takes(ast)), () => valueFor(ast, about));
 };
