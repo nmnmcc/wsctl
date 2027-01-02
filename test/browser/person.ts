@@ -517,7 +517,9 @@ const overflowing = `(async () => {
     for (const { place } of narrower) place.style.inlineSize = width + "px";
     await drawn();
     for (const { place } of narrower) {
-      if (place.querySelector(":scope > .list").offsetWidth <= place.clientWidth + 1) continue;
+      // What the page is about may change while it is looked at, and a list may be gone.
+      const list = place.querySelector(":scope > .list");
+      if (list === null || list.offsetWidth <= place.clientWidth + 1) continue;
       const words = place.innerText.trim().replaceAll(/\\s+/g, " ").slice(0, 60);
       found.add("a list does not fit at a width of " + width + ": " + words);
     }

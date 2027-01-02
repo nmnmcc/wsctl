@@ -24,7 +24,15 @@ import { Base64Url } from "effect/encoding";
 
 import type { ActorKind } from "#domain/Actor";
 import { addDays } from "#domain/CalendarDate";
-import { type CaptchaFigures, CaptchaInput, CaptchaPlace, figuredDays, isSolved, type Widget } from "#domain/Captcha";
+import {
+  beforeAccount,
+  type CaptchaFigures,
+  CaptchaInput,
+  CaptchaPlace,
+  figuredDays,
+  isSolved,
+  type Widget,
+} from "#domain/Captcha";
 import { Unproven } from "#domain/Errors";
 import { ModuleName } from "#domain/Modules";
 
@@ -206,7 +214,11 @@ export const check = Effect.fn("Captcha.check")(function* (
   const at = Option.getOrUndefined(Array.findFirst(places, (one) => Array.contains(chosen.places, one)));
   // Staff have shown who they are already, and so has every program with a key. None of them could solve it either.
   const isPerson = actor._tag === "User" && actor.program === null;
-  const isAsked = actor._tag === "Guest" || (chosen.who === "everybody" && isPerson);
+  // The key of an account says nothing where nobody needs an account: with it one account would free a bot of the puzzle.
+  const isNobody =
+    actor._tag === "Guest" ||
+    (actor._tag === "User" && !isPerson && Array.some(places, (place) => Array.contains(beforeAccount, place)));
+  const isAsked = isNobody || (chosen.who === "everybody" && isPerson);
   if (!isAsked || at === undefined) return undefined;
   const { check: count, puzzle } = yield* Tallies;
   const { ip } = columns(actor);

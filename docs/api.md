@@ -323,22 +323,22 @@ An error has a status, and a body in JSON that says what is wrong and what helps
 `message` is for people. It is what the pages say in the same case, in the language that the header `Accept-Language` asks for.
 Everything else is for your program, and is the same in every language.
 
-| Status | Body                                              | Meaning                                                                                    |
-| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path`  |
-| 401    | `{"_tag": "Unauthorized", "why": …}`              | There is no valid key. `why` says [what is wrong with it](#no-valid-key)                   |
-| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                         |
-| 404    | `{"_tag": "NotFound"}`                            | There is no such record. `part` names the field that is about it, if it is not the address |
-| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                      |
-| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are         |
-| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call               |
-| 412    | `{"_tag": "Outdated"}`                            | Somebody else [was faster](#change-only-what-you-have-read)                                |
-| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                               |
-| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one   |
-| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                  |
-| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                             |
-| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log    |
-| 503    | `{"title": …, "detail": …}`                       | The database is away. Nothing was done. Send it again after `Retry-After` seconds          |
+| Status | Body                                              | Meaning                                                                                                           |
+| ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 400    | `{"detail": …, "errors": [ … ]}`                  | The request does not fit its schema. `errors` has all that is wrong, each with its `path`                         |
+| 401    | `{"_tag": "Unauthorized", "why": …}`              | There is no valid key. `why` says [what is wrong with it](#no-valid-key)                                          |
+| 403    | `{"_tag": "Forbidden", "why": …, "needs": [ … ]}` | You may not do this. `why` says [what is in the way](#not-allowed)                                                |
+| 404    | `{"_tag": "NotFound"}`                            | There is no such record. `part` names the field that is about it, if it is not the address                        |
+| 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                                             |
+| 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are                                |
+| 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call                                      |
+| 412    | `{"_tag": "Outdated"}`                            | Somebody else [was faster](#change-only-what-you-have-read)                                                       |
+| 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                                                      |
+| 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one                          |
+| 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, or sign in or make an account with one, and wsctl asks for [the solution of a puzzle](#a-puzzle) |
+| 429    | `{"_tag": "TooMany", "until": …}`                 | You have tried this too often. See [Rate limits](#rate-limits)                                                    |
+| 500    | `{"detail": …, "instance": …}`                    | wsctl has made a mistake. `instance` is the [code](#find-a-call-in-the-log) for the log                           |
+| 503    | `{"title": …, "detail": …}`                       | The database is away. Nothing was done. Send it again after `Retry-After` seconds                                 |
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
 

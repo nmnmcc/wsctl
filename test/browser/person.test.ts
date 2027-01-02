@@ -4,10 +4,10 @@ import { createServer } from "node:http";
 
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, describe, it, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Logger } from "effect";
+import { Array, Effect, Layer, Logger, String } from "effect";
 import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 
-import { asked, brokenWords, browsers, lost, obstacles, opened, visitor, wide } from "./person.ts";
+import { asked, brokenWords, browsers, cutOff, lost, obstacles, opened, visitor, wide } from "./person.ts";
 
 /** A page with a notice that begins to leave once Axe is there to look, and is gone after a while. */
 const leaving = `<!doctype html>
@@ -94,6 +94,34 @@ describe("What keeps people from using a page", () => {
         const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
         yield* asked(() => page.setContent(leaving));
         assert.deepStrictEqual(yield* obstacles(page), []);
+      }),
+    ),
+  );
+});
+
+/** Two lists that are wider than a phone, of which the first is gone once somebody makes its place narrower. */
+const ending = `<!doctype html>
+<html lang="en">
+  <title>Backups</title>
+  <main>
+    <div class="scroll"><table class="list"><tr><td>Under way</td></tr></table></div>
+    <div class="scroll"><table class="list" style="width: 50rem"><tr><td>Done</td></tr></table></div>
+  </main>
+  <script>
+    const place = document.querySelector(".scroll");
+    new MutationObserver(() => place.replaceChildren("No backups")).observe(place, { attributeFilter: ["style"] });
+  </script>
+</html>`;
+
+describe("What does not fit between a phone and a large screen", () => {
+  it.live("is a list that is still there", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        yield* asked(() => page.setContent(ending));
+        const found = yield* cutOff(page);
+        assert.isNotEmpty(Array.filter(found, String.startsWith("a list does not fit")));
+        assert.isEmpty(Array.filter(found, String.includes("No backups")));
       }),
     ),
   );
