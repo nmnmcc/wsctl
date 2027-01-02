@@ -100,6 +100,22 @@ export const ServiceAction = Schema.Literals([
 ]);
 export type ServiceAction = typeof ServiceAction.Type;
 
+/** What the log and whoever hears of events call each of them. */
+export const doneAs = {
+  create: "ServiceSetUp",
+  suspend: "ServiceSuspended",
+  unsuspend: "ServiceUnsuspended",
+  terminate: "ServiceTerminated",
+  change: "ServiceChanged",
+  password: "ServicePasswordChanged",
+  login: "PanelEntered",
+  changeUser: "ServiceUserChanged",
+  start: "MachineStarted",
+  shutdown: "MachineShutDown",
+  reboot: "MachineRestarted",
+  reinstall: "MachineReinstalled",
+} as const satisfies Record<ServiceAction, string>;
+
 /** What staff do by hand for a service whose product has no panel. */
 export const HandAction = ServiceAction.pick(["create", "suspend", "unsuspend", "terminate", "change"]);
 export type HandAction = typeof HandAction.Type;
@@ -443,7 +459,19 @@ export const Activity = Schema.TaggedUnion({
   ConsoleOpened: Service,
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
-  ServiceActed: { ...Service, action: ServiceAction },
+  /** What a panel has done for it, or staff by hand. */
+  ServiceSetUp: Service,
+  ServiceSuspended: Service,
+  ServiceUnsuspended: Service,
+  ServiceTerminated: Service,
+  ServiceChanged: Service,
+  ServicePasswordChanged: Service,
+  PanelEntered: Service,
+  ServiceUserChanged: Service,
+  MachineStarted: Service,
+  MachineShutDown: Service,
+  MachineRestarted: Service,
+  MachineReinstalled: Service,
   /** Its panel has done something for it that only the plugin of the panel knows, which is named in its words. */
   DeedDone: { ...Service, deed: LoggedValue.cases.Name },
   /** Somebody has done something on a page of a plugin, or in a section that it has on the page of a record. */

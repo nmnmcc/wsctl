@@ -27,7 +27,7 @@ import {
   Struct,
 } from "effect";
 
-import { HandAction, type ServiceAction } from "#domain/Activity";
+import { doneAs, HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, InvoiceId, IpAssignmentId, ServerId, ServiceId } from "#domain/Ids";
 import { LoggedValue } from "#domain/Logged";
@@ -422,7 +422,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
           if (errand.byHand !== undefined && isHandAction(errand.action)) {
             yield* HandWork.ask(errand.byHand, errand.action);
           }
-          yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: name });
+          yield* auditAccount({ _tag: doneAs[name], ...(yield* Services.reference(service)) });
         }),
       ),
     );
@@ -758,7 +758,7 @@ export const createdByHand = Effect.fn("Provisioning.createdByHand")(
           yield* allowFor("create")(service);
           yield* Services.revise(service, yield* byHand(service, input));
           yield* begins(yield* Services.serviceFrom(id), Option.getOrUndefined(found), input.isMailed);
-          yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: "create" });
+          yield* auditAccount({ _tag: doneAs.create, ...(yield* Services.reference(service)) });
         }),
       ),
     );
@@ -1546,9 +1546,7 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   const { service, url } = yield* admit(subject, to);
   yield* operation(
     withAccount(subject.customerId)(
-      Effect.flatMap(Services.reference(service), (reference) =>
-        auditAccount({ _tag: "ServiceActed", ...reference, action: "login" }),
-      ),
+      Effect.flatMap(Services.reference(service), (reference) => auditAccount({ _tag: doneAs.login, ...reference })),
     ),
   );
   return url;
