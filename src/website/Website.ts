@@ -40,11 +40,26 @@ const sitemap = (sheets: ReadonlyArray<Sheet>): string =>
 export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const results = yield* Comparison.latest;
-  // Another process reads the source, which takes longer than all else together. So the rest is made beside it.
-  const [source, written, reference] = yield* Effect.all([modules, guides, Reference.reference], {
-    concurrency: "unbounded",
+  const write = Effect.fnUntraced(function* (name: string, content: string) {
+    const file = path.join(directory, name);
+    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+    yield* fs.writeFileString(file, content);
   });
+  const results = yield* Comparison.latest;
+  /** What is said of the API, for people and for programs. */
+  const described = Effect.gen(function* () {
+    const rulesOf = yield* rules;
+    const whole = yield* contract(
+      { url: "https://my.example.com", description: "Yours, as WSCTL_URL names it" },
+      rulesOf,
+    );
+    yield* write("docs/api/openapi.json", yield* encode(whole));
+    yield* write("docs/api/openapi/staff.json", yield* encode(sideOf("staff", whole)));
+    yield* write("docs/api/openapi/customers.json", yield* encode(sideOf("customers", whole)));
+    return yield* Reference.reference(rulesOf);
+  });
+  // Another process reads the source, which takes longer than all else together. So the rest is made beside it.
+  const [source, written, reference] = yield* Effect.all([modules, guides, described], { concurrency: "unbounded" });
   const trial = yield* Effect.forkChild(tryOut(source.examples));
   const own = [...written, ...reference, ...source.pages];
   const sheets = [
@@ -56,11 +71,6 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
     }),
   ];
 
-  const write = Effect.fnUntraced(function* (name: string, content: string) {
-    const file = path.join(directory, name);
-    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-    yield* fs.writeFileString(file, content);
-  });
   // All pages together take gigabytes, so each is written before the next one is made, and only its classes are kept.
   const classes = yield* Effect.forEach(
     sheets,
@@ -73,13 +83,6 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   yield* style(directory, HashSet.fromIterable(Array.flatMap(classes, Array.fromIterable)));
   yield* write("colors.css", sheetOf(usual));
   yield* write("sitemap.xml", sitemap(sheets));
-  const whole = yield* contract(
-    { url: "https://my.example.com", description: "Yours, as WSCTL_URL names it" },
-    yield* rules,
-  );
-  yield* write("docs/api/openapi.json", yield* encode(whole));
-  yield* write("docs/api/openapi/staff.json", yield* encode(sideOf("staff", whole)));
-  yield* write("docs/api/openapi/customers.json", yield* encode(sideOf("customers", whole)));
   yield* index(directory, own);
   yield* Fiber.join(trial);
 });

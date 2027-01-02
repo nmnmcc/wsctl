@@ -180,6 +180,18 @@ layer(NodeServices.layer)("The description of the API", (it) => {
     }),
   );
 
+  // To find them, the website reads all that a call makes use of.
+  it.effect("asks once for the rules of each call", () =>
+    Effect.gen(function* () {
+      const asked = Array.empty<string>();
+      yield* Contract.contract(here, (call) => {
+        asked.push(call);
+        return [];
+      });
+      assert.deepStrictEqual(asked, Array.dedupe(asked));
+    }),
+  );
+
   it.effect("says what each part of an address is, and nothing of how wsctl makes its answers", () =>
     Effect.gen(function* () {
       const whole = yield* Contract.contract(here, unknown);
