@@ -277,7 +277,7 @@ const Frame = Html.component({
       );
     }
 
-    const places = session === null ? [] : Navigation.placesFor(session, site, route);
+    const places = session === null ? [] : Navigation.placesFor(words, texts, session, site, route);
     const lacked = Navigation.lacking(session, route);
     const links: ReadonlyArray<BarLink> = [
       ...(session === null
@@ -296,11 +296,11 @@ const Frame = Html.component({
         label: frame.areas[area],
         href,
         isCurrent,
-        pages: Array.map(pages, ({ href: of, isCurrent: isHere, tag }) => ({
+        pages: Array.map(pages, ({ href: of, isCurrent: isHere, label, tag }) => ({
           // In some languages, an account and all of them are called the same.
-          key: tag,
+          key: of(),
           // Beside its parts, the list of all is called so.
-          label: tag === "Products" ? products.all : titles[tag],
+          label: tag === "Products" ? products.all : label,
           href: of(),
           isCurrent: isHere,
         })),

@@ -392,6 +392,8 @@ export const ProgramRule = Schema.Literals([
   "rights_of_oneself",
   "website_unknown",
   "plugin_refused",
+  /** A plugin has not done what somebody wanted of it, and says why. */
+  "deed_declined",
   "price_change_begun",
   "price_change_empty",
   "price_change_outdated",

@@ -406,6 +406,34 @@ const plugins = Command.make("plugins", {}, () =>
           (file) => file.make(asked),
         ),
     ).pipe(Command.withDescription("Write a plugin to go on from into a new folder, with a test that passes")),
+    Command.make("commands", {}, () =>
+      later(
+        () => import("#cli/Plugins"),
+        (file) => file.commands,
+      ),
+    ).pipe(
+      Command.withDescription("Say which commands the plugins add, and what each of them asks for"),
+      Command.provide(acting),
+    ),
+    Command.make(
+      "run",
+      {
+        plugin: Argument.String("plugin").pipe(Argument.withSchema(ModuleName)),
+        command: Argument.String("command").pipe(Argument.withSchema(ModuleName)),
+        given: Flag.KeyValuePair("with").pipe(
+          Flag.withDescription("What it asks for, such as days=30. Can be given several times"),
+          Flag.withDefault({}),
+        ),
+      },
+      (asked) =>
+        later(
+          () => import("#cli/Plugins"),
+          (file) => file.run(asked),
+        ),
+    ).pipe(
+      Command.withDescription("Run a command of a plugin, by the names that `wsctl plugins commands` says"),
+      Command.provide(acting),
+    ),
   ]),
 );
 

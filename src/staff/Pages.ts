@@ -431,6 +431,12 @@ export const pages = {
   Role: Component.lazy("Role", () => import("./pages/setup/Role.ts").then((file) => file.Role)),
   ApiKeys: Component.lazy("ApiKeys", () => import("./pages/setup/ApiKeys.ts").then((file) => file.ApiKeys)),
   ApiKey: Component.lazy("ApiKey", () => import("./pages/setup/ApiKey.ts").then((file) => file.ApiKey)),
+  PluginPages: Component.lazy("PluginPages", () =>
+    import("./pages/overview/PluginPages.ts").then((file) => file.PluginPages),
+  ),
+  PluginPage: Component.lazy("PluginPage", () =>
+    import("./pages/overview/PluginPage.ts").then((file) => file.PluginPage),
+  ),
   Reports: Component.lazy("Reports", () => import("./pages/reports/Reports.ts").then((file) => file.Reports)),
   Report: Component.lazy("Report", () => import("./pages/reports/Report.ts").then((file) => file.Report)),
   Exports: Component.lazy("Exports", () => import("./pages/reports/Exports.ts").then((file) => file.Exports)),
@@ -679,6 +685,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Role: (route) => pages.Role(h, of(route)),
     ApiKeys: (route) => pages.ApiKeys(h, of(route)),
     ApiKey: (route) => pages.ApiKey(h, of(route)),
+    PluginPages: () => pages.PluginPages(h, { key, fallback }),
+    PluginPage: (route) => pages.PluginPage(h, of(route)),
     Reports: (route) => pages.Reports(h, of(route)),
     Report: (route) => pages.Report(h, of(route)),
     Exports: (route) => pages.Exports(h, of(route)),

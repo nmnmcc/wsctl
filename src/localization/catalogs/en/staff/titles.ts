@@ -209,6 +209,7 @@ export const titles = {
   NewRole: "New role",
   Role: "Role",
   ApiKeys: "API keys",
+  PluginPages: "Plugin pages",
   Reports: "Reports",
   Report: "Report",
   Exports: "Exports",

@@ -46,11 +46,10 @@ import {
 import type { PluginReport } from "#domain/PluginReports";
 import type { PluginSource } from "#domain/Plugins";
 import { RegistryField } from "#domain/RegistryFields";
-import { Cell, CellKind } from "#domain/Reports";
+import { type Cell, CellKind } from "#domain/Reports";
 import { Audience } from "#domain/SecondSteps";
 import { SpanName } from "#domain/Spans";
 import { CountryCode, CurrencyCode, Extension } from "#domain/Text";
-import { languagesOf } from "#domain/Translated";
 import { catalogs, inEachLanguage } from "#localization/Catalogs";
 import { registryFields as registryFieldsInEnglish } from "#localization/catalogs/en/registryFields";
 import { completed } from "#localization/Filling";
@@ -58,7 +57,6 @@ import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
-import { isDemanding, isSetting } from "#plugin/Setting";
 import * as StaffTexts from "#staff/Texts";
 import { leastContrast } from "#style/Colors";
 import { contrastOf } from "#style/Shade";
@@ -91,8 +89,20 @@ import type { SecondStepModule } from "../modules/SecondStep.ts";
 import type { TaxServiceModule } from "../modules/TaxService.ts";
 import type { ThemeModule } from "../modules/Theme.ts";
 import { BroughtCatalogs } from "../Wording.ts";
+import {
+  type BroughtCommand,
+  type BroughtPages,
+  cellsOf,
+  CommandWords,
+  describeCommands,
+  describePages,
+  PageWords,
+  supplied,
+  type Uses,
+} from "./BroughtPages.ts";
 import type { AccountModule, Module } from "./Module.ts";
 import { type AccountModules, type ModuleOf, type Modules, type OpenedOf, Registry } from "./Registry.ts";
+import { inEvery, labelled, type Say, SettingWords, Text, wrongSettings } from "./Saying.ts";
 
 /** A plugin to be loaded: where it comes from, and its default export, or why it has none. */
 export interface Candidate {
@@ -154,13 +164,11 @@ export class BroughtReports extends Context.Service<BroughtReports, ReadonlyArra
   "wsctl/server/plugins/BroughtReports",
 ) {}
 
-const Text = Schema.NonEmptyString;
-
-const SettingWords = Schema.Struct({
-  label: Text,
-  hint: Schema.optionalKey(Text),
-  choices: Schema.optionalKey(Schema.Record(Schema.String, Text)),
-});
+/** The pages and sections of the plugins for each side, and the commands, in the order in which these were loaded. */
+export class BroughtSurfaces extends Context.Service<
+  BroughtSurfaces,
+  BroughtPages & { readonly commands: ReadonlyArray<BroughtCommand> }
+>()("wsctl/server/plugins/BroughtSurfaces") {}
 
 const ModuleWords = Schema.Struct({
   label: Text,
@@ -231,26 +239,10 @@ const Needed = Schema.Struct({
   exporters: wordsOf(ModuleWords),
   certificateSuppliers: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
+  pages: wordsOf(PageWords),
+  sections: wordsOf(PageWords),
+  commands: wordsOf(CommandWords),
 });
-
-/** A text of the plugin in a language, if the words of that language have it where English does. */
-const textAt = (words: unknown, path: ReadonlyArray<string>): Option.Option<string> =>
-  Array.reduce(path, Option.some(words), (at, key) =>
-    Option.flatMap(at, (value) => (Predicate.hasProperty(value, key) ? Option.some(value[key]) : Option.none())),
-  ).pipe(Option.filter(Predicate.isString), Option.filter(String.isNonEmpty));
-
-/** A text of the plugin in every language that has it. English always does. */
-const inEvery = (texts: Plugin["texts"], english: string, path: ReadonlyArray<string>): Words => ({
-  ...Record.fromEntries(
-    Array.flatMap(languagesOf(texts), (language) =>
-      Option.match(textAt(texts[language], path), { onNone: () => [], onSome: (text) => [[language, text] as const] }),
-    ),
-  ),
-  en: english,
-});
-
-/** A text of a module in every language, which is this one in English and stands there among its words. */
-type Say = (english: string, ...path: ReadonlyArray<string>) => Words;
 
 const noticeOf = ({ notice }: { readonly notice?: string }, say: Say): Words | null =>
   notice === undefined ? null : say(notice, "notice");
@@ -261,7 +253,7 @@ type Described = Omit<Module, "nature">;
 /** A kind of modules, and how one of it is loaded. */
 interface Family<Kind, Said, M, Shared = Context.Context<Kinds.Services>> {
   /** Where its modules are among what a plugin provides, and among its words. */
-  readonly shelf: Exclude<keyof Kinds.Provides, "reports">;
+  readonly shelf: Exclude<keyof Kinds.Provides, "commands" | "pages" | "reports" | "sections">;
   /** What it is called in problems. */
   readonly called: string;
   /** What is wrong with a module of the kind, or with its words, beside what may be with any. */
@@ -745,27 +737,6 @@ const families = {
 /** What a module of each kind is called where an operator reads of it. */
 export const called: Readonly<Record<ModuleKind, string>> = Record.map(families, Struct.get("called"));
 
-/** What is wrong with a setting that is asked for on an occasion only. */
-const wrongOccasion = (
-  { occasion }: ReturnType<typeof fieldsOf>[number],
-  fields: ReadonlyArray<ReturnType<typeof fieldsOf>[number]>,
-  settings: SettingsSchema,
-): ReadonlyArray<string> => {
-  if (occasion === null) return [];
-  const other = Array.findFirst(fields, ({ name }) => name === occasion.setting);
-  const canBe = Option.exists(other, ({ input }) =>
-    Predicate.isBoolean(occasion.is)
-      ? input._tag === "Flag"
-      : input._tag === "Choice" && Array.contains(input.choices, occasion.is),
-  );
-  return [
-    ...(canBe ? [] : [`is asked for when ${occasion.setting} is ${occasion.is}, which nobody can choose.`]),
-    ...(!occasion.isDemanded || isDemanding(settings)
-      ? []
-      : ["is demanded on an occasion, which only settings made with Setting.Struct do."]),
-  ];
-};
-
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
 const describe = <
   Kind extends { readonly settings: SettingsSchema },
@@ -785,44 +756,16 @@ const describe = <
     const fields = fieldsOf(module.settings);
     const said = Record.get(english, name);
     problems.push(...Array.map(wrong(module, fields, said, name), (problem) => `${name}: ${problem}`));
-    for (const field of fields) {
-      if (!isSetting(Struct.get(module.settings.fields, field.name))) {
-        problems.push(`The setting ${field.name} of ${name} is no shape of Setting, so no form can draw it.`);
-      }
-      problems.push(
-        ...Array.map(
-          wrongOccasion(field, fields, module.settings),
-          (problem) => `The setting ${field.name} of ${name} ${problem}`,
-        ),
-      );
-    }
+    problems.push(...wrongSettings(module.settings, name));
     if (Option.isNone(said)) return Result.fail([...problems, `The English words of the ${kind} ${name} are missing.`]);
     const own = said.value;
     const say: Say = (text, ...path) => inEvery(texts, text, [shelf, name, ...path]);
-    const described = Array.map(fields, ({ name: field, ...shape }): Field => {
-      const words = ours[field];
-      if (words !== undefined) return { name: field, ...shape, ...words };
-      const setting = Record.get(own.settings ?? {}, field);
-      if (Option.isNone(setting)) {
-        problems.push(`The English words of the setting ${field} of ${name} are missing.`);
-      }
-      const {
-        choices = {},
-        hint,
-        label,
-      } = Option.getOrElse(setting, (): typeof SettingWords.Type => ({ label: field }));
-      return {
-        name: field,
-        ...shape,
-        label: say(label, "settings", field, "label"),
-        hint: hint === undefined ? null : say(hint, "settings", field, "hint"),
-        choices: Record.map(choices, (text, value) => say(text, "settings", field, "choices", value)),
-      };
-    });
+    const described = labelled(fields, { words: own.settings ?? {}, ours, say, of: name });
+    problems.push(...described.missing);
     if (Option.isNone(named) || Array.isReadonlyArrayNonEmpty(problems)) return Result.fail(problems);
     const label = say(own.label, "label");
     const about = say(own.about, "about");
-    const base = { name: named.value, plugin, label, about, fields: described, settings: module.settings };
+    const base = { name: named.value, plugin, label, about, fields: described.fields, settings: module.settings };
     return Result.succeed<Loadable<M, Shared>>({
       name: named.value,
       label,
@@ -835,8 +778,6 @@ const describe = <
 
 /** Kinds that are added up and drawn. */
 const addable: ReadonlyArray<unknown> = ["Count", "Decimal", "Money"];
-
-const decodeCells = Schema.decodeUnknownEffect(Schema.toType(Schema.Array(Cell)));
 
 /** Describes the reports with their words, or says what is wrong with them. */
 const describeReports = (
@@ -890,16 +831,7 @@ const describeReports = (
       // What a plugin throws before it gives rows is a defect as any other, and so is a value of another kind.
       rows: (asked) =>
         Stream.suspend(() => rows(asked)).pipe(
-          Stream.mapEffect((row) =>
-            Effect.orDie(
-              decodeCells(
-                Array.map(kinds, ([column, _tag]) => {
-                  const value = row[column];
-                  return Predicate.isNullish(value) ? { _tag: "Nothing" } : { _tag, value };
-                }),
-              ),
-            ),
-          ),
+          Stream.mapEffect((row) => cellsOf(kinds, row)),
           Stream.withSpan("Plugin.report", { attributes: { plugin, report: name } }),
         ),
     });
@@ -916,6 +848,8 @@ export interface Checked {
   readonly modules: { readonly [Kind in ServingKind]: ReadonlyArray<Loadable<ModuleOf[Kind]>> };
   readonly importers: ReadonlyArray<Loadable<ImporterModule<Kinds.ReaderServices>, unknown>>;
   readonly reports: ReadonlyArray<BroughtReport>;
+  readonly pages: BroughtPages<Uses>;
+  readonly commands: ReadonlyArray<BroughtCommand<Uses>>;
 }
 
 /** What a plugin brings, of every kind. */
@@ -973,6 +907,8 @@ const check = (
     };
     const readers = describe(importers, exported, provides.importers, words.importers);
     const reports = describeReports(exported, words.reports);
+    const pages = describePages(exported, words);
+    const commands = describeCommands(exported, words.commands);
     const { holds } = exported;
     const holding =
       holds === undefined || (Predicate.isFunction(holds.erase) && Predicate.isFunction(holds.merge))
@@ -994,18 +930,21 @@ const check = (
       ),
     ];
     const problems = [
-      ...Array.flatten(Array.getFailures([...Record.values(modules), readers, reports])),
+      ...Array.flatten(Array.getFailures([...Record.values(modules), readers, reports, pages, commands])),
       ...wrongEars(exported.listens ?? {}),
       ...holding,
       ...clashes,
     ];
     return Array.isReadonlyArrayNonEmpty(problems)
       ? Result.fail(problems)
-      : Result.map(Result.all({ modules: Result.all(modules), importers: readers, reports }), (all) => ({
-          plugin: exported,
-          about: inEvery(exported.texts, words.about, ["about"]),
-          ...all,
-        }));
+      : Result.map(
+          Result.all({ modules: Result.all(modules), importers: readers, reports, pages, commands }),
+          (all) => ({
+            plugin: exported,
+            about: inEvery(exported.texts, words.about, ["about"]),
+            ...all,
+          }),
+        );
   });
 };
 
@@ -1175,6 +1114,7 @@ export const playing = <E, R, E2, R2>(
           language: modules.language,
         }),
         Context.add(BroughtReports, yield* BroughtReports),
+        Context.add(BroughtSurfaces, yield* BroughtSurfaces),
         Context.add(Listeners, yield* Listeners),
         Context.add(Holders, yield* Holders),
         Context.add(BroughtCatalogs, yield* BroughtCatalogs),
@@ -1315,6 +1255,17 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
       return Context.make(Plugins, loaded).pipe(
         Context.add(Registry, registry),
         Context.add(BroughtReports, Array.flatMap(checked, Struct.get("reports"))),
+        Context.add(
+          BroughtSurfaces,
+          supplied(
+            {
+              staff: Array.flatMap(checked, ({ pages }) => pages.staff),
+              customer: Array.flatMap(checked, ({ pages }) => pages.customer),
+              commands: Array.flatMap(checked, Struct.get("commands")),
+            },
+            shared,
+          ),
+        ),
         Context.add(Listeners, listeners),
         Context.add(Holders, holders),
         Context.add(BroughtCatalogs, catalogsOf(registry.language, Context.get(shared, Database))),

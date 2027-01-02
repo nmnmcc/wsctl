@@ -1,19 +1,5 @@
 /** The commands that read another system into a folder, and say which ones can be read. They need no installation. */
-import {
-  Array,
-  Config,
-  Console,
-  DateTime,
-  Effect,
-  Layer,
-  Number,
-  Option,
-  Record,
-  Redacted,
-  type Schema,
-  String,
-  Struct,
-} from "effect";
+import { Array, Config, Console, DateTime, Effect, Layer, Option, Record, Redacted, String, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ImportPlan } from "#domain/Imports";
@@ -22,7 +8,6 @@ import type { ReaderServices } from "#plugin/Kinds";
 import { filesOf } from "#server/imports/Taken";
 import { barring } from "#server/modules/Guard";
 import type { ImporterModule, Told } from "#server/modules/Importer";
-import { isRefusal } from "#server/modules/ModuleError";
 import * as Outages from "#server/Outages";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
@@ -32,6 +17,7 @@ import * as Variables from "#server/Variables";
 import { format, tally } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
 import { writeEnclosures, writeInto } from "./Folder.ts";
+import { strangeIn, writtenAs } from "./Given.ts";
 import { outward } from "./Outward.ts";
 
 /** The ways to the other system. The command ends when it does not answer. */
@@ -62,20 +48,12 @@ export const systems = Effect.gen(function* () {
   );
 });
 
-/** What somebody has given for a setting, as settings are written down. What is no number stays what it is, and is refused. */
-const writtenAs = ({ input }: Field, given: string): Schema.Json =>
-  input._tag === "Flag"
-    ? given === "yes" || (given === "no" ? false : given)
-    : input._tag === "Number"
-      ? Option.getOrElse(Number.parse(given), () => given)
-      : given;
-
 /** What a reader is told. Whatever is missing is named at once. */
 const settingsFor = Effect.fnUntraced(function* (
   { fields, label, name }: Reader,
   given: Readonly<Record<string, string>>,
 ) {
-  const strange = Array.difference(Record.keys(given), Array.map(fields, Struct.get("name")));
+  const strange = strangeIn(fields, given);
   if (Array.isReadonlyArrayNonEmpty(strange)) {
     return yield* new Ended({
       code: codes.usage,
@@ -193,9 +171,6 @@ export const from = Effect.fnUntraced(function* ({
         Effect.andThen(writeEnclosures(into, enclosures)),
         Effect.map((lost) => ({ missing: lost, told: counts })),
       ),
-    ),
-    Effect.catchTag("ModuleError", (error) =>
-      Effect.fail(new Ended({ code: isRefusal(error) ? codes.refused : codes.unavailable, says: error.detail })),
     ),
   );
   const counted = tally(

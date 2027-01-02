@@ -46,6 +46,7 @@ import { PackagesLive } from "./Packages.ts";
 import { PaymentLinksLive } from "./PaymentLinks.ts";
 import { PlacesLive } from "./Places.ts";
 import { CalendarProgramsLive, PlanningLive } from "./Planning.ts";
+import { OwnPluginPagesLive, PluginPagesLive } from "./PluginPages.ts";
 import { PriceChangesLive } from "./PriceChanges.ts";
 import { OwnProjectsLive, ProjectSetupLive, ProjectsLive } from "./Projects.ts";
 import * as Protocol from "./Protocol.ts";
@@ -177,6 +178,8 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     OwnFilesLive,
     CustomerKeysLive,
     OwnKeysLive,
+    PluginPagesLive,
+    OwnPluginPagesLive,
   ]),
   Layer.provide([Access.layer, Files.layer, Protocol.layer]),
 );

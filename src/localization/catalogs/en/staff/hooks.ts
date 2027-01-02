@@ -239,6 +239,7 @@ export const hooks = {
     ServicePasswordShown: "Password of a service looked up",
     ConsoleOpened: "Console of a machine opened",
     DeedDone: "Action of a plugin carried out for a service",
+    PluginDeedDone: "Action carried out on a page of a plugin",
     ServiceFieldPasswordShown: "Password of a custom field of a service looked up",
     CancellationRequested: "Cancellation requested",
     CancellationDismissed: "Cancellation dismissed",

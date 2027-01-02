@@ -6,7 +6,7 @@ import { Bars, Columns } from "#components/Chart";
 import { type Column, Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { addMonths, type CalendarDate } from "#domain/CalendarDate";
-import { Cell, mostRows } from "#domain/Reports";
+import { Cell, isNumeric, mostRows } from "#domain/Reports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { cellText } from "#localization/Cells";
 import { labelOf } from "#localization/Reports";
@@ -45,9 +45,6 @@ const shownIn =
     return page !== null && reads.visit.sees(page.tag) ? h.a.attr("href", page.href).children(text) : text;
   };
 
-/** Kinds of cells that are numbers. */
-const numeric: ReadonlyArray<string> = ["Count", "Decimal", "Money", "Rate"];
-
 interface Numbered {
   readonly cells: Row;
   readonly index: number;
@@ -82,7 +79,7 @@ export const CellTable = <M>(
   const isNumber = (index: number) =>
     Array.some(rows, (cells) => {
       const cell = cells[index];
-      return cell !== undefined && Array.contains(numeric, cell._tag);
+      return cell !== undefined && isNumeric(cell._tag);
     });
   const lines: ReadonlyArray<Numbered> = Array.map(rows, (cells, index) => ({ cells, index }));
   return Table(h, reads.words, {
@@ -132,7 +129,7 @@ export const ReportTable = <M>(
       ),
       Array.map(({ index, kind, label }): Column<Numbered, ReturnType<typeof shown>> => ({
         name: label,
-        isNumber: Array.contains(numeric, kind),
+        isNumber: isNumeric(kind),
         cell: ({ cells }) => Option.match(Array.get(cells, index), { onNone: () => "", onSome: shown }),
       })),
     ),

@@ -1,17 +1,21 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Option, Struct } from "effect";
 
-import { isAt, lacking, open, placesFor, waysOn } from "#customer/Navigation";
+import { wordingOf } from "#components/Words";
+import { above, isAt, lacking, open, placesFor, waysOn } from "#customer/Navigation";
 import { CustomerRoute } from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
 import type { CustomerSession, UserSession } from "#domain/Access";
 import { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
 import { OwnLanguage } from "#domain/Language";
+import { type PluginPage, PluginPageName } from "#domain/PluginPages";
 import { TicketNumber } from "#domain/Support";
 import { Email, HostName } from "#domain/Text";
 import { texts } from "#localization/catalogs/de/customer/index";
 
 import { euro, reader } from "../support/reader.ts";
+
+const words = wordingOf(reader);
 
 const email = Email.make("lena@example.com");
 const id = UserId.make("01981b6c-0000-7000-8000-000000000001");
@@ -105,7 +109,7 @@ describe("The menu of a member", () => {
   };
   const invoices: CustomerRoute = { _tag: "Invoices", params: {}, search: {} };
   const menuOf = (who: CustomerSession) =>
-    Array.map(placesFor(who, reader.site, invoices), ({ area, href, pages }) => ({
+    Array.map(placesFor(words, texts, who, reader.site, invoices), ({ area, href, pages }) => ({
       area,
       href,
       pages: Array.map(pages, ({ tag }) => tag),
@@ -126,14 +130,14 @@ describe("The menu of a member", () => {
   it.effect("calls no area as one of its pages is called, so that nobody reads the same word twice", () =>
     Effect.gen(function* () {
       for (const language of OwnLanguage.literals) {
-        const { frame, titles } = (yield* Effect.promise(CustomerTexts.load[language])).texts;
-        for (const { area, pages } of placesFor(session, reader.site, invoices)) {
+        const own = (yield* Effect.promise(CustomerTexts.load[language])).texts;
+        for (const { area, pages } of placesFor(words, own, session, reader.site, invoices)) {
           // The first page of the products is called "All" there.
           const names = Array.map(
             Array.filter(pages, ({ tag }) => tag !== "Products"),
-            ({ tag }) => titles[tag],
+            ({ label }) => label,
           );
-          assert.notInclude(names, frame.areas[area], language);
+          assert.notInclude(names, own.frame.areas[area], language);
         }
       }
     }),
@@ -142,9 +146,40 @@ describe("The menu of a member", () => {
   it("leads to the payment methods that are kept, also once no way to pay keeps any more", () => {
     const site = { ...reader.site, keepsPayMethods: false };
     const pages = (who: CustomerSession) =>
-      Array.flatMap(placesFor(who, site, invoices), (place) => Array.map(place.pages, ({ tag }) => tag));
+      Array.flatMap(placesFor(words, texts, who, site, invoices), (place) => Array.map(place.pages, ({ tag }) => tag));
     assert.notInclude(pages(session), "PayMethods");
     assert.include(pages({ ...session, hasPayMethods: true }), "PayMethods");
+  });
+
+  it("has the page of a plugin where that wants it, by the name that it gives it", () => {
+    const name = PluginPageName.make("our-phones:calls");
+    const page: PluginPage = {
+      name,
+      on: null,
+      area: "support",
+      title: { en: "Calls", de: "Anrufe" },
+      about: { en: "Who has called." },
+    };
+    const section: PluginPage = { ...page, name: PluginPageName.make("our-phones:recent"), on: "Service", area: null };
+    const site = { ...reader.site, pluginPages: [page, section] };
+    const route = CustomerRoute.PluginPage({ params: { name }, search: {} });
+    const places = placesFor(words, texts, session, site, route);
+    const here = Array.filter(places, ({ isCurrent }) => isCurrent);
+    assert.deepStrictEqual(Array.map(here, Struct.get("area")), ["support"]);
+    const [last] = Array.takeRight(here[0]?.pages ?? [], 1);
+    assert.deepStrictEqual(
+      [last?.label, last?.href(), last?.isCurrent],
+      ["Anrufe", "/plugin-pages/our-phones%3Acalls", true],
+    );
+    assert.deepStrictEqual(above(words, texts, places, route), [], "the menu has it, so nothing stands above it");
+    const elsewhere = Array.flatMap(placesFor(words, texts, session, site, invoices), ({ pages }) => pages);
+    assert.deepStrictEqual(
+      Array.map(
+        Array.filter(elsewhere, ({ tag }) => tag === "PluginPage"),
+        ({ isCurrent, label }) => [label, isCurrent],
+      ),
+      [["Anrufe", false]],
+    );
   });
 
   it("has nothing about the whole account if they get to one website only, as nobody can let them", () => {

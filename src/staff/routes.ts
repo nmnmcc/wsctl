@@ -151,6 +151,7 @@ import { PaymentSought } from "#domain/PaymentLookup";
 import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
+import { inFrontOf, PluginPageName } from "#domain/PluginPages";
 import { GuaranteedPriceFilter, PriceChangeFilter, RepricedState } from "#domain/PriceChanges";
 import { ProductFilter } from "#domain/Products";
 import { ProjectFilter, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
@@ -365,6 +366,7 @@ export const StaffRoute = Route.union({
       form: Schema.optionalKey(Schema.Literals(["due", "call", "erase", "erasing", "look", "act"])),
       /** The member as whom they do. */
       as: Schema.optionalKey(ContactId),
+      ...inFrontOf,
     },
   }),
   MergeCustomers: Route.make("/admin/customers/:id/merge", {
@@ -542,6 +544,7 @@ export const StaffRoute = Route.union({
       ),
       /** What only its panel does with it, and is about to be done. */
       deed: Schema.optionalKey(ModuleName),
+      ...inFrontOf,
     },
   }),
   EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),
@@ -587,7 +590,10 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "recall", "registry", "renew"])) },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["done", "handover", "recall", "registry", "renew"])),
+      ...inFrontOf,
+    },
   }),
   EditDomain: Route.make("/admin/domains/:id/edit", { params: { id: DomainId } }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
@@ -654,6 +660,7 @@ export const StaffRoute = Route.union({
       refund: Schema.optionalKey(TransactionId),
       /** What a national system for invoices was told, and has taken by another way. */
       cleared: Schema.optionalKey(ClearanceId),
+      ...inFrontOf,
     },
   }),
   Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),
@@ -779,6 +786,7 @@ export const StaffRoute = Route.union({
       form: Schema.optionalKey(TicketForm),
       /** The message in which words are selected to be blacked out. */
       reply: Schema.optionalKey(TicketReplyId),
+      ...inFrontOf,
     },
   }),
   SplitTicket: Route.make("/admin/tickets/:id/split", {
@@ -1392,6 +1400,10 @@ export const StaffRoute = Route.union({
   NewExport: Route.make("/admin/exports/new"),
   Export: Route.make("/admin/exports/:id", { params: { id: ExportId }, search: dispatching }),
 
+  /** The pages that plugins bring. */
+  PluginPages: Route.make("/admin/plugin-pages"),
+  PluginPage: Route.make("/admin/plugin-pages/:name", { params: { name: PluginPageName }, search: inFrontOf }),
+
   /** All logs in one list. */
   Log: Route.make("/admin/records", { search: TimelineFilter.fields }),
   LogEntry: Route.make("/admin/records/:id", { params: { id: RecordId }, search: resending }),
@@ -1677,6 +1689,9 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Role: "admins",
   ApiKeys: "admins",
   ApiKey: "admins",
+  // Each of them says itself who may see it.
+  PluginPages: "any",
+  PluginPage: "any",
   Reports: "any",
   Report: "reports",
   Exports: "reports",

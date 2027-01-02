@@ -11,6 +11,7 @@ import { Words } from "#components/Words";
 import { OwnServiceView } from "#domain/Services";
 
 import * as Navigation from "../../Navigation.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Denied } from "../account/Denied.ts";
@@ -45,9 +46,12 @@ const Asked = Html.component({
     const { texts, visit, words } = h.reads;
     const props = { service };
     if (route._tag === "Service" || route._tag === "Site") {
-      return service.status === "pending"
-        ? Setup(h, { props })
-        : Summary(h, { props: { service, deeds: route.search } });
+      return h.div
+        .class("stack stack-l")
+        .children(
+          service.status === "pending" ? Setup(h, { props }) : Summary(h, { props: { service, deeds: route.search } }),
+          ...PluginSections(h, visit, { _tag: "Service", id: service.id }, route),
+        );
     }
     const { params, search } = route;
     const needed = lackedFor(visit, service, params.part);
@@ -78,7 +82,12 @@ const Asked = Html.component({
           .class("stack stack-l")
           .children(
             Path(h, words, [
-              ...Navigation.above(words, texts, Navigation.placesFor(visit.session, visit.site, route), route),
+              ...Navigation.above(
+                words,
+                texts,
+                Navigation.placesFor(words, texts, visit.session, visit.site, route),
+                route,
+              ),
               { label: titleOf(words, service), href: hrefOf(service) },
             ]),
             page,

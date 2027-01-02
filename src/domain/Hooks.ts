@@ -194,6 +194,7 @@ export const needsOfEvent = {
 
   ServiceActed: "services",
   DeedDone: "services",
+  PluginDeedDone: "logs",
   ForwardConsentAsked: "services",
   ForwardConsentGiven: "services",
   ForwardConsentDeclined: "services",

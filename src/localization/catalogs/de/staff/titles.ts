@@ -210,6 +210,7 @@ export const titles: StaffTexts["titles"] = {
   NewRole: "Neue Rolle",
   Role: "Rolle",
   ApiKeys: "API-Schlüssel",
+  PluginPages: "Seiten von Erweiterungen",
   Reports: "Berichte",
   Report: "Bericht",
   Exports: "Exporte",

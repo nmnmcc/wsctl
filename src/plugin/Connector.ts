@@ -42,8 +42,9 @@
  *
  * @since 0.1.0
  */
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
+import { Lent } from "#server/modules/Connector";
 import type { ModuleError } from "#server/modules/ModuleError";
 
 import { type Listens, tell } from "./Activity.ts";
@@ -64,6 +65,17 @@ export interface Opened {
 }
 
 /**
+ * A connector with what its plugin has of it on its pages and in its commands:
+ * `opened` is what `open` gave, for a page that says `by` which connector it
+ * shows something.
+ *
+ * @since 0.1.0
+ */
+export interface Lending<O> {
+  readonly opened: Effect.Effect<O, never, Lent>;
+}
+
+/**
  * Makes a connector. `open` gives what its listeners get beside the activity,
  * such as a client that has the key already, and is kept until the settings
  * change. The types of that reach the listeners if `open` is a function that
@@ -80,18 +92,33 @@ export const make = <S extends Settings, O extends Opened>({
   readonly settings: S;
   readonly open: (settings: S["Type"]) => Effect.Effect<O, ModuleError, Services>;
   readonly listens: Listens<NoInfer<O>>;
-}): ConnectorKind<S> => ({
-  settings,
-  listens,
-  open: opening(settings, (given) =>
-    Effect.gen(function* () {
-      const opened = yield* open(given);
-      const services = yield* Effect.context<Services>();
-      return {
-        trial: opened.trial,
-        hear: (heard) =>
-          Effect.suspend(() => tell(listens, heard.activity._tag, heard, opened)).pipe(Effect.provideContext(services)),
-      };
-    }),
-  ),
-});
+}): ConnectorKind<S> & Lending<O> => {
+  // What was opened is found by what is lent of it, so nobody else gets to it, and the types of both stay.
+  const lent = new WeakMap<object, O>();
+  return {
+    settings,
+    listens,
+    open: opening(settings, (given) =>
+      Effect.gen(function* () {
+        const opened = yield* open(given);
+        const services = yield* Effect.context<Services>();
+        const loan = {};
+        lent.set(loan, opened);
+        return {
+          trial: opened.trial,
+          hear: (heard) =>
+            Effect.suspend(() => tell(listens, heard.activity._tag, heard, opened)).pipe(
+              Effect.provideContext(services),
+            ),
+          lend: Effect.provideService(Lent, loan),
+        };
+      }),
+    ),
+    opened: Effect.flatMap(Lent, (loan) =>
+      Option.match(Option.fromUndefinedOr(lent.get(loan)), {
+        onNone: () => Effect.die(new TypeError("The page or the command names another connector with `by`.")),
+        onSome: Effect.succeed,
+      }),
+    ),
+  };
+};

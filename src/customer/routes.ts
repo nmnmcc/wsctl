@@ -52,6 +52,7 @@ import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
+import { inFrontOf, PluginPageName } from "#domain/PluginPages";
 import { OwnProjectFilter } from "#domain/Projects";
 import { PromotionCode } from "#domain/Promotions";
 import { OwnQuoteFilter } from "#domain/Quotes";
@@ -105,6 +106,7 @@ export const ServicePartSearch = Schema.Struct(servicePart);
 
 /** What stands in front of the page of a machine: how it is made anew, or the name to which one of its addresses leads back. */
 const serviceDeeds = {
+  ...inFrontOf,
   do: Schema.optionalKey(Schema.Literal("reinstall")),
   reverse: Schema.optionalKey(Schema.String),
   /** What only its panel does with it. */
@@ -302,7 +304,9 @@ export const CustomerRoute = Route.union({
     },
   }),
   /** With `edit` there is in front of it how the account gets another owner, or is closed. */
-  Account: Route.make("/account", { search: { edit: Schema.optionalKey(Schema.Literals(["owner", "closing"])) } }),
+  Account: Route.make("/account", {
+    search: { edit: Schema.optionalKey(Schema.Literals(["owner", "closing"])), ...inFrontOf },
+  }),
   /** What is kept about the customer. With `ask` there is in front of it what they ask staff to do with that. */
   OwnData: Route.make("/account/data", { search: { ask: Schema.optionalKey(DataRequestKind) } }),
   Security: Route.make("/account/security", {
@@ -396,7 +400,7 @@ export const CustomerRoute = Route.union({
     },
   }),
   /** A domain is found by its name. */
-  Domain: Route.make("/domains/:name", { params: { name: HostName } }),
+  Domain: Route.make("/domains/:name", { params: { name: HostName }, search: inFrontOf }),
   DomainPart: Route.make("/domains/:name/:part", {
     params: { name: HostName, part: OwnDomainPart },
     search: domainPart,
@@ -431,6 +435,7 @@ export const CustomerRoute = Route.union({
       form: Schema.optionalKey(Schema.Literals(["pay", "later", "objection", "share"])),
       /** How its amounts come about, instead of the invoice itself. */
       view: Schema.optionalKey(Schema.Literal("amounts")),
+      ...inFrontOf,
     },
   }),
   JointPayment: Route.make("/joint-payments/:id", {
@@ -504,6 +509,7 @@ export const CustomerRoute = Route.union({
       key: Schema.optionalKey(LinkSecret),
       edit: Schema.optionalKey(Schema.Literals(["fields", "copies"])),
       fee: Schema.optionalKey(TicketFeeId),
+      ...inFrontOf,
     },
   }),
   Help: Route.make("/help", { search: { search: text, kind: Schema.optionalKey(FindingKind) } }),
@@ -524,6 +530,8 @@ export const CustomerRoute = Route.union({
       in: Schema.optionalKey(Language),
     },
   }),
+  /** A page that a plugin brings. */
+  PluginPage: Route.make("/plugin-pages/:name", { params: { name: PluginPageName }, search: inFrontOf }),
   News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
   Status: Route.make("/status", {

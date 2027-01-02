@@ -29,6 +29,7 @@ import * as Wish from "#components/Wish";
 import { Words } from "#components/Words";
 import { Drafts, Unsent } from "#domain/Drafts";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
+import { inFrontOf } from "#domain/PluginPages";
 import { addressIn } from "#domain/Site";
 import {
   isLatestFirst,
@@ -45,6 +46,7 @@ import { addresses, commands } from "../../Client.ts";
 import { Sticking } from "../../CustomerBar.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -117,7 +119,11 @@ export const Talk = Html.component({
     drafts: Drafts,
     /** Whether it could not be loaded again. */
     isStale: Schema.Boolean,
-    search: Schema.Struct({ form: Schema.optionalKey(TicketForm), reply: Schema.optionalKey(TicketReplyId) }),
+    search: Schema.Struct({
+      form: Schema.optionalKey(TicketForm),
+      reply: Schema.optionalKey(TicketReplyId),
+      ...inFrontOf,
+    }),
   }),
   model: Schema.Struct({
     /** Why what they have written was not sent, and since when others have been faster. */
@@ -619,6 +625,12 @@ export const Talk = Html.component({
           },
           ...talk,
           unsent === null && log,
+          ...PluginSections(
+            h,
+            visit,
+            { _tag: "Ticket", id },
+            StaffRoute.Ticket({ params: { id: h.props.page }, search }),
+          ),
         );
       /** Beside a list, what somebody needs who goes through one after the other. The way to all else is there too. */
       const brief = <T extends View.Children<typeof Message.Type>[number]>(

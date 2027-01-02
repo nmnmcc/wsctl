@@ -36,6 +36,7 @@ import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceLink, InvoiceNumber, OrderLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { CorrectionKind, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -565,6 +566,7 @@ export const Invoice = Html.component({
               invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
               ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
               DecisionsOf(h, { props: { kind: "Invoice", id: invoice.id } }),
+              ...PluginSections(h, visit, { _tag: "Invoice", id: invoice.id }, h.props.route),
               History(h, { props: { kind: "Invoice", id: invoice.id } }),
             );
             const isWritten = open?._tag === "correction" || open?._tag === "edit";

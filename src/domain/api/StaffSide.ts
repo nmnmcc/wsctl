@@ -31,6 +31,7 @@ import { LookApi } from "./Look.ts";
 import { PackagesApi } from "./Packages.ts";
 import { PlacesApi } from "./Places.ts";
 import { CalendarProgramsApi, PlanningApi } from "./Planning.ts";
+import { PluginPagesApi } from "./PluginPages.ts";
 import { PriceChangesApi } from "./PriceChanges.ts";
 import { ProjectSetupApi, ProjectsApi } from "./Projects.ts";
 import { ReleasesApi } from "./Releases.ts";
@@ -129,7 +130,7 @@ const staff = HttpApi.make("staff")
     BackupsApi,
     ReleasesApi,
   )
-  .add(ProjectsApi, ProjectSetupApi)
+  .add(ProjectsApi, ProjectSetupApi, PluginPagesApi)
   .add(CustomerNotesApi, CustomerFilesApi, CustomerKeysApi)
   .add(FieldsApi)
   .add(ImportsApi, BankApi, DebitsApi);

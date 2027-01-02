@@ -578,6 +578,9 @@ describe("The contract", () => {
       "domainOrders.code",
       // Whoever comes back with a new second step was asked before they set out.
       "secondSteps.arrive",
+      // What a plugin does is guarded if it says so, and always if it tells a secret.
+      "ownPluginPages.do",
+      "pluginPages.do",
     ]);
   });
 

@@ -6,7 +6,7 @@ import { Refused } from "#domain/Errors";
 import { catalogs } from "#localization/Catalogs";
 import { refusalText } from "#localization/Refusals";
 import { complaintOf } from "#server/database/Database";
-import { ModuleError } from "#server/modules/ModuleError";
+import { isModuleError, isRefusal } from "#server/modules/ModuleError";
 import { NotEnrolled } from "#server/plugins/Enrolment";
 import { NotInstalled } from "#server/plugins/Installed";
 import { Unready } from "#server/Requirements";
@@ -37,9 +37,7 @@ const messageOf = (error: unknown): string =>
 /** Why a version could not be changed: in the words of PostgreSQL or of its programs, if it was them. */
 const reasonOf = (cause: Cause.Cause<unknown>): string => {
   const error = Cause.squash(cause);
-  const whole = Schema.is(ModuleError)(error)
-    ? error.detail
-    : Option.getOrElse(complaintOf(error), () => messageOf(error));
+  const whole = isModuleError(error) ? error.detail : Option.getOrElse(complaintOf(error), () => messageOf(error));
   return String.trim(String.replaceAll(/\s*\n\s*/g, " ")(whole));
 };
 
@@ -53,6 +51,9 @@ const knownEnd = (error: unknown): Option.Option<Ended> => {
   }
   if (Schema.is(Refused)(error)) {
     return Option.some(new Ended({ code: codes.refused, says: refusalText(error, catalogs.en) }));
+  }
+  if (isModuleError(error)) {
+    return Option.some(new Ended({ code: isRefusal(error) ? codes.refused : codes.unavailable, says: error.detail }));
   }
   if (error instanceof HttpServerError.ServeError) {
     return Option.some(

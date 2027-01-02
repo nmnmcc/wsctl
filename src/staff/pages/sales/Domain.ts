@@ -29,6 +29,7 @@ import { CustomerBeside } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -351,6 +352,7 @@ export const Domain = Html.component({
                       ],
                     }),
                   ),
+                ...PluginSections(h, visit, { _tag: "Domain", id }, h.props.route),
               ),
               DomainForms(h, {
                 props: { domain, form: form ?? null, back: StaffRoute.Domain.href({ params: { id } }) },

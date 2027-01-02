@@ -83,7 +83,7 @@ import * as OwnPages from "../OwnPages.ts";
 import * as OwnWords from "../OwnWords.ts";
 import * as PageTexts from "../PageTexts.ts";
 import * as Payments from "../Payments.ts";
-import type { BroughtReports } from "../plugins/Loader.ts";
+import type { BroughtReports, BroughtSurfaces } from "../plugins/Loader.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Previews from "../Previews.ts";
 import { readerOf } from "../Readers.ts";
@@ -170,7 +170,9 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   /** The languages that whoever has none yet can read the pages in. */
   readonly languages: (settings: Settings) => Effect.Effect<Readable>;
   /** What plugins bring that whoever looks may know. */
-  readonly names: (viewer: Viewer) => Effect.Effect<Named, never, BroughtReports | Database | Registry>;
+  readonly names: (
+    viewer: Viewer,
+  ) => Effect.Effect<Named, never, BroughtReports | BroughtSurfaces | Database | Registry>;
   /** Whether whoever asks finds the pages closed while they are. */
   readonly isShutOut: (viewer: Viewer) => boolean;
   /** What of other makers may run on a page. Staff are never at the mercy of any of them. */
@@ -551,7 +553,7 @@ const customers = ready({
       : person === null
         ? CustomerRoute.SignIn.href({ search: { next: here } })
         : CustomerRoute.Accounts.href({ search: { next: here } }),
-  names: () => namedForCustomers,
+  names: ({ session }) => namedForCustomers(session),
   isShutOut: ({ isStaff }) => !isStaff,
   // The form of a payment provider may come on any page, as the pages change without loading anew, and so may the
   // console of a machine for whoever is in an account.
@@ -678,7 +680,7 @@ const staff = ready({
               ? StaffRoute.Queue.href()
               : null,
   unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
-  names: ({ session }) => (session === null ? namedForCustomers : namedForStaff(session)),
+  names: ({ session }) => (session === null ? namedForCustomers(null) : namedForStaff(session)),
   isShutOut: () => false,
   admitted: () => Effect.succeed(nobody),
   page: (_, { _tag }) => _tag,

@@ -7,13 +7,13 @@ import { BareSwitch } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { brought, ModuleFields } from "#components/ModuleFields";
 import { Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { blankSettings, GatewayAccounts, type GatewayView } from "#domain/Modules";
 
 import { commands } from "../../Client.ts";
-import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

@@ -247,6 +247,7 @@ export const hooks: StaffTexts["hooks"] = {
     ServicePasswordShown: "Mot de passe d’un service consulté",
     ConsoleOpened: "Console d’une machine ouverte",
     DeedDone: "Action d’une extension exécutée pour un service",
+    PluginDeedDone: "Action exécutée sur une page d’une extension",
     ServiceFieldPasswordShown: "Mot de passe d’un champ personnalisé d’un service consulté",
     CancellationRequested: "Résiliation demandée",
     CancellationDismissed: "Résiliation abandonnée",

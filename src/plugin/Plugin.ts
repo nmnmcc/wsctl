@@ -13,6 +13,7 @@ import { type InEach, languagesOf } from "#domain/Translated";
 import type { Listens } from "./Activity.ts";
 import type { Holds } from "./Customers.ts";
 import type { Provides, Settings, Way } from "./Kinds.ts";
+import type { Worded } from "./Page.ts";
 
 type Fn = (...values: never) => unknown;
 
@@ -134,6 +135,60 @@ export interface ReportWords<Columns> {
 }
 
 /**
+ * The words of something that can be done on a page: what its button says,
+ * what comes of it, what it asks for, and what its answer is called if it has
+ * one. wsctl asks by itself whether somebody means what cannot be taken back.
+ *
+ * @since 0.1.0
+ */
+export type PageDeedWords<D> = {
+  readonly label: string;
+  readonly hint?: string;
+} & (D extends { readonly asks: { readonly fields: infer Fields } }
+  ? {} extends Fields
+    ? { readonly settings?: {} }
+    : { readonly settings: { readonly [Name in keyof Fields]: SettingWords } }
+  : {}) &
+  (D extends { readonly answers: infer With } ? ([With] extends [null] ? {} : { readonly answer: string }) : {});
+
+/** Of the parts of a page, those with names for what is in them. */
+type WithColumns<Parts> = {
+  readonly [Name in keyof Parts as Parts[Name] extends { readonly columns: unknown } ? Name : never]: Parts[Name];
+};
+
+/** Nothing has to be said where there is nothing. */
+type Where<Key extends string, All> = {} extends All ? { readonly [K in Key]?: All } : { readonly [K in Key]: All };
+
+/**
+ * The words of a page or a section: its title, one line about it, and those of
+ * its parts and of what can be done there. A part can have a title of its own.
+ *
+ * @since 0.1.0
+ */
+export type PageWords<Parts, Deeds> = { readonly label: string; readonly about: string } & Where<
+  "parts",
+  {
+    readonly [Name in keyof WithColumns<Parts>]: {
+      readonly label?: string;
+      readonly columns: {
+        readonly [Column in keyof (Parts[Name] extends { readonly columns: infer C } ? C : never)]: string;
+      };
+    };
+  } & { readonly [Name in Exclude<keyof Parts, keyof WithColumns<Parts>>]?: { readonly label?: string } }
+> &
+  Where<"deeds", { readonly [Name in keyof Deeds]: PageDeedWords<Deeds[Name]> }>;
+
+/**
+ * The words of a command: one line about it, and what it is told.
+ *
+ * @since 0.1.0
+ */
+export type CommandWords<Fields> = { readonly about: string } & Where<
+  "settings",
+  { readonly [Name in keyof Fields]: SettingWords }
+>;
+
+/**
  * The words of what is not set up, such as a theme: its name, and one line for whoever does not know it.
  *
  * @since 0.1.0
@@ -144,6 +199,13 @@ export type PlainWords = Omit<ModuleWords<never>, "settings">;
 type UsualWords<Kinds> = {
   readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
     ? ModuleWords<S["fields"]>
+    : never;
+};
+
+/** The words of pages or sections. */
+type PagesWords<Kinds> = {
+  readonly [Name in keyof Kinds]: Kinds[Name] extends Worded<infer Parts, infer Deeds>
+    ? PageWords<Parts, Deeds>
     : never;
 };
 
@@ -196,6 +258,13 @@ interface WordsOf<Kinds> {
   readonly reports: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }
       ? ReportWords<Columns>
+      : never;
+  };
+  readonly pages: PagesWords<Kinds>;
+  readonly sections: PagesWords<Kinds>;
+  readonly commands: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly asks: infer S extends Settings }
+      ? CommandWords<S["fields"]>
       : never;
   };
 }

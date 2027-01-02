@@ -34,7 +34,7 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
       inquiry(
         Effect.gen(function* () {
           const { settings } = yield* Office;
-          const site = yield* siteView(settings, yield* namedForCustomers, yield* SiteClosings.standing);
+          const site = yield* siteView(settings, yield* namedForCustomers(null), yield* SiteClosings.standing);
           const rules = yield* TermsOfService.rules(query.language ?? settings.language);
           return Struct.pick({ ...site, ...rules }, Struct.keys(StoreRules.fields));
         }),

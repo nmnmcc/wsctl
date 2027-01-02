@@ -11,12 +11,12 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
 import * as GoingOn from "#components/GoingOn";
+import { brought, ModuleFields } from "#components/ModuleFields";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { Refused } from "#domain/Errors";
 import { blankSettings, type Field, fieldsOf, ModuleSettings } from "#domain/Modules";
 import * as Setting from "#plugin/Setting";
-import { brought, ModuleFields } from "#staff/ModuleFields";
 
 import { reader, router } from "../support/reader.ts";
 

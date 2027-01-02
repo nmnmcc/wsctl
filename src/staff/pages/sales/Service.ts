@@ -34,6 +34,7 @@ import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, QuoteLink, ServerLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -457,6 +458,7 @@ export const Service = Html.component({
                     ),
                   ),
                 DecisionsOf(h, { props: { kind: "Service", id } }),
+                ...PluginSections(h, visit, { _tag: "Service", id }, h.props.route),
                 !isInTrouble && history,
               ),
               ServiceForms(h, {

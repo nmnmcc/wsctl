@@ -368,20 +368,32 @@ const userAccess = Layer.effect(
   ),
 );
 
+/** Makes sure that whoever sits at the screen has shown a short while ago that it is them, as `isConfirmed` finds out. */
+const confirming = Effect.fnUntraced(function* <E, R>(
+  isConfirmed: (token: Redacted.Redacted) => Effect.Effect<boolean, E, R>,
+) {
+  const token = yield* SessionToken;
+  const actor = yield* Actor;
+  // Staff are not the customer for whom they are there, whatever they show.
+  if (actor._tag === "Admin" && actor.errand !== null) return yield* new Forbidden({ why: "in_person" });
+  // Whoever made the key of a program has shown who they are for that.
+  const isShown = Predicate.isNull(token) || (yield* isConfirmed(token));
+  return isShown ? undefined : yield* new Unconfirmed();
+});
+
+/** The same for what a handler only finds out to be guarded once it knows what is wanted. */
+export const confirm = confirming(Sessions.isConfirmed);
+
 const confirmed = Layer.effect(
   Confirmed,
+  // Only what looks into the database gets the services from the start, as the actor of the start is not that of the call.
   Effect.map(
     withServices,
     (supplied) => (httpEffect) =>
-      Effect.gen(function* () {
-        const token = yield* SessionToken;
-        const actor = yield* Actor;
-        // Staff are not the customer for whom they are there, whatever they show.
-        if (actor._tag === "Admin" && actor.errand !== null) return yield* new Forbidden({ why: "in_person" });
-        // Whoever made the key of a program has shown who they are for that.
-        const isShown = Predicate.isNull(token) || (yield* supplied(Sessions.isConfirmed(token)));
-        return isShown ? yield* httpEffect : yield* new Unconfirmed();
-      }),
+      Effect.andThen(
+        confirming((token) => supplied(Sessions.isConfirmed(token))),
+        httpEffect,
+      ),
   ),
 );
 

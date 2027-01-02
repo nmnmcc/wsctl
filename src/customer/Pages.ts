@@ -163,6 +163,7 @@ export const pages = {
   Download: Component.lazy("Download", () => import("./pages/content/Download.ts").then((file) => file.Download)),
   Article: Component.lazy("Article", () => import("./pages/content/Article.ts").then((file) => file.Article)),
   News: Component.lazy("News", () => import("./pages/content/News.ts").then((file) => file.News)),
+  PluginPage: Component.lazy("PluginPage", () => import("./pages/home/PluginPage.ts").then((file) => file.PluginPage)),
   OwnPage: Component.lazy("OwnPage", () => import("./pages/content/OwnPage.ts").then((file) => file.OwnPage)),
   Announcement: Component.lazy("Announcement", () =>
     import("./pages/content/Announcement.ts").then((file) => file.Announcement),
@@ -292,6 +293,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Download: (route) => pages.Download(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
     News: (route) => pages.News(h, of(route)),
+    PluginPage: (route) => pages.PluginPage(h, of(route)),
     OwnPage: (route) => pages.OwnPage(h, of(route)),
     Announcement: (route) => pages.Announcement(h, of(route)),
     Status: (route) => pages.Status(h, of(route)),

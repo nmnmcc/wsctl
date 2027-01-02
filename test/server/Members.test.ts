@@ -49,6 +49,7 @@ import * as Support from "#server/Support";
 
 import { cookieOf, send } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
+import { phones } from "../support/phones.ts";
 import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
@@ -89,7 +90,11 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
     onSuccess: () => "done",
   });
 
-const services = Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer));
+const services = Backend.layer.pipe(
+  Layer.provide(HttpServer.layerServices),
+  Layer.provideMerge(World.layer),
+  Layer.provide(Layer.succeed(World.Others, [phones])),
+);
 
 const enter = (id: UserId) => operation(Sessions.begin({ _tag: "User", id }, ["password"]));
 const isIn = (token: Redacted.Redacted) => Effect.map(Sessions.customerOf(token, ""), Option.isSome);
@@ -213,7 +218,9 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
             const asked = Record.filter({ language: "en", about: of.service }, (_, name) =>
               Array.contains(called.asks, name),
             );
-            return { ...called, path: `${called.path}?${new URLSearchParams(asked)}` };
+            // What a plugin has somewhere is about that, as everything of wsctl there is.
+            const path = String.replace(":page", "our-phones%3Aown-line")(called.path);
+            return { ...called, path: `${path}?${new URLSearchParams(asked)}` };
           };
           const { status, text } = yield* answerOf(about(theirs), theirs);
           assert.strictEqual(status, 200, called.name);

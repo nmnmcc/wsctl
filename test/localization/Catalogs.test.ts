@@ -96,6 +96,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   closesOn: ["2026-03-01"],
   day: ["2026-03-01"],
   deed: [{ _tag: "Name", name: { en: "Insert a disc" } }],
+  page: [{ _tag: "Name", name: { en: "Our phones" } }],
   description: ["Moving the mailboxes"],
   device: [
     { browser: "Firefox", system: "Windows" },

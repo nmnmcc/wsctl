@@ -1,5 +1,5 @@
 /** The values of reports as their readers see them. */
-import { Array, Predicate, Record, Result, Schema } from "effect";
+import { Array, Match, Predicate, Record, Result, Schema } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { Destination, type OwnCorrectionKind } from "#domain/Corrections";
@@ -10,7 +10,8 @@ import { endonymOf } from "#domain/Language";
 import type { DeedName, GatewayName, ModuleKind, NamedModules } from "#domain/Modules";
 import { writtenAs } from "#domain/Network";
 import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
-import { Cell } from "#domain/Reports";
+import { PageCell } from "#domain/PluginPages";
+import type { Cell } from "#domain/Reports";
 import { Suspension } from "#domain/Suspension";
 import { HostName } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
@@ -153,13 +154,14 @@ const isEndCause = Schema.is(EndCause);
 /** The days of its week have the names of all days. */
 const someMonday = CalendarDate.make("2024-01-01");
 
-export const cellText = (
-  cell: Cell,
-  words: Words<Pick<Messages, "credit" | "document" | "report" | "suspension" | "vocabulary">>,
+/** What a value says on a page of either side. */
+export const pageCellText = (
+  cell: PageCell,
+  words: Words<Pick<Messages, "credit" | "document" | "suspension" | "vocabulary">>,
   modules: NamedModules,
 ): string => {
   const { format, messages, translate } = words;
-  return Cell.match(cell, {
+  return PageCell.match(cell, {
     Count: ({ value }) => format.number(value),
     Decimal: ({ value }) => format.number(value),
     Money: ({ value }) => format.money(value),
@@ -172,19 +174,16 @@ export const cellText = (
       if (!Predicate.isString(name)) return translate(name);
       return about?._tag === "Domain" && isHostName(name) ? format.host(name) : name;
     },
+    Moment: ({ value }) => format.instant(value),
+    Link: ({ value: { name } }) => (Predicate.isString(name) ? name : translate(name)),
     Domain: ({ value }) => format.host(value),
     Country: ({ value }) => format.country(value),
     Network: ({ value }) => writtenAs(value),
     Module: ({ value }) => moduleName(value, { modules, translate }),
     Gateway: ({ value }) => moduleName(value, { modules, translate }),
     Registrar: ({ value }) => moduleName(value, { modules, translate }),
-    Age: ({ value }) => messages.report.age[value],
     Cause: ({ value }) =>
       isEndCause(value) ? messages.vocabulary.endCause[value] : messages.vocabulary.domainStatus[value],
-    Source: ({ value }) => messages.report.source[value],
-    Expiring: ({ value }) => messages.report.expiring[value],
-    Movement: ({ value }) => messages.report.movement[value],
-    Awaited: ({ value }) => messages.report.awaited[value],
     Answer: ({ value }) => messages.vocabulary.answer[value ? "yes" : "no"],
     NewsChoice: ({ value }) => messages.vocabulary.newsChoice[value],
     CustomerStatus: ({ value }) => messages.vocabulary.customerStatus[value],
@@ -197,9 +196,6 @@ export const cellText = (
     DisputeState: ({ value }) => messages.vocabulary.disputeState[value],
     DisputeCause: ({ value }) => messages.vocabulary.disputeCause[value],
     Cycle: ({ value }) => messages.vocabulary.cycle[value],
-    Term: ({ value }) =>
-      Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],
-    Origin: ({ value }) => (value._tag === "None" ? messages.report.unanswered : shownText(words, value)),
     Language: ({ value }) => endonymOf(value),
     Leading: ({ value }) => messages.vocabulary.leading[value],
     Certificate: ({ value }) => messages.vocabulary.certificateState[value],
@@ -208,4 +204,26 @@ export const cellText = (
     CreditReason: ({ value }) => CreditReason.match(value, messages.credit(format)),
     Nothing: () => "",
   });
+};
+
+/** The same for the reports, of which staff have some words for themselves. */
+export const cellText = (
+  cell: Cell,
+  words: Words<Pick<Messages, "credit" | "document" | "report" | "suspension" | "vocabulary">>,
+  modules: NamedModules,
+): string => {
+  const { format, messages } = words;
+  return Match.value(cell).pipe(
+    Match.tags({
+      Age: ({ value }) => messages.report.age[value],
+      Source: ({ value }) => messages.report.source[value],
+      Expiring: ({ value }) => messages.report.expiring[value],
+      Movement: ({ value }) => messages.report.movement[value],
+      Awaited: ({ value }) => messages.report.awaited[value],
+      Term: ({ value }) =>
+        Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],
+      Origin: ({ value }) => (value._tag === "None" ? messages.report.unanswered : shownText(words, value)),
+    }),
+    Match.orElse((other) => pageCellText(other, words, modules)),
+  );
 };

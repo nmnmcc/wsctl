@@ -318,6 +318,7 @@ export const rule: Messages["rule"] = {
   module_unreachable:
     "Painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema inacessível",
   plugin_refused: "Recusado por um plugin; nada alterado",
+  deed_declined: "Ação recusada pelo plugin",
   address_not_encrypted: "Endereço sem https://",
   address_known: "Endereço de e-mail de um usuário existente",
   address_out_of_reach: "Endereço fora da internet e não incluído em WSCTL_REACHABLE_NETWORKS",

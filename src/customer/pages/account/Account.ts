@@ -35,6 +35,7 @@ import { taxIdField } from "#localization/TaxId";
 
 import { commands, queries } from "../../Client.ts";
 import { History } from "../../History.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -334,6 +335,9 @@ export const Account = Html.component({
                 props: { title: front?.title ?? null, name: "edit" },
                 slots: { form: h.div.key(edit ?? "none").children(front?.form()) },
               }),
+              ...(session === null
+                ? []
+                : PluginSections(h, visit, { _tag: "Customer", id: session.id }, h.props.route)),
             ),
         });
       });

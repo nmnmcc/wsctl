@@ -307,6 +307,7 @@ export const rule: Messages["rule"] = {
   module_settings_incomplete: "缺少设置或密钥",
   module_settings_unfit: "设置或密钥无效",
   plugin_refused: "被插件拒绝；未作更改",
+  deed_declined: "插件拒绝了此操作",
   address_not_encrypted: "地址不以 https:// 开头",
   address_known: "电子邮件地址属于现有用户",
   address_out_of_reach: "地址不在互联网上，也不在 WSCTL_REACHABLE_NETWORKS 中",

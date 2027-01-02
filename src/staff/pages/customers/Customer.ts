@@ -32,6 +32,7 @@ import { queries } from "../../Client.ts";
 import { History } from "../../History.ts";
 import { InvoiceNumber, OrderLink, UserLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { StaffRoute } from "../../routes.ts";
 import { isOver, QuoteState, SetupBadge, StateBadge } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
@@ -770,6 +771,7 @@ export const Customer = Html.component({
                 persons(found),
                 !isOrderFirst && ordered,
                 ...others,
+                ...PluginSections(h, visit, { _tag: "Customer", id: found.id }, h.props.route),
               ),
               Front(h, {
                 props: { title: headlineOf(found), name: "form" },

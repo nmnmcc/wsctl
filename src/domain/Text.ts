@@ -163,6 +163,14 @@ export const PageAddress = Schema.String.check(
   Schema.makeFilter((text) => isOnWeb(text) || /^\/(?![/\\])[^\s\\]*$/u.test(text), expects("page_address")),
 );
 
+/** What something of a plugin leads to: a page of wsctl by its path, or an address of the web over HTTPS, and nothing else. */
+export const LinkAddress = Schema.String.check(
+  Schema.makeFilter(
+    (text) => /^\/(?![/\\])[^\s\\]*$/u.test(text) || (/^https:\/\//i.test(text) && URL.canParse(text)),
+    expects("page_address"),
+  ),
+);
+
 /** The address of a server that wsctl speaks to over HTTPS only, so that nobody between can change what it says. */
 export const SecureAddress = Schema.String.check(
   Schema.makeFilter((text) => /^https:\/\//i.test(text) && URL.canParse(text), expects("secure_address")),

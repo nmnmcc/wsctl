@@ -31,6 +31,7 @@ import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, aside } from "../../Client.ts";
 import { History } from "../../History.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -507,6 +508,7 @@ export const Invoice = Html.component({
                 ),
               Moves(h, words, visit.site, texts, invoice),
               invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
+              ...PluginSections(h, visit, { _tag: "Invoice", id }, h.props.route),
             ),
         });
       });

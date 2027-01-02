@@ -423,6 +423,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServicePasswordShown: ({ service }) => `Consultation du mot de passe du service ${service}`,
   ConsoleOpened: ({ service }) => `Ouverture de la console de ${service}`,
   DeedDone: ({ deed, service }) => `${inWords(deed)} : ${service}`,
+  PluginDeedDone: ({ deed, page }) => `Action « ${inWords(deed)} » exécutée sous « ${inWords(page)} »`,
   ServiceFieldPasswordShown: ({ field, service }) =>
     `Consultation du mot de passe sous « ${field} » du service ${service}`,
   MailboxMade: ({ service, address }) => `Création de la boîte e-mail ${address} du service ${service}`,

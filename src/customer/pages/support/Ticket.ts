@@ -36,6 +36,7 @@ import {
 } from "#domain/Support";
 
 import { addresses, commands, queries } from "../../Client.ts";
+import { PluginSections } from "../../PluginPages.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { unsentAt, Visit } from "../../Visit.ts";
@@ -395,6 +396,7 @@ export const Ticket = Html.component({
                       );
                     },
                   }),
+                ...(isGuest ? [] : PluginSections(h, visit, { _tag: "Ticket", id: ticket.id }, h.props.route)),
               ),
           });
         });

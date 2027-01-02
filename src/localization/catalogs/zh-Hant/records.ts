@@ -372,6 +372,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ConsoleOpened: ({ service }) => `開啟 ${service} 的主控台`,
   DeedDone: ({ deed, service }) => `${inWords(deed)}：${service}`,
+  PluginDeedDone: ({ deed, page }) => `在「${inWords(page)}」中執行「${inWords(deed)}」`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   MailboxChanged: ({ service, address }) => `變更服務 ${service} 的郵件信箱 ${address}`,

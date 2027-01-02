@@ -4,6 +4,7 @@ import { Array, Option, pipe, Record, Result, String } from "effect";
 import type { IconName } from "#components/Icon";
 import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
 import type { Step } from "#components/Place";
+import { pagesIn } from "#components/PluginPages";
 import type { Wording } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { missingFor } from "#domain/ContactRights";
@@ -116,6 +117,8 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Article: { area: "support", of: "Help" },
   News: { area: "support", of: "News" },
   OwnPage: null,
+  // The plugin says in which area it is.
+  PluginPage: null,
   Announcement: { area: "support", of: "News" },
   Status: { area: "support", of: "Status" },
   ConfirmFollowing: { area: "support", of: "Status" },
@@ -172,6 +175,14 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Unsubscribe: null,
   NotFound: null,
 };
+
+const homeOf = (site: SiteView, route: CustomerRoute): (typeof home)[Tag] =>
+  route._tag === "PluginPage"
+    ? Option.match(
+        Array.findFirst(pagesIn(site), ({ name }) => name === route.params.name),
+        { onNone: () => null, onSome: ({ area }) => ({ area, of: "PluginPage" }) },
+      )
+    : home[route._tag];
 
 /**
  * Whether the menu leads to where a visitor is, or to the page to which that belongs. The renewal of a domain is no part
@@ -238,24 +249,50 @@ export interface Place {
   readonly href: string;
   /** Whether the page that is shown belongs to it. */
   readonly isCurrent: boolean;
-  readonly pages: ReadonlyArray<Pick<Entry, "href" | "tag"> & { readonly isCurrent: boolean }>;
+  readonly pages: ReadonlyArray<Listed & { readonly isCurrent: boolean }>;
+}
+
+/** A page in an area: one of wsctl, or one of a plugin, which says itself what it is called. */
+interface Listed extends Pick<Entry, "href"> {
+  readonly tag: Entry["tag"] | "PluginPage";
+  readonly label: string;
 }
 
 /** The areas that someone who is signed in gets to, each with its pages. */
-export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: CustomerRoute): ReadonlyArray<Place> => {
-  const here = home[_tag];
+export const placesFor = (
+  { translate }: Pick<Wording, "translate">,
+  { titles }: CustomerTexts,
+  session: CustomerSession,
+  site: SiteView,
+  route: CustomerRoute,
+): ReadonlyArray<Place> => {
+  const here = homeOf(site, route);
   return Array.flatMap(areas, (area) => {
-    const all: ReadonlyArray<Pick<Entry, "href" | "tag">> = [
-      ...reach(session, site, area),
-      ...(area === "support"
-        ? Array.map(
-            Array.filter(readers, (page) => isOpenTo(page, session, site)),
-            (page) => ({ tag: page, href: open[page].href }),
-          )
-        : []),
+    const all: Place["pages"] = [
+      ...Array.map(
+        [
+          ...reach(session, site, area),
+          ...(area === "support"
+            ? Array.map(
+                Array.filter(readers, (page) => isOpenTo(page, session, site)),
+                (page) => ({ tag: page, href: open[page].href }),
+              )
+            : []),
+        ],
+        ({ href, tag }) => ({ tag, href, label: titles[tag], isCurrent: here?.of === tag }),
+      ),
+      ...Array.map(
+        Array.filter(pagesIn(site), (page) => page.area === area),
+        ({ name, title }) => ({
+          tag: "PluginPage" as const,
+          href: () => CustomerRoute.PluginPage.href({ params: { name } }),
+          label: translate(title),
+          isCurrent: route._tag === "PluginPage" && route.params.name === name,
+        }),
+      ),
     ];
     // The area leads to the first page that they may see.
-    const isSeen = ({ tag }: Pick<Entry, "tag">) =>
+    const isSeen = ({ tag }: Listed) =>
       Array.every(pages[area], (entry) => entry.tag !== tag || mayAccess(session, entry.needs));
     return Option.match(
       Option.orElse(Array.findFirst(all, isSeen), () => Array.head(all)),
@@ -266,7 +303,7 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
             area,
             href: href(),
             isCurrent: here?.area === area,
-            pages: Array.map(all, (one) => ({ ...one, isCurrent: here?.of === one.tag })),
+            pages: all,
           },
         ],
       },
@@ -317,7 +354,7 @@ export const above = (
     : Array.dedupeWith(
         [
           { label: frame.areas[here.area], href: here.href },
-          { label: titles[page.tag], href: page.href() },
+          { label: page.label, href: page.href() },
           ...between(words, route),
         ],
         (one, other) => one.label === other.label,
