@@ -28,9 +28,11 @@ import {
   Entering,
   foundPlace,
   ListPanels,
+  panelIn,
   TryForm,
   TryInputs,
   TryServer,
+  userNameOf,
 } from "./ServerForm.ts";
 import { TrialResult, TrialState, Tried } from "./ServerTrial.ts";
 
@@ -94,7 +96,7 @@ const Adding = Html.component({
               [own.panel, moduleName(access.module, words.naming)],
               [own.hostname, access.hostname],
               [own.port, `${trial.port}`],
-              [own.username, access.username],
+              [userNameOf(panelIn(panels, access.module), words, texts), access.username],
             ]),
             Button(h, { label: texted.change, onPress: Message.Reopened() }),
           ),

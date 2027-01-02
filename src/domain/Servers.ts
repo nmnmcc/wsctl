@@ -29,7 +29,11 @@ const server = {
   port: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))),
   /** Whether its certificate must be valid. */
   verified: Schema.Boolean,
-  /** Empty if the secret is a key that lets wsctl in by itself, where the panel has such keys. */
+  /**
+   * Who wsctl is there, or whatever else the panel goes by besides its secret: `access.user.name` of the panel at
+   * `GET /api/staff/panels` says it, such as the path of a system of your own. Empty if the secret is a key that lets wsctl in
+   * by itself, where the panel has such keys.
+   */
   username: OptionalLine,
   nameservers: Nameservers,
   /** How many accounts it takes, those that wsctl did not make among them; no limit without a number. */
@@ -151,6 +155,8 @@ export const ServerTrial = Schema.Struct({
   certificate: Schema.NullOr(ShownCertificate),
   /** The name servers of the panel, if it tells them. */
   nameservers: Nameservers,
+  /** What else answers there, of what can be asked every minute: `web`, `mail` and `ftp`. */
+  answering: Schema.Array(ServerCheck),
   /** The step at which it ended, and why. Nothing if the panel lets wsctl in. */
   trouble: Schema.NullOr(Schema.Struct({ step: TrialStep, detail: Schema.String })),
 });

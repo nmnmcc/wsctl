@@ -366,6 +366,8 @@ export class Outside extends Context.Service<
     readonly mailbox: Ref.Ref<MailboxContent>;
     /** How far one comes with any server before one signs in there. */
     readonly knocked: Ref.Ref<Knocked>;
+    /** The ports at which no server takes connections. */
+    readonly shut: Ref.Ref<ReadonlyArray<number>>;
     /** What the access point to Peppol was given, and what it says has become of each. */
     readonly peppol: Ref.Ref<ReadonlyArray<Handed>>;
     /** What suppliers have sent there, by its name. */
@@ -422,6 +424,7 @@ export class Outside extends Context.Service<
       console: Ref.make(new URL("wss://console.hetzner.cloud/?token=one")),
       questions: Ref.make<ReadonlyArray<string>>([]),
       knocked: Ref.make<Knocked>({ address: "192.0.2.2", took: 12, certificate: validCertificate, trouble: null }),
+      shut: Ref.make<ReadonlyArray<number>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       due: Ref.make<ReadonlyArray<{ readonly id: string; readonly at: DateTime.Utc }>>([]),
       hurried: Ref.make<ReadonlyArray<string>>([]),
@@ -1488,11 +1491,11 @@ const outer = Layer.mergeAll(
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
   Layer.succeed(Reach, Reach.within([])),
-  // Every server takes connections, and none tells about itself.
+  // No server tells about itself.
   Layer.effect(
     Probe,
-    Effect.map(Outside, ({ knocked }) => ({
-      isAnswering: () => Effect.succeed(true),
+    Effect.map(Outside, ({ knocked, shut }) => ({
+      isAnswering: (_, port) => Effect.map(Ref.get(shut), (all) => !Array.contains(all, port)),
       knock: () => Ref.get(knocked),
       vitals: () => Effect.fail(unreachable),
     })),

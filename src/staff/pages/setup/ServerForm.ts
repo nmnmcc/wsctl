@@ -110,8 +110,8 @@ export const filled = (server: ServerView): EditValues => encoded(unchanged(serv
 export const accessValues = (tried: ServerAccess | null, module: PanelName): AccessValues =>
   tried === null ? { module, hostname: "", port: null, verified: true, username: "" } : encodedAccess(tried);
 
-/** What the test has found out stands there already. */
-export const foundPlace = ({ address, nameservers }: ServerTrial): PlaceValues => ({
+/** What the test has found out stands there already. Nothing is watched that the server does not have. */
+export const foundPlace = ({ address, answering, nameservers }: ServerTrial): PlaceValues => ({
   name: "",
   ip: address ?? "",
   nameservers,
@@ -122,7 +122,7 @@ export const foundPlace = ({ address, nameservers }: ServerTrial): PlaceValues =
   location: "",
   monthlyCost: null,
   publicName: "",
-  checks: ServerCheck.literals,
+  checks: [...answering, "panel"],
   statusUrl: null,
 });
 
@@ -160,6 +160,13 @@ export const panelIn = (panels: ReadonlyArray<PanelView>, module: string) =>
 /** What the secret of a server is called: a key lets wsctl in by itself, so whoever has one leaves the user name out. */
 export const secretOf = ({ access }: PanelView, username: string) =>
   username === "" ? (access.key ?? access.user?.secret) : access.user?.secret;
+
+/** What the panel of a server calls its user, such as the path of a system of one's own. */
+export const userNameOf = (panel: Option.Option<PanelView>, { translate }: Wording, { setup }: StaffTexts): string =>
+  Option.match(
+    Option.flatMap(panel, ({ access }) => Option.fromNullOr(access.user)),
+    { onNone: () => setup.servers.username, onSome: ({ name }) => translate(name.label) },
+  );
 
 const AccessFields = <M, Whole extends object>(
   fields: Fields.Fields<M, Whole>,

@@ -93,7 +93,7 @@ import { type Concern, logged, panelInUse } from "./Modules.ts";
 import { untrusted } from "./modules/Http.ts";
 import { isRefusal, type ModuleError, unsupported } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
-import { Probe } from "./modules/Probe.ts";
+import { ports, Probe } from "./modules/Probe.ts";
 import {
   Account,
   asked,
@@ -1647,6 +1647,19 @@ export const connection = Effect.fn("Provisioning.connection")(function* (id: Se
   return { trouble } satisfies ServerConnection;
 });
 
+/** What answers at a server besides its panel. Nobody waits longer for that than for a server that is there. */
+const besides = (hostname: HostName) =>
+  Effect.flatMap(Probe, (probe) =>
+    Effect.filter(
+      Struct.keys(ports),
+      (check) =>
+        probe
+          .isAnswering(hostname, ports[check])
+          .pipe(Effect.timeoutOrElse({ duration: "5 seconds", orElse: () => Effect.succeed(false) })),
+      { concurrency: "unbounded" },
+    ),
+  );
+
 /**
  * How far wsctl comes with a server that is not added yet. Nobody signs in to a server whose certificate is neither
  * valid nor trusted, as it would learn the secret.
@@ -1656,9 +1669,12 @@ export const tryOut = Effect.fn("Provisioning.tryOut")(function* ({ module, ...a
   yield* Servers.admits(nature, access.username);
   const { fingerprint = null, hostname, port, verified } = access;
   const tried = port ?? nature.port;
-  const found = yield* Probe.use((probe) => probe.knock(hostname, tried));
+  const [found, answering] = yield* Effect.all(
+    [Probe.use((probe) => probe.knock(hostname, tried)), besides(hostname)],
+    { concurrency: "unbounded" },
+  );
   const { certificate } = found;
-  const came: ServerTrial = { ...found, port: tried, nameservers: [] };
+  const came: ServerTrial = { ...found, port: tried, nameservers: [], answering };
   if (certificate === null) return came;
   const isTrusted = verified ? certificate.problem === null : certificate.fingerprint === fingerprint;
   if (!isTrusted) {

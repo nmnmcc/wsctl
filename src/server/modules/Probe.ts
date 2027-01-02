@@ -3,11 +3,18 @@ import { Context, type Effect } from "effect";
 
 import type { Fingerprint, ServerTrial, Vitals } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
+import type { ServerCheck } from "#domain/Vocabulary";
 
 import type { ModuleError } from "./ModuleError.ts";
 
+/**
+ * Where each can be asked that every server has in the same place. Mail is there where programs fetch it, as a server takes
+ * mail for others at any time.
+ */
+export const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<Exclude<ServerCheck, "panel">, number>;
+
 /** What is known of a server before anyone signs in there. */
-export type Knocked = Omit<ServerTrial, "nameservers" | "port">;
+export type Knocked = Omit<ServerTrial, "answering" | "nameservers" | "port">;
 
 export class Probe extends Context.Service<
   Probe,

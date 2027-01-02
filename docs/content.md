@@ -365,7 +365,8 @@ Automation** is on. Enter at the server, under **Operations → Servers**:
   itself. Web means port 443, mail port 993, FTP port 21, and the control panel is asked at the port that wsctl uses
   itself. What does not take a connection three times in a row counts as not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers
   again, **Operations → Status → Health** shows it for as long as it lasts, and [notifications](notifications.md) can
-  tell others.
+  tell others. For a new server wsctl proposes what has taken a connection when you tested it, so a server without mail is not
+  reported for that.
 - **Status address**: an address on the server that answers with its load, with the seconds since it was started and, if
   you like, with how much of its storage is taken, in megabytes. Only the staff see the storage.
 

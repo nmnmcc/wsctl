@@ -182,16 +182,21 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
 
   test.effect("are tried before they are added, and learn no secret as long as nobody trusts them", () =>
     Effect.gen(function* () {
-      const { knocked, questions, trouble } = yield* World.Outside;
+      const { knocked, questions, shut, trouble } = yield* World.Outside;
       const access = Struct.pick(server, ["hostname", "module", "port", "secret", "username", "verified"]);
       const tried = Provisioning.tryOut(access);
       const { validCertificate } = World;
-      const found = { address: "192.0.2.2", port: 2087, took: 12, certificate: validCertificate, nameservers: [] };
+      const reached = { address: "192.0.2.2", port: 2087, took: 12, certificate: validCertificate, nameservers: [] };
+      const found = { ...reached, answering: ["web", "mail", "ftp"] as const };
       const nameservers = [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")];
       assert.deepStrictEqual(yield* tried, { ...found, nameservers, trouble: null });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong token." }));
       assert.deepStrictEqual(yield* tried, { ...found, trouble: { step: "enter", detail: "Wrong token." } });
       yield* Ref.set(trouble, undefined);
+      // A server of which only the panel answers is not asked for a mailbox every minute.
+      yield* Ref.set(shut, [443, 993, 21]);
+      assert.deepStrictEqual(yield* tried, { ...found, nameservers, answering: [], trouble: null });
+      yield* Ref.set(shut, []);
 
       const problem = "DEPTH_ZERO_SELF_SIGNED_CERT";
       const certificate = { ...validCertificate, issuer: "two.example.net", problem };

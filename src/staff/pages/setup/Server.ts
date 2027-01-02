@@ -42,6 +42,7 @@ import {
   ServerState,
   unchanged,
   silentAt,
+  userNameOf,
 } from "./ServerForm.ts";
 
 /** The servers are looked at every minute. */
@@ -230,7 +231,7 @@ export const Server = Html.component({
                             ? Option.getOrNull(Option.map(panel, ({ port }) => `${port}`))
                             : `${server.port}`,
                         ],
-                        [own.username, server.username],
+                        [userNameOf(panel, words, texts), server.username],
                         [secret === undefined ? own.access : translate(secret.label), own.stored],
                         [
                           own.certificate,

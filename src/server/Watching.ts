@@ -11,14 +11,11 @@ import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { serverChecks, servers, serverSoundings, serverVitals } from "./database/schema/index.ts";
 import { mailStaff } from "./Jobs.ts";
-import { Probe } from "./modules/Probe.ts";
+import { ports, Probe } from "./modules/Probe.ts";
 import * as Network from "./Network.ts";
 import { audit, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
 import * as Registry from "./plugins/Registry.ts";
 import { languagesHere, wordingFor } from "./Wording.ts";
-
-/** Where each can be asked. Mail is there where programs fetch it, as a server takes mail for others at any time. */
-const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<Exclude<ServerCheck, "panel">, number>;
 
 const watched = Effect.flatMap(Database, ({ read }) =>
   read.query.servers.findMany({
