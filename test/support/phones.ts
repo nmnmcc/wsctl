@@ -126,6 +126,16 @@ const line = Section.forStaff("Service", {
     ),
 });
 
+/** Who asks in a ticket can be called back. */
+const asker = Section.forStaff("Ticket", {
+  needs: "support.change",
+  parts: { about: Part.text },
+  deeds: {
+    ring: Deed.make({ needs: "support.change", asks: nothing, does: ({ id }) => tell("ring", id) }),
+  },
+  read: () => Effect.succeed({ about: "Nobody has called them yet." }),
+});
+
 const ownLine = Section.forCustomers("Service", {
   needs: "services",
   parts: { number: Part.facts({ number: "Text" }) },
@@ -212,6 +222,11 @@ export const words = {
       about: "The number of a service",
       parts: { number: { columns: { number: "Number", of: "Holder" } } },
     },
+    asker: {
+      label: "Whoever asks",
+      about: "Whether somebody has called them",
+      deeds: { ring: { label: "Call them" } },
+    },
     "own-line": {
       label: "Telephone",
       about: "The number of a service",
@@ -259,7 +274,7 @@ export const phones = Plugin.make({
   provides: {
     connectors: { exchange },
     pages: { calls, lines, mood, recent },
-    sections: { line, "own-line": ownLine },
+    sections: { asker, line, "own-line": ownLine },
     commands: { sweep, ring },
   },
 });

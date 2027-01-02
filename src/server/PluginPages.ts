@@ -6,7 +6,6 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Schema, Struct } 
 
 import { type CustomerSession, mayAccess, personIn, type StaffSession } from "#domain/Access";
 import { NotFound, Refused } from "#domain/Errors";
-import type { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { LoggedValue } from "#domain/Logged";
 import type { RecordId } from "#domain/Matter";
@@ -28,7 +27,7 @@ import { Declined } from "#plugin/Deed";
 import type { Viewed } from "#plugin/Kinds";
 
 import { beyond } from "./database/Changes.ts";
-import { Database, type Failure } from "./database/Database.ts";
+import { Database } from "./database/Database.ts";
 import { exclusively } from "./Lease.ts";
 import * as Modules from "./Modules.ts";
 import { Lent } from "./modules/Connector.ts";
@@ -37,6 +36,7 @@ import { asked, audit, auditAccount, inquiry, Office, operation, withAccount } f
 import type { BroughtDeed, BroughtPage } from "./plugins/BroughtPages.ts";
 import { BroughtSurfaces } from "./plugins/Loader.ts";
 import * as Reach from "./Reach.ts";
+import { colleague, seenBy } from "./Support.ts";
 
 /** How long a plugin may take to say what there is, while somebody waits for it. */
 const patience = Duration.seconds(10);
@@ -234,7 +234,7 @@ const find = <Needs>(pages: ReadonlyArray<Page<Needs>>, name: PluginPageName) =>
     () => new NotFound(),
   );
 
-/** Whose a record is, if there is one. A ticket can be that of somebody without an account. */
+/** Whose a record is that whoever of the staff acts can see. A ticket can be that of somebody without an account. */
 const ownerOf = Effect.fnUntraced(function* (holder: Holder) {
   const { query } = (yield* Database).read;
   const columns = { customerId: true } as const;
@@ -247,8 +247,8 @@ const ownerOf = Effect.fnUntraced(function* (holder: Holder) {
       Service: ({ id }) => asked(query.services.findFirst({ where: { id }, columns })),
       Domain: ({ id }) => asked(query.domains.findFirst({ where: { id }, columns })),
       Invoice: ({ id }) => asked(query.invoices.findFirst({ where: { id }, columns })),
-      Ticket: ({ id }): Effect.Effect<{ readonly customerId: CustomerId | null }, Failure | NotFound> =>
-        asked(query.tickets.findFirst({ where: { id }, columns })),
+      Ticket: ({ id }) =>
+        Effect.flatMap(colleague, (who) => asked(query.tickets.findFirst({ where: { id, ...seenBy(who) }, columns }))),
     }),
   );
   return customerId;
