@@ -1,6 +1,6 @@
 /** The pages of the operator: what readers find of them and when, and which terms customers have accepted. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Predicate, Redacted, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Redacted, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { NewsReaders } from "#domain/Content";
@@ -167,6 +167,60 @@ layer(World.layer, { buildPerTest: true })("Own pages", (test) => {
       const about = yield* operation(OwnPages.add({ title: { en: "About" }, use: ordinary("everyone") }));
       const moved = operation(OwnPages.place(about, { slug: Slug.make("terms"), use: ordinary("everyone") }));
       assert.strictEqual(yield* answerOf(moved), "own_pages_slug_taken");
+    }),
+  );
+
+  test.effect(
+    "tell nobody else what was written for customers once they become the terms or the page about privacy",
+    () =>
+      Effect.forEach(["Terms", "Privacy"] as const, (_tag) =>
+        Effect.gen(function* () {
+          const slug = Slug.make(`for-customers-${String.toLowerCase(_tag)}`);
+          const id = yield* added(slug, ordinary("customers"), texts("Discounts of our partners"));
+          yield* publish(id, texts("Fewer discounts"));
+
+          // Who sees it changes with what it is for, so readers find nothing before staff publish it as that.
+          yield* operation(OwnPages.place(id, { slug, use: { _tag } }));
+          for (const version of [undefined, 1, 2]) assert.strictEqual(yield* read(slug, version), "NotFound");
+          const { privacy, terms } = yield* inquiry(OwnPages.linked(visitor));
+          assert.deepStrictEqual([terms, privacy], [null, null]);
+
+          yield* publish(id, texts("For everyone"));
+          assert.deepStrictEqual(yield* textOf(slug), ["For everyone"]);
+          for (const version of [1, 2]) assert.strictEqual(yield* read(slug, version), "NotFound");
+          const { versions } = yield* inquiry(OwnPages.shown(slug, visitor));
+          assert.deepStrictEqual(Array.map(versions, Struct.get("number")), [3]);
+          assert.deepStrictEqual(
+            Array.map((yield* inquiry(OwnPages.view(id))).versions, Struct.pick(["number", "isOpen"])),
+            [
+              { number: 3, isOpen: true },
+              { number: 2, isOpen: false },
+              { number: 1, isOpen: false },
+            ],
+          );
+          yield* operation(OwnPages.withdraw(id));
+        }),
+      ),
+  );
+
+  test.effect("become the terms at once where everyone reads them, without what they said before", () =>
+    Effect.gen(function* () {
+      const slug = Slug.make("rules");
+      const id = yield* added("Rules", ordinary("everyone"), texts("With a mistake"));
+      yield* publish(id, texts("Corrected"));
+      yield* operation(OwnPages.write(id, texts("Not ready")));
+      yield* operation(OwnPages.place(id, { slug, use: { _tag: "Terms" } }));
+      assert.deepStrictEqual(yield* textOf(slug), ["Corrected"]);
+      assert.strictEqual(yield* read(slug, 1), "NotFound");
+      const { isChanged, state } = yield* inquiry(OwnPages.view(id));
+      assert.deepStrictEqual({ isChanged, state }, { isChanged: true, state: "published" });
+
+      // From now on all that it says can be read for good.
+      const { version } = yield* inquiry(OwnPages.shown(slug, visitor));
+      yield* publish(id, texts("New"));
+      assert.deepStrictEqual(yield* textOf(slug, version), ["Corrected"]);
+      const { versions } = yield* inquiry(OwnPages.shown(slug, visitor));
+      assert.deepStrictEqual(Array.map(versions, Struct.get("number")), [version + 1, version]);
     }),
   );
 });
