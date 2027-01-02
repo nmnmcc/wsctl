@@ -123,9 +123,9 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       const { customerId, other, service } = yield* troubled;
       const own = yield* timeline({ about: service.id });
       assert.deepStrictEqual(Array.take(own, 2), ["suspendOverdue", "change password"]);
-      assert.include(own, "ServiceActed");
+      assert.include(own, "ServiceSetUp");
       const others = yield* timeline({ about: other.id });
-      assert.include(others, "ServiceActed");
+      assert.include(others, "ServiceSetUp");
       assert.notInclude(others, "change password");
       assert.notInclude(others, "suspendOverdue");
       // What is about a customer is all that happened on their account.
@@ -186,10 +186,10 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       // What was asked of a panel is no deed by itself, and what went wrong is worth a look.
       const deeds = yield* history("Service", service.id, { only: "deeds" }).pipe(Desk.asAdmin(all));
       assert.include(deeds, "suspendOverdue");
-      assert.include(deeds, "ServiceActed");
+      assert.include(deeds, "ServiceSetUp");
       assert.notInclude(deeds, "change password");
       const seen = yield* asked.pipe(Desk.asAdmin(clerk));
-      assert.include(seen, "ServiceActed");
+      assert.include(seen, "ServiceSetUp");
       assert.notInclude(seen, "change password");
       assert.notInclude(seen, "suspendOverdue");
       World.isWith(yield* Effect.flip(asked.pipe(Desk.asAdmin(writer))), { _tag: "NotFound" });

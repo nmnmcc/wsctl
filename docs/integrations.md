@@ -817,7 +817,8 @@ echo "whsec_$(openssl rand -base64 32)"
 ```
 
 A product names the **Plan**, which goes to your system as you write it. Then tick what your system can do besides: **Takes new
-passwords**, **Signs customers in**, and **Tells what is used**.
+passwords**, **Signs customers in**, and **Tells what is used**. A program that makes products through the [API](api.md) finds what each of these is called there,
+and the same for every other panel, in the answer of `GET /api/staff/panels`.
 
 Each call is a `POST` of JSON, signed like a [webhook](notifications.md#check-the-signature), with the same headers. Check the
 signature before you do anything. Each call has these fields:
@@ -846,6 +847,10 @@ signature before you do anything. Each call has these fields:
 `options` has what the customer chose, by the **Name at the panel** of each [option](#options-that-change-a-setting), which can be
 any name here, and `fields` what they filled into the custom fields that have such a name. `customer` has `name`, `company`,
 `email`, `isEmailConfirmed`, `language` and `country`.
+
+`isEmailConfirmed` is `true` once the customer has shown that they read the mails that go to `email`. Until then it can be
+[the address of somebody else](security.md#whose-an-address-is), so do not take whoever has it in your system for this customer. wsctl does not call
+again when they confirm it. A [webhook](notifications.md) hears of it with the event `EmailVerified`.
 
 **What to answer.** Any status from 200 to 299 says that it is done. The rest of the answer is JSON:
 

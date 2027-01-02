@@ -74,7 +74,12 @@ export interface Owner {
   readonly name: string;
   readonly company: string;
   readonly email: Email;
-  /** Whether the address is known to be theirs. If not, whoever has it at the panel may be somebody else. */
+  /** Whether they have shown that they read what is sent to the address. */
+  readonly isConfirmed: boolean;
+  /**
+   * Whether the address can be nobody else's: it is confirmed, or whoever comes first into the account has to confirm it,
+   * as somebody whom staff have added. If not, whoever has it at the panel may be somebody else.
+   */
   readonly isProven: boolean;
   readonly language: Language;
   readonly country: CountryCode | null;

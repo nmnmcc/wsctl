@@ -1177,7 +1177,8 @@ its `open` gave, and the page is there only while the connector is in use. Witho
   among its words is what comes of it: whoever presses the button reads that first.
 - **`isGrave`** is for what cannot be taken back. wsctl asks first, and has whoever does it show that it is them.
 - **`answers`** is `"secret"` for something that is shown once, such as a code, and `"link"` for a page to go to: one of wsctl, as `/services`, or one on
-  the web with `https://`. Nothing else is taken for a link. A secret is given as `Redacted`, shown to nobody who has not shown just now that it is them, and kept in no log.
+  the web with `https://`. Nothing else is taken for a link, and wsctl goes there at once. A secret is given as `Redacted`, and is called what `answer` among the words
+  of the deed says. wsctl shows it to nobody who has not shown just now that it is them, until they close it, whatever has become of the page meanwhile, and keeps it in no log.
 - **`Deed.decline`** does not do it, and says why to whoever wanted it. What fails with `Failure.refused` or `Failure.unreachable` is for the staff: customers
   read only that it did not work.
 

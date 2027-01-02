@@ -27,7 +27,7 @@ import {
   Struct,
 } from "effect";
 
-import { HandAction, type ServiceAction } from "#domain/Activity";
+import { doneAs, HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, InvoiceId, IpAssignmentId, ServerId, ServiceId } from "#domain/Ids";
 import { LoggedValue } from "#domain/Logged";
@@ -87,7 +87,7 @@ import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { invoiceOf, reference as referenceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isReached, proof } from "./Logins.ts";
+import { isConfirmed, isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { type Concern, logged, panelInUse } from "./Modules.ts";
 import { untrusted } from "./modules/Http.ts";
@@ -264,13 +264,14 @@ export const settingsOf = Effect.fnUntraced(function* (service: Services.Service
 export const accountOf = Effect.fnUntraced(function* (service: Services.Service, switched?: Switched) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const owner = yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } });
+  const owner = (yield* read.query.users.findFirst({ ...proof, where: { id: customer.ownerId } })) ?? null;
   return {
     ...heldOf(service),
     owner: {
       ...Struct.pick(customer, ["name", "company", "email"]),
       language: service.language ?? customer.language,
-      isProven: isReached(customer.email, owner ?? null),
+      isConfirmed: isConfirmed(customer.email, owner),
+      isProven: isReached(customer.email, owner),
       country: customer.address?.country ?? null,
     },
     password: Option.getOrElse(yield* Services.keptPassword(service), () => Redacted.make("")),
@@ -421,7 +422,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
           if (errand.byHand !== undefined && isHandAction(errand.action)) {
             yield* HandWork.ask(errand.byHand, errand.action);
           }
-          yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: name });
+          yield* auditAccount({ _tag: doneAs[name], ...(yield* Services.reference(service)) });
         }),
       ),
     );
@@ -763,7 +764,7 @@ export const createdByHand = Effect.fn("Provisioning.createdByHand")(
           yield* allowFor("create")(service);
           yield* Services.revise(service, yield* byHand(service, input));
           yield* begins(yield* Services.serviceFrom(id), Option.getOrUndefined(found), input.isMailed);
-          yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: "create" });
+          yield* auditAccount({ _tag: doneAs.create, ...(yield* Services.reference(service)) });
         }),
       ),
     );
@@ -1551,9 +1552,7 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   const { service, url } = yield* admit(subject, to);
   yield* operation(
     withAccount(subject.customerId)(
-      Effect.flatMap(Services.reference(service), (reference) =>
-        auditAccount({ _tag: "ServiceActed", ...reference, action: "login" }),
-      ),
+      Effect.flatMap(Services.reference(service), (reference) => auditAccount({ _tag: doneAs.login, ...reference })),
     ),
   );
   return url;

@@ -40,7 +40,7 @@ account, and press **New key**:
 - **Validity** is 30, 90 or 365 days, or until you delete it. A program that is told `expired` needs a new one.
 - **Permissions** takes [the same permissions as a role](security.md#roles), in the same table: a row for each part of wsctl, with
   boxes for **View**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Template** fills it in
-  for what keys are often made for, such as **Accounting export** or **Prices for a website**, and you can change every box after that.
+  for what keys are often made for, such as **Accounting export**, **Prices for a website** or **Report events**, and you can change every box after that.
   **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
   on a website needs **View** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Allowed networks** takes addresses or networks. Enter them if the program has a fixed place.
@@ -341,6 +341,26 @@ Everything else is for your program, and is the same in every language.
 | 503    | `{"title": …, "detail": …}`                       | The database is away. Nothing was done. Send it again after `Retry-After` seconds                                 |
 
 Bodies with a `title` are problem details after RFC 9457, with the type `application/problem+json`.
+
+### A name that is not known
+
+Some fields have names that no schema can list, because a plugin, a panel or you yourself have made them: the settings of a module, those of a product at its
+panel, and the answers to custom fields. A name that is not known there is refused with the rule `field_unknown`, and nothing is saved. `part` says where it
+stands, and `known` has the names that are right:
+
+```json
+{
+  "_tag": "Refused",
+  "rule": "field_unknown",
+  "detail": "pakcage",
+  "part": "delivery.plan.settings.pakcage",
+  "known": ["package", "ip"],
+  "message": "Unknown field (pakcage)"
+}
+```
+
+You can also read the names before: `GET /api/staff/panels` has what a product tells each panel, and `GET /api/staff/gateways` the settings of each payment
+provider, both as `fields` with what each takes.
 
 ### No valid key
 

@@ -11,8 +11,7 @@ import { TestHost } from "effect/ui/testing";
 import * as Action from "#components/Action";
 import { changing, known } from "#components/Everything";
 import { Failure } from "#components/Failure";
-import { Telling } from "#components/Frame";
-import * as GoingOn from "#components/GoingOn";
+import { framing, Telling } from "#components/Frame";
 import { Rights } from "#components/Rights";
 import * as Toggle from "#components/Toggle";
 import { Undo } from "#components/Undo";
@@ -62,7 +61,7 @@ const Page = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer, Undo.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing, Undo.layer],
 );
 
 const light = HtmlLocator.role("switch", { name: "Licht" });
