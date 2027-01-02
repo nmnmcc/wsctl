@@ -22,7 +22,7 @@ export const titleOf = ({ messages }: Pick<Wording, "messages">, begun: BegunSig
     : BegunSignIn.match(begun, {
         Nothing: () => asking,
         NewAccount: () => asking,
-        Code: () => (purpose === "account" ? asking : signIn.mailCode),
+        Code: () => asking,
         SecondStep: () => second.title,
         NewPassword: () => choose.title,
       });

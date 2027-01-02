@@ -113,6 +113,8 @@ layer(World.layer, { buildPerTest: true })("Whoever is signed in without a passw
       const asked = yield* confirm(token);
       World.isWith(asked, { _tag: "Code", email: ada });
       const code = yield* World.lastCode;
+      // Whoever is asked for it by somebody else reads that it approves something.
+      assert.strictEqual(yield* World.mailsOf("ConfirmationCode"), 1);
       // Asking once more says the same, and sends nothing.
       assert.deepStrictEqual(yield* confirm(token), asked);
       assert.strictEqual(Redacted.value(yield* World.lastCode), Redacted.value(code));
@@ -307,6 +309,7 @@ layer(World.layer, { buildPerTest: true })("Whoever has forgotten the password",
     Effect.gen(function* () {
       const { token: elsewhere } = yield* register();
       const first = yield* withCode("password");
+      assert.deepStrictEqual([yield* World.mailsOf("PasswordCode"), yield* World.mailsOf("SignInCode")], [1, 0]);
       World.isWith(yield* begun(first.token), { _tag: "NewPassword", email: ada, devices: 1 });
       const kept = yield* choose(first.token, false);
       World.isWith(kept, { realm: "customer", answer: { _tag: "Entered" } });

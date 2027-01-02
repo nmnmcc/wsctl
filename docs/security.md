@@ -315,7 +315,8 @@ somebody asks for one, the page looks the same as ever, and the mail says that t
 
 A **code from a mail** is good for ten minutes and for five tries, and only in the browser that asked for it. So nobody gets in
 who only sees the mail. Somebody could ask for one with the address of another person and have it told to them on the phone,
-which is why the mail names the device and the IP address that it was asked from, and says to give it to nobody. If somebody
+which is why the mail says whether the code signs in, lets them choose a new password or approves a change, names the device and
+the IP address that it was asked from, and says to give it to nobody. If somebody
 wants to sign in with an address that nobody has here, the pages show the same, and no mail goes out.
 
 wsctl keeps how far a browser has come, for fifteen minutes after the first step. The browser has only a random token in a

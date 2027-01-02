@@ -256,6 +256,8 @@ const ofMessages = {
   VerifyEmail: ["customer", "email", "until", "event", "link"],
   ResetPassword: ["email", "until", "device", "origin", "link"],
   SignInCode: ["code", "until", "device", "origin"],
+  PasswordCode: ["code", "until", "device", "origin"],
+  ConfirmationCode: ["code", "until", "device", "origin"],
   AccountCode: ["code", "email", "until", "device", "origin"],
   PhoneCode: ["code", "until"],
   MailCodesOff: ["device", "origin"],

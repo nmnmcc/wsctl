@@ -1425,6 +1425,8 @@ const abouts = {
       }),
     }),
   SignInCode: aboutCode,
+  PasswordCode: aboutCode,
+  ConfirmationCode: aboutCode,
   AccountCode: aboutCode,
   PhoneCode: ({ code, until }) =>
     Effect.succeed({ facts: ({ format }) => ({ code, until: format.instantWithZone(until) }) }),

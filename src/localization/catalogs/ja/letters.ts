@@ -10,6 +10,8 @@ export const letters: LetterWords = {
     VerifyEmail: "メールアドレスの確認：{{email}}",
     ResetPassword: "パスワードの再設定（{{until}} まで）",
     SignInCode: "{{company}} のログイン用コード",
+    PasswordCode: "{{company}} のパスワード再設定用コード",
+    ConfirmationCode: "{{company}} の操作確認用コード",
     AccountCode: "新規アカウント用コード {{code}}",
     PhoneCode: "{{company}} とのお電話用のコード",
     MailCodesOff: "メールのコードによるログインはオフです",
@@ -356,6 +358,7 @@ export const letters: LetterWords = {
       "請求書と支払いの記録は、法律で定められた期間保管されます。お問い合わせやファイルを含め、それ以外はすべて消去されます。",
     reviewed: "この決定については、お住まいの地域のデータ保護機関に申し立てるか、裁判所で争うことができます。",
     apart: "別のメールに記載（1 回だけ表示）",
+    approves: "このコードは、下記の端末で始められたアカウントの変更を承認するものです。",
     ask_code:
       "コードは、コードを申請したブラウザーでのみ使えます。{{company}} がコードをお尋ねすることはありません。誰にも教えないでください。",
     beyond: "プラン込みの使用量を超えた分には、プランの料金がかかります。",
