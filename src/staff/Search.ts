@@ -10,6 +10,7 @@ import { Mount, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { Combobox } from "effect/ui/kit";
 
+import { finding } from "#components/Directory";
 import { Icon } from "#components/Icon";
 import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
@@ -18,7 +19,8 @@ import { isEnough, mostOfKind } from "#domain/Search";
 import { queries } from "./Client.ts";
 import { going } from "./Going.ts";
 import { HitBadge, iconOfHit, kindNames, shown, summaryOf } from "./Hits.ts";
-import { has, pagesFound } from "./PagesFound.ts";
+import { ListPlugins } from "./pages/setup/Parts.ts";
+import { pagesFound, pluginsFor, pluginsIn } from "./PagesFound.ts";
 import { StaffRoute } from "./routes.ts";
 import { withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
@@ -53,6 +55,7 @@ export const SearchField = Html.component({
       args: ({ model: { text } }) => (isEnough(text) ? { query: { q: String.trim(text), each: 3 } } : undefined),
       debounce: "150 millis",
     },
+    plugins: { query: ListPlugins, args: ({ model: { text }, reads: { visit } }) => pluginsFor(visit, text) },
   },
 }).make({
   init: () => ({ text: "", isOpen: false }),
@@ -81,11 +84,11 @@ export const SearchField = Html.component({
     const { common } = words.messages;
     const { search: own } = texts;
     const { found } = h.queries;
-    const fits = has(text);
+    const fits = finding(text);
     const typed = String.trim(text);
     const system = visit.session?.system ?? null;
 
-    const pages = pagesFound(texts, words, visit, text);
+    const pages = pagesFound({ texts, words, visit, plugins: pluginsIn(h.queries.plugins) }, text);
     const names = kindNames(texts);
     const show = shown(words);
     const kinds = isEnough(text) ? Option.getOrElse(AsyncResult.value(found), () => []) : [];
@@ -221,7 +224,9 @@ export const SearchField = Html.component({
                       .class("palette-all")
                       .attr("type", "submit")
                       .children(
-                        count === 0 ? own.all : own.allOf(isWhole ? amount : own.atLeast(amount)),
+                        count === 0
+                          ? own.all
+                          : own.allOf({ value: count, text: isWhole ? amount : own.atLeast(amount) }),
                         h.kbd(withCommand(texts, system, "Enter")),
                       ),
                 ),
