@@ -236,7 +236,7 @@ const CardPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, framing],
 );
 
 /** The page gets what the server has when it is asked to look again, or what somebody else has written there. */
