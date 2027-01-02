@@ -225,15 +225,23 @@ export interface Lacking {
   readonly needed: ContactPermission;
 }
 
+/** Whoever may not order asks the owner to at the checkout, unless they get to one website only. */
+const isHeardOfOrders = (session: CustomerSession): boolean =>
+  mayAccess(session, "orders") || mayAccess(session, "whole");
+
+const shelves = ["Store", "ProductGroup", "Product", "Bundle", "DomainSearch"] as const satisfies ReadonlyArray<Tag>;
+
+/** Whether somebody looks at what there is to order in an account in which they can have none of it. */
+export const cannotOrder = (session: CustomerSession | null, { _tag }: CustomerRoute): boolean =>
+  session !== null && !isHeardOfOrders(session) && Array.contains<Tag>(shelves, _tag);
+
 /**
- * What keeps a member from a page, if anything does. Whoever has the link to a ticket reads that without being let in, and
- * whoever may not order asks the owner to at the checkout, unless they get to one website only.
+ * What keeps a member from a page, if anything does. Whoever has the link to a ticket reads that without being let in.
  */
 export const lacking = (session: CustomerSession | null, route: CustomerRoute): Lacking | null => {
   const isByKey = route._tag === "Ticket" && route.search.key !== undefined;
   if (session === null || isByKey) return null;
-  if (route._tag === "Checkout" && !mayAccess(session, "orders") && !mayAccess(session, "whole"))
-    return { tag: "Checkout", needed: "orders" };
+  if (route._tag === "Checkout" && !isHeardOfOrders(session)) return { tag: "Checkout", needed: "orders" };
   return pipe(
     Array.flatten(Record.values(pages)),
     Array.findFirst(({ tag }) => tag === home[route._tag]?.of),

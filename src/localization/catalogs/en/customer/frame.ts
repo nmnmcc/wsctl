@@ -16,6 +16,8 @@ export const frame = {
     privacy === null ? ["Accept ", terms] : ["Accept ", terms, " and ", privacy],
   privacyChoices: "Privacy choices",
   closedToOthers: "Closed for customers, open for staff",
+  /** In the store, for a member who gets to one website only. */
+  cannotOrder: (account: string): string => `No permission to order for the account ${account}`,
   closeIssue: (issue: string): string => `Close the notice: ${issue}`,
   unverified: "Email address not confirmed",
   sendAgain: "Send link again",

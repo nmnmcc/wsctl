@@ -271,6 +271,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   NumberAdvanced: ({ document, number }) => `設定下一個編號：${vocabulary.documentKind[document]} ${number}`,
   PaymentReceived: ({ invoice: number, amount, gateway, reference }) =>
     `收到帳單 ${number} 的付款 ${format.money(amount)}（${gateway}，${reference}）`,
+  CreditUsed: ({ invoice: number, amount }) => `帳單 ${number} 使用餘額支付 ${format.money(amount)}`,
   PaymentRefunded: ({ invoice: number, amount, reference }) =>
     `退還帳單 ${number} 的付款 ${reference}，金額 ${format.money(amount)}`,
   PaymentCredited: ({ invoice: number, amount, reference }) =>

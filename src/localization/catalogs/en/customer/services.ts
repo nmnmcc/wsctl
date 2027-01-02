@@ -71,6 +71,9 @@ export const services = {
     mail: "To the same names",
     done: "Leads to the website",
     unable: "Not possible with this domain",
+    /** What it does not do, if the registrar cannot lead it on. */
+    visitsLost: (name: string, site: string) => `${name} will not lead to ${site}: visits do not get there`,
+    allLost: (name: string, site: string) => `${name} will not lead to ${site}: neither visits nor emails get there`,
   },
   /** What a website is made of, one in each row. */
   pieces: {
@@ -276,6 +279,19 @@ export const services = {
       none: "No scheduled tasks",
       when: "Schedule",
       fields: "Minute, hour, day, month and weekday",
+      /** What cron is given: five fields in one line. */
+      cron: "Cron expression",
+      zone: "Time zone of the server",
+      /** A schedule that has no words of its own. */
+      other: "Other",
+      /** When a task runs. */
+      every: {
+        minutes: (n: Count): string => plural(n, { one: "Every minute", other: `Every ${n.text} minutes` }),
+        hour: (minute: string): string => `Every hour at minute ${minute}`,
+        day: (time: string): string => `Every day at ${time}`,
+        week: (day: string, time: string): string => `Every ${day} at ${time}`,
+        month: (day: string, time: string): string => `Every month on day ${day} at ${time}`,
+      },
       command: "Command",
       create: "New scheduled task",
       done: "Scheduled task created",
@@ -468,5 +484,7 @@ export const services = {
     changed: "Plan changed",
     /** Below a change that was ordered. */
     oncePaid: "Takes effect once paid",
+    /** Another plan does not change the name of the website. */
+    addressStays: (address: string) => `Temporary address, also with another plan: ${address}`,
   },
 };

@@ -81,7 +81,7 @@ export const Article = Html.component({
             "aria-pressed": `${wasUseful === isUseful}`,
             "aria-disabled": isAnswered ? "true" : undefined,
           })
-          .on("click", () => (isAnswered ? undefined : Message.Answered({ wasUseful: isUseful })))
+          .on("click", () => Message.Answered({ wasUseful: isUseful }))
           .children(
             wasUseful === isUseful && Icon(h, "check"),
             label,

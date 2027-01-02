@@ -2233,10 +2233,9 @@ a > :has(> .breaking) {
   outline-offset: 3px;
 }
 
-/* A step can have the focus as a whole. It is as wide as its grounds, so that the frame does not cut through them. */
-.next-step {
-  margin-inline: calc(-1 * var(--bleed));
-  padding-inline: var(--bleed);
+/* A step can have the focus as a whole, so that it is read out. Nothing can be done with it then, so no frame says so. */
+.next-step:focus-visible {
+  outline: none;
 }
 .chosen {
   container: chosen / inline-size;

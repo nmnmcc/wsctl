@@ -97,7 +97,7 @@ const priceColumns = <M, Row extends { readonly offers: ReadonlyArray<Seen> }>(
             ({ before = null, price, setupFee }) =>
               h.div.children(
                 money(price),
-                before !== null && Before(h, words, texts, currency, before, price),
+                before !== null && h.div(Before(h, words, texts, currency, before, price)),
                 // What is paid once besides.
                 setupFee > 0 && h.div.class("faint small").children(texts.setupFee(money(setupFee))),
               ),
@@ -146,7 +146,14 @@ export const PriceList = <M>(
             {
               name: store.category,
               cell: ({ group }: Listed) =>
-                h.span.class("words").attr("lang", foreign(words, group.name)).children(group.name.text),
+                // Its products stand side by side there, with what they have.
+                h.a
+                  .class("words")
+                  .attrs({
+                    href: CustomerRoute.ProductGroup.href({ params: { group: group.slug } }),
+                    lang: foreign(words, group.name),
+                  })
+                  .children(group.name.text),
             },
           ]),
       // Words like "Arbeitsspeicher" in the one, and a fee for the setup below the price in the other.

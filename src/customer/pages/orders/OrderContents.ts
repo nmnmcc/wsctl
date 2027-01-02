@@ -1,7 +1,9 @@
 /** What is in an order, how each part of it stands, and what it costs. */
-import { Array } from "effect";
+import { Array, Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
+import type { Doubt } from "#components/Doubt";
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { OwnDomainBadge, OwnServiceBadge } from "#components/Status";
@@ -11,11 +13,16 @@ import * as Amount from "#domain/Amount";
 import type { OwnInvoiceView } from "#domain/Invoices";
 import type { OrderContent, OrderView } from "#domain/Orders";
 import type { ContactPermission } from "#domain/Vocabulary";
+import { isLocked } from "#domain/Whois";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { contentName } from "#localization/Ordered";
 import { sumsOf } from "#localization/Sums";
 
 import { CustomerRoute } from "../../routes.ts";
+import { RegistryRecord } from "../store/TransferChecks.ts";
+
+/** The registries of so many domains are asked while somebody looks at an order, as they bear no more. */
+const mostAsked = 10;
 
 /** Everything in an order alike: what it is, what it is for, and how that stands. */
 const thingsIn = ({ change, domains, renewals, renewalsForOthers, renewedServices, services }: OrderView) => [
@@ -28,7 +35,7 @@ const thingsIn = ({ change, domains, renewals, renewalsForOthers, renewedService
   ...Array.map(domains, ({ billed, id, kind, lacksCode, name, status, years }) => ({
     id,
     content: { _tag: "Domain", kind, years } satisfies OrderContent,
-    of: { _tag: "Domain", id, name, status, lacksCode } as const,
+    of: { _tag: "Domain", id, name, status, lacksCode, isToMove: kind === "transfer" && status === "pending" } as const,
     billed,
   })),
   ...(change === null
@@ -50,7 +57,7 @@ const thingsIn = ({ change, domains, renewals, renewalsForOthers, renewedService
   ...Array.map(renewals, ({ billed, id, name }) => ({
     id,
     content: { _tag: "DomainRenewal" } satisfies OrderContent,
-    of: { _tag: "Domain", id, name, status: null, lacksCode: false } as const,
+    of: { _tag: "Domain", id, name, status: null, lacksCode: false, isToMove: false } as const,
     billed,
   })),
   ...Array.map(renewalsForOthers, ({ billed, id, isMade, name }) => ({
@@ -60,6 +67,21 @@ const thingsIn = ({ change, domains, renewals, renewalsForOthers, renewedService
     billed,
   })),
 ];
+
+/** What everything in an order is called, each with what it is for. */
+const namesIn = (words: Wording, order: OrderView): ReadonlyArray<string> =>
+  Array.map(thingsIn(order), ({ content, of }) => {
+    const name = contentName(words, content);
+    const host = of._tag === "Domain" || of._tag === "Other" ? of.name : of.domain;
+    return host === null ? name : `${words.format.host(host)} · ${name}`;
+  });
+
+/** What somebody is asked who cancels an order. It names all that goes, as one page may be about a part of it alone. */
+export const cancelling = (words: Wording, { orders: own }: CustomerTexts, order: OrderView): Doubt => ({
+  question: words.messages.common.about(own.cancel, order.number),
+  items: namesIn(words, order),
+  consequence: own.withInvoice,
+});
 
 export const OrderContents = <M>(
   h: Html.H<M>,
@@ -71,8 +93,13 @@ export const OrderContents = <M>(
   may: (needed: ContactPermission) => boolean,
 ) => {
   const { format } = words;
-  const { document, vocabulary } = words.messages;
+  const { document, registry, vocabulary } = words.messages;
+  const { locked } = registry.whois.movable;
   const things = thingsIn(order);
+  const toMove = Array.take(
+    Array.flatMap(things, ({ of }) => (of._tag === "Domain" && of.isToMove ? [of.id] : [])),
+    mostAsked,
+  );
   const discount = Amount.sumAll(Array.map(things, ({ billed }) => billed?.discount.amount ?? Amount.zero));
   const linked = (name: string, permission: ContactPermission, href: string) =>
     may(permission) ? h.a.attr("href", href).children(name) : h.span(name);
@@ -123,9 +150,23 @@ export const OrderContents = <M>(
             if (of.status === null) return null;
             const waitsUntil = of.status === "pending" ? order.waitsUntil : null;
             if (of._tag !== "Domain") return OwnServiceBadge(h, words, { status: of.status, waitsUntil });
-            return of.lacksCode
+            const state = of.lacksCode
               ? Status(h, "warn", words.messages.rule.auth_code_required)
               : OwnDomainBadge(h, words, { status: of.status, waitsUntil });
+            return Array.contains(toMove, of.id)
+              ? RegistryRecord(h, {
+                  key: of.id,
+                  props: { name: of.name },
+                  view: (found) =>
+                    h.div
+                      .class("stack")
+                      .children(
+                        state,
+                        Option.exists(AsyncResult.value(found), (record) => isLocked(record, words.today)) &&
+                          Status(h, "warn", locked),
+                      ),
+                })
+              : state;
           },
         },
         {

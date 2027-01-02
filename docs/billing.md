@@ -246,8 +246,8 @@ Somebody else can pay an order as well, such as the accounts department of the c
 checkout asks for their address, and they get a mail with [a link](#when-somebody-else-pays) once the order is placed. The invoice is
 then due on the last day of the link, so what they pay stays as it was ordered until then. Whoever is new, or has
 [not confirmed their address](security.md#whose-an-address-is), makes the link on the page of their order instead, and passes it
-on themselves. If they have chosen a transfer, they press **Change payment method** there first. If somebody has to decide
-first, the same form makes [a quote](#a-quote-that-a-customer-makes) instead, and nothing is ordered yet.
+on themselves. A transfer that they had chosen is not waited for any more then. If somebody has to decide first, the same form
+makes [a quote](#a-quote-that-a-customer-makes) instead, and nothing is ordered yet.
 
 By email they get one confirmation of the order. It says what was ordered, what is left to pay until when and what comes next, and
 for a transfer the bank account and the reference. With **Email the first invoice** the invoice goes along as a file. Members of the
@@ -298,6 +298,8 @@ record for `*.tokyo1.example.net`.
 - What a customer chooses has 3 to 63 characters. An address belongs to one service, and is free again once that has ended. Those
   that people would take for yours, such as `www` or `login`, nobody gets.
 - Nothing else can be ordered for a name below yours, so nobody comes by the address of somebody else with another product.
+- A change to another plan keeps the address. The page where the plan is changed says so, and leads to
+  [another domain for the website](integrations.md#another-domain-for-a-website).
 - Take a domain that you use for nothing else. Browsers let websites below one domain set cookies for each other, and what
   one customer does there falls back on the name.
 
@@ -1519,9 +1521,11 @@ A bank debit or a transfer is under way for days. Payment providers tell wsctl w
 own debits](#debits-through-your-own-bank) anyway, and
 the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
 Billing flow** says. For a payment that only you know of, staff [put the invoice on hold](#invoices-on-hold). A customer who pays by bank transfer
-can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
+can announce the transfer: the invoice then shows **Awaiting bank transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
-the wait longer, and as long as nothing has arrived they can take it back. In the meantime
+the wait longer, and as long as nothing has arrived they can take it back on the page of the transfer. Whoever has ordered with a
+transfer can also press **Change payment method** at the order, if there is anything else to pay with. Until they have
+chosen something there, the transfer is waited for as before. In the meantime
 
 - the customer gets no reminders, is not charged and pays no late fee,
 - what the invoice is for is neither suspended nor deleted, and
@@ -1883,6 +1887,10 @@ Whoever chooses **Transfer** instead, or presses it in the search, sees at once 
 registry whether it is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
 domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, or from which
 day on the domain can move, and the order cannot go on. Where the registry does not tell, it goes on without the table.
+
+Nearly every domain has a **transfer lock** that its owner takes off at the present registrar. The order does not wait for that
+either. Until it is done, the order and the page of the domain say **Locked**, and the page has it among what is left to do for
+the customer. The mail **Order confirmation** names it as well.
 
 Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
@@ -2666,7 +2674,8 @@ A plan with less space than the website uses can be seen and not chosen, as far 
 and how much is used. Where an option adds space, nothing is compared. Staff can change to such a plan all the same.
 
 - **In the same cycle**, the rest of the paid time is worked out by days, at the new price and at the old. The customer pays
-  the difference now and the new price from the next renewal on.
+  the difference now and the new price from the next renewal on. What the code of a promotion took off the old plan stays
+  with them, as both are counted at their prices.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
 With the code of a [promotion](#promotions) for changes of services, the customer pays less for the change itself.
@@ -3027,7 +3036,8 @@ later, nobody has to be asked.
 
 Once the order is accepted, the pages of the customer say **Waiting until** with that day wherever they show the order, a service or a
 domain of it, and the mail about the payment has the day too. A new domain is neither registered nor reserved before then,
-which they read beside the box and until the order starts.
+which they read beside the box and until the order starts. If something in the order has a setup fee, they read there as well that it is for
+the setup, which is done in full at the start, and is not refunded after a withdrawal. The confirmation of the order says it too.
 
 What waits gets the time that it was paid for from the day on which it starts. An order that [staff place](#orders-that-staff-place)
 does not wait. With **Immediate start requested** you say that they have asked you for it. Without that, all of the money goes back
@@ -3039,7 +3049,7 @@ goes out about the quote.
 
 **Withdraw from contract** is at the end of every page, in the list of what they can withdraw from, and on the page of each order,
 service and domain for which it is possible, as well as where they cancel a service. It needs no reason. The page says what the
-order has, what was used of it, and what goes back and how. They can choose parts of an order. With **Confirm withdrawal**,
+order has, what stays paid of it for the setup and for its use, and what goes back and how. They can choose parts of an order. With **Confirm withdrawal**,
 
 - the services end at once, with their add-ons, and their data are deleted [as after a cancellation](#the-data-of-an-ended-website),
 - a changed plan is what it was before, for as long as that was paid,
@@ -3047,12 +3057,17 @@ order has, what was used of it, and what goes back and how. They can choose part
 - a mail confirms what they have withdrawn from, with the date and the time, and names the day by which the money is back. Another one goes to staff.
 
 What was used is counted by days: the day on which they withdraw is not charged any more, and neither are the days before it was set up. A
-setup fee and what was [used and measured](#paying-by-use) stay paid, if they had asked for the start.
+setup fee and what was [used and measured](#paying-by-use) stay paid, if they had asked for the start. Of a setup fee that a promotion
+has lowered, only what they have paid stays paid.
+
+A setup fee that stays paid in full is for a service of its own that is done at the start, for a price of its own. In the European Union, the
+customer has to read that before they order (judgment of the Court of Justice, C-641/19), so wsctl says it beside the box. Ask somebody who
+knows the law of your country whether the work that you do for it is worth the price, or sell without a setup fee.
 
 The money goes back the way it came: through the payment provider if it can do that, and as credit if it was credit. That is so as well for
 what has come for an invoice that is not paid in full. What came by a transfer becomes credit, as the law lets you ask for no more
-to withdraw than who they are, the contract, and where the confirmation goes. The page says so before they confirm, and leads them to
-**Refund to a bank account** after it. That is a [payout](#payouts-to-a-bank-account) like any other: whoever asks for it shows again who
+to withdraw than who they are, the contract, and where the confirmation goes. The page says so before they confirm, and
+**Refund to a bank account** opens as soon as they have. That is a [payout](#payouts-to-a-bank-account) like any other: whoever asks for it shows again who
 they are, and waits for you to send it. For this money it is there also if you send no credit otherwise. The same goes for a letter
 that you record. A transfer that arrives later becomes credit as well. The law gives you 14 days to pay back, so ask those who name no bank account.
 
@@ -3337,9 +3352,10 @@ never. Once the account has closed, **Erasure date** in the menu changes it.
 
 Owners close their account themselves in **Profile**, once nothing is left in it: no service or domain that runs, no order
 or invoice that waits, no credit, no payout on its way and no open dispute about a payment. Until then the page lists what
-is still there, with the day on which it ends if that is set, and leads to each. They confirm that it is them, and get a
-mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account. With the same
-form they can ask you to [erase](security.md#what-customers-can-do-themselves) what is stored about them.
+is still there, with the day on which it ends if that is set, and leads to each. **End all services and domains** there has
+every service and domain end with the time that is paid for, where you let customers end services at all. They confirm that it
+is them, and get a mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account.
+With the same form they can ask you to [erase](security.md#what-customers-can-do-themselves) what is stored about them.
 
 To forget a customer for good, [erase](security.md#erasing-a-customer) them once the account has closed.
 

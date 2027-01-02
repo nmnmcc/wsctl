@@ -22,6 +22,7 @@ export const domains: CustomerTexts["domains"] = {
   overview: {
     registrant: "註冊人",
     registered: "註冊日期",
+    never: "從未註冊",
     expires: "註冊至",
     order: "訂單",
     expiredFor: (n: Count) => `已過期 ${n.text} 天`,
@@ -90,6 +91,8 @@ export const domains: CustomerTexts["domains"] = {
   },
   dns: {
     keptAt: (servers: string) => `紀錄由 ${servers} 管理`,
+    keptHere: (company) => `紀錄保存在 ${company} 的名稱伺服器上`,
+    changedFor: "如需變更，由客服團隊處理",
     keptElsewhere: "紀錄在名稱伺服器所在處管理，不在此處",
     kind: "類型",
     name: "名稱",
@@ -211,6 +214,7 @@ export const domains: CustomerTexts["domains"] = {
     renewal: "續費價格",
     from: "計費起始日",
     registrant: "註冊人不變，可在「聯絡人」中修改",
+    onlyIn: (currency) => `僅以 ${currency} 付款的帳戶可以接受`,
     accept: "接受",
     decline: "拒絕",
     declineQuestion: (domain) => `拒絕 ${domain}`,

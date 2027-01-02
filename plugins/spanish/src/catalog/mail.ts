@@ -134,6 +134,11 @@ export const mail: Messages["mail"] = {
     let_in: "inicio de sesión aprobado desde otro dispositivo, sin el segundo paso",
   },
   onceArrived: "La activación se realiza en cuanto llegue el pago.",
+  beforeTransfer: {
+    lock: (domains) =>
+      `Antes de la transferencia de ${domains}, hay que quitar cualquier bloqueo de transferencia en el registrador actual.`,
+    code: (domains) => `Falta el código de transferencia de ${domains}, que se introduce en la página del dominio.`,
+  },
   runsOncePaid:
     "El servicio se reactiva en cuanto llegue el pago. Una transferencia bancaria puede tardar algunos días.",
   leavesBefore:

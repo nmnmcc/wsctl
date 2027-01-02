@@ -50,7 +50,7 @@ const particular = (
   return {
     // Most of them have nothing to say of that.
     VerifyEmail: { event: "" },
-    OrderConfirmation: { event: "" },
+    OrderConfirmation: { event: "", unreserved: "", todo: mail.beforeTransfer.code("example.com") },
     PermissionsRequested: { reason: "" },
     PricesChanged: { reason: "" },
     ServiceEnding: { ...deleted, reason: "" },
@@ -280,6 +280,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
       messages,
     ),
     unpaid: balance,
+    unreserved: messages.document.withdrawal.unreserved(domain),
     until: format.instantWithZone(noonIn(today, 1)),
     used: format.quantity(Quantity.make(80_000)),
     mailbox: "info@example.com",

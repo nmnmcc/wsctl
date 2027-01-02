@@ -62,6 +62,8 @@ export const services: CustomerTexts["services"] = {
     mail: "同名转发",
     done: "已指向网站",
     unable: "此域名不支持",
+    visitsLost: (name, site) => `${name} 不会指向 ${site}：访问无法到达该网站`,
+    allLost: (name, site) => `${name} 不会指向 ${site}：访问和邮件均无法到达`,
   },
   pieces: {
     title: "组成",
@@ -252,6 +254,16 @@ export const services: CustomerTexts["services"] = {
       none: "没有计划任务",
       when: "执行时间",
       fields: "分钟、小时、日、月和星期",
+      cron: "Cron 表达式",
+      zone: "服务器时区",
+      other: "其他",
+      every: {
+        minutes: (n: Count): string => `每 ${n.text} 分钟`,
+        hour: (minute: string): string => `每小时的第 ${minute} 分钟`,
+        day: (time: string): string => `每天 ${time}`,
+        week: (day: string, time: string): string => `每周：${day} ${time}`,
+        month: (day: string, time: string): string => `每月 ${day} 日 ${time}`,
+      },
       command: "命令",
       create: "新建计划任务",
       done: "计划任务已创建",
@@ -434,5 +446,6 @@ export const services: CustomerTexts["services"] = {
     applyAndPay: (amount: string) => `更改并支付 ${amount}`,
     changed: "套餐已更改",
     oncePaid: "付款后生效",
+    addressStays: (address) => `更换套餐后仍为临时网址：${address}`,
   },
 };

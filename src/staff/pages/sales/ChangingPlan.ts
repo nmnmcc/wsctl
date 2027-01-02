@@ -219,10 +219,14 @@ const Difference = <M>(
             [texts.sales.change.starts, Day(h, words, startsOn)],
           ]),
         ];
-  const domains = change?.domains ?? [];
   return h.div
     .class("stack")
-    .children(...difference, Array.isReadonlyArrayNonEmpty(domains) && Facts(h, renewalsOf(words, domains)));
+    .children(
+      ...difference,
+      change !== null &&
+        Array.isReadonlyArrayNonEmpty(change.domains) &&
+        Facts(h, renewalsOf(words, { domains: change.domains, product: change.product.name })),
+    );
 };
 
 const Events = UiSchema.TaggedEnum({ Done: { invoice: Schema.NullOr(InvoiceName) } });

@@ -10,6 +10,8 @@ export const letters: LetterWords = {
     VerifyEmail: "Confirm your email address: {{email}}",
     ResetPassword: "Choose a new password by {{until}}",
     SignInCode: "Sign-in code for {{company}}",
+    PasswordCode: "Code for a new password at {{company}}",
+    ConfirmationCode: "Confirmation code for {{company}}",
     AccountCode: "Code {{code}} for a new account",
     PhoneCode: "Code for the call with {{company}}",
     MailCodesOff: "Email codes for signing in are turned off",
@@ -355,6 +357,7 @@ export const letters: LetterWords = {
     reviewed:
       "You can have this decision reviewed by the data protection authority responsible for you, or by a court.",
     apart: "in a separate email, shown once",
+    approves: "This code approves a change in your account, which was started on the device below.",
     ask_code:
       "The code works only in the browser in which it was requested. Nobody at {{company}} will ask you for it, so do not share it with anyone.",
     beyond: "Usage beyond the included amount is charged at the prices of the plan.",

@@ -13,7 +13,7 @@ import { OwnTicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
-import type { ContactPermission } from "#domain/Vocabulary";
+import { type ContactPermission, isOpenService } from "#domain/Vocabulary";
 import { contentsName } from "#localization/Ordered";
 
 import { queries } from "../../Client.ts";
@@ -22,6 +22,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { areLate, GetOwed, isPayable, OwedBrief, OwedTable } from "../billing/Owed.ts";
 import { PayInvoices } from "../billing/PayInvoices.ts";
+import { OfferedDomains } from "../domains/OfferedDomains.ts";
 import { OrderState } from "../orders/OrderState.ts";
 import { GetOutlook } from "../renewals/Queries.ts";
 import { RenewalTable } from "../renewals/RenewalTable.ts";
@@ -109,8 +110,13 @@ export const Overview = Html.component({
               .children(words.messages.common.seeAll);
 
       const ownServices = () => {
-        const hasOthers = Option.exists(AsyncResult.value(services), ({ entries }) =>
-          Array.some(entries, ({ isWebsite }) => !isWebsite),
+        // What has ended, or never began, is in the list of all products.
+        const present = AsyncResult.map(services, ({ entries }) =>
+          Array.filter(entries, ({ status }) => isOpenService(status)),
+        );
+        const hasOthers = Option.exists(
+          AsyncResult.value(present),
+          Array.some(({ isWebsite }) => !isWebsite),
         );
         const title = hasOthers ? own.websitesAndServices : own.websites;
         // Each of the two has a list of its own, and only that of all products has both.
@@ -118,7 +124,7 @@ export const Overview = Html.component({
         return Part(
           h,
           { title, more: all(list.href(), title) },
-          Loaded(h, words, services, ({ entries }) =>
+          Loaded(h, words, present, (entries) =>
             OwnTable(h, words, texts, visit, Array.take(entries, most), {
               text: texts.products.none.website,
               add: may("orders")
@@ -300,6 +306,8 @@ export const Overview = Html.component({
             }),
             // What is late comes first and has the whole width.
             isLate && unpaid(),
+            // Somebody waits for an answer, and it is open for some days only.
+            OfferedDomains(h, { props: {} }),
             may("services") && ownServices(),
             h.div.class("columns columns-l").children(...beside),
             renewals(),

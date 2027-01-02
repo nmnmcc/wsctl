@@ -6,7 +6,7 @@
  */
 import { Array, Number, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Mount, UiHttpApi, UiSchema } from "effect/ui";
+import { UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { Combobox } from "effect/ui/kit";
 
@@ -169,7 +169,7 @@ export const SearchField = Html.component({
               h.form
                 .class("palette-form")
                 .attrs({ method: "get", action: StaffRoute.Search.href() })
-                .onMount(SentByKey().pipe(Mount.map(() => Message.Submitted())))
+                .onMount(SentByKey())
                 .on("submit", Message.Submitted())
                 .children(
                   h.div.class("palette-head").children(

@@ -7,6 +7,8 @@ export const templates: Pick<Messages["mail"], "title"> = {
     VerifyEmail: "驗證電子郵件地址",
     ResetPassword: "重設密碼",
     SignInCode: "登入驗證碼",
+    PasswordCode: "重設密碼驗證碼",
+    ConfirmationCode: "操作確認驗證碼",
     AccountCode: "註冊驗證碼",
     PhoneCode: "通話驗證碼",
     MailCodesOff: "不傳送郵件驗證碼",

@@ -15,6 +15,7 @@ export const frame: CustomerTexts["frame"] = {
     privacy === null ? [terms, "に同意します"] : [terms, "と", privacy, "に同意します"],
   privacyChoices: "プライバシー設定",
   closedToOthers: "スタッフのみに表示",
+  cannotOrder: (account) => `アカウント「${account}」で注文する権限がありません`,
   closeIssue: (issue: string): string => `お知らせを閉じる：${issue}`,
   unverified: "メールアドレスは未確認です",
   sendAgain: "リンクを再送信",

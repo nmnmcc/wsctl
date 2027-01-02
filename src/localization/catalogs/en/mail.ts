@@ -125,6 +125,11 @@ export const mail: Messages["mail"] = {
     let_in: "Sign-in approved from another device, without the second step",
   },
   onceArrived: "Setup follows as soon as the payment has arrived.",
+  beforeTransfer: {
+    lock: (domains) =>
+      `Before the transfer of ${domains}, any transfer lock has to be removed at the current registrar.`,
+    code: (domains) => `The transfer code of ${domains} is still needed, on the page of the domain.`,
+  },
   runsOncePaid: "The service resumes as soon as the payment has arrived. A bank transfer can take a few days.",
   leavesBefore: "Without the new price: cancel before that day, or turn off renewal, on the page of the product.",
   respite: {

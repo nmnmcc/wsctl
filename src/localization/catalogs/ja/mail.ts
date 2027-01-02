@@ -127,6 +127,10 @@ export const mail: Messages["mail"] = {
     let_in: "別の端末によるブラウザーの許可（2 段階目なし）",
   },
   onceArrived: "ご入金を確認した後、設定を行います。",
+  beforeTransfer: {
+    lock: (domains) => `${domains} の移管には、現在のレジストラで移管ロックを解除しておく必要があります。`,
+    code: (domains) => `${domains} の認証コード（AuthCode）が未入力です。ドメインのページで入力できます。`,
+  },
   runsOncePaid: "ご入金を確認した後、サービスを再開します。銀行振込では数日かかることがあります。",
   leavesBefore: "新しい料金を希望しない場合は、この日より前に商品のページで解約するか、自動更新をオフにしてください。",
   respite: {

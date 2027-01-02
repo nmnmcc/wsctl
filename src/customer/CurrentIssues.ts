@@ -8,7 +8,8 @@ import { IconButton } from "#components/Button";
 import { tell } from "#components/Cookie";
 import { Icon, type IconName } from "#components/Icon";
 import { Words } from "#components/Words";
-import { NetworkIssueId } from "#domain/Ids";
+import { NetworkIssueId, ServiceId } from "#domain/Ids";
+import { HostName } from "#domain/Text";
 import type { IssueKind } from "#domain/Vocabulary";
 
 import { queries } from "./Client.ts";
@@ -41,6 +42,8 @@ export const CurrentIssues = Html.component({
     closed: Schema.Array(NetworkIssueId),
     /** The one that the page itself is about. */
     shown: Schema.NullOr(NetworkIssueId),
+    /** The service that the page is about, by its ID or its domain. What concerns that is among what the page itself says. */
+    service: Schema.NullOr(Schema.Union([ServiceId, HostName])),
   }),
   model: Schema.Struct({ closed: Schema.Array(NetworkIssueId) }),
   message: Message,
@@ -70,7 +73,13 @@ export const CurrentIssues = Html.component({
         .children(
           ...Array.map(
             Array.take(
-              Array.filter(notices, ({ id }) => id !== h.props.shown && !Array.contains(closed, id)),
+              Array.filter(
+                notices,
+                ({ id, services }) =>
+                  id !== h.props.shown &&
+                  !Array.contains(closed, id) &&
+                  !Array.some(services, (one) => one.id === h.props.service || one.domain === h.props.service),
+              ),
               most,
             ),
             ({ id, kind, phase, services, startsAt, title }) => {

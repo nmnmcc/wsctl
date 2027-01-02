@@ -1500,6 +1500,7 @@ export const setup: StaffTexts["setup"] = {
       total: "總金額",
       transfer: "轉帳資料",
       unpaid: "未付總額",
+      unreserved: "尚未保留的網域",
       until: "截止時間",
       used: "用量",
       mailbox: "郵件信箱",

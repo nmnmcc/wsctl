@@ -1917,6 +1917,8 @@ later are not among them.
   wsctl knows no redirects of the others.
 - wsctl sets it up once the domain is there. A domain that comes from elsewhere then uses the name servers of the registrar, so
   what the old ones said of it has no effect any more. The page says so, and proposes neither for such a domain.
+- If the registrar cannot send visitors on, the page says before the price that the domain will not lead to the website, and
+  leads to a new ticket. Staff can then add the domain to the account at the panel.
 - Of a domain of the account, the page first says which records and forwards go for that.
 - If the website has ended by the day on which the domain is there, the domain stays as its registrar made it.
 

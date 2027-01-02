@@ -127,6 +127,10 @@ export const mail: Messages["mail"] = {
     let_in: "Anmeldung von einem anderen Gerät freigegeben, ohne zweiten Schritt",
   },
   onceArrived: "Die Einrichtung folgt, sobald die Zahlung eingegangen ist.",
+  beforeTransfer: {
+    lock: (domains) => `Vor dem Transfer von ${domains} ist eine Transfersperre beim bisherigen Registrar aufzuheben.`,
+    code: (domains) => `Der Transfercode von ${domains} fehlt noch und wird auf der Seite der Domain eingegeben.`,
+  },
   runsOncePaid:
     "Der Dienst läuft wieder, sobald die Zahlung eingegangen ist. Eine Überweisung kann einige Tage dauern.",
   leavesBefore:

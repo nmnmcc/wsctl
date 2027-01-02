@@ -24,6 +24,7 @@ export const domains: CustomerTexts["domains"] = {
   overview: {
     registrant: "Titulaire",
     registered: "Enregistré",
+    never: "Jamais",
     expires: "Enregistré jusqu’au",
     order: "Commande",
     expiredFor: (n: Count) =>
@@ -106,6 +107,8 @@ export const domains: CustomerTexts["domains"] = {
   },
   dns: {
     keptAt: (servers: string) => `Enregistrements gérés par ${servers}`,
+    keptHere: (company) => `Enregistrements gérés sur les serveurs de noms de ${company}`,
+    changedFor: "Modifiés par l’équipe d’assistance sur demande",
     keptElsewhere: "Les enregistrements sont gérés là où se trouvent les serveurs de noms, pas ici",
     kind: "Type",
     name: "Nom",
@@ -233,6 +236,7 @@ export const domains: CustomerTexts["domains"] = {
     renewal: "Prix du renouvellement",
     from: "Facturé à partir du",
     registrant: "Titulaire inchangé ; modifiable sous Contacts",
+    onlyIn: (currency) => `Seul un compte qui paie en ${currency} peut accepter`,
     accept: "Reprendre",
     decline: "Refuser",
     declineQuestion: (domain) => `Refuser ${domain}`,

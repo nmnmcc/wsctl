@@ -47,6 +47,7 @@ export const WithdrawalPart = <M, C extends View.Children<M>[number]>(
               ? own.must
               : own.otherwise(format.day(told.beginsOn), namesIn(words, told.unreserved)),
         }),
+      told.keepsSetup && h.p.class("small").children(document.withdrawal.setup),
       h.p
         .class("small")
         .children(

@@ -303,6 +303,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     server: yield* PanelChoices.wayIn({ product: plan, server }),
     location: server?.publicName ?? "",
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
+    isTemporaryDomain: service.isTemporaryDomain,
     later: yield* laterFor(id),
     awaitedChange: yield* awaitedChange(session, id),
     abilities: yield* Provisioning.abilitiesOf(service),

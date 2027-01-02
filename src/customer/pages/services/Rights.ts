@@ -30,6 +30,7 @@ export const rightsOf = (
     isLicense,
     isWebsite,
     look,
+    outlook,
     productId,
     status,
   }: OwnServiceView,
@@ -45,7 +46,8 @@ export const rightsOf = (
     ends,
     /** What staff have decided, its customer cannot take back. */
     keeps: ends && cancellation !== null && (cancellation.isOwn || isStaff),
-    renews: isOpen && status === "active" && may("orders") && site.renewAhead,
+    /** What is never due again, such as a trial, has no renewal that could come earlier. */
+    renews: isOpen && status === "active" && outlook !== null && may("orders") && site.renewAhead,
     changesPlan: isOpen && status === "active" && productId !== null && may("services.change"),
     /** Whether something can be ordered for it as it is now. */
     adds: isOpen && productId !== null && may("orders"),

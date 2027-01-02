@@ -141,6 +141,7 @@ const Coming = <M>(
         texts,
         {
           quote,
+          awaits: Array.some(written.domains, ({ name }) => name === "") ? texts.bill.byDomain : null,
           lines: quote === null ? [] : linesOf(words, quote),
           isWaiting: quoted.waiting,
           place: TaxPlace(h, { props: {} }),

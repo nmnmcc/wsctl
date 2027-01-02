@@ -1054,13 +1054,27 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
       const { domains, questions } = yield* World.Outside;
       yield* Ref.update(domains, (all) =>
         all.pipe(
-          HashMap.set(HostName.make("ada7.com"), World.registered({ isLocked: false })),
+          HashMap.set(HostName.make("ada7.com"), World.registered({ isLocked: true })),
           HashMap.set(HostName.make("ada8.com"), World.registered({ isLocked: true })),
           HashMap.set(HostName.make("ada90.com"), World.registered({ isLocked: true })),
         ),
       );
       const list = [...names, HostName.make("ada.de"), HostName.make("ada.org")];
-      const lines = yield* Store.followNames(list, guest).pipe(Stream.unwrap, Stream.runCollect);
+      const registries = yield* Registries;
+      const lines = yield* Store.followNames(list, guest).pipe(
+        Stream.unwrap,
+        Stream.runCollect,
+        // Whoever has the first of them can take its lock off, and the registry keeps the others.
+        Effect.provideService(Registries, {
+          ...registries,
+          rdap: (server, name) =>
+            Effect.map(registries.rdap(server, name), (answer) =>
+              name === "ada7.com"
+                ? answer
+                : { ...answer, text: String.replace("client transfer", "server transfer")(answer.text) },
+            ),
+        }),
+      );
       const { awaited, domains: found } = Option.getOrThrow(knownFrom(lines));
       assert.deepStrictEqual(awaited, []);
       assert.deepStrictEqual(Array.map(found, Struct.get("name")), list);

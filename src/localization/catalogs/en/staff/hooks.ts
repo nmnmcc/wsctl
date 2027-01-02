@@ -122,6 +122,7 @@ export const hooks = {
     InvoiceCancelled: "Invoice cancelled",
     LateFeeAdded: "Late fee added",
     PaymentReceived: "Payment received",
+    CreditUsed: "Invoice paid with credit",
     PaymentRefunded: "Payment refunded",
     RefundFailed: "Refund of a payment failed",
     PaymentCredited: "Payment converted to credit",

@@ -62,7 +62,11 @@ const filled = Form.filled(Charging);
 
 export const ChargingRules = Html.component({
   name: "ChargingRules",
-  props: OwnCharging,
+  props: Schema.Struct({
+    ...OwnCharging.fields,
+    /** Whether anything is there that can be charged, or can be added. */
+    isCharged: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words },
@@ -73,11 +77,11 @@ export const ChargingRules = Html.component({
     view: (h) => {
       const { words } = h.reads;
       const { charging: own, saved } = words.messages.common;
-      const { currency, isByHand } = h.props;
+      const { currency, isByHand, isCharged } = h.props;
       return ChargingForm(h, {
         props: {
           subject: null,
-          initial: filled(Struct.omit(h.props, ["currency", "isByHand"])),
+          initial: filled(Struct.omit(h.props, ["currency", "isByHand", "isCharged"])),
           success: saved,
         },
         view: (form) => {
@@ -88,17 +92,19 @@ export const ChargingRules = Html.component({
               { label: own.title },
               ...(isByHand
                 ? [h.p.children(own.byHand)]
-                : [
-                    fields.checkbox(fields.cell("isAutomatic"), { label: own.automatic }),
-                    fields.optionalInteger(fields.cell("noticeDays"), {
-                      label: own.notice,
-                      unit: own.days,
-                      none: own.none,
-                    }),
-                    fields.optionalInteger(fields.cell("day"), { label: own.day, none: own.whenDue }),
-                    fields.optionalAmount(fields.cell("limit"), currency, { label: own.limit, none: own.none }),
-                    fields.checkbox(fields.cell("chargesNext"), { label: own.next }),
-                  ]),
+                : !isCharged
+                  ? []
+                  : [
+                      fields.checkbox(fields.cell("isAutomatic"), { label: own.automatic }),
+                      fields.optionalInteger(fields.cell("noticeDays"), {
+                        label: own.notice,
+                        unit: own.days,
+                        none: own.none,
+                      }),
+                      fields.optionalInteger(fields.cell("day"), { label: own.day, none: own.whenDue }),
+                      fields.optionalAmount(fields.cell("limit"), currency, { label: own.limit, none: own.none }),
+                      fields.checkbox(fields.cell("chargesNext"), { label: own.next }),
+                    ]),
               fields.checkbox(fields.cell("usesCredit"), { label: own.usesCredit }),
             ),
             fields.save("side"),

@@ -1608,6 +1608,7 @@ export const setup = {
       total: "Total",
       transfer: "Transfer details",
       unpaid: "Total unpaid",
+      unreserved: "Domains not reserved yet",
       until: "Until",
       used: "Used",
       mailbox: "Mailbox",

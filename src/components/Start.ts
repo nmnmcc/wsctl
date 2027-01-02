@@ -10,6 +10,7 @@ import { Confirmer, confirming } from "./Confirming.ts";
 import type { Signal } from "./Early.ts";
 import { telling } from "./Idle.ts";
 import { minding } from "./Neighbour.ts";
+import { heeding as heedingOff } from "./Off.ts";
 import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
 import { embeddedIn } from "./Rereading.ts";
@@ -109,6 +110,7 @@ export const takeOver = <E, R>(
 ) =>
   Effect.gen(function* () {
     if (yield* isLoaded(pages, _tag)) {
+      yield* heedingOff;
       yield* announce("wsctl:taking");
       yield* marking;
       yield* minding;

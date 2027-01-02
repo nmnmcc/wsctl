@@ -108,6 +108,7 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
     quote,
     referral = null,
     isCart = false,
+    awaits = null,
     toYear = null,
   }: {
     readonly lines: ReadonlyArray<Line<R>>;
@@ -117,6 +118,8 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
     readonly onRemove?: ((removal: R) => M) | null;
     /** Nothing as long as nobody can say what it costs. */
     readonly quote: CartQuote | null;
+    /** What has to be chosen before, if that is known. */
+    readonly awaits?: string | null;
     readonly isWaiting: boolean;
     /** Who has brought the customer, and what takes that back. */
     readonly referral?: { readonly code: string; readonly removed: M } | null | undefined;
@@ -162,6 +165,7 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
             ...(quote === null ? [] : Changes(h, words, texts, quote)),
           ),
       Due(h, words, texts, quote, isWaiting),
+      quote === null && awaits !== null && h.p.class("faint small").children(awaits),
       quote !== null &&
         Renewals(
           h,

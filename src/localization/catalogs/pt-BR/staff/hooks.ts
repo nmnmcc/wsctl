@@ -131,6 +131,7 @@ export const hooks: StaffTexts["hooks"] = {
     InvoiceCancelled: "Fatura cancelada",
     LateFeeAdded: "Multa por atraso adicionada",
     PaymentReceived: "Pagamento recebido",
+    CreditUsed: "Fatura paga com crédito",
     PaymentRefunded: "Pagamento reembolsado",
     RefundFailed: "Falha no reembolso de um pagamento",
     PaymentCredited: "Pagamento convertido em crédito",

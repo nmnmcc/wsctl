@@ -138,6 +138,8 @@ export const billing = {
     sentTo: (address: string) => `Sent to ${address}`,
     open: "Open payment links",
     anyone: "Anyone with the link",
+    /** What becomes of a transfer that the customer has announced. */
+    notAwaited: "Announced bank transfer no longer awaited",
     withdraw: "Revoke link",
     withdrawQuestion: "Revoke payment link",
     withdrawConsequence: "Nobody can pay with it any more",
@@ -185,6 +187,8 @@ export const billing = {
     left: "Payment method saved",
     chargedNow: "Charged right away",
     perInvoice: "Selected for each invoice",
+    /** Above methods that were kept, where none can be added any more. */
+    noneAdded: "No payment methods to add: every invoice lists its ways to pay",
     empty: "No payment methods",
     charges: "Charges",
     noCharges: "No charges",

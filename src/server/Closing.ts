@@ -48,7 +48,7 @@ export const view = Effect.gen(function* () {
     services: Array.flatMap(services, ({ cancelRequests, ...service }) =>
       Array.some(services, ({ id }) => id === service.parentId)
         ? []
-        : [{ ...serviceName(service), endsOn: cancelRequests[0]?.endsOn ?? null }],
+        : [{ ...serviceName(service), status: service.status, endsOn: cancelRequests[0]?.endsOn ?? null }],
     ),
     domains: Array.map(domains, ({ autoRenew, id, name, nextDue }) => ({
       id,

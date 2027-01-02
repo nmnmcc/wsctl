@@ -167,8 +167,15 @@ export const Message = Schema.TaggedUnion({
     until: Schema.DateTimeUtc,
     from: Schema.NullOr(Schema.Struct({ device: Device, ip: Schema.String })),
   },
-  /** They signed in, or wanted to choose a new password. The browser that asked for the code needs it as well. */
+  /** They signed in. The browser that asked for the code needs it as well. */
   SignInCode: { code: Code, until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
+  /** They want to choose a new password. */
+  PasswordCode: { code: Code, until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
+  /**
+   * They are signed in and want to change something for which they have to show again who they are. Whoever is asked for
+   * the code by somebody else has to see that it approves something, and does not just sign somebody in.
+   */
+  ConfirmationCode: { code: Code, until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** They want an account, with which they show that the address is theirs. */
   AccountCode: { code: Code, until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Staff have somebody on the phone who says that they are them, and says the code if that is so. */
@@ -666,6 +673,8 @@ const mails = {
   VerifyEmail: ["signIn", "customers"],
   ResetPassword: ["signIn", "customers"],
   SignInCode: ["signIn", "customers"],
+  PasswordCode: ["signIn", "customers"],
+  ConfirmationCode: ["signIn", "customers"],
   AccountCode: ["signIn", "customers"],
   PhoneCode: ["signIn", "customers"],
   MailCodesOff: ["signIn", "customers"],

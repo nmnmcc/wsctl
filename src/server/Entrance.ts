@@ -176,7 +176,10 @@ export const signInWithPasskey = Effect.fn("Entrance.signInWithPasskey")(functio
 const sendCode = Effect.fnUntraced(function* <E, R>(
   email: Email,
   purpose: CodePurpose,
-  send: (person: Person | null, sent: typeof Message.cases.SignInCode.Type) => Effect.Effect<unknown, E, R>,
+  send: (
+    person: Person | null,
+    sent: Omit<typeof Message.cases.SignInCode.Type, "_tag">,
+  ) => Effect.Effect<unknown, E, R>,
 ) {
   const ip = yield* welcome("customer");
   const found = yield* inquiry(Logins.byEmail("customer", email));
@@ -187,7 +190,7 @@ const sendCode = Effect.fnUntraced(function* <E, R>(
       const { device } = yield* Arrival;
       const person = Option.match(found, { onNone: () => null, onSome: (login) => login.person });
       const { code, until } = yield* SignIns.beginWithCode(email, person, purpose, token);
-      yield* send(person, { _tag: "SignInCode", code, until, device, ip });
+      yield* send(person, { code, until, device, ip });
       return token;
     }),
   );
@@ -197,7 +200,7 @@ const sendCode = Effect.fnUntraced(function* <E, R>(
 const mailCode = Effect.fnUntraced(function* (
   person: Person,
   address: Email,
-  { device, ip, ...sent }: typeof Message.cases.SignInCode.Type,
+  { device, ip, ...sent }: typeof Message.cases.PasswordCode.Type | typeof Message.cases.SignInCode.Type,
 ) {
   const isTaken = Array.contains(Logins.waysIn(yield* Logins.byPerson(person)), "mail");
   yield* mail(
@@ -216,7 +219,7 @@ export const requestCode = Effect.fn("Entrance.requestCode")(function* ({ email,
     purpose,
     Effect.fnUntraced(function* (person, sent) {
       if (person === null) return;
-      yield* mailCode(person, email, sent);
+      yield* mailCode(person, email, { ...sent, _tag: purpose === "password" ? "PasswordCode" : "SignInCode" });
       if (purpose === "password") yield* auditPerson(person, { _tag: "PasswordResetRequested" });
     }),
   );
@@ -237,7 +240,7 @@ export const requestAccountCode = Effect.fn("Entrance.requestAccountCode")(funct
   return yield* sendCode(email, "account", (person, sent) =>
     person === null
       ? mail({ _tag: "Newcomer", email, language, region, timeZone }, { ...sent, _tag: "AccountCode" })
-      : mailCode(person, email, sent),
+      : mailCode(person, email, { ...sent, _tag: "SignInCode" }),
   );
 });
 
@@ -682,7 +685,7 @@ const confirmByMail = Effect.fnUntraced(function* (
         yield* Logins.hold(person);
         yield* SignIns.end(token);
         const sent = yield* SignIns.beginWithCode(email, person, "sign_in", token);
-        yield* mail({ _tag: "PersonAt", person, address: email }, { _tag: "SignInCode", ...sent, device, ip });
+        yield* mail({ _tag: "PersonAt", person, address: email }, { _tag: "ConfirmationCode", ...sent, device, ip });
       }),
     );
   }

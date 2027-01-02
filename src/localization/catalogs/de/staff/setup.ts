@@ -1538,6 +1538,7 @@ export const setup: StaffTexts["setup"] = {
       total: "Gesamtbetrag",
       transfer: "Angaben zur Überweisung",
       unpaid: "Offener Gesamtbetrag",
+      unreserved: "Noch nicht reservierte Domains",
       until: "Bis",
       used: "Verbrauch",
       mailbox: "Postfach",

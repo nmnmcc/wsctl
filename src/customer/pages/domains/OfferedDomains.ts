@@ -5,6 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
@@ -12,7 +13,7 @@ import { Breaking, Day, Facts, Notice } from "#components/Show";
 import { Finish } from "#components/Submission";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
-import { mayAccess } from "#domain/Access";
+import { type CustomerNeed, mayAccess } from "#domain/Access";
 import { DomainTerms, type OfferedDomain } from "#domain/DomainOffers";
 import { DomainId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
@@ -59,8 +60,8 @@ const DeclineButton = Action.make("DeclineDomainButton", DomainId, {
 export const OfferedDomains = Html.component({
   name: "OfferedDomains",
   props: Schema.Struct({
-    /** The one that is looked at. */
-    offer: Schema.NullOr(DomainId),
+    /** The one that is looked at. Left out on a page in front of which none opens. */
+    offer: Schema.optionalKey(Schema.NullOr(DomainId)),
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -86,7 +87,8 @@ export const OfferedDomains = Html.component({
 
       const priceOf = ({ renewal, years }: DomainTerms) => priceWithTerm(words, renewal, years);
 
-      const about = ({ expiresOn, giver, id, name, terms, until }: OfferedDomain) => {
+      const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
+      const about = ({ currency, expiresOn, giver, id, name, terms, until }: OfferedDomain) => {
         const host = format.host(name);
         const decline = DeclineButton(h, {
           props: {
@@ -102,13 +104,20 @@ export const OfferedDomains = Html.component({
           [own.until, Day(h, words, until)],
         ] as const;
         if (terms === null) {
-          return h.div
-            .class("stack")
-            .children(
-              Facts(h, facts),
-              Notice(h, "bad", words.messages.rule.handover_other_currency),
-              h.div.class("finish").children(decline),
-            );
+          return h.div.class("stack").children(
+            Facts(h, facts),
+            Notice(
+              h,
+              "warn",
+              h.p(own.onlyIn(currency)),
+              may("support") &&
+                LinkButton(h, {
+                  label: texts.titles.NewTicket,
+                  href: CustomerRoute.NewTicket.href({ search: { subject: host } }),
+                }),
+            ),
+            h.div.class("finish").children(decline),
+          );
         }
         const accept = TakeDomainButton(h, {
           props: { subject: { id, name, terms }, label: own.accept, look: "main" },
@@ -156,22 +165,23 @@ export const OfferedDomains = Html.component({
               }),
             ),
         }),
-        Front(h, {
-          props: { title: offer === null ? null : titled, name: "offer" },
-          slots: {
-            form:
-              offer !== null &&
-              Loaded(h, words, h.queries.offered, () =>
-                Option.match(found, {
-                  onNone: () =>
-                    h.div
-                      .class("stack")
-                      .children(person !== null && h.p(own.none(person.email)), Finish(h, words, back, null)),
-                  onSome: about,
-                }),
-              ),
-          },
-        }),
+        offer !== undefined &&
+          Front(h, {
+            props: { title: offer === null ? null : titled, name: "offer" },
+            slots: {
+              form:
+                offer !== null &&
+                Loaded(h, words, h.queries.offered, () =>
+                  Option.match(found, {
+                    onNone: () =>
+                      h.div
+                        .class("stack")
+                        .children(person !== null && h.p(own.none(person.email)), Finish(h, words, back, null)),
+                    onSome: about,
+                  }),
+                ),
+            },
+          }),
       );
     },
   })

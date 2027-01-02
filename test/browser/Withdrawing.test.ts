@@ -86,23 +86,26 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       yield* asked(() => main.getByText("jule@example.com").first().waitFor());
       // They have paid with a transfer. It becomes credit, and nobody is asked for a bank account to withdraw.
       yield* asked(() => main.getByText("As credit").waitFor());
-      yield* asked(() => main.getByText("Can then be sent to a bank account").waitFor());
+      yield* asked(() => main.getByText(/^A bank transfer names no account for refunds/u).waitFor());
       assert.strictEqual(yield* asked(() => main.getByRole("textbox").count()), 0);
       yield* looks(page, problems);
 
       yield* asked(() => main.getByRole("button", { name: "Confirm withdrawal" }).click());
-      yield* asked(() => page.waitForURL(`**${at("/withdrawals")}`));
+      // Where it goes is said where money leaves the account, which asks again who somebody is.
+      yield* asked(() => page.waitForURL(`**${at("/credit")}?form=payout`));
+      const payout = page.getByRole("dialog");
+      yield* asked(() => payout.getByLabel("IBAN or account number").waitFor());
+      assert.strictEqual(yield* asked(() => payout.getByLabel("Amount").inputValue()), "16.66");
+      yield* looks(page, problems);
+
+      yield* asked(() => page.goto(at("/withdrawals")));
       yield* asked(() => main.getByRole("heading", { name: "Withdrawals" }).waitFor());
       yield* asked(() => main.getByText("No contract to withdraw from").waitFor());
       // Nothing had begun, so all of it goes back.
       yield* asked(() => main.getByRole("cell", { name: "€16.66" }).waitFor());
       yield* looks(page, problems);
-      // Where it goes is said where money leaves the account, which asks again who somebody is.
-      yield* asked(() => main.getByRole("link", { name: "Refund to a bank account" }).click());
-      yield* asked(() => page.waitForURL(`**${at("/credit")}?form=payout`));
-      const payout = page.getByRole("dialog");
-      yield* asked(() => payout.getByLabel("IBAN or account number").waitFor());
-      assert.strictEqual(yield* asked(() => payout.getByLabel("Amount").inputValue()), "16.66");
+      // Whoever did not say it at once still can.
+      yield* asked(() => main.getByRole("link", { name: "Refund to a bank account" }).waitFor());
 
       const desk = yield* opened(office);
       yield* asked(() => desk.setViewportSize(wide));

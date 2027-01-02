@@ -16,6 +16,7 @@ import { ReceivedPayment } from "#domain/Payments";
 import { Installation } from "./installation.ts";
 import { owing } from "./owing.ts";
 import { asked, browsers, entryIn, listenTo, narrow, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+import { offerStripe } from "./stripe.ts";
 import { at, firstUnpaid, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -204,40 +205,6 @@ layer(services, {
       yield* asked(() => amount.fill("30"));
       yield* asked(() => add.filter({ hasText: "30,00" }).click());
       yield* asked(() => page.waitForURL("**/transfers/**"));
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("put their payment methods in order, and decide how they are charged", () =>
-    Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "customer", lena);
-      const page = yield* opened(context);
-      const problems = listenTo(page);
-      const saved = <A>(press: () => Promise<A>) =>
-        Effect.gen(function* () {
-          const answer = page.waitForResponse((each) => each.request().method() === "PUT");
-          yield* asked(press);
-          return (yield* asked(() => answer)).status();
-        });
-      const cards = page.locator("main .list").first().getByRole("rowheader");
-      const labels = asked(() => cards.locator("div > :first-child, div").first().innerText());
-      yield* asked(() => page.goto(at("/account/payment-methods"), { waitUntil: "networkidle" }));
-      assert.include(yield* labels, "Visa");
-      const down = page.locator(".order").first().getByRole("button").last();
-      assert.strictEqual(yield* saved(() => down.click()), 204);
-      yield* asked(() => cards.first().filter({ hasText: "Mastercard" }).waitFor());
-
-      const limit = page.locator("main form").getByRole("textbox").last();
-      const automatic = page.locator("main form").getByRole("switch").first();
-      yield* asked(() => limit.fill("50"));
-      yield* asked(() => automatic.click());
-      assert.strictEqual(yield* saved(() => page.locator("main form button[type=submit]").click()), 204);
-      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
-      assert.include(yield* labels, "Mastercard");
-      assert.match(yield* asked(() => limit.inputValue()), /^50/u);
-      assert.isFalse(yield* asked(() => automatic.isChecked()));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -638,6 +605,46 @@ layer(services, {
       yield* asked(() => front.locator(".button-main").click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
       yield* asked(() => page.getByText("KA-2026-31").first().waitFor({ state: "attached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("put their payment methods in order, and decide how they are charged", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const saved = <A>(press: () => Promise<A>) =>
+        Effect.gen(function* () {
+          const answer = page.waitForResponse((each) => each.request().method() === "PUT");
+          yield* asked(press);
+          return (yield* asked(() => answer)).status();
+        });
+      const cards = page.locator("main .list").first().getByRole("rowheader");
+      const labels = asked(() => cards.locator("div > :first-child, div").first().innerText());
+      const rules = page.locator("main form").getByRole("switch");
+      yield* asked(() => page.goto(at("/account/payment-methods"), { waitUntil: "networkidle" }));
+      // Nothing can be charged without a payment provider, so there is nothing to decide but whether credit pays.
+      yield* asked(() => page.getByText("Keine Zahlungsmittel zum Hinzufügen").waitFor());
+      assert.strictEqual(yield* asked(() => rules.count()), 1);
+      yield* offerStripe("");
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.include(yield* labels, "Visa");
+      const down = page.locator(".order").first().getByRole("button").last();
+      assert.strictEqual(yield* saved(() => down.click()), 204);
+      yield* asked(() => cards.first().filter({ hasText: "Mastercard" }).waitFor());
+
+      const limit = page.locator("main form").getByRole("textbox").last();
+      const automatic = rules.first();
+      yield* asked(() => limit.fill("50"));
+      yield* asked(() => automatic.click());
+      assert.strictEqual(yield* saved(() => page.locator("main form button[type=submit]").click()), 204);
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.include(yield* labels, "Mastercard");
+      assert.match(yield* asked(() => limit.inputValue()), /^50/u);
+      assert.isFalse(yield* asked(() => automatic.isChecked()));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

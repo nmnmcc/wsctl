@@ -62,6 +62,8 @@ export const services: CustomerTexts["services"] = {
     mail: "同じ名前へ転送",
     done: "サイトへ転送",
     unable: "このドメインでは不可",
+    visitsLost: (name, site) => `${name} は ${site} につながりません。アクセスは届きません`,
+    allLost: (name, site) => `${name} は ${site} につながりません。アクセスもメールも届きません`,
   },
   pieces: {
     title: "構成",
@@ -252,6 +254,16 @@ export const services: CustomerTexts["services"] = {
       none: "定期実行なし",
       when: "スケジュール",
       fields: "分、時、日、月、曜日",
+      cron: "cron 式",
+      zone: "サーバーのタイムゾーン",
+      other: "その他",
+      every: {
+        minutes: (n: Count): string => `${n.text} 分ごと`,
+        hour: (minute: string): string => `毎時 ${minute} 分`,
+        day: (time: string): string => `毎日 ${time}`,
+        week: (day: string, time: string): string => `毎週：${day} ${time}`,
+        month: (day: string, time: string): string => `毎月 ${day} 日 ${time}`,
+      },
       command: "コマンド",
       create: "新しい定期実行",
       done: "定期実行を作成しました",
@@ -434,5 +446,6 @@ export const services: CustomerTexts["services"] = {
     applyAndPay: (amount: string) => `変更して ${amount} を支払う`,
     changed: "プランを変更しました",
     oncePaid: "支払い後に変更",
+    addressStays: (address) => `プランを変更しても仮アドレスのままです：${address}`,
   },
 };

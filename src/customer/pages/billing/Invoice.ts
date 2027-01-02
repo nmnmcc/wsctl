@@ -16,7 +16,7 @@ import { Day, Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { InvoiceBadge, lateText } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -57,6 +57,18 @@ class OpenInvoice extends UiHttpApi.CommandService<OpenInvoice>()("customer/Open
 
 /** It only leads to the forms in front of the page, so it needs nothing itself. */
 const InvoiceMenu = More.make<InvoiceId, string, Readonly<Record<string, never>>>("InvoiceMenu", InvoiceId, {});
+
+/**
+ * With what it was paid, and with what it is being paid. As long as nobody knows that of the rest, credit that has paid
+ * a part is among the payments alone, or it would seem to pay everything.
+ */
+const waysOf = (words: Wording, { awaited, paidBy, status, usesCredit }: OwnInvoiceView) => {
+  if (status !== "unpaid") return paidWith(words, words.naming, { paidBy, usesCredit });
+  const gateway = awaited?.gateway ?? null;
+  return gateway === null
+    ? null
+    : paidWith(words, words.naming, { usesCredit, paidBy: [...paidBy, { gateway, method: "" }] });
+};
 
 const Message = UiSchema.TaggedEnum({ Noted: {}, Begun: {}, Finished: {} });
 
@@ -324,7 +336,7 @@ export const Invoice = Html.component({
                   [owed.charge, charge === null ? null : Day(h, words, charge.day)],
                   [
                     document.method,
-                    charge === null ? paidWith(words, naming, invoice) : Charged(h, words, charge.method, charge.day),
+                    charge === null ? waysOf(words, invoice) : Charged(h, words, charge.method, charge.day),
                   ],
                   [
                     vocabulary.pursuitStep.charge,

@@ -54,6 +54,12 @@ export const needsName = (product: Naming): boolean => product.requireDomain || 
 export const isWithin = (name: string, above: HostName): boolean =>
   name === above || String.endsWith(`.${above}`)(name);
 
+/** Whether a name needs no domain of its customer: an address below that of the seller, or the host name of a server. */
+export const isGiven = (product: Naming, name: HostName): boolean => {
+  const under = givenUnder(product);
+  return product.kind === "server" || (under !== null && isWithin(name, under));
+};
+
 /** What somebody has chosen of an address below a name. */
 export const chosenOf = (address: string, above: HostName): string =>
   isWithin(address, above) ? String.slice(0, -(above.length + 1))(address) : address;
