@@ -46,7 +46,11 @@ const calls = Page.forStaff({
     hush: Deed.ofRow("calls", {
       needs: "support",
       asks: nothing,
-      does: ({ row }) => tell("hush", row),
+      does: ({ row }) =>
+        Effect.andThen(
+          tell("hush", row),
+          Effect.flatMap(Ref.get(moods), (now) => (now === "busy" ? Effect.never : Effect.void)),
+        ),
     }),
     forget: Deed.make({
       needs: "support.delete",

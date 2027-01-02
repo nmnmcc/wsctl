@@ -161,7 +161,8 @@ const named = (words: Words) => LoggedValue.cases.Name.make({ name: words });
 
 /**
  * Has a plugin do something. What there is is read once more before, so that nobody does anything with what they are not
- * shown, whatever they send, and one thing is done after the other. The log has it once it is done, in the words of the plugin.
+ * shown, whatever they send, and one thing is done after the other, whoever wants it. The log has it once it is done, in
+ * the words of the plugin.
  */
 const doneOn = <Needs>(
   page: Page<Needs>,
@@ -213,7 +214,7 @@ const doneOn = <Needs>(
     yield* operation(customerId === null ? audit(entry) : withAccount(customerId)(auditAccount(entry)));
     // An answer that the plugin has not announced is a mistake of it, and so is a link to anywhere else.
     return yield* Effect.orDie(decodeDone(answer));
-  }).pipe(exclusively(`plugin:${page.view.name}:${viewed.id ?? viewed.customerId ?? viewed.who.id}`));
+  }).pipe(exclusively(`plugin:${page.view.name}:${viewed.id ?? viewed.customerId ?? ""}`));
 
 /** The clocks and the day by which somebody reads. */
 const now = Effect.fnUntraced(function* ({

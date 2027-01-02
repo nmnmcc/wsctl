@@ -249,6 +249,25 @@ layer(world, { buildPerTest: true })("A page of a plugin for staff", (test) => {
     }),
   );
 
+  test.effect("does one thing after the other, whoever of the staff wants it, and waits two minutes for it", () =>
+    Effect.gen(function* () {
+      const { customer } = yield* holding("Ada Lovelace", shop);
+      const one = yield* clerk("Ada", ["support"]);
+      const other = yield* clerk("Ben", ["support"]);
+      const order = { row: customer.id };
+      yield* Ref.set(moods, "busy");
+      const doing = yield* Effect.forkScoped(Effect.flatMap(one.does(calls, "hush", order), jsonOf));
+      while (Array.isReadonlyArrayEmpty(yield* Ref.get(told))) yield* TestClock.withLive(Effect.sleep("5 millis"));
+      World.isWith(yield* Effect.flatMap(other.does(calls, "hush", order), jsonOf), { rule: "action_in_progress" });
+      yield* TestClock.adjust("2 minutes");
+      World.isWith(yield* Fiber.join(doing), { _tag: "Refused", rule: "module_unreachable" });
+
+      yield* Ref.set(moods, "wordy");
+      assert.strictEqual((yield* other.does(calls, "hush", order)).status, 200);
+      assert.lengthOf(yield* Ref.get(told), 2);
+    }).pipe(Effect.ensuring(Ref.set(moods, "wordy"))),
+  );
+
   test.effect("shows the first two hundred rows, waits ten seconds, and breaks nothing else", () =>
     Effect.gen(function* () {
       const mood = "our-phones:mood";

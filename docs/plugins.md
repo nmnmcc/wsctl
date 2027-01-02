@@ -1180,8 +1180,8 @@ its `open` gave, and the page is there only while the connector is in use. Witho
 
 wsctl reads the page once more before anything is done. So nobody does anything with a row that they are not shown, whatever they send. If some things can
 be done with some rows only, a row says which with `deeds`, and the page with `deeds` beside its parts what can be done with the whole. A deed has two minutes, and
-two of the same page are never done at once for the same account or administrator. The log of activities says who did what, and **Operations → Logs → Module calls** how
-it went.
+two of the same page are never done at once: whoever comes second reads "Already in progress". Customers do not keep each other waiting that way, and one
+record does not hold up another. The log of activities says who did what, and **Operations → Logs → Module calls** how it went.
 
 ### On a page of wsctl
 
