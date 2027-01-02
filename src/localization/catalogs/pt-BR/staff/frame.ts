@@ -20,6 +20,8 @@ export const frame: StaffTexts["frame"] = {
     uncharged: "Cobrança automática cancelada",
     splittable: "Podem ser separadas até",
     bill: (customer: string) => `Nova fatura para ${customer}`,
+    billFromCredit: (customer: string, credit: string) => `Nova fatura para ${customer}, ${credit} pagos com crédito`,
+    billLeft: (total: string, left: string) => `${total}, ${left} a pagar`,
     creditNote: (number: string) => `Nota de crédito ${number}`,
     invoices: "Alterações em faturas",
     proposals: "Trabalhos pagos propostos excluídos",

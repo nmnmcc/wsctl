@@ -1519,6 +1519,7 @@ export const setup: StaffTexts["setup"] = {
       company: "Entreprise",
       count: "Nombre",
       credit: "Crédit",
+      credited: "Porté au crédit",
       customer: "Client",
       day: "Jour",
       daysLate: "Retard",

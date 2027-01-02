@@ -22,9 +22,9 @@ import * as Assessing from "./Assessing.ts";
 import * as AwaitedChanges from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
 import * as CartPricing from "./CartPricing.ts";
-import * as HeldOrders from "./HeldOrders.ts";
 import * as Invoices from "./Invoices.ts";
 import { accountMoney, auditAccount } from "./Operation.ts";
+import * as Ordering from "./Ordering.ts";
 import * as Orders from "./Orders.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Services from "./Services.ts";
@@ -134,14 +134,13 @@ export const decide = Effect.fn("ServiceChanges.decide")(function* (id: ServiceI
   );
   const { order } = booked;
   if (changed !== null) yield* Upgrades.recordDecided(situation, changed, order.id);
-  yield* HeldOrders.confirmRight(order);
   if (isFree) {
     yield* Effect.forEach(booked.services, (service) => Services.paid(service.id), { discard: true });
     yield* Acceptance.acceptOwn(order.id);
     return undefined;
   }
   const invoice = yield* Invoices.raise({
-    orderId: order.id,
+    order: { id: order.id, isConfirmed: Ordering.hasRight(order) },
     lines: [...(joined?.lines ?? []), ...booked.lines],
     due: payable,
     gateway: gateway ?? undefined,

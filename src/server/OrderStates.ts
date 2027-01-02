@@ -1,15 +1,15 @@
 /** Where orders are: the status of each, or what is missing although it was accepted. */
-import { and, eq, inArray, not, sql } from "drizzle-orm";
+import { and, eq, inArray, not, type SQL, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option } from "effect";
 
 import type { OrderId } from "#domain/Ids";
 import { type OrderState, paymentIn, type PaymentState } from "#domain/Orders";
-import { InvoiceStatus } from "#domain/Vocabulary";
+import { InvoiceStatus, type OrderStatus } from "#domain/Vocabulary";
 
-import { Database } from "./database/Database.ts";
+import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { isAwaited, isUnmade } from "./Failures.ts";
-import { known } from "./Operation.ts";
+import { known, Office } from "./Operation.ts";
 
 const { domains, invoices, orders, services } = tables;
 
@@ -33,11 +33,13 @@ export const paidAs = (payment: PaymentState) =>
 
 /**
  * Whether an order only waits for its payment. What renews or changes something that is there already is carried out by
- * that alone, and leaves nothing that staff could accept.
+ * that alone, and leaves nothing that staff could accept. Add-ons come with a change only if staff order both.
  */
 const isOnlyOwed = sql`(${orders.status} = 'pending'
-  and not exists (select from ${services} where ${services.orderId} = ${orders.id})
-  and not exists (select from ${domains} where ${domains.orderId} = ${orders.id})
+  and (${orders.upgradeId} is not null or (
+    not exists (select from ${services} where ${services.orderId} = ${orders.id})
+    and not exists (select from ${domains} where ${domains.orderId} = ${orders.id})
+  ))
   and exists (select from ${invoices} where ${invoices.id} = ${orders.invoiceId} and ${paidAs("unpaid")}))`;
 
 /** Whether an order waits until staff have looked at it. */
@@ -66,4 +68,20 @@ export const statesOf = Effect.fn("OrderStates.statesOf")(function* (ids: Readon
 /** The same of a single one. */
 export const stateOf = Effect.fn("OrderStates.stateOf")(function* (id: OrderId) {
   return yield* known(Effect.map(statesOf([id]), (states) => Option.getOrUndefined(HashMap.get(states, id))));
+});
+
+/** Gives some orders a status. What the operator calls one is for its former status, and since when it is one is kept. */
+export const become = Effect.fn("OrderStates.become")(function* (which: SQL | undefined, status: OrderStatus) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const since = {
+    pending: { acceptedAt: null, withdrawnAt: null },
+    active: { acceptedAt: now, withdrawnAt: null },
+    cancelled: { withdrawnAt: now },
+    fraud: { withdrawnAt: now },
+  }[status];
+  yield* writer
+    .update(orders)
+    .set({ status, labelId: null, ...since })
+    .where(which);
 });

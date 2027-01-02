@@ -24,6 +24,7 @@ import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { BlockInput } from "#domain/Blocks";
 import { OrderId } from "#domain/Ids";
+import { isDeletion } from "#domain/Job";
 import { networkOfVisitor, writtenAs } from "#domain/Network";
 import { paymentOf, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
 import { moduleName, paymentName } from "#localization/Cells";
@@ -474,12 +475,23 @@ export const OrderWork = Html.component({
           NotesAbout(h, { props: { about: { _tag: "Order", id: order.id } } }),
         ] as const;
 
-      const again = ({ failures, id: failed, retried, state }: StaffOrderView) =>
-        failures.length + retried.length > 0 &&
-        AgainButton(h, {
-          key: failed,
-          props: { subject: failed, label: common.retry, look: state === "pending" ? "side" : "main" },
-        });
+      const again = ({ failures, id: failed, retried, state }: StaffOrderView) => {
+        const tasks = Array.map([...failures, ...retried], Struct.get("task"));
+        const { retried: started, retriedAll } = texts.logs.failures;
+        return (
+          Array.isReadonlyArrayNonEmpty(tasks) &&
+          AgainButton(h, {
+            key: failed,
+            props: {
+              subject: failed,
+              label: Array.every(tasks, isDeletion) ? own.deleteAgain : common.retry,
+              look: state === "pending" ? "side" : "main",
+              // Whether it works is not known yet.
+              success: tasks.length === 1 ? started : retriedAll,
+            },
+          })
+        );
+      };
 
       const assessing = ({ checks, id: assessed }: StaffOrderView) =>
         checks.assessment !== null &&

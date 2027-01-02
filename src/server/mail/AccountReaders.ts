@@ -132,7 +132,7 @@ export const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: 
  * Those who get the mails about invoices, and not the one that confirms an order. That says the same, and has the invoice
  * with it. If the operator does without it, the mail about the invoice is for all.
  */
-export const ofUntold = Effect.fnUntraced(function* (id: CustomerId, message: Message, orderId: OrderId) {
+const ofUntold = Effect.fnUntraced(function* (id: CustomerId, message: Message, orderId: OrderId) {
   const { read } = yield* Database;
   const all = yield* ofCustomer(id, message);
   const template = yield* read.query.mailTemplates.findFirst({
@@ -149,9 +149,15 @@ export const ofOwner = Effect.fnUntraced(function* (id: CustomerId) {
   return [ownerOf(yield* present(yield* asked(read.query.customers.findFirst({ where: { id } }))))];
 });
 
+/** Those who read a message to a customer. */
+export const ofAccount = (id: CustomerId, message: Message) =>
+  message._tag === "InvoiceCreated" && message.confirmed !== undefined
+    ? ofUntold(id, message, message.confirmed)
+    : ofCustomer(id, message);
+
 /** The addresses that such a message to a customer goes to. */
 export const addressesOf = (id: CustomerId, message: Message) =>
-  Effect.map(ofCustomer(id, message), (readers) => Array.dedupe(Array.map(readers, ({ address }) => address)));
+  Effect.map(ofAccount(id, message), (readers) => Array.dedupe(Array.map(readers, ({ address }) => address)));
 
 const isOfAccount = Schema.is(AccountMailKind);
 

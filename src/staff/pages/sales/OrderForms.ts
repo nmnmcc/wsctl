@@ -109,7 +109,7 @@ export const OrderForms = Html.component({
             ? null
             : {
                 label: own.money.paid(words.format.money(payment.amount)),
-                hint: payment.returnable.amount < payment.amount.amount ? own.money.hint : undefined,
+                isMixed: payment.returnable.amount < payment.amount.amount,
                 provider:
                   payment.returnable.amount === 0 || payment.paidBy === null
                     ? null

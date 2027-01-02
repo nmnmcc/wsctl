@@ -34,8 +34,8 @@ export const Consequence = Schema.TaggedUnion({
   Credit: { from: Money, to: Money },
   /** Two accounts that become one can be split again up to this day. */
   Splittable: { until: CalendarDate },
-  /** A customer gets an invoice of so much. */
-  Bill: { customer: CustomerName, of: Money },
+  /** A customer gets an invoice of so much, of which their credit pays a part or all at once. */
+  Bill: { customer: CustomerName, of: Money, credit: Money },
   /** So much is taken back of an invoice that was paid, with a credit note. */
   CreditNote: { number: Schema.String, of: Money },
   /** So many changes to invoices, for whoever may not see what customers owe: without numbers and sums. */

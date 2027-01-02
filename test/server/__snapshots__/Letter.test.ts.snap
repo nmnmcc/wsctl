@@ -258,7 +258,6 @@ exports[`Letters > look like this: TicketReplied 1`] = `
 <tr><td class="rule" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; font-weight: bold"><a class="ink" href="https://my.example/" style="color: #0a0a0a; text-decoration: none">wsctl</a></td><td class="rule faint" align="right" valign="middle" style="padding: 0 0 14px; border-bottom: 1px solid #cacaca; padding-left: 16px; text-align: end; white-space: nowrap; color: #5c5c5c; font-size: 14px; line-height: 20px">Support</td></tr>
 </table>
 <h1 class="title" style="margin: 0 0 24px; font-size: 32px; line-height: 40px; font-weight: bold; text-wrap: balance; word-break: auto-phrase">Ticket ABCD2345, new reply</h1>
-<p>Hello Sam Taylor,</p>
 <div class="box" style="margin: 0 0 24px; padding: 20px 20px 4px; background: #f1f1f1; border-radius: 0px">
 <p style="margin: 0 0 10px; font-weight: bold">Sam Taylor · 15 Jan 2025, 12:00 pm UTC</p>
 <p>Thank you for your message.</p>

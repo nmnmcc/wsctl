@@ -16,7 +16,7 @@ import { refuse } from "./Ledger.ts";
 import { asked, auditAccount, known, Office } from "./Operation.ts";
 import * as OrderReview from "./OrderReview.ts";
 import { find, type Found, isDomainDue, isDue, isSettled, reference } from "./Orders.ts";
-import { stateOf } from "./OrderStates.ts";
+import * as OrderStates from "./OrderStates.ts";
 import * as Projects from "./Projects.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import { Vault } from "./security/Vault.ts";
@@ -96,12 +96,8 @@ const waitingIn = (order: Found): Waiting => ({
 });
 
 const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance["domains"] = []) {
-  const writer = yield* Writer;
   const { now: acceptedAt, settings } = yield* Office;
-  yield* writer
-    .update(tables.orders)
-    .set({ status: "active", acceptedAt, labelId: null })
-    .where(eq(tables.orders.id, order.id));
+  yield* OrderStates.become(eq(tables.orders.id, order.id), "active");
   const { withdrawal: right } = order;
   const begunOn = right === null ? null : beginningOf(right, WithdrawalRights.acceptedOn(acceptedAt, settings));
   yield* right === null || begunOn === null
@@ -118,7 +114,7 @@ const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance[
 /** Accepts an order that waits for staff. */
 export const accept = Effect.fn("Acceptance.accept")(function* (id: OrderId, choices: Acceptance = asUsual) {
   const order = yield* asked(find(id));
-  if ((yield* stateOf(id)) !== "pending") return yield* refuse("order_not_pending");
+  if ((yield* OrderStates.stateOf(id)) !== "pending") return yield* refuse("order_not_pending");
   yield* Effect.forEach(choices.services, (chosen) => prepareService(order, chosen), { discard: true });
   yield* Effect.forEach(choices.domains, (chosen) => prepareDomain(order, chosen), { discard: true });
   yield* activate(yield* known(find(id)), choices.domains);

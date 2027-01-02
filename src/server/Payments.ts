@@ -1525,6 +1525,14 @@ export const returnable = Effect.fn("Payments.returnable")(function* (
   return taken(yield* Effect.filter(yield* restsIn(invoice), canReturn), amount).parts;
 });
 
+/** The same if it is sent by hand, for which it does not matter how it came. */
+export const repayable = Effect.fn("Payments.repayable")(function* (
+  invoice: Pick<Ledger.Invoice, "id">,
+  amount: Amount.Amount,
+) {
+  return taken(yield* restsIn(invoice), amount).parts;
+});
+
 /**
  * How an amount goes back that an invoice was paid with: through the payments whose provider can pay back, and how much of
  * it is money that has to be sent by hand. What is left was credit. A provider that is not there now is none that can.

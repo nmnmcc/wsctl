@@ -252,6 +252,8 @@ export const orders = snakeCase.table(
     placedOn: day().notNull(),
     /** When it was accepted. One that is set back waits for that again. */
     acceptedAt: instant(),
+    /** When it was cancelled, or marked as fraud. */
+    withdrawnAt: instant(),
     /** Who placed it: someone of the staff, or someone who signs in to the account. Nobody, once they are forgotten. */
     adminId: uuid()
       .$type<AdminId>()
@@ -286,6 +288,7 @@ export const orders = snakeCase.table(
       "orders_accepted",
       sql`(${t.status} <> 'pending' or ${t.acceptedAt} is null) and (${t.status} <> 'active' or ${t.acceptedAt} is not null)`,
     ),
+    check("orders_withdrawn", sql`(${t.status} in ('cancelled', 'fraud')) = (${t.withdrawnAt} is not null)`),
     unique().on(t.upgradeId),
     index().on(t.customerId),
     index().on(t.promotionId),

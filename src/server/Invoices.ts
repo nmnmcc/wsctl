@@ -50,6 +50,7 @@ import {
   known,
   Office,
 } from "./Operation.ts";
+import * as OrderStates from "./OrderStates.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import { termsOf } from "./Terms.ts";
@@ -93,8 +94,8 @@ export type Line = Subject & Content;
 export interface Bill {
   readonly lines: ReadonlyArray<Line>;
   readonly due: CalendarDate.CalendarDate;
-  /** The order that this is the first payment of. */
-  readonly orderId?: OrderId | undefined;
+  /** The order that this is the first payment of, and whether its customer gets the mail that confirms it. */
+  readonly order?: { readonly id: OrderId; readonly isConfirmed: boolean } | undefined;
   /** How the customer wants to pay. */
   readonly gateway?: GatewayName | undefined;
   /** The kept payment method that is charged for it before any other. */
@@ -108,8 +109,6 @@ export interface Bill {
   readonly owed?: boolean | undefined;
   /** Whether the customer gets a mail about what is left to pay. */
   readonly announce?: boolean | undefined;
-  /** Whether another mail confirms the order, which says that to those who get it. */
-  readonly isConfirmed?: boolean | undefined;
   /** What the customer was told that it comes to, if they have ordered it. */
   readonly told?: Amount.Amount | undefined;
 }
@@ -282,8 +281,8 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
     ),
   );
   yield* addLines(id, lines);
-  if (bill.orderId !== undefined) {
-    yield* writer.update(tables.orders).set({ invoiceId: id }).where(eq(tables.orders.id, bill.orderId));
+  if (bill.order !== undefined) {
+    yield* writer.update(tables.orders).set({ invoiceId: id }).where(eq(tables.orders.id, bill.order.id));
   }
   const draft = yield* Ledger.again({ id });
   yield* Ledger.asTold(bill.told, draft.total);
@@ -294,8 +293,12 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   }
   const invoice = yield* issue(draft);
   yield* auditAccount({ _tag: "InvoiceCreated", ...Ledger.reference(invoice), total });
-  const confirmed = bill.isConfirmed === true ? bill.orderId : undefined;
-  return yield* present(invoice, bill.announce === true, confirmed === undefined ? {} : { confirmed });
+  const isAnnounced = bill.announce === true;
+  if (bill.order?.isConfirmed !== true) return yield* present(invoice, isAnnounced);
+  // That mail says what is to be paid as well, so that whoever gets it gets no other about the invoice.
+  const { id: confirmed } = bill.order;
+  yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: confirmed });
+  return yield* present(invoice, isAnnounced, { confirmed });
 });
 
 /** Raises an invoice that becomes credit when it is paid. Customers who buy it pay at once, and need no mail about it. */
@@ -443,9 +446,7 @@ const discard = Effect.fnUntraced(function* (invoice: Ledger.Invoice, fate: Fate
 
 /** An order of nothing but renewals is over together with the invoice for them. */
 const dropOrders = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
-  const writer = yield* Writer;
   const { read } = yield* Database;
-  const { orders } = tables;
   const dropped = yield* read.query.orders.findMany({
     where: { invoiceId, status: "pending", NOT: { OR: [{ services: true }, { domains: true }] } },
     columns: { id: true, number: true },
@@ -454,7 +455,7 @@ const dropOrders = Effect.fnUntraced(function* (invoiceId: InvoiceId) {
     dropped,
     ({ id, number }) =>
       Effect.andThen(
-        writer.update(orders).set({ status: "cancelled" }).where(eq(orders.id, id)),
+        OrderStates.become(eq(tables.orders.id, id), "cancelled"),
         auditAccount({ _tag: "OrderCancelled", orderId: id, order: number }),
       ),
     { discard: true },

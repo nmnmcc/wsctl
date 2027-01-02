@@ -160,6 +160,7 @@ export const Invoice = Html.component({
           split: status === "draft",
           payment: status === "unpaid",
           way: status === "draft" || status === "unpaid",
+          defer: status === "unpaid",
           hold: status === "unpaid",
           remind: status === "unpaid" && isRemindable(hold?._tag),
         };

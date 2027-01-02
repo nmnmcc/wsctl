@@ -238,6 +238,7 @@ export const letters: LetterWords = {
     commission: "Provision",
     commissionFor: "Gilt für",
     credit: "Guthaben jetzt",
+    credited: "Dem Guthaben zugefügt",
     customer: "Kundenkonto",
     dated: "Datum",
     deletedOn: "Löschen der Daten am",

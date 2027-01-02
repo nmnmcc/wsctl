@@ -1140,13 +1140,9 @@ const billed = Effect.fnUntraced(function* (
     withdrawal,
     ...promotedBy(priced, line.amount),
   });
-  // Whoever can withdraw keeps with a mail what they were told of that.
-  if (withdrawal !== null) {
-    yield* mailCustomer(situation.service.customerId, { _tag: "OrderConfirmation", orderId: placed.id });
-  }
   return {
     line: yield* lineOf(situation, priced, upgradeId, line),
-    orderId: placed.id,
+    order: { id: placed.id, isConfirmed: Ordering.hasRight(placed) },
     gateway: situation.service.gateway ?? undefined,
     payMethodId: situation.service.payMethodId ?? undefined,
   };
@@ -1218,22 +1214,15 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     yield* makeAtOnce(situation, wanted, id);
     return undefined;
   }
-  const { line, orderId, ...invoice } = yield* billed(
-    situation,
-    wanted,
-    id,
-    yield* ownLine(situation, wanted),
-    beginsAtOnce,
-  );
+  const { line, ...invoice } = yield* billed(situation, wanted, id, yield* ownLine(situation, wanted), beginsAtOnce);
   const raised = yield* Invoices.raise({
     ...invoice,
-    orderId,
     lines: [line],
     due: dueOn ?? (yield* TimeToPay.forOrder(service.gateway)),
     announce: true,
     told,
   });
-  return { ...raised, order: orderId };
+  return { ...raised, order: invoice.order.id };
 });
 
 /** What customers order is made when it is paid. */

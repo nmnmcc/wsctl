@@ -22,7 +22,7 @@ const step =
 export const OrderCourse = <M>(
   h: Html.H<M>,
   { texts, words }: Omit<Reads, "visit">,
-  { acceptedAt, dueOn, failures, payment, placedAt, renewsOn, retried, state }: StaffOrderView,
+  { acceptedAt, dueOn, failures, payment, placedAt, renewsOn, retried, state, withdrawnAt }: StaffOrderView,
 ) => {
   const { format, today } = words;
   const { document } = words.messages;
@@ -36,18 +36,19 @@ export const OrderCourse = <M>(
 
   const due = onDay(document.dueOn, dueOn);
   const isLate = dueOn !== null && isBefore(dueOn, today);
+  const name = stateNames({ texts, words })[state];
   // It may be paid before it is accepted or after that.
   const past = Array.sortWith(
     [
       ...atMoment(steps.placed, placedAt),
       ...onDay(steps.paid, payment?.paidOn ?? null),
       ...atMoment(steps.accepted, acceptedAt),
+      ...atMoment(name, withdrawnAt),
       ...(isLate ? due : []),
     ],
     ({ day }) => day,
     Order.String,
   );
-  const name = stateNames({ texts, words })[state];
   const now =
     state === "failed"
       ? atMoment(

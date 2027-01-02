@@ -20,6 +20,8 @@ export const frame: StaffTexts["frame"] = {
     uncharged: "自動決済の取り消し",
     splittable: "統合を解除できる期限",
     bill: (customer: string) => `新しい請求書、${customer}`,
+    billFromCredit: (customer: string, credit: string) => `新しい請求書、${customer}、残高から ${credit} 充当`,
+    billLeft: (total: string, left: string) => `${total}、お支払い ${left}`,
     creditNote: (number: string) => `返還請求書 ${number}`,
     invoices: "請求書の変更",
     proposals: "提案済みの有償作業を削除",

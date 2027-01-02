@@ -5,6 +5,7 @@ import type { Refused } from "#domain/Errors";
 import type { OrderId, OrderLabelId } from "#domain/Ids";
 import type { OrderLabelDraft, OrderLabelView } from "#domain/Orders";
 import * as Acceptance from "#server/Acceptance";
+import * as Billing from "#server/Billing";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Logs from "#server/Logs";
@@ -96,6 +97,20 @@ layer(World.layer, { buildPerTest: true })("The labels of orders", (test) => {
       yield* save([draft(finished)], [papers.id]);
       assert.deepStrictEqual(yield* names, ["Finished", "Called"]);
       assert.strictEqual(yield* ruleOf(save([draft(papers)])), "NotFound");
+    }),
+  );
+
+  // An order of nothing but renewals goes with its invoice, and one of a change with that change.
+  test.effect("are gone from an order that is cancelled, however that comes about", () =>
+    Effect.gen(function* () {
+      const { papers } = yield* start;
+      const { customer, domain } = yield* World.holding();
+      const { invoice, order } = yield* World.order(customer.id, { renewals: [{ domainId: domain.id, years: 1 }] });
+      yield* on(order.id, OrderLabels.give(order.id, papers.id));
+      yield* operation(
+        Billing.withOwnerOf(invoice.id)(Billing.cancel(invoice.id, { time: "waived", reason: "", notify: false })),
+      );
+      World.isWith(yield* inquiry(Orders.staffView(order.id)), { status: "cancelled", label: null });
     }),
   );
 

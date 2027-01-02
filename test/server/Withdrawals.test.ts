@@ -341,6 +341,54 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
     }),
   );
 
+  /** What the mails about orders that were withdrawn say of the money. */
+  const toldBack = Effect.gen(function* () {
+    const { mails } = yield* World.Outside;
+    return Array.flatMap(yield* Ref.get(mails), (mail) => (mail._tag === "OrderCancelled" ? [mail.back] : []));
+  });
+
+  test.effect("note what staff have sent back themselves, and tell the customer what goes back", () =>
+    Effect.gen(function* () {
+      const { calls } = yield* World.Outside;
+      const { id } = yield* World.addCustomer();
+      const { id: orderId, invoice } = yield* mixed(id);
+      yield* World.pay(invoice, "by-post", 300);
+      yield* World.pay(invoice, "by-transfer", 1033);
+      yield* refuse(orderId, { money: "manual", isMailed: true });
+      yield* World.work;
+      assert.deepStrictEqual(Array.filter(yield* Ref.get(calls), String.startsWith("refund")), []);
+      assert.strictEqual(yield* World.creditOf(id), 0);
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "refunded", paid: 0, credit: 0 });
+      assert.deepStrictEqual(yield* toldBack, [{ refund: World.dollars(1333), credited: World.dollars(0) }]);
+    }),
+  );
+
+  test.effect(
+    "tell the customer what became credit, be it meant like that or because the processor did not pay back",
+    () =>
+      Effect.gen(function* () {
+        const { trouble } = yield* World.Outside;
+        const { id } = yield* World.addCustomer();
+        const { id: first, invoice } = yield* mixed(id);
+        yield* World.pay(invoice, "by-post", 1333);
+        yield* refuse(first, { isMailed: true });
+        const { id: second, invoice: other } = yield* mixed(id);
+        yield* payOnline(other, "card", 1333);
+        yield* Ref.set(trouble, World.unreachable);
+        yield* ruleOf(refuse(second, { money: "provider", isMailed: true }));
+        yield* Ref.set(trouble, undefined);
+        const { id: third, invoice: last } = yield* mixed(id);
+        yield* payOnline(last, "card-2", 1333);
+        yield* refuse(third, { money: "provider", isMailed: true });
+        yield* World.work;
+        assert.deepStrictEqual(yield* toldBack, [
+          { refund: World.dollars(0), credited: World.dollars(1333) },
+          { refund: World.dollars(0), credited: World.dollars(1333) },
+          { refund: World.dollars(1333), credited: World.dollars(0) },
+        ]);
+      }),
+  );
+
   // The registrar goes on, and the operator pays for the domain that comes.
   test.effect("leave what a registrar was told to get, with what is owed or was paid for it", () =>
     Effect.gen(function* () {
@@ -517,7 +565,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* World.work;
       assert.deepStrictEqual(
         Array.filter(yield* Ref.get(mails), ({ _tag }) => _tag === "OrderCancelled"),
-        [{ _tag: "OrderCancelled", orderId: order.id, message: "No server in Nuuk before spring." }],
+        [{ _tag: "OrderCancelled", orderId: order.id, message: "No server in Nuuk before spring.", back: null }],
       );
       const { order: other } = yield* place;
       yield* refuse(other.id, { reason: "fraud", message: "Nobody reads this." });

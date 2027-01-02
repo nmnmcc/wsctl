@@ -69,6 +69,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { reference } from "./Orders.ts";
+import * as OrderStates from "./OrderStates.ts";
 import * as Payments from "./Payments.ts";
 import * as PayoutRequests from "./PayoutRequests.ts";
 import { aboutDomain, aboutNamed } from "./Purchases.ts";
@@ -667,7 +668,7 @@ const settle = Effect.fnUntraced(function* (contract: Contract, { informedOn, pa
     { discard: true },
   );
   const isGone = Array.every(parts, (part) => part.standing === "ended" || Array.contains(wanted, part.id));
-  if (isGone) yield* writer.update(orders).set({ status: "cancelled", labelId: null }).where(eq(orders.id, order.id));
+  if (isGone) yield* OrderStates.become(eq(orders.id, order.id), "cancelled");
   yield* mailCustomer(customer.id, { _tag: "ContractWithdrawn", withdrawalId: id });
   yield* mailStaff({ _tag: "StaffContractWithdrawn", withdrawalId: id });
   yield* auditAccount({ _tag: "ContractWithdrawn", ...reference(order), amount: yield* accountMoney(refund) });

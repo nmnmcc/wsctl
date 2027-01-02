@@ -41,6 +41,7 @@ export const billing: StaffTexts["billing"] = {
   },
   holding: {
     title: "Suspender fatura",
+    defer: "Mudar vencimento",
     kind: "Tipo",
     until: { Later: "Novo vencimento", Payment: "Aguardar até" },
     hint: {
@@ -191,7 +192,7 @@ export const billing: StaffTexts["billing"] = {
   corrections: {
     title: (number: string) => `Corrigir fatura ${number}`,
     kind: "Tipo",
-    kinds: { credit: "Reduzir", debit: "Acrescentar", replace: "Substituir", cancel: "Cancelar" },
+    kinds: { credit: "Reduzir", debit: "Acrescentar", replace: "Substituir", cancel: "Cancelar fatura" },
     issue: (number: string) => `Emitir ${number}`,
     before: (value: string) => `Antes: ${value}`,
     moved: "Pagamentos transferidos",

@@ -76,9 +76,10 @@ type Asked = typeof Refusal.Encoded;
 /** What was paid for the orders, as the form asks about it. */
 interface Paid {
   readonly label: string;
-  readonly hint: string | undefined;
   /** What it is called to pay it back through the payment provider, if that can do so. */
   readonly provider: string | null;
+  /** Whether some of it came in another way. */
+  readonly isMixed: boolean;
 }
 
 /** The fields that one order and several have in common. */
@@ -109,9 +110,21 @@ export const refusalFields = <M>(
     paid !== null &&
       fields.radios(fields.cell("money"), {
         label: paid.label,
-        hint: paid.hint,
         options: [
-          ...(paid.provider === null ? [] : [{ value: "provider" as const, label: paid.provider }]),
+          ...(paid.provider === null
+            ? []
+            : [
+                {
+                  value: "provider" as const,
+                  label: paid.provider,
+                  ...(paid.isMixed ? { about: own.money.rest } : {}),
+                },
+              ]),
+          {
+            value: "manual" as const,
+            label: texts.billing.refunding.done,
+            about: texts.billing.refunding.externalHint,
+          },
           { value: "credit" as const, label: own.money.credit },
           { value: "keep" as const, label: own.money.keep },
         ],

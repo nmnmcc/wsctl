@@ -12,6 +12,7 @@ import type { ServiceId } from "#domain/Ids";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Office } from "./Operation.ts";
+import * as OrderStates from "./OrderStates.ts";
 
 const { orders, upgrades } = tables;
 
@@ -96,6 +97,6 @@ export const giveUp = Effect.fnUntraced(function* (id: ServiceId) {
     Struct.get("id"),
   );
   if (!Array.isReadonlyArrayNonEmpty(given)) return false;
-  yield* writer.update(orders).set({ status: "cancelled" }).where(inArray(orders.upgradeId, given));
+  yield* OrderStates.become(inArray(orders.upgradeId, given), "cancelled");
   return true;
 });

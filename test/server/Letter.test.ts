@@ -146,6 +146,18 @@ layer(Post.layer)("Letters", (test) => {
     }),
   );
 
+  test.effect("greet whoever gets them once, and leave it to those who write something themselves", () =>
+    Effect.gen(function* () {
+      const greeted = yield* Effect.filter(TemplateName.literals, (name) =>
+        Effect.map(seen(name), ({ text }) => /^Hello [^\n]*,$/mu.test(text)),
+      );
+      for (const name of ["TicketReplied", "QuoteMessage", "ProjectMessage"] as const) {
+        assert.notInclude(greeted, name);
+      }
+      for (const name of ["TicketClosed", "QuoteDelivered", "InvoicePaid"] as const) assert.include(greeted, name);
+    }),
+  );
+
   test.effect("begin their preview with a capital letter, unless wsctl begins it", () =>
     Effect.gen(function* () {
       assert.include(yield* previewed("we move."), "We move.");

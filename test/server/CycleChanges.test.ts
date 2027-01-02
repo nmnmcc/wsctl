@@ -32,7 +32,7 @@ const told = Effect.fnUntraced(function* (wanted: CycleChange) {
     Consequence.guards.Billing(one)
       ? `${one.day}: ${one.of.amount}`
       : Consequence.guards.Bill(one)
-        ? `now: ${one.of.amount}`
+        ? `now: ${one.of.amount - one.credit.amount}`
         : Consequence.guards.Mails(one)
           ? `mail: ${Array.join(one.to ?? [`${one.count}`], " ")}`
           : one._tag,

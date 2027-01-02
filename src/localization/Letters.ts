@@ -73,6 +73,7 @@ type Plain = Extract<
   | "balance"
   | "chargeOn"
   | "closing"
+  | "credited"
   | "collectOn"
   | "commission"
   | "commissionFor"
@@ -418,7 +419,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
     link,
     plain(given("withdrawal", "{{withdrawal}}")),
   ],
-  OrderCancelled: [message, link],
+  OrderCancelled: [message, rows(maybe("refund"), maybe("credited")), link],
   ContractWithdrawn: [
     say("withdrawal_received"),
     rows("customer", "email", "orderNumber", "withdrawnFrom", "sentAt", maybe("refund"), maybe("refundedBy")),
@@ -632,6 +633,9 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
 /** Whoever reads a mail is called by their name, as far as it is known. */
 const greeting = "{{greeting}}";
 
+/** The mails with what one of the staff has written, which begins with their own greeting. */
+export const written: ReadonlyArray<WordedName> = ["TicketReplied", "QuoteMessage", "ProjectMessage"];
+
 /** What begins the first line of a text that has its own title. */
 const heading = "# ";
 
@@ -644,7 +648,7 @@ export const draftsOf = (words: LetterWords): Readonly<Record<WordedName, Draft>
       [
         ...Option.match(Record.get(titles, name), { onNone: () => [], onSome: (title) => [`${heading}${title}`] }),
         // Staff get many of them, and want to see what it is about at once.
-        ...(kinds[name] === "staff" ? [] : [greeting]),
+        ...(kinds[name] === "staff" || Array.contains(written, name) ? [] : [greeting]),
         ...Array.map(of, (part) => part(words)),
       ],
       "\n\n",

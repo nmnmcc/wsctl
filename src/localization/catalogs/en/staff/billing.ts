@@ -43,6 +43,7 @@ export const billing = {
   },
   holding: {
     title: "Put on hold",
+    defer: "Move due date",
     kind: "Type",
     until: { Later: "New due date", Payment: "Wait until" },
     hint: {
@@ -183,7 +184,7 @@ export const billing = {
   corrections: {
     title: (number: string) => `Correct invoice ${number}`,
     kind: "Type",
-    kinds: { credit: "Reduce", debit: "Charge more", replace: "Replace", cancel: "Cancel" },
+    kinds: { credit: "Reduce", debit: "Charge more", replace: "Replace", cancel: "Cancel invoice" },
     /** What is issued, such as a credit note with the number that it gets. */
     issue: (number: string) => `Issue ${number}`,
     /** What the invoice said that is replaced. */

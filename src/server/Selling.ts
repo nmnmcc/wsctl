@@ -289,16 +289,16 @@ const order = Effect.fn("Selling.sell")(function* ({
   if (ticketId !== undefined) yield* askedFor(booked.order, ticketId);
   if (remark !== "") yield* Notes.about({ _tag: "Order", id }, remark);
 
-  if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
+  // The invoice confirms its order.
+  if (isConfirmed && isPaid) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
   const invoice = isPaid
     ? null
     : yield* Invoices.raise({
         lines: booked.lines,
         due: dueOn ?? (yield* TimeToPay.forOrder(sale.gateway)),
-        orderId: id,
+        order: { id, isConfirmed },
         gateway: sale.gateway ?? undefined,
         announce: invoicing._tag === "Sent",
-        isConfirmed,
       });
   if (isPaid) {
     yield* Effect.forEach(booked.services, (service) => Services.paid(service.id), { discard: true });
@@ -376,7 +376,7 @@ export const orderRenewal = Effect.fn("Selling.orderRenewal")(function* (
   const invoice = yield* Invoices.raise({
     lines,
     due: yield* TimeToPay.forOrder(null),
-    orderId: placed.id,
+    order: { id: placed.id, isConfirmed: false },
     // It takes the place of a bill that would have been charged.
     owed: Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
     announce: invoicing._tag === "Sent",

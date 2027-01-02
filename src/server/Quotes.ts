@@ -10,7 +10,7 @@ import { isAsked } from "#domain/AllBut";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound, Refused } from "#domain/Errors";
-import type { CustomerId, OrderId, QuoteId } from "#domain/Ids";
+import type { CustomerId, QuoteId } from "#domain/Ids";
 import { type Currency, perhaps } from "#domain/Money";
 import type { OrderToQuote } from "#domain/Orders";
 import { type InParts, oneMore, pageOf } from "#domain/Page";
@@ -86,6 +86,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as Ordering from "./Ordering.ts";
 import * as Orders from "./Orders.ts";
 import { verifyPlace } from "./Places.ts";
 import * as QuotedProducts from "./QuotedProducts.ts";
@@ -674,6 +675,7 @@ const fulfil = Effect.fnUntraced(function* (
   );
   yield* Ledger.asTold(total, totals.total);
   const sold = yield* QuotedProducts.order(items, totals, beginsAtOnce === undefined ? {} : { beginsAtOnce });
+  const soldAs = sold === null ? undefined : { id: sold.order.id, isConfirmed: Ordering.hasRight(sold.order) };
   const lines = Array.flatMap(contents, ({ id, isChange, line }): ReadonlyArray<Invoices.Line> => {
     if (isChange && change !== undefined) return [change.line];
     const own = sold?.linesFor(id) ?? [];
@@ -683,11 +685,11 @@ const fulfil = Effect.fnUntraced(function* (
     part: ReadonlyArray<Invoices.Line>,
     due: CalendarDate.CalendarDate,
     sum: Amount.Amount,
-    orderId?: OrderId,
+    ordered?: Invoices.Bill["order"],
   ) =>
     Invoices.raise({
       told: sum,
-      orderId,
+      order: ordered,
       gateway: change?.gateway,
       payMethodId: change?.payMethodId,
       lines: part,
@@ -705,7 +707,7 @@ const fulfil = Effect.fnUntraced(function* (
     Array.map(part, (line) => ({ ...line, description: name(format.rate(share), line.description) }));
   const raiseBoth = Effect.fnUntraced(function* (terms: NonNullable<typeof deposit>) {
     const { now, rest } = divided(lines, terms);
-    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), dueOn, terms.now, sold?.order.id);
+    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), dueOn, terms.now, soldAs);
     const later = yield* raise(
       // What is set up gets its time with the deposit.
       Array.map(named(rest, messages.invoice.rest, Rate.Rate.make(Rate.whole - terms.share)), (line): Invoices.Line =>
@@ -733,7 +735,7 @@ const fulfil = Effect.fnUntraced(function* (
     if (opened.isByStaff) yield* Acceptance.acceptOwn(placed.id);
     return invoice;
   });
-  const raiseAll = raise(lines, dueOn, totals.total, change?.orderId ?? sold?.order.id);
+  const raiseAll = raise(lines, dueOn, totals.total, change?.order ?? soldAs);
   const raiseOne = Effect.map(order === undefined ? raiseAll : place(order), (invoice) => ({
     due: invoice,
     invoiceId: invoice.id,

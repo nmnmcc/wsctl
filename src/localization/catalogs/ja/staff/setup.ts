@@ -1392,6 +1392,7 @@ export const setup: StaffTexts["setup"] = {
       company: "会社名",
       count: "件数",
       credit: "残高",
+      credited: "残高に加算",
       customer: "顧客",
       day: "日付",
       daysLate: "超過日数",

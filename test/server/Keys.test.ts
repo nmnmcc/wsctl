@@ -162,13 +162,14 @@ layer(services, { buildPerTest: true })("The key of a program", (test) => {
 
   test.effect("learns nothing of customers by trying the words of a mail, unless it may see them", () =>
     Effect.gen(function* () {
-      const key = Redacted.value((yield* make({ permissions: ["billing"] })).key);
-      const path = "/api/staff/mail-attempts/known?purpose=InvoiceCreated&language=en";
-      assert.strictEqual((yield* show(key, path)).status, 200);
-      const specimen = "01948a3e-0000-7000-8000-000000000000";
-      const { needs } = yield* bodyOf(yield* show(key, `${path}&specimen=${specimen}`), Forbidden);
+      const key = Redacted.value((yield* make({ permissions: ["billing", "billing.change"] })).key);
+      const path = "/api/staff/mail-attempts/known";
+      const asked = { purpose: "InvoiceCreated", language: "en", specimen: null };
+      assert.strictEqual((yield* show(key, path, { method: "POST", body: asked })).status, 200);
+      const ofSomebody = { ...asked, specimen: "01948a3e-0000-7000-8000-000000000000" };
+      const { needs } = yield* bodyOf(yield* show(key, path, { method: "POST", body: ofSomebody }), Forbidden);
       assert.deepStrictEqual([...needs], ["customers"]);
-      const body = { purpose: "InvoiceCreated", language: "en", draft: { subject: "Hi", body: "Hi" }, specimen };
+      const body = { ...ofSomebody, draft: { subject: "Hi", body: "Hi" } };
       for (const attempt of ["preview", "test"]) {
         const answer = yield* show(key, `/api/staff/mail-attempts/${attempt}`, { method: "POST", body });
         assert.strictEqual(answer.status, 403, attempt);

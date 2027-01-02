@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import { Consequence, type Consequences } from "#domain/Consequences";
 import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
+import type { InvoiceStatus } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
 import * as Ahead from "./Ahead.ts";
@@ -25,7 +26,13 @@ export const counting = (_tag: Extract<Consequence, { readonly count: number }>[
 type MailJob = Extract<Job, { readonly _tag: "Mail" }>;
 
 /** The mails that go out, and who gets it if it is one to a customer, for whoever may know that. */
-const mailing = Effect.fnUntraced(function* (mails: ReadonlyArray<MailJob>) {
+const mailing = Effect.fnUntraced(function* (ordered: ReadonlyArray<MailJob>) {
+  const mails = yield* Effect.filter(ordered, ({ message, recipient }) =>
+    // Nobody may be left for the mail about an invoice where another one confirms the order.
+    recipient._tag === "Customer" && message._tag === "InvoiceCreated" && message.confirmed !== undefined
+      ? Effect.map(addressesOf(recipient.id, message), Array.isReadonlyArrayNonEmpty)
+      : Effect.succeed(true),
+  );
   const only = mails.length === 1 ? mails[0] : undefined;
   if (only?.recipient._tag !== "Customer" || !(yield* permitted)("customers")) return counting("Mails", mails.length);
   const to = yield* addressesOf(only.recipient.id, only.message);
@@ -55,13 +62,16 @@ const suspensions = Effect.fnUntraced(function* (before: Ahead.Days, after: Ahea
   }));
 });
 
-/** What some customers have to pay, as far as it is on invoices. */
-const owedBy = Effect.fnUntraced(function* (customers: ReadonlyArray<CustomerId>) {
+/** The invoices of some customers that are in one of some states, with what is left to pay of them. */
+const billedTo = Effect.fnUntraced(function* (
+  customers: ReadonlyArray<CustomerId>,
+  states: ReadonlyArray<InvoiceStatus>,
+) {
   const { read } = yield* Database;
   const found = yield* read.query.invoices.findMany({
     ...ofInvoice,
     columns: { ...ofInvoice.columns, credit: true, paid: true, payable: true },
-    where: { customerId: { in: [...customers] }, status: "unpaid" },
+    where: { customerId: { in: [...customers] }, status: { in: [...states] } },
     with: { customer: ofCustomer },
     orderBy: { id: "asc" },
   });
@@ -69,11 +79,12 @@ const owedBy = Effect.fnUntraced(function* (customers: ReadonlyArray<CustomerId>
     invoice,
     customer,
     currency,
+    credit,
     payable,
     balance: balanceOf({ credit, paid, payable }),
   }));
 });
-type Owed = Effect.Success<ReturnType<typeof owedBy>>;
+type Owed = Effect.Success<ReturnType<typeof billedTo>>;
 
 /** The invoices that were withdrawn or reduced since, or have got money or lost some. */
 const reliefs = Effect.fnUntraced(function* (before: Owed) {
@@ -107,15 +118,23 @@ const paidBy = Effect.fnUntraced(function* (customers: ReadonlyArray<CustomerId>
   return HashSet.fromIterable(Array.map(found, Struct.get("id")));
 });
 
-/** The invoices that were not there before, or were paid. */
-const bills = (before: Owed, paid: HashSet.HashSet<InvoiceId>, after: Owed): Consequences =>
-  Array.map(
-    Array.differenceWith<Owed[number]>((one, other) => one.invoice.id === other.invoice.id)(after, before),
-    ({ balance, currency, customer, invoice }) =>
-      HashSet.has(paid, invoice.id)
-        ? { _tag: "Owed", invoice, of: { amount: balance, currency } }
-        : { _tag: "Bill", customer, of: { amount: balance, currency } },
+/** The invoices that were not there before, also those that the credit has paid at once, or that were paid. */
+const bills = Effect.fnUntraced(function* (
+  customers: ReadonlyArray<CustomerId>,
+  before: Owed,
+  paid: HashSet.HashSet<InvoiceId>,
+) {
+  const others = Array.filter(
+    yield* billedTo(customers, ["unpaid", "paid"]),
+    ({ invoice: { id } }) => !Array.some(before, ({ invoice }) => invoice.id === id),
   );
+  return Array.flatMap(others, ({ balance, credit, currency, customer, invoice, payable }): Consequences => {
+    if (!HashSet.has(paid, invoice.id)) {
+      return [{ _tag: "Bill", customer, of: { amount: payable, currency }, credit: { amount: credit, currency } }];
+    }
+    return invoice.status === "unpaid" ? [{ _tag: "Owed", invoice, of: { amount: balance, currency } }] : [];
+  });
+});
 
 /** How much paid work is proposed in the tickets of some customers, whatever they have said of it. */
 const proposedTo = Effect.fnUntraced(function* (customers: ReadonlyArray<CustomerId>) {
@@ -169,12 +188,12 @@ export const witnessed = Effect.fn("Consequences.witnessed")(function* <A, E, R>
       yield* Ref.set(ordered, []);
       yield* lockAccounts(customers);
       const before = yield* Ahead.suspensionsOf(customers);
-      const owed = yield* owedBy(customers);
+      const owed = yield* billedTo(customers, ["unpaid"]);
       const paid = yield* paidBy(customers);
       const proposed = yield* proposedTo(customers);
       const { consequences: said, seen } = yield* work;
       const moved = yield* suspensions(before, yield* Ahead.suspensionsOf(customers));
-      const money = [...(yield* reliefs(owed)), ...bills(owed, paid, yield* owedBy(customers))];
+      const money = [...(yield* reliefs(owed)), ...(yield* bills(customers, owed, paid))];
       const withdrawn = proposed - (yield* proposedTo(customers));
       const mails = yield* mailing(Array.filter(yield* Ref.get(ordered), (job) => job._tag === "Mail"));
       const all = [...said, ...money, ...counting("Proposals", withdrawn), ...mails, ...moved];

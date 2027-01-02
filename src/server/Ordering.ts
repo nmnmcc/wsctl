@@ -1,5 +1,5 @@
 /** The record of an order, whatever is ordered with it. */
-import { Effect, Option } from "effect";
+import { Effect, Option, Predicate } from "effect";
 
 import type { Amount } from "#domain/Amount";
 import type { WithdrawalRight } from "#domain/ContractWithdrawals";
@@ -63,3 +63,10 @@ export const enter = Effect.fn("Ordering.enter")(function* ({
   yield* auditAccount({ _tag: "OrderPlaced", orderId: order.id, order: order.number });
   return order;
 });
+
+/**
+ * Whether whoever has ordered can withdraw from it. They keep what they are told of that with the mail that confirms the
+ * order, whatever else says that it was placed.
+ */
+export const hasRight = ({ withdrawal }: Pick<typeof tables.orders.$inferSelect, "withdrawal">) =>
+  Predicate.isNotNull(withdrawal);

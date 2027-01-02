@@ -47,7 +47,7 @@ const viewOf = (id: OrderId) =>
   Effect.tap(inquiry(Orders.staffView(id)), (view) => Schema.decodeEffect(Schema.toType(StaffOrderView), exact)(view));
 
 const stepsOf = (id: OrderId) =>
-  Effect.map(viewOf(id), (view) => Struct.pick(view, ["state", "acceptedAt", "dueOn", "renewsOn"]));
+  Effect.map(viewOf(id), (view) => Struct.pick(view, ["state", "acceptedAt", "withdrawnAt", "dueOn", "renewsOn"]));
 
 const checksOf = (id: OrderId) => Effect.map(viewOf(id), Struct.get("checks"));
 
@@ -574,7 +574,7 @@ layer(World.layer, { buildPerTest: true })("What has become of an order", (test)
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id } = yield* regular("ada");
       const { invoice, order } = yield* World.order(id, hosted(plan, "ada.example"));
-      const waiting = { state: "pending", acceptedAt: null, dueOn: World.begin, renewsOn: null };
+      const waiting = { state: "pending", acceptedAt: null, withdrawnAt: null, dueOn: World.begin, renewsOn: null };
       World.isWith(yield* stepsOf(order.id), waiting);
 
       yield* TestClock.adjust("1 hour");
@@ -588,9 +588,9 @@ layer(World.layer, { buildPerTest: true })("What has become of an order", (test)
       World.isWith(yield* stepsOf(order.id), { state: "active", acceptedAt, dueOn: null, renewsOn });
 
       yield* World.onAccount(id, Withdrawals.withdraw(order.id, { endsRunning: false }));
-      World.isWith(yield* stepsOf(order.id), { state: "cancelled", acceptedAt });
+      World.isWith(yield* stepsOf(order.id), { state: "cancelled", acceptedAt, withdrawnAt: yield* DateTime.now });
       yield* World.onAccount(id, Withdrawals.reopen(order.id));
-      World.isWith(yield* stepsOf(order.id), { state: "pending", acceptedAt: null });
+      World.isWith(yield* stepsOf(order.id), { state: "pending", acceptedAt: null, withdrawnAt: null });
     }),
   );
 

@@ -93,6 +93,7 @@ export const InvoiceForms = Html.component({
         payment: {},
         cancel: {},
         split: {},
+        defer: {},
         hold: {},
         way: {},
         remind: {},
@@ -256,14 +257,14 @@ export const InvoiceForms = Html.component({
           },
         });
 
-      const holding = () =>
+      const holding = (isDeferral: boolean) =>
         ChosenCustomer(h, {
           props: { chosen: invoice.customer.id },
           view: ({ card }) =>
             h.div.children(
               Loaded(h, words, card, ({ email }) =>
                 HoldingForm(h, {
-                  props: { chosen: [invoice], email, back },
+                  props: { chosen: [invoice], email, back, isDeferral },
                   onEmit: { Sent: ({ refused }) => Message.Done({ refused, told: common.saved }) },
                 }),
               ),
@@ -321,7 +322,8 @@ export const InvoiceForms = Html.component({
                     onEmit: { Sent: ({ id: made }) => Message.Written({ id: made }) },
                   }),
                 ] as const,
-              hold: () => [billing.holding.title, holding()] as const,
+              defer: () => [billing.holding.defer, holding(true)] as const,
+              hold: () => [billing.holding.title, holding(false)] as const,
               way: () => [common.payMethods.chooseWay, choosing()] as const,
               remind: () => [billing.reminder.title, reminding()] as const,
               refund: ({ payment }) => [refunding.title, payingBack(payment)] as const,

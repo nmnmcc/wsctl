@@ -1492,6 +1492,7 @@ export const setup = {
       company: "Company",
       count: "Number",
       credit: "Credit",
+      credited: "Added to credit",
       customer: "Customer",
       day: "Day",
       daysLate: "Overdue by",

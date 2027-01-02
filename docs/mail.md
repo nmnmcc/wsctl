@@ -249,7 +249,9 @@ the default language.
 The mails of wsctl are records. The subject says what has happened, and stands above the mail as its title. Customers are
 greeted with their name, as it is usual in their language. Then come the values, each with its name, and at the end a button
 to the page where the reader goes on. A sentence is only there where a value is not enough, such as when the reader may have to
-act because somebody else has signed in. Mails to staff have no greeting, as they get many of them.
+act because somebody else has signed in. Mails to staff have no greeting, as they get many of them. Neither has what one of
+you has written, such as an answer in a ticket: whoever writes it greets the customer, as [canned
+replies](support.md#writing) do with `{{name}}`.
 
 That is also how you change them:
 

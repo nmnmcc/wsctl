@@ -238,6 +238,7 @@ export const letters: LetterWords = {
     commission: "佣金",
     commissionFor: "适用于",
     credit: "当前余额",
+    credited: "转入余额",
     customer: "客户",
     dated: "日期",
     deletedOn: "数据删除日期",

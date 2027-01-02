@@ -96,6 +96,8 @@ export const HoldingForm = Html.component({
     /** The address of their customer, if they are all of one. */
     email: Schema.NullOr(Email),
     back: Schema.String,
+    /** Whether nothing else is asked for than another day until which they are to be paid. */
+    isDeferral: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Null,
   message: Message,
@@ -110,7 +112,7 @@ export const HoldingForm = Html.component({
       const { today } = words;
       const { respite: kinds } = words.messages.vocabulary;
       const { holding: own, money } = texts.billing;
-      const { back, chosen, email } = h.props;
+      const { back, chosen, email, isDeferral = false } = h.props;
       const invoices = Array.map(chosen, Struct.get("id"));
       const areOfOne = Array.every(chosen, ({ customer }) => customer.id === chosen[0].customer.id);
       const dueOn = Array.reduce(chosen, today, (last, invoice) => max(last, invoice.dueOn));
@@ -134,14 +136,15 @@ export const HoldingForm = Html.component({
           const { value: written } = respite;
           const draft = Option.getOrNull(read(within.whole.value));
           return fields.form(
-            fields.segments(
-              { path: `${respite.path}._tag`, value: written._tag, set: (next) => respite.set(usual[next]()) },
-              {
-                label: own.kind,
-                hint: own.hint[written._tag],
-                options: Array.map(RespiteKind.literals, (each) => ({ value: each, label: kinds[each] })),
-              },
-            ),
+            !isDeferral &&
+              fields.segments(
+                { path: `${respite.path}._tag`, value: written._tag, set: (next) => respite.set(usual[next]()) },
+                {
+                  label: own.kind,
+                  hint: own.hint[written._tag],
+                  options: Array.map(RespiteKind.literals, (each) => ({ value: each, label: kinds[each] })),
+                },
+              ),
             h.div.class("columns").children(
               written._tag !== "Collections" &&
                 fields.day(
@@ -150,7 +153,7 @@ export const HoldingForm = Html.component({
                     value: written.until,
                     set: (until) => respite.set({ ...written, until }),
                   },
-                  { label: own.until[written._tag] },
+                  { label: own.until[written._tag], ...(isDeferral ? { hint: own.hint.Later } : {}) },
                 ),
               // A ticket is of one customer.
               areOfOne &&
@@ -170,7 +173,7 @@ export const HoldingForm = Html.component({
             fields.area(fields.cell("note"), { label: own.note, rows: 2 }),
             fields.checkbox(fields.cell("notify"), { label: email === null ? own.notify : money.mailTo(email) }),
             Effects(h, { props: { asked: draft === null ? null : { invoices, ...draft }, email } }),
-            fields.finish(own.title, back),
+            fields.finish(isDeferral ? own.defer : own.title, back),
           );
         },
       });

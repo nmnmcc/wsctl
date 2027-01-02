@@ -37,6 +37,7 @@ export const billing: StaffTexts["billing"] = {
   },
   holding: {
     title: "擱置帳單",
+    defer: "調整付款日",
     kind: "類型",
     until: { Later: "新的到期日", Payment: "等待至" },
     hint: {
@@ -170,7 +171,7 @@ export const billing: StaffTexts["billing"] = {
   corrections: {
     title: (number: string) => `更正帳單 ${number}`,
     kind: "類型",
-    kinds: { credit: "沖減", debit: "加收", replace: "替換", cancel: "取消" },
+    kinds: { credit: "沖減", debit: "加收", replace: "替換", cancel: "取消帳單" },
     issue: (number: string) => `開立 ${number}`,
     before: (value: string) => `原為 ${value}`,
     moved: "轉入的已付款項",

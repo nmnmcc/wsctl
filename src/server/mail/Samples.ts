@@ -153,6 +153,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     chargeOn: dueOn,
     count: format.number(3),
     credit: money(40),
+    credited: money(8),
     customer: sample.customer,
     cycle: messages.vocabulary.cycle.monthly,
     day: format.day(today),

@@ -37,6 +37,7 @@ export const billing: StaffTexts["billing"] = {
   },
   holding: {
     title: "保留にする",
+    defer: "支払期限を移動する",
     kind: "種類",
     until: { Later: "新しい支払期限", Payment: "待つ期限" },
     hint: {

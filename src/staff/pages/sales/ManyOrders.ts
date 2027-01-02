@@ -129,10 +129,10 @@ export const OrdersActions = Html.component({
           },
         });
       const refusing = () => {
-        const { hint, several } = sales.order.money;
+        const { several } = sales.order.money;
         const paid =
           visit.may("billing.refunds") && Array.some(chosen, (order) => paymentOf(order) === "paid")
-            ? { label: several.paid, hint, provider: several.provider }
+            ? { label: several.paid, isMixed: true, provider: several.provider }
             : null;
         return RefuseForm(h, {
           props: { subject, initial: firstRefusal(paid), success: null },
@@ -164,7 +164,12 @@ export const OrdersActions = Html.component({
             subject,
             entries: More.possible([
               areAny("pending") && { name: "accept", label: deeds.accept, icon: "check" },
-              areAny("failed") && { name: "retry", label: words.messages.common.retry, icon: "renew" },
+              areAny("failed") && {
+                name: "retry",
+                label: words.messages.common.retry,
+                icon: "renew",
+                success: texts.logs.failures.retriedAll,
+              },
               mayRefuse && { label: deeds.refuse, icon: "close", href: at("refusals") },
               mayLabel && { label: giveLabel, icon: "flag", href: at("labellings") },
               visit.sees("NewMail") && {

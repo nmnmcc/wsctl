@@ -1425,6 +1425,7 @@ export const setup: StaffTexts["setup"] = {
       company: "Unternehmen",
       count: "Anzahl",
       credit: "Guthaben",
+      credited: "Dem Guthaben zugefügt",
       customer: "Kundenkonto",
       day: "Tag",
       daysLate: "Überfällig",

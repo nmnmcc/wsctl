@@ -342,6 +342,18 @@ export type Task = typeof Task.Type;
 /** Whether it gets something for a customer that was not there before. */
 export const isBeginning = Schema.is(Task.pick(["create", "register", "transfer"]));
 
+/** Whether it deletes the account of a service. */
+export const isDeletion = Schema.is(
+  Task.pick([
+    "terminateOverdue",
+    "terminateRequested",
+    "terminateWithdrawn",
+    "terminateOnDay",
+    "terminateWithParent",
+    "deleteKept",
+  ]),
+);
+
 export const taskOf = Job.match({
   Provision: ({ work }): Task => work,
   Registrar: ({ work }): Task => work,

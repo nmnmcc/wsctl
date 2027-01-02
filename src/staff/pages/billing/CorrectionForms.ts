@@ -237,11 +237,8 @@ export const CorrectionForms = Html.component({
           props: {
             subject: id,
             initial: {
-              // Who has to choose from several sees what is not taken back.
-              lines: Array.map(creditable, ({ id: line, rest }) => ({
-                id: line,
-                amount: creditable.length === 1 ? rest : null,
-              })),
+              // How much is taken back is for whoever writes it. All of it is another kind.
+              lines: Array.map(creditable, ({ id: line }) => ({ id: line, amount: null })),
               reason: "",
               time: Array.some(creditable, ({ coversTime }) => coversTime) ? "rebilled" : null,
               notify: true,

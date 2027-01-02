@@ -213,6 +213,7 @@ export const sales: StaffTexts["sales"] = {
     affiliateHint: "Reçoit la commission, y compris sur les paiements passés ; l’affilié précédent la perd",
     refuse: "Refuser la commande",
     cancel: "Annuler la commande",
+    deleteAgain: "Supprimer à nouveau",
     reason: "Motif",
     message: "Message au client",
     kind: "Type",
@@ -220,7 +221,7 @@ export const sales: StaffTexts["sales"] = {
       plural(count, { one: `${count.text} an`, many: `${count.text} d’ans`, other: `${count.text} ans` }),
     money: {
       paid: (amount: string) => `Montant payé : ${amount}`,
-      hint: "Les paiements hors prestataire ne peuvent devenir que du crédit",
+      rest: "Ce qui a été payé autrement devient du crédit",
       to: (to: string) => `Rembourser sur ${to}`,
       credit: "Convertir en crédit",
       keep: "Aucun remboursement",

@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6b4b1143-dae4-4eb3-9039-48153f53506e",
+  "prevIds": [
+    "99b52b45-c77e-4560-a1b7-12a91d5889ab"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "withdrawn_at"
+      ],
+      "writes": [
+        "s|col|public.orders.withdrawn_at",
+        "n|col|public.orders.withdrawn_at",
+        "e|col|public.orders.withdrawn_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_withdrawn",
+        "n|ck|public.orders.orders_withdrawn",
+        "e|ck|public.orders.orders_withdrawn",
+        "n|con|public.orders.orders_withdrawn"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.withdrawn_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "withdrawn_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_withdrawn",
+        "value": "(\"status\" in ('cancelled', 'fraud')) = (\"withdrawn_at\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

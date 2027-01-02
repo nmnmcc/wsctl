@@ -117,6 +117,7 @@ export const InvoiceActions = Html.component({
       };
       const editing = opening("edit", common.edit, "edit", correct);
       const correcting = opening("credit", correct, "edit", correct);
+      const deferring = opening("defer", holding.defer, "calendar", collect);
       const putting = opening("hold", holding.title, "schedule", collect);
       const releasing: More.Entry = {
         name: "release",
@@ -150,6 +151,7 @@ export const InvoiceActions = Html.component({
         (isDraft || isUnpaid) && !isFinal && { ...opening("cancel", own.cancel, "close", correct), isBad: true },
         isDraft && removing,
         reminding,
+        isUnpaid && deferring,
         isUnpaid && putting,
         (isDraft || isUnpaid) && opening("way", common.payMethods.chooseWay, "payment", collect),
         hold !== null && releasing,

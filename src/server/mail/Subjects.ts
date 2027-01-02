@@ -221,6 +221,10 @@ interface Line {
   readonly amount: Amount.Amount;
 }
 
+/** Nothing is said of a sum that there is none of. */
+const sumIn = ({ format }: Wording, sum: Money | undefined) =>
+  sum === undefined || sum.amount === 0 ? "" : format.money(sum);
+
 /** What something costs, line by line. Taxes are only among them if they come on top. */
 const costOf = (
   lines: ReadonlyArray<Line>,
@@ -1641,7 +1645,7 @@ const abouts = {
       ...(unpaid !== null && settings.mailFirstInvoice ? { invoiceId: unpaid.id } : {}),
     };
   }),
-  OrderCancelled: Effect.fnUntraced(function* ({ message, orderId }) {
+  OrderCancelled: Effect.fnUntraced(function* ({ back, message, orderId }) {
     const { read } = yield* Database;
     // It may be back before the mail is written.
     const order = yield* asked(
@@ -1651,7 +1655,15 @@ const abouts = {
       }),
     );
     const link = yield* Site.orderPage(orderId);
-    return { facts: () => ({ order: order.number, message, link: link.href }) };
+    return {
+      facts: (wording) => ({
+        order: order.number,
+        message,
+        amount: sumIn(wording, back?.refund),
+        credited: sumIn(wording, back?.credited),
+        link: link.href,
+      }),
+    };
   }),
   ContractWithdrawn: Effect.fnUntraced(function* ({ withdrawalId }) {
     const { factsOf, orderId } = yield* aboutWithdrawal(withdrawalId);

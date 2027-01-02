@@ -187,7 +187,6 @@ export const order = Effect.fn("QuotedProducts.order")(function* (
     },
     { ...wishes, asking: "staff", isPaid: false, gateway: null, notes: "", registrant: null },
   );
-  yield* HeldOrders.confirmRight(booked.order);
   const itemOf = Array.flatMap(priced, ({ id, services }) => Array.map(services, () => id));
   const billed = Array.zipWith(itemOf, booked.services, (id, { lines }) => ({ id, lines }));
   return {

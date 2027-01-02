@@ -254,7 +254,12 @@ export const Message = Schema.TaggedUnion({
   SignatureWanted: { fileId: CustomerFileId },
   OrderConfirmation: { orderId: OrderId },
   /** With what staff have written about it, if anything. */
-  OrderCancelled: { orderId: OrderId, message: Schema.String },
+  OrderCancelled: {
+    orderId: OrderId,
+    message: Schema.String,
+    /** What became of what was paid: how much goes back, and how much is credit now. Nothing, if nothing was given back. */
+    back: Schema.NullOr(Schema.Struct({ refund: Money, credited: Money })),
+  },
   /** A withdrawal from a contract was received. It says what was said and when, so that its customer can keep that. */
   ContractWithdrawn: { withdrawalId: ContractWithdrawalId },
   InvoiceCreated: {

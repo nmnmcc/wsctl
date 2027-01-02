@@ -203,13 +203,15 @@ export const sales = {
     affiliateHint: "Gets the commission, also for past payments; the previous affiliate loses it",
     refuse: "Reject order",
     cancel: "Cancel order",
+    /** What wsctl could not delete so far. */
+    deleteAgain: "Delete again",
     reason: "Reason",
     message: "Message to the customer",
     kind: "Type",
     years: (count: Count) => plural(count, { one: `${count.text} year`, other: `${count.text} years` }),
     money: {
       paid: (amount: string) => `Amount paid: ${amount}`,
-      hint: "Payments outside a payment provider can only become credit",
+      rest: "What was paid in another way becomes credit",
       to: (to: string) => `Refund to ${to}`,
       credit: "Convert to credit",
       keep: "No refund",

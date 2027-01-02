@@ -117,6 +117,7 @@ export const entriesOf = (
       label: failedSetup !== null ? words.messages.common.retry : panel === null ? own.activate : own.create,
       icon: "check",
       isMain: true,
+      ...(failedSetup === null ? {} : { success: texts.logs.failures.retried }),
     };
   const reporting: More.Entry | false = mayWork &&
     isByHand &&

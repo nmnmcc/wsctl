@@ -33,6 +33,9 @@ const told = Effect.gen(function* () {
   return { customerId: id, email, invoiceId: InvoiceId.make(invoice.id), specimen };
 });
 
+const refused = (purpose: "Customer" | "Invoice", specimen: Destination) =>
+  Desk.answerOf(inquiry(Previews.preview({ language: "de", draft: { subject: "", body: "" }, purpose, specimen })));
+
 const valueOf = (all: Effect.Success<ReturnType<typeof Previews.known>>, name: string) =>
   Option.getOrUndefined(
     Option.map(
@@ -126,10 +129,6 @@ layer(Post.layer, { buildPerTest: true })("Words of a mail that are tried", (tes
       const other = yield* World.addCustomer("Bob");
       const foreign = yield* Desk.addContact(other.id, { name: "Lou" });
       const toForeign = { about, to: { _tag: "Contact", id: foreign.id } } as const;
-      const refused = (purpose: "Customer" | "Invoice", specimen: Destination) =>
-        Desk.answerOf(
-          inquiry(Previews.preview({ language: "de", draft: { subject: "", body: "" }, purpose, specimen })),
-        );
       assert.strictEqual(yield* refused("Customer", toOwner), "NotFound");
       assert.strictEqual(yield* refused("Invoice", toForeign), "mail_without_reader");
     }),

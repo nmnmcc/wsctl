@@ -175,10 +175,10 @@ export type WithdrawnStatus = typeof WithdrawnStatus.Type;
 export const Refusal = Schema.Struct({
   reason: RefusalReason,
   /**
-   * What becomes of what was paid for what goes with the order: it is kept, becomes credit, or goes back through the
-   * payment provider as far as it was paid there. What cannot go back becomes credit.
+   * What becomes of what was paid for what goes with the order: it goes back through the payment provider as far as it was
+   * paid there, staff have sent it back themselves, it becomes credit, or it is kept. What cannot go back becomes credit.
    */
-  money: Schema.Literals(["provider", "credit", "keep"]),
+  money: Schema.Literals(["provider", "manual", "credit", "keep"]),
   /** What the customer reads in the mail, in the words of staff. */
   message: Notes,
   /** Whether the customer gets a mail about it. A credit note goes out in any case. */
@@ -528,6 +528,8 @@ export const StaffOrderView = Schema.Struct({
   state: OrderState,
   /** Nothing, as long as it waits for that. */
   acceptedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** When it was cancelled, or marked as fraud. Nothing, as long as it was neither. */
+  withdrawnAt: Schema.NullOr(Schema.DateTimeUtc),
   /** The right of a private customer to withdraw from it, if one came with it. */
   withdrawal: Schema.NullOr(Schema.Struct(Struct.pick(OrderWithdrawalView.fields, ["until", "isOver", "begins"]))),
   /** The day until which its invoice has to be paid. Nothing, if nothing has to be paid. */

@@ -1391,6 +1391,7 @@ export const setup: StaffTexts["setup"] = {
       company: "公司名稱",
       count: "數量",
       credit: "餘額",
+      credited: "轉入餘額",
       customer: "客戶",
       day: "日期",
       daysLate: "逾期天數",

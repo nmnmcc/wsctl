@@ -97,7 +97,7 @@ import * as Decisions from "./Decisions.ts";
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
-import { mailCustomer, mailStaff } from "./Jobs.ts";
+import { mailStaff } from "./Jobs.ts";
 import * as Judging from "./Judging.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, asked, auditAccount, first, inPart, known, Office, withAccount } from "./Operation.ts";
@@ -595,9 +595,9 @@ interface Entering extends Pick<
   Placement,
   "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "link" | "notes" | "referrer" | "registrant"
 > {
-  /** Whether the customer gets the mail that confirms the order. */
+  /** Whether the customer gets the mail that confirms the order. Whoever can withdraw from it gets that in any case. */
   readonly isConfirmed: boolean;
-  readonly bill: Omit<Invoices.Bill, "gateway" | "isConfirmed" | "lines" | "orderId">;
+  readonly bill: Omit<Invoices.Bill, "gateway" | "lines" | "order">;
 }
 
 /** Records an order at the prices that were found for it, and raises its invoice. */
@@ -605,7 +605,6 @@ export const enter = Effect.fnUntraced(function* (
   priced: Renewals.PricedCart,
   { bill, isConfirmed, referrer, ...said }: Entering,
 ) {
-  const { customer } = yield* Account;
   const { gateway } = said;
   yield* areNamed(priced.products);
   const affiliate = yield* Affiliates.referrerOf(referrer);
@@ -615,14 +614,12 @@ export const enter = Effect.fnUntraced(function* (
     asking: "first",
     affiliateId: affiliate?.id,
   });
-  if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: order.id });
   yield* mailStaff({ _tag: "StaffNewOrder", orderId: order.id });
   const invoice = yield* Invoices.raise({
     ...bill,
     lines,
-    orderId: order.id,
+    order: { id: order.id, isConfirmed: isConfirmed || Ordering.hasRight(order) },
     gateway: gateway ?? undefined,
-    isConfirmed,
   });
   return { order, invoice };
 });
@@ -1110,6 +1107,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         notes: true,
         ip: true,
         acceptedAt: true,
+        withdrawnAt: true,
         createdAt: true,
         withdrawal: true,
         heldFor: true,
@@ -1548,6 +1546,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     status: order.status,
     state: yield* stateOf(id),
     acceptedAt: order.acceptedAt,
+    withdrawnAt: order.withdrawnAt,
     withdrawal:
       right === null
         ? null

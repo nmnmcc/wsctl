@@ -20,6 +20,8 @@ export const frame: StaffTexts["frame"] = {
     uncharged: "Automatische Abbuchung entfällt",
     splittable: "Wieder trennbar bis",
     bill: (customer: string) => `Neue Rechnung an ${customer}`,
+    billFromCredit: (customer: string, credit: string) => `Neue Rechnung an ${customer}, ${credit} aus Guthaben`,
+    billLeft: (total: string, left: string) => `${total}, davon ${left} zu zahlen`,
     creditNote: (number: string) => `Rechnungskorrektur ${number}`,
     invoices: "Änderungen an Rechnungen",
     proposals: "Vorgeschlagene kostenpflichtige Arbeiten gelöscht",

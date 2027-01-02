@@ -357,11 +357,13 @@ else it is listed, from the first time on. **Items** says why, how often it was 
 as cancelled. What was not set up yet goes, and a credit note takes back what was unpaid for it. An order that you have
 accepted already has the same form in its menu, as **Cancel order**.
 
-- If the order is paid, you choose what becomes of the money for what goes: it goes back to where it came from, becomes
-  credit, or you keep it. What did not come through a payment provider can only become credit. Whoever gives money back needs
-  the permission for refunds.
-- The customer gets a mail, in which your **Message to the customer** stands if you write one. Without the tick there is no
-  mail, and it is off at first if the reason is fraud. A credit note is mailed in any case.
+- If the order is paid, you choose what becomes of the money for what goes. Through the payment provider it goes back to where
+  it came from, and what came in another way becomes credit. **Sent back manually** is for a transfer that you make yourself:
+  wsctl records it, and moves no money. **Convert to credit** lets the customer pay for something else with it, and **No
+  refund** keeps it. Whoever gives money back needs the permission for refunds.
+- The customer gets a mail, in which your **Message to the customer** stands if you write one, and how much goes back to them
+  or became credit. Without the tick there is no mail, and it is off at first if the reason is fraud. A credit note is mailed
+  in any case.
 - What runs already stays, with its lines on the invoice. **Delete running services too** ends it as well, with
   everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in
   any case.
@@ -370,8 +372,8 @@ accepted already has the same form in its menu, as **Cancel order**.
   registrar refuses that, as the domain is about to come, the order stays as it is, and you are told why.
 - Before you send the form, it says what comes of it: the credit note with its number and amount, invoices that go, and who
   gets a mail.
-- If the provider does not pay back, the order is refused all the same and the money becomes credit. You are told, and can pay
-  it back from the payment.
+- If the provider does not pay back, the order is refused all the same and the money becomes credit, as the mail to the
+  customer says then. You are told, and can pay it back from the payment.
 
 As long as no money went back, nobody got a mail and nothing that ran was ended, this can be undone for some seconds too.
 
@@ -1727,6 +1729,8 @@ nothing that it is for is suspended or deleted. There are three kinds:
 | **Awaited payment** | The day by which the money should have arrived        | Nothing. After that day, all goes on     |
 | **Collection**      | No end, until you choose **Recall from collection**   | Nothing. The customer can still pay here |
 
+If nothing but the day is another one, **Move due date** in the menu of the invoice asks for no more than that.
+
 You can name the ticket in which this was agreed, which then links to the invoice and back. An internal note is kept
 as a [note](operating.md#notes) about the invoice. With **Send email to** the customer hears of it as well: the new day, the
 day until which you wait, or that somebody else collects the debt. Before you press the button, the form says on which day
@@ -2303,8 +2307,8 @@ and asks the provider for the refund. If the provider rejects it, the credit is 
 [payout to a bank account](#payouts-to-a-bank-account).
 
 All of this is on one page, which **Correct** on the page of the invoice opens: **Reduce** issues a credit note over the
-amounts that you write beside its lines, **Charge more** a debit note, **Replace** another invoice, and **Cancel** a credit
-note over all of it.
+amounts that you write beside its lines, **Charge more** a debit note, **Replace** another invoice, and **Cancel
+invoice** a credit note over all of it.
 
 To cancel, and to take back lines for a service or a domain, you choose what becomes of the time that the lines were for: **Invoice again**, because otherwise nobody would ever pay for it, or **Free of charge**. If an order still
 waits for the invoice that you cancel, **Cancel order** is chosen at first: what was never set up goes with the invoice, and
@@ -2318,8 +2322,8 @@ a credit note, and pays the new one with what was paid for the old one. Services
 then on. Other details than those of the customer are on this invoice alone, so change the account as well if they are to stay.
 A tax ID that was not confirmed for the customer takes no taxes off.
 
-Only the day until which an invoice can be paid is yours to change without a document: **Put on hold** with **Later due
-date** sets a later one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
+Only the day until which an invoice can be paid is yours to change without a document: **Move due date** sets a later
+one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
 
 ### When a customer objects
 

@@ -654,7 +654,17 @@ export const StaffRoute = Route.union({
     params: { id: InvoiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["edit", "collect", "payment", "hold", "way", "remind", ...CorrectionKind.literals, "split"]),
+        Schema.Literals([
+          "edit",
+          "collect",
+          "payment",
+          "defer",
+          "hold",
+          "way",
+          "remind",
+          ...CorrectionKind.literals,
+          "split",
+        ]),
       ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),

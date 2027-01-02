@@ -65,7 +65,18 @@ export const Consequences = <M>(
       end: format.money(to),
     }),
     Splittable: ({ until }): Effect => ({ icon: "undo", name: own.splittable, end: format.day(until) }),
-    Bill: ({ customer, of }): Effect => ({ icon: "invoice", name: own.bill(customer.name), end: format.money(of) }),
+    Bill: ({ credit, customer, of }): Effect => ({
+      icon: "invoice",
+      ...(credit.amount === 0
+        ? { name: own.bill(customer.name), end: format.money(of) }
+        : {
+            name: own.billFromCredit(customer.name, format.money(credit)),
+            end: own.billLeft(
+              format.money(of),
+              format.money({ ...of, amount: Amount.subtract(of.amount, credit.amount) }),
+            ),
+          }),
+    }),
     CreditNote: ({ number, of }): Effect => ({
       icon: "undo",
       name: own.creditNote(number),

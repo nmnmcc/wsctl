@@ -7,6 +7,7 @@ import { ExpiryMessage, kinds, Purpose } from "#domain/Message";
 import { countable, facts, keyed, lists, numbers, TemplateName, type Variable, variablesOf } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { setup } from "#localization/catalogs/en/staff/setup";
+import { written } from "#localization/Letters";
 import { check, fill } from "#server/mail/Template";
 import { load } from "#staff/Texts";
 
@@ -70,9 +71,9 @@ describe("The templates of mails", () => {
       );
       for (const fact of said) assert.include(text, marks[fact], at);
       assert.notInclude(text, "{{", at);
-      // Whoever is a customer is greeted. Staff want to see at once what it is about.
+      // Whoever is a customer is greeted, if not by whoever writes. Staff want to see at once what it is about.
       const [begins] = String.split("\n\n")(String.trim(titled(draft.body).body));
-      assert.strictEqual(begins === "{{greeting}}", kinds[name] !== "staff", at);
+      assert.strictEqual(begins === "{{greeting}}", kinds[name] !== "staff" && !Array.contains(written, name), at);
       assert.notInclude(text, marks.signature, at);
     }
   });

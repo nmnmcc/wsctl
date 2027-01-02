@@ -237,6 +237,7 @@ export const letters: Language.LetterWords = {
     commission: "Comisión",
     commissionFor: "Se aplica a",
     credit: "Saldo nuevo",
+    credited: "Añadido al saldo",
     customer: "Cliente",
     dated: "Fecha",
     deletedOn: "Eliminación de los datos",

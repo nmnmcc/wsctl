@@ -2,10 +2,11 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, OrderId, ServiceId } from "#domain/Ids";
 import type { DecidedChange } from "#domain/Upgrades";
 import { inquiry, known, ofAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as OrderStates from "#server/OrderStates";
 import * as ServiceChanges from "#server/ServiceChanges";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
@@ -60,6 +61,8 @@ const onlyAddonOf = (id: ServiceId) =>
 const orderOf = (customerId: CustomerId, id: Parameters<typeof Orders.find>[0]) =>
   inquiry(ofAccount(customerId)(known(Orders.find(id))));
 
+const stateOf = (id: OrderId) => inquiry(OrderStates.stateOf(id));
+
 const share = (price: number) => Math.round((price * 16) / 31);
 
 layer(World.layer, { buildPerTest: true })("Changes of a service with add-ons", (test) => {
@@ -89,6 +92,11 @@ layer(World.layer, { buildPerTest: true })("Changes of a service with add-ons", 
       World.isWith(invoice, { total, status: "unpaid", dueOn: "2025-02-13" });
       World.isWith(yield* World.serviceNow(service.id), { productId: small });
       World.isWith(yield* orderOf(id, invoice.order), { status: "pending", total });
+      assert.strictEqual(
+        yield* stateOf(invoice.order),
+        "unpaid",
+        "it is accepted by its payment, and nobody has to look",
+      );
       const added = yield* onlyAddonOf(service.id);
       World.isWith(added, { productId: backups, status: "pending", orderId: invoice.order });
 
@@ -101,6 +109,7 @@ layer(World.layer, { buildPerTest: true })("Changes of a service with add-ons", 
         recurringAmount: 300,
       });
       World.isWith(yield* orderOf(id, invoice.order), { status: "active" });
+      assert.strictEqual(yield* stateOf(invoice.order), "active");
     }),
   );
 

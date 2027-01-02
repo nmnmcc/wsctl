@@ -30,7 +30,6 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
 import type * as Invoices from "./Invoices.ts";
-import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, inPart, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
@@ -386,17 +385,6 @@ const refusePasswords = Effect.fnUntraced(function* (products: HeldOrder["produc
   return undefined;
 });
 
-/**
- * Confirms an order that comes of a quote to whoever can withdraw from it. The mail about the quote says nothing of that
- * right, which its customer keeps with this one.
- */
-export const confirmRight = ({
-  customerId,
-  id,
-  withdrawal,
-}: Pick<typeof tables.orders.$inferSelect, "customerId" | "id" | "withdrawal">) =>
-  withdrawal === null ? Effect.void : mailCustomer(customerId, { _tag: "OrderConfirmation", orderId: id });
-
 /** Places an order that was held, whose invoice the customer pays as they like. Whether they may order now is asked before. */
 export const place = Effect.fn("HeldOrders.place")(function* (
   { discount, isByStaff, ...order }: HeldOrder,
@@ -420,13 +408,12 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   );
   // A registry may want more for a name by now, and a product may be billed until a fixed day.
   if (changesByDay(priced, buyer)) return yield* Ledger.refuse("price_changed");
-  const entered = yield* Orders.enter(priced, {
+  return yield* Orders.enter(priced, {
     ...Struct.pick(order, ["link", "notes", "referrer", "registrant"]),
     ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
     gateway: null,
+    // The mail about the quote says it.
     isConfirmed: false,
     bill: { ...bill, due: yield* TimeToPay.forOrder(null) },
   });
-  yield* confirmRight(entered.order);
-  return entered;
 });

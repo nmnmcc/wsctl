@@ -239,6 +239,7 @@ export const letters: LetterWords = {
     commission: "報酬",
     commissionFor: "対象",
     credit: "現在の残高",
+    credited: "残高に加算",
     customer: "顧客",
     dated: "日付",
     deletedOn: "データの削除日",

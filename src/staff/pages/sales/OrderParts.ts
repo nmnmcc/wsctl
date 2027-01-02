@@ -290,23 +290,21 @@ export const Items = <M>(h: Html.H<M>, reads: Reads, order: StaffOrderView, name
     ...some((item) => Array.isReadonlyArrayNonEmpty(failuresOf(item)), {
       name: words.messages.common.error,
       cell: (row, item) =>
-        row.div
-          .class("stack stack-s")
-          .children(
-            ...Array.map(failuresOf(item), ({ id, nextAt, task, tries, trouble }) =>
+        row.div.class("stack stack-s").children(
+          ...Array.map(failuresOf(item), ({ id, nextAt, task, tries, trouble }) =>
+            row.div.key(id).children(
+              // What is set up says so itself. Of anything else it has to be said what was to be done.
+              !isBeginning(task) && row.strong(words.messages.vocabulary.task[task]),
+              TroubleText(row, { texts, words }, trouble, task),
               row.div
-                .key(id)
+                .class("faint small")
                 .children(
-                  TroubleText(row, { texts, words }, trouble, task),
-                  row.div
-                    .class("faint small")
-                    .children(
-                      own.attempts(words.format.count(tries)),
-                      nextAt !== null && [" · ", words.messages.common.about(nextTry, words.format.instant(nextAt))],
-                    ),
+                  own.attempts(words.format.count(tries)),
+                  nextAt !== null && [" · ", words.messages.common.about(nextTry, words.format.instant(nextAt))],
                 ),
             ),
           ),
+        ),
     }),
     Array.some(items, ({ recurring }) => recurring !== null)
       ? {

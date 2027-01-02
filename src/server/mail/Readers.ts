@@ -26,9 +26,9 @@ import {
   mayKnow,
   nobody,
   ofContact,
+  ofAccount,
   ofCustomer,
   ofOwner,
-  ofUntold,
   ownerOf,
   type Reader,
   type Reading,
@@ -379,10 +379,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   const account = accountIn(recipient);
   if (account !== null && !(yield* isAboutOwn(message, account))) return nobody;
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
-    Customer: ({ id }) =>
-      message._tag === "InvoiceCreated" && message.confirmed !== undefined
-        ? ofUntold(id, message, message.confirmed)
-        : ofCustomer(id, message),
+    Customer: ({ id }) => ofAccount(id, message),
     Owner: ({ customerId }) => ofOwner(customerId),
     Chosen: (chosen) => ofChosen(chosen, message),
     Again: (again) => ofAgain(again, message),

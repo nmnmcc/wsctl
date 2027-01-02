@@ -39,6 +39,7 @@ export const billing: StaffTexts["billing"] = {
   },
   holding: {
     title: "Zurückstellen",
+    defer: "Fälligkeit verschieben",
     kind: "Art",
     until: { Later: "Neues Fälligkeitsdatum", Payment: "Abwarten bis" },
     hint: {

@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Ref, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, flow, Ref, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -20,6 +20,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import * as InvoiceList from "#server/InvoiceList";
+import * as Ledger from "#server/Ledger";
 import { first, inquiry, known, ofAccount, operation, withAccount } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as OrderList from "#server/OrderList";
@@ -574,6 +575,30 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
 
       yield* World.pay(invoice, "change");
       assert.isNull(yield* viewed);
+    }),
+  );
+
+  test.effect("say before what is invoiced, and how much of that the credit pays", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      const change = yield* changeOf(service.id, { productId: big });
+      const billOf = Effect.map(
+        foreseen([id], withAccount(id)(Upgrades.decide(service.id, { ...change, starts: "paid" }))),
+        flow(
+          Array.filter(Consequence.guards.Bill),
+          Array.map(({ credit, of }) => [of.amount, credit.amount]),
+        ),
+      );
+      const give = (amount: number) =>
+        World.onAccount(id, Ledger.grant(Amount.Amount.make(amount), { _tag: "Adjusted", note: "" }));
+      const total = 4000 - 1000;
+      assert.deepStrictEqual(yield* billOf, [[total, 0]]);
+      yield* give(500);
+      assert.deepStrictEqual(yield* billOf, [[total, 500]]);
+      yield* give(5000);
+      assert.deepStrictEqual(yield* billOf, [[total, total]], "what the credit pays at once is an invoice as well");
     }),
   );
 

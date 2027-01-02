@@ -3,18 +3,22 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
+import { Consequence } from "#domain/Consequences";
 import type { CustomerId } from "#domain/Ids";
 import type { Message } from "#domain/Message";
 import { Email } from "#domain/Text";
+import { foreseen } from "#server/Consequences";
 import * as Ledger from "#server/Ledger";
 import { Enclosures } from "#server/mail/Enclosures";
 import { operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
+import * as ServiceChanges from "#server/ServiceChanges";
 import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
 const payers = Email.make("buchhaltung@example.com");
@@ -32,13 +36,14 @@ const enclosed = ({ _tag }: Message) =>
 const send = Effect.provideService(Post.send, Enclosures, enclosed);
 
 /** An account with somebody for the money and somebody for the machines, which pays from its bank. */
-const account = Effect.gen(function* () {
+const accountWith = Effect.fnUntraced(function* (values: Parameters<typeof World.addCustomer>[1]) {
   yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: World.bankAccount });
-  const customer = yield* World.addCustomer("Asha Rao");
+  const customer = yield* World.addCustomer("Asha Rao", values);
   yield* Desk.addContact(customer.id, { email: payers, name: "Kim", copies: ["invoice"] });
   yield* Desk.addContact(customer.id, { email: makers, name: "Jo", copies: ["product"] });
   return customer;
 });
+const account = accountWith({});
 
 const order = (id: CustomerId) =>
   Effect.gen(function* () {
@@ -96,6 +101,37 @@ layer(Post.layer, { buildPerTest: true })("Whoever has ordered something", (test
       ])
         assert.include(text, said);
       assert.include((yield* Post.letterTo(payers)).text, reference);
+    }),
+  );
+
+  test.effect("gets one mail as well for a change that staff make, from which they can withdraw", () =>
+    Effect.gen(function* () {
+      const { email, id } = yield* accountWith({ address: addressIn("DE") });
+      yield* World.setRules({ withdrawals: [{ countries: ["EU"], days: 14, text: {} }] });
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const big = yield* World.addProduct({ prices: { monthly: 4000 } });
+      yield* World.makeExchangeable(small, big);
+      const service = yield* World.running(id, small);
+      const backups = yield* World.addAddon(small, 300, 0);
+      const change = { cycle: "monthly", quantity: 1, choices: [], starts: "paid" } as const;
+      const changes = [
+        { ...change, productId: big, addons: [] },
+        { ...change, productId: small, addons: [{ productId: backups, quantity: 1 }] },
+      ];
+      for (const wanted of changes) {
+        yield* send;
+        yield* Post.clear;
+        const made = World.onAccount(id, ServiceChanges.decide(service.id, wanted));
+        const mails = Array.filter(yield* foreseen([id], made), Consequence.guards.Mails);
+        assert.deepStrictEqual(mails, [{ _tag: "Mails", count: 2 }], "one is for who pays");
+        yield* made;
+        yield* send;
+        assert.sameDeepMembers(Array.map(yield* got, Struct.pick(["about", "recipient"])), [
+          { recipient: email, about: "Order" },
+          { recipient: payers, about: "Invoice" },
+          { recipient: makers, about: "Order" },
+        ]);
+      }
     }),
   );
 

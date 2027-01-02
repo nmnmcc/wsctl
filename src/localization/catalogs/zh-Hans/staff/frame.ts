@@ -20,6 +20,8 @@ export const frame: StaffTexts["frame"] = {
     uncharged: "取消自动扣款",
     splittable: "可拆分至",
     bill: (customer: string) => `新账单，${customer}`,
+    billFromCredit: (customer: string, credit: string) => `新账单，${customer}，余额抵扣 ${credit}`,
+    billLeft: (total: string, left: string) => `${total}，待付 ${left}`,
     creditNote: (number: string) => `贷项通知单 ${number}`,
     invoices: "账单变动",
     proposals: "已提出的收费工作将删除",

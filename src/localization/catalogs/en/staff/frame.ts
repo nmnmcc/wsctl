@@ -19,6 +19,8 @@ export const frame = {
     uncharged: "Automatic charge cancelled",
     splittable: "Can be split again until",
     bill: (customer: string) => `New invoice for ${customer}`,
+    billFromCredit: (customer: string, credit: string) => `New invoice for ${customer}, ${credit} from credit`,
+    billLeft: (total: string, left: string) => `${total}, ${left} to pay`,
     creditNote: (number: string) => `Credit note ${number}`,
     invoices: "Changes to invoices",
     proposals: "Proposed paid work deleted",
