@@ -2,7 +2,17 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { BackupPlan, BackupRun, BackupView, CopyName, CopyView, Target } from "../Backups.ts";
+import {
+  BackupPlan,
+  BackupRun,
+  BackupView,
+  CopyName,
+  CopyView,
+  Recipient,
+  SealChallenge,
+  SealProof,
+  Target,
+} from "../Backups.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BackupRunId } from "../Ids.ts";
 import { inParts, Page } from "../Page.ts";
@@ -30,6 +40,29 @@ export class BackupsApi extends HttpApiGroup.make("backups")
       .middleware(Confirmed),
     /** Makes a new key with which wsctl signs in to an SFTP server, and answers the line that the server has to know. */
     HttpApiEndpoint.post("makeBackupKey", "/backups/key", { success: Schema.String, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
+    /**
+     * Seals a short text for a public key of `age`. Whoever has the private key opens it, such as with
+     * `age --decrypt --identity backup-key.txt`, and has backups sealed for that key with the answer, within a day.
+     */
+    HttpApiEndpoint.post("challengeSeal", "/backups/seal/challenge", {
+      payload: Schema.Struct({ recipient: Recipient }),
+      success: SealChallenge,
+      error,
+    })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
+    /**
+     * Has each backup from now on sealed for a public key, once the answer to a challenge shows that somebody has the private
+     * one, which wsctl never learns. There is no other way to have them sealed, as nobody could be sure to open them. For the
+     * key that is in use already, it says that somebody still has it.
+     */
+    HttpApiEndpoint.put("sealBackups", "/backups/seal", { payload: SealProof, error })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
+    /** Leaves backups unsealed from now on. Those that are there still need the private key. */
+    HttpApiEndpoint.delete("unsealBackups", "/backups/seal", { error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
     /**

@@ -9,7 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "正常",
     check: {
       WorkPaused: "バックグラウンド処理",
-      RestoreFailed: "復元テスト",
+      RestoreFailed: "復元テスト（データベースとファイル）",
       BackupDirectoryClosed: "バックアップ用ディレクトリ",
       SecretsLost: "保存された秘密情報の鍵",
       KeyReplaced: "保存された秘密情報の古い鍵",
@@ -154,6 +154,7 @@ export const health: StaffTexts["health"] = {
     jobs: "待機中の処理",
     lastBackup: "最後のバックアップ",
     noBackup: "完了したものはまだありません",
+    backupKey: "バックアップの秘密鍵の確認",
     planBackups: "バックアップを設定",
     lastUpdate: "最後の更新",
     fromTo: (from: string | null, to: string) => (from === null ? `${to} のプラグイン` : `${from} から ${to} へ`),

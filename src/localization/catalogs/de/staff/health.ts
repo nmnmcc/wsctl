@@ -9,7 +9,7 @@ export const health: StaffTexts["health"] = {
     fine: "In Ordnung",
     check: {
       WorkPaused: "Arbeit im Hintergrund",
-      RestoreFailed: "Tests der Wiederherstellung",
+      RestoreFailed: "Tests der Wiederherstellung (Datenbank und Dateien)",
       BackupDirectoryClosed: "Verzeichnis für Backups",
       SecretsLost: "Schlüssel der hinterlegten Geheimnisse",
       KeyReplaced: "Alter Schlüssel der hinterlegten Geheimnisse",
@@ -194,6 +194,7 @@ export const health: StaffTexts["health"] = {
     jobs: "Wartende Aufgaben",
     lastBackup: "Letzte Sicherung",
     noBackup: "Noch keine abgeschlossen",
+    backupKey: "Privater Schlüssel der Sicherungen bestätigt",
     planBackups: "Sicherungen einrichten",
     lastUpdate: "Letzte Aktualisierung",
     fromTo: (from: string | null, to: string) =>

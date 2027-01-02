@@ -151,6 +151,8 @@ export const rule: Messages["rule"] = {
   backup_directory_missing: "服务器上未设置 WSCTL_BACKUP_DIR",
   sftp_key_missing: "缺少 wsctl 的密钥",
   recipient_unfit: "公钥无效",
+  seal_unproven: "响应有误或已超过一天",
+  private_key_wrong: "私钥有误，或属于其他密钥对",
   work_paused: "恢复备份后工作已暂停",
   delivery_server_missing: "没有用于报表的 SFTP 服务器",
   canned_reply_in_use: "有规则或计划操作会发送此预设回复",

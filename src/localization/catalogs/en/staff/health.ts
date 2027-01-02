@@ -9,7 +9,7 @@ export const health = {
     fine: "OK",
     check: {
       WorkPaused: "Background work",
-      RestoreFailed: "Restore tests",
+      RestoreFailed: "Restore tests (database and files)",
       BackupDirectoryClosed: "Directory for backups",
       SecretsLost: "Key of the stored secrets",
       KeyReplaced: "Old key of the stored secrets",
@@ -185,6 +185,7 @@ export const health = {
     jobs: "Waiting jobs",
     lastBackup: "Last backup",
     noBackup: "None finished yet",
+    backupKey: "Private key of the backups confirmed",
     planBackups: "Set up backups",
     lastUpdate: "Last update",
     fromTo: (from: string | null, to: string) => (from === null ? `the plugins of ${to}` : `from ${from} to ${to}`),
