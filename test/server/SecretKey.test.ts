@@ -156,7 +156,7 @@ layer(services, { buildPerTest: true })("Without the key of its secrets", (test)
         name: "stripe",
         enabled: true,
         settings: {
-          secretKey: Redacted.make("sk"),
+          restrictedKey: Redacted.make("rk_test"),
           webhookSecret: Redacted.make("whsec"),
           keepMethods: true,
           publishableKey: "",

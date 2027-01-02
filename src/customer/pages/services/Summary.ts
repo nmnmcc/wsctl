@@ -176,10 +176,16 @@ export const Summary = Html.component({
                 ? LeadHome(h, {
                     props: { ...Struct.pick(registration, ["id", "name"]), address: addressOf(service) },
                   })
-                : rights.signsIn &&
-                  OpenPanel(h, {
-                    props: { entrance: { id }, to: null, label: texts.services.panel.open, look: "main" },
-                  });
+                : rights.certificate
+                  ? LinkButton(h, {
+                      label: texts.services.parts.certificate,
+                      href: hrefOf(service, "certificate"),
+                      look: "main",
+                    })
+                  : rights.signsIn &&
+                    OpenPanel(h, {
+                      props: { entrance: { id }, to: null, label: texts.services.panel.open, look: "main" },
+                    });
 
       /** What can be done to a machine as it is now, as far as that is known. */
       const actions = Array.filter(

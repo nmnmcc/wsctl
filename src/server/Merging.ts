@@ -642,7 +642,11 @@ const bringAffiliate = Effect.fnUntraced(function* (mergerId: MergerId, mergedId
     { discard: true },
   );
   const one = eq(affiliates.id, into.id);
-  const both = { gift: Amount.sum(into.gift, from.gift), billing: into.billing ?? from.billing };
+  const both = {
+    gift: Amount.sum(into.gift, from.gift),
+    carried: Amount.sum(into.carried, from.carried),
+    billing: into.billing ?? from.billing,
+  };
   yield* noting(mergerId, affiliates, one, writer.update(affiliates).set(both).where(one));
   yield* putAside(mergerId, affiliateVisits, eq(affiliateVisits.affiliateId, from.id));
   yield* putAside(mergerId, affiliateTerms, eq(affiliateTerms.affiliateId, from.id));

@@ -100,6 +100,12 @@ export class GetCatalogChoices extends UiHttpApi.QueryService<GetCatalogChoices>
   endpoint: "choices",
 }) {}
 
+/** What the suppliers of certificates sell. They are asked each time, so nothing waits for them. */
+export class ListCertificateOffers extends UiHttpApi.QueryService<ListCertificateOffers>()(
+  "staff/ListCertificateOffers",
+  { ...queries, group: "catalog", endpoint: "certificateOffers" },
+) {}
+
 /** The products with the groups that they stand in, as both are listed. */
 export interface Shelves {
   readonly groups: ReadonlyArray<ProductGroupEntry>;

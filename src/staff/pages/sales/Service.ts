@@ -51,6 +51,7 @@ import { Recurring } from "./Recurring.ts";
 import { GetRelocation, RelocationNotice } from "./Relocating.ts";
 import { ServiceAccount } from "./ServiceAccount.ts";
 import { ServiceAddresses } from "./ServiceAddresses.ts";
+import { ServiceCertificate } from "./ServiceCertificate.ts";
 import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
@@ -416,6 +417,7 @@ export const Service = Html.component({
                 (abilities.machine || Array.isReadonlyArrayNonEmpty(abilities.actions)) &&
                   Machine(h, { props: { service, abilities, title } }),
                 ServiceContents(h, h.reads, service, course),
+                ServiceCertificate(h, { props: { id } }),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
                 ServiceAddresses(h, {
                   props: {

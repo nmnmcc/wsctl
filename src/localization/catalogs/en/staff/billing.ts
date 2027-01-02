@@ -1,6 +1,7 @@
 import type { BankEntryState, StatementColumn } from "#domain/BankEntries";
 import type { BillableShelf, Step } from "#domain/Billables";
 import type { DebitFileState, DebitReturn, DebitState } from "#domain/Debits";
+import type { PaymentStanding } from "#domain/PaymentLookup";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
 
@@ -153,6 +154,21 @@ export const billing = {
     charged: "Tax charged",
     told: "Tax per service",
   },
+  expenses: {
+    search: "Supplier, purpose or reference",
+    purpose: "Purpose",
+    reference: "Invoice number or reference",
+    amount: "Amount with tax",
+    amountHint: "Negative for a refund",
+    tax: "Deductible tax in it",
+    accountHint: "Empty: account for other expenses",
+    again: "Enter again",
+    edit: "Edit expense",
+    entered: "Date of entry",
+    pays: "Pays",
+    enter: "Enter as expense",
+    done: "Entered as expense",
+  },
   suppliers: {
     search: "Number, supplier or tax ID",
     empty: "No supplier has sent an e-invoice yet",
@@ -223,6 +239,7 @@ export const billing = {
   },
   billables: {
     edit: "Edit billable item",
+    doneOn: "Done on",
     worth: "Price",
     fixed: "Fixed amount",
     byHours: "By the hour",
@@ -291,6 +308,22 @@ export const billing = {
     for: "For",
     sums: "Total",
     net: "Net",
+  },
+  lookup: {
+    reference: "Reference at the provider",
+    standings: {
+      paid: "Paid",
+      pending: "Pending",
+      failed: "Failed",
+      unfinished: "Not finished",
+      foreign: "Not from wsctl",
+    } satisfies Readonly<Record<PaymentStanding, string>>,
+    /** Of a payment that was not started in wsctl. */
+    foreign: "Not started here, so it can only be recorded manually",
+    /** Something that the provider has, and the books have not. */
+    missing: "Not recorded",
+    record: "Record now",
+    none: "No payment provider can look up payments",
   },
   debits: {
     none: "No direct debits",
@@ -428,8 +461,10 @@ export const billing = {
     startedBy: "Started by",
     automatic: "Automatic charge",
     refundable: "Refundable",
-    /** A payment of which a part went back. */
-    returned: (amount: string) => `${amount} refunded`,
+    /** A payment of which a part was paid back. */
+    refundedPart: (amount: string) => `${amount} refunded`,
+    /** A payment of which a part was taken out of the books. */
+    struckPart: (amount: string) => `${amount} reversed`,
     processor: "Payment provider",
     struck: "Reversed",
     strikeQuestion: (reference: string) => `Reverse ${reference}`,
@@ -540,6 +575,7 @@ export const billing = {
     recurring: "Also for renewals",
     earnedBy: "Applies to",
     gift: "Joining bonus",
+    carried: "Carried over",
     edit: "Edit commission",
     editHint: "From the next payment on",
     commissions: "Commissions",
@@ -666,9 +702,9 @@ export const billing = {
     stays: "Payment stays in the books",
     outcome: {
       won: "Payment kept",
-      takenBack: "Payment reversed; its invoices are unpaid again",
+      takenBack: "Disputed amount reversed; its invoices are unpaid again",
       refunded: "Refund by the payment provider recorded",
-      left: "Payment not reversed, as only a part was disputed, refunded before or is spent as credit",
+      left: "Payment not reversed, as too little is left of it after refunds, or it is spent as credit",
     },
     files: "Files",
     addFile: "Add file",

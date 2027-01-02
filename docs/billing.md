@@ -166,6 +166,16 @@ What MaxMind learns: the number, the time and the sum of the order, the IP addre
 domain of the email address and an MD5 hash of all of it, and whether it is confirmed. It learns neither the name of the
 customer nor what they ordered. Your privacy notice has to say so.
 
+MaxMind also has [rules for what you do](https://www.maxmind.com/en/minfraud-service-terms-of-use) with minFraud:
+
+- **Tell nobody what it said of an order**, neither whoever has placed it nor anybody else. For MaxMind that is a material
+  breach. The pages and the mails for customers never have the score or its reasons, nor has the copy of their data that they load
+  themselves. Think of it before you have a [notification](notifications.md) about **Order checked for fraud** sent to somebody else.
+- **The law comes first.** By its [agreement about personal data](https://www.maxmind.com/data-processing-addendum.pdf) you can
+  answer whoever has a right to what you keep about them, such as by the GDPR. So you can add **Fraud checks of orders** to a [copy of
+  the data](security.md#what-customers-can-do-themselves), but it is never ticked by itself.
+- **Send it no made-up orders**, except to try whether it works.
+
 > **This was never tried with a real MaxMind.** It is written from the public reference of its API.
 
 ### What customers see after ordering
@@ -723,6 +733,21 @@ spreadsheet of the items that the list has. Each item has a plan:
 - **Repeatedly** has it invoiced again every so many days, weeks, months or years, without an end or as often as you
   say.
 
+**Done on** is the day of the work. The invoice says it before the words, and [e-invoices](#e-invoices)
+have it as the time of the line. What is invoiced repeatedly has none.
+
+**Enter hours**, beside the button for a new item and in the menu of the customer, is for the hours of a week, or of any other
+days: a line for each with its day, what was done, the hours and the rate, up to 100 of them. Another line begins with the day
+and the rate of the one before. Below stand the hours and what they come to. Each line becomes an item of its own, and all of
+them get the same taxes and the same plan.
+
+The form proposes what an hour costs this customer: the rate that is agreed with the customer, which stands under **Details** on their page;
+without one that of their [group](#customer-groups); and without that the one for everybody under **Settings → Invoices**. The
+last two are in your currency, and are converted for customers who pay in another one. The same rate holds for the hours of
+[projects](projects.md#what-a-project-costs) and for work that you [bill from a ticket](support.md#billing-from-a-ticket). Whatever is
+proposed can be changed, and what was entered already stays as it is when a rate changes. If the customer gets another currency,
+the rate that is agreed with them is gone, as it says nothing in the new one.
+
 With a day of its own you also say how many days the customer has to pay, and whether they get a mail about the invoice. What
 is invoiced on the same day comes on one invoice: it is due on the earliest of these days, and is mailed if anything on it is to
 be. Anything else is due after 14 days.
@@ -892,7 +917,7 @@ the tax that it says is zero.
 A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it
 sells enough there. **Add EU rules** in **Settings → Taxes** adds a rule on the first level for every member state that
 has none for the whole country. The rates come from TEDB, the database in which the European Commission publishes what
-the states report. Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
+the states report, under the licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spain gets rules of 0 % for the Canary Islands, Ceuta and Melilla as well, which are outside of the
 common tax area. The list shows your own country and those where you have customers, and has all others of the union in one row,
 which opens and closes. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
 the **Rate of each country**, and all of the rules get it.
@@ -913,6 +938,13 @@ wsctl goes on asking for some hours. Then it shows that in **Operations → Stat
 Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
 Azores. If you sell there, add rules with a fixed rate.
 
+An invoice names the number under which you pay the tax that it charges. That is your **Tax number** in **Settings → Company
+details**, unless you enter others there as **Tax numbers in other countries**, for where you are registered as well: an invoice
+with the tax of one of these countries names the number of there. If you are in one member state and charge the tax of another
+without such a number, the invoice and its credit notes say that you declare it through the one-stop shop. A company from outside the European
+Union enters the number that the shop has given to it, which begins with `EU`, for **European Union, one-stop shop**. Whose tax it is
+says the rule: that of the country whose published rate it has, or else that of the country that it is for.
+
 Two reports are for what you have to declare. Both begin with this quarter, and **Custom period** has any other time.
 **Taxes by country** has the taxable amount and the tax for each country and rate, for the one-stop shop of the European
 Union, and **Reverse charge** has the companies that owed the tax themselves, by their VAT number, for the recapitulative
@@ -926,12 +958,21 @@ of these are true:
 
 - Taxes are charged, and the settings have the address of your company.
 - The address of the customer is in another country than yours.
-- A tax authority has confirmed their VAT number, and the number is not one of your country.
+- A tax authority has confirmed their VAT number, the number is one of the country of their address, and that country is not Switzerland.
+
+The numbers of companies are public, so one from elsewhere proves nothing: a customer with an address in France and a Spanish number
+pays the tax of France. The same holds for a company that has a number only in another country than the one it is in, such as one in Monaco
+with a French number. If you have convinced yourself that somebody like that owes the tax themselves, switch on **Tax-exempt** under
+[**Terms**](#terms-for-one-customer) on their page. Their invoices then have no tax and do not say why, which a
+[custom field that is printed](#custom-fields-on-invoices) can do.
+
+Switzerland has a seller from abroad who is registered there charge its tax to companies as well, so a rule for Switzerland counts for everybody there.
+If you have no such rule, nobody there is charged anything.
 
 wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
-customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
-get a mail. No customer is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
+customer sees in the account and at the checkout what is known about the number, as far as it decides about their taxes. If an authority does not know it and
+they pay taxes for that reason, they get a mail. No customer is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
 in **Operations → Status → Health**, and asks again with the next daily work.
 
 Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the
@@ -1015,7 +1056,7 @@ spreadsheet of what the list has just then.
 
 The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
 the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, with
-which payout Stripe or GoCardless sent it to your bank, and the day on which it arrived there, if you [read in what your bank
+which payout Stripe, GoCardless, Square or Razorpay sent it to your bank, and the day on which it arrived there, if you [read in what your bank
 tells of](#transfers-that-your-bank-tells-of). A payout has the money of many payments, so its amount is that of all of them.
 **For** has the invoices that got something of it, with what is on them, and what became credit. **Receipt** is a PDF for
 the customer, in their language, which says the same without the fee. The note beside it is for your staff alone, and is
@@ -1229,9 +1270,9 @@ in another way while it waits. An account cannot be erased while a payout waits.
 
 ### Kept payment methods
 
-Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
-PayPal, and never at wsctl. Only the mandates for [debits through your own
-bank](integrations.md#sepa-debits-through-your-own-bank) are kept here. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
+Cards and bank accounts are kept at Stripe, Authorize.net, Adyen and Square, mandates at GoCardless, Mollie and Razorpay, and PayPal
+accounts at PayPal, and never at wsctl. Only the mandates for [debits through your own
+bank](integrations.md#sepa-debits-through-your-own-bank) are kept here. All but GoCardless keep them only if **Keep payment methods for
 renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add** on their page of
 payment methods, where they also choose its name, its place among the others and its address. While nothing keeps payment
 methods, customers do not have this page in their navigation, and it says that each invoice is paid by itself.
@@ -1329,6 +1370,22 @@ pay through the one of the invoice.
 A provider that is switched off is as if none had been chosen: customers pay the invoices of its services through any other,
 and what is kept with it is charged no more, but another kept payment method is.
 
+#### Leaving a payment provider
+
+The page of a provider under **Connections** counts what depends on it: services, domains, drafts and unpaid invoices that are paid
+through it, customers who prefer it, and customers with a kept payment method there. **Replace provider** ends that in one step:
+
+- The provider is switched off. Payments under way still arrive, and [refunds](#refunds) of what was paid through it still work, as long as you have the
+  account there.
+- All of these are paid through the provider that you choose in its place, or, if you choose none, as each customer likes. Where the
+  new one does not take the currency of a customer, it is as if none had been chosen.
+- Customers who have a payment method kept there and at no other provider can be asked for a new one in an email. That is offered if another provider in use keeps
+  payment methods for renewals.
+
+What is kept at the former provider stays there, in case you switch it on again, until you or the customer remove it. wsctl does not
+move cards from one provider to another: no provider gives their numbers to anybody but another provider. Each customer concerned
+has an entry in the log.
+
 ### How customers see the ways to pay
 
 **Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Drag them into
@@ -1382,7 +1439,7 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 ### Payments that take some days
 
-A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, it knows of [its
+A bank debit or a transfer is under way for days. Payment providers tell wsctl when one begins, it knows of [its
 own debits](#debits-through-your-own-bank) anyway, and
 the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
 Billing flow** says. For a payment that only you know of, staff [put the invoice on hold](#invoices-on-hold). A customer who pays by bank transfer
@@ -1470,7 +1527,7 @@ account is from this customer, whatever the name of the account is. Several paym
 Money that is from no customer, such as a refund from the tax office, is out of the way with **Ignore**, and comes back with
 **Reopen**. A matched payment leads to its page. If it is taken out of the books there, the money waits here again.
 
-Stripe and GoCardless send you the money of many payments at once, and wsctl asks them every day what they have sent. With
+Stripe, GoCardless, Square and Razorpay send you the money of many payments at once, and wsctl asks them every day what they have sent. With
 automatic matching, such a payout is recognized when it arrives: the amount is the same, the day is near the one that the
 provider told, and the text has what the provider lets the bank write. It is then no payment of a customer, stands under **Matched**
 with its number, and is on the page of each of its payments. If two could be meant, it waits for you as any other. If it was
@@ -1867,7 +1924,7 @@ registry would let the name go today.
 
 Whoever wants a name that somebody has presses **Notify when available** there. The [daily work](operating.md#the-daily-work) asks for
 it once a day, and on the first day on which it is free the account gets a mail with the way to the order. It is the only one:
-the name is not watched any more then. What an account watches stands above the prices in **Domains**. There can be 50 names, with
+the name is not watched any more then. wsctl never orders it by itself, which registrars such as Namecheap do not allow. What an account watches stands above the prices in **Domains**. There can be 50 names, with
 extensions that are on sale, and people who have [not confirmed their address](security.md#whose-an-address-is) cannot add one.
 
 The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
@@ -1970,7 +2027,7 @@ If you have sent it back at the provider, enter the number that the refund has t
 tells of it.
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
-together. A refund that you make at Stripe, PayPal, Mollie, Authorize.net or GoCardless itself is booked as well, when they tell wsctl. If the payment was
+together. A refund that you make at the provider itself is booked as well, once it tells wsctl. If the payment was
 for several invoices, it comes first from what none of them got, and then from the newest. If the customer has spent the
 credit meanwhile, the difference is noted as written off.
 
@@ -2027,7 +2084,8 @@ the disputes were opened, searched for a reference, a customer or the number of 
   than 50 pages. They stay at wsctl until you send the evidence, and go to the bank together with it.
 - **Give up** ends the dispute at Stripe at once: the customer keeps the money. Before you confirm, the form shows what that
   does to the invoices, and the fee that Stripe keeps.
-- A dispute at PayPal is answered at PayPal. Its page leads there.
+- Disputes at Square and Razorpay are answered and given up in the same way.
+- A dispute at PayPal is answered at PayPal, and one at Adyen at Adyen. Its page leads there.
 
 As long as a dispute is open, the payment, its invoices and its order are marked as **Disputed** and say until when you can answer.
 So does everything that shows the customer beside it, such as a ticket. The forms that give money back warn of it: if the
@@ -2035,16 +2093,20 @@ dispute is lost, the customer would have the money twice.
 
 When a dispute at Stripe is lost, the money has gone back, and wsctl takes the payment out of the books as described above,
 with the fee that Stripe kept for the dispute. The invoices are owed again from that day, the time that they were for is unpaid,
-and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. If part of the
-payment went back before, the customer took back only a part, or has spent the credit that came of the payment, wsctl leaves
-the payment as it is and says so on the dispute; staff decide on the page of the payment. When PayPal decides for the customer, it pays them back with a refund,
-which wsctl books as any other.
+and the services follow your rules for unpaid invoices, so they are suspended unless the customer pays again. When PayPal decides
+for the customer, it pays them back with a refund, which wsctl books as any other.
+
+If the customer disputed only a part of the payment, only that leaves the books, and the rest stays. It is taken first from what
+no invoice got, and then from the newest invoice, which is owed again by that much. Several disputes about one payment each take
+their own part. If less is left of the payment than the customer got back, as you refunded some of it before, or if the customer
+has spent the credit that came of it, wsctl leaves the payment as it is and says so on the dispute; staff decide on the page of the
+payment.
 
 A bank debit that fails days after Stripe or GoCardless said it was paid, or that the customer has their bank call back,
 arrives as a dispute that is lost at once. Banks give no way to answer those. Neither does Mollie for any chargeback: each
 is lost at once, and won if Mollie reverses it.
 
-If a dispute is won after it was lost, the payment is back in the books from that day, and with it what it paid for. An invoice
+If a dispute is won after it was lost, the money is back in the books from that day, and with it what it paid for. An invoice
 that was paid otherwise meanwhile leaves the money as credit. The page of the payment shows both, when it was taken out and
 when it came back.
 
@@ -2217,12 +2279,12 @@ Some buyers need an invoice that their program can read, and many public buyers 
 every invoice, credit note and debit note as EN 16931 describes it, the European standard of e-invoices. An account
 receives its documents in one of four ways:
 
-| Way               | What comes with the PDF                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| PDF only          | Nothing                                                                                                                        |
-| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                        |
-| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                               |
-| Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
+| Way               | What comes with the PDF                                                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PDF only          | Nothing                                                                                                                                                                                 |
+| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                                                                                 |
+| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                                                                                        |
+| Peppol            | The e-invoice as Peppol BIS Billing 3.0 or as the [variant of your country](#variants-of-peppol), delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
 
 Accounts receive what **Invoice format** in **Settings → E-invoices** says, unless they chose for themselves: in
 **Profile** under **Billing details**, or staff for them under **Details** of the customer. Peppol is there to choose once your
@@ -2263,8 +2325,12 @@ which rule, in their language. For an account that receives PDF only, nothing is
 would break a rule of EN 16931 is issued without one, and its invoice page has no XML for it. What wsctl issues by
 itself, such as a renewal, is left out of the daily work and tried again the next day, and **Operations → Status →
 Health** says that some of the work could not be done. wsctl cannot write an e-invoice in a currency with more than
-two decimals, with a second tax, or with lines that are not subject to VAT beside other lines. For those, choose PDF
+two decimals, or with lines that are not subject to VAT beside other lines. For those, choose PDF
 only for the account.
+
+EN 16931 knows one tax, the VAT. Where your [tax rules](#taxes) charge a second one, the e-invoice has the first as its VAT, and
+the second as a charge on the whole document, by its name and with its rate. That is how the standard wants other taxes to
+be told. The sums are those of the PDF.
 
 ### Delivery through Peppol
 
@@ -2280,6 +2346,36 @@ press **Try again**: the same document is sent again, and never twice once it is
 Whoever chose **E-invoices through Peppol** in their profile gets a mail when a document arrives or
 fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
 e-invoice through Peppol changed**.
+
+### Variants of Peppol
+
+Some countries have a variant of Peppol for what their own companies send each other, and who receives there takes no
+other. wsctl writes them where your company and the billing address of the account are in the same one of these places. Everything
+else that goes through Peppol is Peppol BIS Billing 3.0.
+
+| Where                     | The variant | What it needs besides                                                                                                           |
+| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Australia and New Zealand | PINT A-NZ   | The Peppol ID of both sides with their ABN (scheme `0151`) or NZBN (scheme `0088`)                                              |
+| Japan                     | PINT JP     | The registration number for qualified invoices as your tax number, a T and 13 digits                                            |
+| Singapore                 | PINT SG     | Your UEN, in **Settings → Company details** or in your Peppol ID (scheme `0195`), and a street and a postal code for both sides |
+
+- There is such a file in UBL alone, so the document has no **XML (CII)**.
+- If an account pays in another currency than that of your country, the taxes are in both, at the [rate](#several-currencies) of the
+  day. In Singapore the sums are as well. A credit note has the rate of its invoice. Without a rate, nothing is issued.
+- Japan has no credit notes. A credit note is an invoice there on which everything counts less, with the
+  number of the invoice that it is for. What is taxed at a lower rate than most things has a code of its own.
+- In Singapore, all that you do not tax is written as the supply of a company that is not registered for GST, unless you
+  have entered a tax number.
+- None of them has a place for a second tax. Australia and New Zealand have a reverse charge only between both countries, which is
+  an export there. Japan and Singapore have none, and Japan knows no zero rate. Such a document is refused, as one that
+  breaks a rule is.
+
+Your access point has to send the variant. [e-invoice.be](integrations.md#peppol-access-points) sends Peppol BIS Billing 3.0
+alone, so these documents wait until an access point that does is in use, which a [plugin](plugins.md#an-access-point) can bring. Until then, staff
+and the account can download the file.
+
+> **No access point has taken one of these files from wsctl.** They are valid by the schemas of UBL 2.1 and by the
+> rules that OpenPeppol publishes for each variant. How an access point answers is not tried.
 
 ### National invoice systems
 
@@ -2342,9 +2438,36 @@ a single one, also to another address and once more. A [notification](notificati
 received**.
 
 - wsctl shows what the access point or the system has read of a document. What counts is the file.
-- It pays none of them, enters none in books, and does not tell the supplier whether you accept it.
+- It pays none of them, and does not tell the supplier whether you accept it. Once you have paid one, **Enter as expense** puts it among your [expenses](#expenses).
 - It never deletes one, neither here nor where it came from, as the law says how long you keep them.
 - If one of them cannot be read, the others come in all the same, and that one is among the [failed jobs](operating.md#work-in-the-background).
+
+### Expenses
+
+**Billing → Expenses** has what you pay yourself and what belongs to no customer: servers and racks, licences, domains, certificates, and the fees of a bank. They go into
+[the books](operating.md#books-for-your-accountant) beside what you earn, and the report **Income** says what is left after them. **New expense** asks for:
+
+- the day on which the money went, who got it, and what it was for, with the number of the bill;
+- the **Amount with tax**, in one of your [currencies](#several-currencies), and the **Deductible tax in it**, which you get back from your tax office. Leave that at zero if you get none back.
+  An amount below zero is money that a supplier has paid back to you, with its tax below zero as well;
+- how you paid: from what a payment provider holds for you, or another way, under the name that you give it;
+- the account in your books, if it is not the one for **Other expenses** in **Settings → Books**;
+- the bill as a file, or several. They are kept [with the other files](operating.md#where-files-are-kept), and can also be added later.
+
+What a supplier has sent you [as an e-invoice](#invoices-of-suppliers) need not be written twice. **Enter as expense** in their list fills in the form, takes the files of the invoice along, and
+leads from one to the other from then on. Each can be entered once. **Enter again** on an expense fills in the form with the same facts for today, for what you pay every month.
+
+The list is found by supplier, purpose or reference, and says which expenses have no file yet. Once a month was
+[handed over](operating.md#books-for-your-accountant) to your accountant, its expenses stay as they are, apart from files that come later: correct one with a new expense, which may be below zero.
+
+Whoever may see billing sees them, **Change** of billing enters and edits them, and **Delete** of billing removes them and their files. An
+[export](operating.md#exports) of the kind **Expenses** has them in a table.
+
+- wsctl pays nothing itself. An expense says what has left your account, on that day, and not what you still owe.
+- It computes no tax that you owe for a service from abroad (reverse charge). Give such expenses an account of their own, by which your accountant knows them.
+- Programs for accounting, files for Xero and QuickBooks, and the archive of DATEV get what you issue to customers, and no expenses. The journal and the batch for DATEV have them. The
+  tax that you get back has a posting of its own there, so take accounts that do not take the tax out by themselves.
+- What registrars, affiliates and payment providers take is not entered here by itself. Commissions and the fees of payments are in the books already, so do not enter them again.
 
 ## Changes of a product
 
@@ -3190,6 +3313,8 @@ them pays in a month for all that renews, now and in the other group, and which 
 are.
 
 - **Discount**, as above.
+- **Rate per hour**, if [an hour of work](#work-by-the-hour-and-whatever-else-you-are-paid-for) costs them something else
+  than it costs everybody.
 - **Tax-exempt**, **Manual payment only**, **No overdue notices** and **No late fees**, as for
   [one customer](#terms-for-one-customer). Whoever is in a group that pays manually reads that instead of the settings for
   automatic charges.
@@ -3252,7 +3377,8 @@ cost by them. **Apply published rates** has them hold. With **Update exchange ra
 both happen with the daily work. wsctl tells them in your default currency, which has to be among them. A currency for which nobody
 publishes a rate keeps the one that you entered.
 
-The European Central Bank publishes about 30 currencies on working days. For others, such as many of Africa, South America and the Gulf,
+The European Central Bank publishes about 30 currencies on working days, each for one euro. If your default currency is another one,
+wsctl converts them, and the page says so, as the bank wants that of whoever shows its rates. For others, such as many of Africa, South America and the Gulf,
 set up **Open Exchange Rates** in **Settings → All connections → New connection**, which needs an account there, or [a
 plugin](plugins.md#a-source-of-exchange-rates) for the bank that your country goes by. Such a source goes first, and the European Central
 Bank has what it lacks. As long as one of them does not answer, all rates stay as they are.
@@ -3276,6 +3402,15 @@ Reports show each currency by itself. Only the list of the reports adds them up,
 A report about a period begins with a usual one: this month for most of them, this quarter for taxes and support, and this year for
 churn and the comparison with the year before. Above it are other periods, and **Custom period** has any days. Beside each sum
 stands how much more or less it is than in as many days before.
+
+**CSV** has all rows of a report for a spreadsheet. **PDF** has it for paper, with its sums, what it is about and the day on which it was made,
+on pages that lie across. It is there for reports of up to 500 rows, which is as much as the page shows. The log says who took
+either of them.
+
+Most reports can be about a part of your business: the customers of one **Group** or one **Country**, and those about services and what they bring also
+one **Product** or one **Server**, with the add-ons of its services. The days, the sums, the file and the reports below are then about the same. Customers count where and in which group they are
+now, and services with the product that they have now. What was written down for all at the end of a month cannot be taken apart later, so the months of the recurring revenue and of what was expected
+are only there for the whole, as are the returns below **Taxes**. What goes [out by itself](operating.md#regular-reports) is always about all.
 
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,

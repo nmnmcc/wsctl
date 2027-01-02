@@ -597,7 +597,11 @@ Sign-in services**:
    ends with what you enter under **Name in the redirect URL**.
 2. Register wsctl at the service with that redirect URL:
    - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web
-     application_, with the redirect URL as an _authorised redirect URI_.
+     application_, with the redirect URL as an _authorised redirect URI_. Google shows the name and the logo of an app that is for
+     everybody only once it has verified it, and wants its own logo on the button for that, by its [rules for
+     brands](https://developers.google.com/identity/branding-guidelines). The button of wsctl says "Continue with Google" without the logo:
+     nobody may change that logo, and everybody may change wsctl. So Google may refuse to verify your app. It verifies none that
+     are internal to a Google Workspace or still in testing.
    - At Microsoft, in the Microsoft Entra admin center under **App registrations**, with the redirect URL as a
      redirect URI of the platform _Web_, and a client secret under **Certificates & secrets**. Without an issuer, wsctl
      lets in everybody with a Microsoft account; with `https://login.microsoftonline.com/<ID of your directory>/v2.0`,
@@ -867,7 +871,8 @@ changed the role, and when:
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
 - Each report has its own, as some have figures that not everyone should know, and so has each that a [plugin](plugins.md#a-report)
   brings. An export is downloaded by whoever may see the records that it holds, such as invoices with **View** of billing,
-  and made, changed and removed by whoever may change them. The books belong to billing too.
+  and made, changed and removed by whoever may change them. The books belong to billing too, and those of their files that say
+  who the customers are and how to reach them need **View** of customers as well.
 
 **View** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **View** of
 billing as well, their products and domains with that of services, and how many tickets they have with that of support. So it is in the
@@ -1004,8 +1009,8 @@ from there and what is closed to it, with the way to a new rule. A network is wh
 with it.
 
 The country is that in which the network is **registered**, as the registries of the internet [publish it](operating.md#new-releases).
-Somebody who uses a VPN or a server elsewhere counts for the country of that. Of private networks, and until the daily work has
-taken that list, no country is known.
+Somebody who uses a VPN or a server elsewhere counts for the country of that. No country is known of private networks, and of any
+network before you have that list [loaded](operating.md#new-releases), which is off at first.
 
 wsctl keeps no single address for this. After 90 days it forgets the networks as well and only knows how many attempts came from
 which country. It does the same with every network after the first 5,000 of a day. A dash in place of a network stands for these.
@@ -1038,6 +1043,13 @@ addresses, and only those of the service that is on. hCaptcha and Turnstile usua
 shows theirs. reCAPTCHA always shows its box. wsctl asks the service whether the answer is good. While wsctl cannot reach the
 service, or the service fails, visitors get the puzzle of wsctl in its place, and the page of the connection says that it
 fails. The service learns the addresses and browsers of the people who are asked; say so in your privacy policy.
+
+Two of them want more, as most people never see their widgets:
+
+- **hCaptcha** wants every page on which it can run to say so, with links to its privacy policy and its terms. wsctl writes that
+  at the foot of the pages as long as hCaptcha is on.
+- **Turnstile** has a mode "Invisible" that you can choose at Cloudflare. If you do, your privacy policy has to refer to the
+  [Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/). Cloudflare makes that a condition.
 
 The page also shows for each form how often somebody was asked in the last seven days, and how often they passed. Whoever did
 not has failed, or has gone. From where they came is in the report about [who was turned away](#who-was-turned-away).
@@ -1232,7 +1244,8 @@ they get by mail as well. Before it gives away the copy, and before it sends a r
   files, the tags of tickets, fields that only staff see, mails to staff, and remarks on services, domains, quotes,
   payments and disputes. It leaves out as well what the pages of the customer do not show them: drafts of invoices and
   quotes, items to bill that nobody has decided on, what you do not show of projects, that an order was marked as fraud,
-  for which they read that it was cancelled, and why staff had something end. The same goes for what can tell of somebody
+  for which they read that it was cancelled, what a [service that looks for fraud](billing.md#fraud-checks) has said of an
+  order, and why staff had something end. The same goes for what can tell of somebody
   else: mails that wait in a ticket until you let them in, mails that went to others about the account, and
   what of the activity log customers are not told of. It says who of your staff did something, but not from which address.
   Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
@@ -1240,7 +1253,8 @@ they get by mail as well. Before it gives away the copy, and before it sends a r
 - **Request information** asks you for what the file does not say: whom you gave data to, what for, how long you keep it, or
   what was noted. You answer with a text and tick what the customer can load with it, for 14 days unless you say otherwise.
   **Internal notes** are only in a copy if you tick them. Read them before, as a note about one customer can tell of another
-  person. What is added in those days is in the copy too, as it is made when the customer loads it.
+  person. **Fraud checks of orders** have a tick of their own, as MaxMind [allows that only](billing.md#fraud-checks) where the
+  law gives the customer a right to them. What is added in those days is in the copy too, as it is made when the customer loads it.
 - **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
   get in afterwards.
 

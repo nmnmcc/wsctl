@@ -3,7 +3,7 @@ import { Plugin } from "@nmnmcc/wsctl/plugin";
 
 /** What the plugin says of itself is what it says of the payments, for which most have it. */
 const words = <
-  Module extends { readonly about: string; readonly settings: { readonly secretKey: { readonly label: string } } },
+  Module extends { readonly about: string; readonly settings: { readonly restrictedKey: { readonly label: string } } },
 >(
   module: Module,
   taxes: string,
@@ -11,7 +11,7 @@ const words = <
   about: module.about,
   gateways: { stripe: module },
   taxServices: {
-    "stripe-tax": { label: "Stripe Tax", about: taxes, settings: { secretKey: module.settings.secretKey } },
+    "stripe-tax": { label: "Stripe Tax", about: taxes, settings: { restrictedKey: module.settings.restrictedKey } },
   },
 });
 
@@ -29,9 +29,9 @@ export const texts = Plugin.texts({
           label: "Publishable key",
           hint: "pk_…",
         },
-        secretKey: {
-          label: "Secret key",
-          hint: "Developers › API keys, sk_… / rk_…",
+        restrictedKey: {
+          label: "Restricted key",
+          hint: "Developers › API keys, rk_…",
         },
         webhookSecret: {
           label: "Webhook signing secret",
@@ -53,7 +53,7 @@ export const texts = Plugin.texts({
         publishableKey: {
           label: "可发布密钥",
         },
-        secretKey: { label: "私密密钥" },
+        restrictedKey: { label: "受限密钥" },
         webhookSecret: {
           label: "Webhook 签名密钥",
         },
@@ -73,7 +73,7 @@ export const texts = Plugin.texts({
         publishableKey: {
           label: "可發布金鑰",
         },
-        secretKey: { label: "私密金鑰" },
+        restrictedKey: { label: "受限制金鑰" },
         webhookSecret: {
           label: "Webhook 簽署密鑰",
         },
@@ -93,8 +93,8 @@ export const texts = Plugin.texts({
         publishableKey: {
           label: "公開可能キー",
         },
-        secretKey: {
-          label: "シークレットキー",
+        restrictedKey: {
+          label: "制限付きキー",
         },
         webhookSecret: {
           label: "Webhook の署名シークレット",
@@ -115,8 +115,8 @@ export const texts = Plugin.texts({
         publishableKey: {
           label: "Veröffentlichbarer Schlüssel",
         },
-        secretKey: {
-          label: "Geheimer Schlüssel",
+        restrictedKey: {
+          label: "Eingeschränkter Schlüssel",
         },
         webhookSecret: {
           label: "Signaturschlüssel des Webhooks",
@@ -137,8 +137,8 @@ export const texts = Plugin.texts({
         publishableKey: {
           label: "Clé publiable",
         },
-        secretKey: {
-          label: "Clé secrète",
+        restrictedKey: {
+          label: "Clé limitée",
         },
         webhookSecret: {
           label: "Clé de signature du webhook",
@@ -159,8 +159,8 @@ export const texts = Plugin.texts({
         publishableKey: {
           label: "Chave publicável",
         },
-        secretKey: {
-          label: "Chave secreta",
+        restrictedKey: {
+          label: "Chave restrita",
         },
         webhookSecret: {
           label: "Chave de assinatura do webhook",

@@ -248,6 +248,14 @@ export const catalog = {
     panel: "Panel",
     noPanel: "None, set up by staff",
     nothing: "None, nothing to set up",
+    supplier: "Certificate supplier",
+    certificate: "Certificate",
+    certificateFrom: (name: string) => `Certificate, ordered from ${name}`,
+    /** How many names a certificate has. The quantity of a service can add some, if `most` is given. */
+    certificateNames: ({ included, most }: { readonly included: string; readonly most: string | null }) =>
+      most === null
+        ? `Names included: ${included}`
+        : `Names included: ${included}. More of them by quantity, up to ${most}`,
     /** The head of the column that says on which servers it is set up, and as which package there. */
     whereabouts: "Server and package",
     /** What the search looks through. */
@@ -469,6 +477,8 @@ export const catalog = {
     registrar: "Registrar",
     noRegistrar: "None (manual)",
     noRegistrars: "No registrar in use",
+    ordersTo: "Orders by email to",
+    ordersToHint: "Registers, transfers and renews the domains and confirms by link; if empty, the staff do",
     register: "Registration",
     transfer: "Transfer",
     renew: "Renewal",
@@ -569,6 +579,26 @@ export const catalog = {
     stop: "Take off sale",
     sell: "Put on sale",
     nothing: "No extensions",
+    questions: {
+      add: "New question",
+      edit: "Edit question",
+      none: "No questions",
+      by: "Asked by",
+      parameter: "Parameter at the registrar",
+      parameterHint: "Name in its API; empty: not sent to it",
+      yes: "Value if ticked",
+      no: "Value if not ticked",
+      noHint: "Empty: not sent",
+      changeable: "Can be changed after registration",
+      /** That an answer is only demanded after certain answers to another question. */
+      depending: "Depends on another answer",
+      other: "Other question",
+      answers: "Required after these answers",
+      answersHint: "One per line",
+      dependsOn: (question: string) => `Depends on ${question}`,
+      remove: (question: string) => `Delete question ${question}`,
+      removal: "Not asked any more; answers given stay with the domains",
+    },
     costs: {
       on: "Date",
       sold: "Sold here",

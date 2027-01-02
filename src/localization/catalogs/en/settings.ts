@@ -37,6 +37,7 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "Company address" },
     companyAddressAbroad: { label: "Address in Latin letters", help: "For readers of other languages" },
     companyTaxId: { label: "Tax number" },
+    taxNumbers: { label: "Tax numbers in other countries", help: "For invoices that charge the tax of that country" },
     language: { label: "Default language" },
     offeredLanguages: { label: "Languages for customers", help: "Default language always among them" },
     footerLinks: { label: "Footer links on every page" },
@@ -96,6 +97,7 @@ export const settings: Messages["settings"] = {
       help: "The next period of a service before its invoice",
     },
     renewAheadDays: { label: "Early renewal, by cycle", help: "0: not possible" },
+    hourlyRate: { label: "Rate per hour" },
     onlyOneUnpaid: {
       label: "One unpaid invoice per service",
       help: "No further invoice for a service while one is unpaid; missed periods follow",
@@ -234,7 +236,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Maximum customer session (days)" },
 
     projects: { label: "Projects" },
-    projectRate: { label: "Rate per hour" },
     projectsShown: { label: "Projects visible to customers" },
     affiliates: { label: "Affiliate programme" },
     commission: { label: "Commission" },

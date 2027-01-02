@@ -45,7 +45,9 @@ import { isKnowable, lastAnswer, missing, ofNumber } from "./TaxIdStates.ts";
 
 const { customers, taxIdChecks } = tables;
 
-type Owner = Pick<typeof customers.$inferSelect, "id" | "taxId">;
+type Owner = Pick<typeof customers.$inferSelect, "id" | "taxId"> & Pick<TaxId.Confirmable, "address">;
+
+const numberOf = ({ address, taxId }: Omit<Owner, "id">) => TaxId.read(taxId, address?.country ?? null);
 
 /** What an authority said of a number, and when. */
 interface Answer extends Finding {
@@ -63,8 +65,8 @@ const dayOf = (at: DateTime.Utc, { timeZone }: Pick<Settings, "timeZone">) =>
   CalendarDate.ofInstant(DateTime.setZone(at, timeZone));
 
 /** Whether it is still the number of somebody, who may have entered another one while an authority was asked. */
-const hasNumber = ({ taxId }: Pick<Owner, "taxId">, number: string) =>
-  Option.exists(TaxId.read(taxId), ({ text }) => text === number);
+const hasNumber = (owner: Omit<Owner, "id">, number: string) =>
+  Option.exists(numberOf(owner), ({ text }) => text === number);
 
 /** The day on which the authority is asked again after an answer, unless the account has another number or is closed. */
 export const nextCheck = Effect.fn("TaxIds.nextCheck")(function* ({
@@ -88,7 +90,7 @@ export const standing = Effect.gen(function* () {
   const { place } = policy;
   const service =
     place === null || place.isExempt ? null : Option.getOrNull(yield* Modules.taxServiceFor(place.address.country));
-  const number = TaxId.read(customer.taxId);
+  const number = numberOf(customer);
   if (Option.isNone(number)) return { policy, service, last: null, nextOn: null } satisfies TaxStanding;
   const { text } = number.value;
   const last = (yield* lastAnswer(customer.id, text)) ?? null;
@@ -115,7 +117,7 @@ export const list = Effect.fn("TaxIds.list")(function* ({ before, limit }: typeo
   return pageOf<TaxId.TaxIdCheck>(found, { limit });
 });
 
-/** Keeps an answer, and tells the customer if the number is not valid any more or never was. */
+/** Keeps an answer, and tells the customer if the number is not valid any more or never was, and that costs them taxes. */
 const record = Effect.fnUntraced(function* (number: string, answer: Answer) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -137,7 +139,8 @@ const record = Effect.fnUntraced(function* (number: string, answer: Answer) {
   if (answer.isValid && !wasConfirmed) yield* auditAccount({ _tag: "TaxIdConfirmed", taxId: number });
   if (!answer.isValid && (wasConfirmed || before === undefined || before.isValid)) {
     yield* auditAccount({ _tag: "TaxIdUnknown", taxId: number });
-    yield* mailCustomer(customer.id, { _tag: "TaxIdUnknown", checkId: id });
+    const unconfirmed = { ...(yield* Taxes.taxedOf(customer)), confirmedTaxId: null };
+    if ((yield* missing(unconfirmed)) !== null) yield* mailCustomer(customer.id, { _tag: "TaxIdUnknown", checkId: id });
   }
 });
 
@@ -154,7 +157,7 @@ const answerTo = Effect.fnUntraced(function* (number: TaxId.VatNumber, customerI
   const authority = yield* Modules.ifInUse("authority", name.value);
   if (Option.isNone(authority)) return Option.none<Answer>();
   const { now, settings } = yield* office;
-  const own = TaxId.read(settings.companyTaxId);
+  const own = TaxId.read(settings.companyTaxId, settings.companyAddress?.country ?? null);
   const ownAuthority = Option.isSome(own) ? yield* Modules.authorityFor(own.value.prefix) : Option.none();
   const asker = Option.isSome(ownAuthority) && ownAuthority.value === name.value ? Option.getOrNull(own) : null;
   const finding = yield* authority.value
@@ -187,8 +190,8 @@ const recordSilence = Effect.fnUntraced(function* ({ prefix, text: number }: Tax
 });
 
 /** Asks about the number of a customer. Answers whether there was someone to ask. */
-const ask = Effect.fn("TaxIds.ask")(function* ({ id, taxId }: Owner) {
-  const number = TaxId.read(taxId);
+const ask = Effect.fn("TaxIds.ask")(function* ({ id, ...owner }: Owner) {
+  const number = numberOf(owner);
   if (Option.isNone(number)) return false;
   const answer = yield* answerTo(number.value, id).pipe(
     // That it does not let the operator in says nothing of a number.
@@ -203,7 +206,7 @@ const ask = Effect.fn("TaxIds.ask")(function* ({ id, taxId }: Owner) {
 
 const ownerOf = (id: CustomerId) =>
   Database.use(({ read }) =>
-    read.query.customers.findFirst({ where: { id }, columns: { id: true, taxId: true } }),
+    read.query.customers.findFirst({ where: { id }, columns: { id: true, address: true, taxId: true } }),
   ).pipe(asked, inquiry);
 
 /** Asks about a number that a customer has entered, unless they have changed it since. */
@@ -230,7 +233,7 @@ export const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
   });
   const oldest = DateTime.subtractDuration(yield* DateTime.now, freshFor);
   const found = yield* read.query.customers.findMany({
-    columns: { id: true, taxId: true },
+    columns: { id: true, address: true, taxId: true },
     where: { status: "active", taxId: { ne: "" } },
     with: {
       taxIdChecks: {
@@ -246,9 +249,9 @@ export const waiting = Effect.fnUntraced(function* (name: AuthorityName) {
       },
     },
   });
-  return Array.filter(found, ({ invoices, taxId, taxIdChecks: [last] }) =>
+  return Array.filter(found, ({ invoices, taxIdChecks: [last], ...owner }) =>
     Option.exists(
-      TaxId.read(taxId),
+      numberOf(owner),
       ({ prefix, text }) =>
         Array.contains(prefixes, prefix) &&
         (last === undefined ||
@@ -284,7 +287,7 @@ const questions: Limits.Limit = { limit: 10, window: "1 hour" };
 type Asked = Effect.Error<ReturnType<typeof answerTo>>;
 
 /**
- * What authorities have said of the numbers of people who had no account yet, for as long as it takes to order. So
+ * What authorities have said of the whole numbers of people who had no account yet, for as long as it takes to order. So
  * what a cart costs them is what the order bills, and the answer becomes evidence as soon as there is an account.
  */
 export class Vouched extends Context.Service<Vouched, Cache.Cache<string, Option.Option<Answer>, Asked>>()(
@@ -293,8 +296,8 @@ export class Vouched extends Context.Service<Vouched, Cache.Cache<string, Option
   static readonly layer = Layer.effect(
     this,
     Cache.makeWith(
-      (taxId: string) =>
-        Option.match(TaxId.read(taxId), {
+      (text: string) =>
+        Option.match(TaxId.read(text, null), {
           onNone: () => Effect.succeed(Option.none<Answer>()),
           onSome: (number) => answerTo(number, null),
         }),
@@ -314,17 +317,17 @@ export interface Vouch {
 }
 
 /** What an authority says of a number, if it does within the time that somebody waits for it. */
-const heard = Effect.fnUntraced(function* (taxId: string) {
-  const answer = yield* inTime("A tax authority")(Cache.get(yield* Vouched, taxId));
+const heard = Effect.fnUntraced(function* ({ text }: TaxId.VatNumber) {
+  const answer = yield* inTime("A tax authority")(Cache.get(yield* Vouched, text));
   return Option.getOrNull(Option.flatten(answer));
 });
 
 /** Asks at once about a number that staff write down for a new customer. Nothing if there is nobody to ask. */
 export const find = Effect.fn("TaxIds.find")(function* (taxId: string) {
   yield* beyond;
-  const number = TaxId.read(taxId);
+  const number = TaxId.read(taxId, null);
   if (Option.isNone(number) || !(yield* inquiry(isKnowable(number.value)))) return null;
-  return ofNumber(number.value, yield* heard(taxId));
+  return ofNumber(number.value, yield* heard(number.value));
 });
 
 /**
@@ -339,9 +342,9 @@ export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pi
   const vouched = yield* Vouched;
   const { ip } = columns(yield* Actor);
   const isAsked =
-    (yield* Cache.has(vouched, taxId)) || (yield* Limits.isWithin(["taxId", Limits.visitorOf(ip)], questions));
+    (yield* Cache.has(vouched, number.text)) || (yield* Limits.isWithin(["taxId", Limits.visitorOf(ip)], questions));
   if (!isAsked) return unanswered;
-  const finding = yield* heard(taxId);
+  const finding = yield* heard(number);
   if (finding === null) return unanswered;
   return { stranger: { ...stranger, confirmedTaxId: finding.isValid ? number.text : null }, finding } satisfies Vouch;
 });
@@ -351,9 +354,9 @@ export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pi
  * account. The daily work asks for what is left out.
  */
 export const order = Effect.fn("TaxIds.order")(function* (owner: Owner & TaxId.Confirmable) {
-  const number = TaxId.read(owner.taxId);
+  const number = numberOf(owner);
   if (Option.isNone(number) || Option.isSome(TaxId.confirmed(owner))) return;
-  const vouched = Option.flatten(yield* Cache.getSuccess(yield* Vouched, owner.taxId));
+  const vouched = Option.flatten(yield* Cache.getSuccess(yield* Vouched, number.value.text));
   if (Option.isSome(vouched)) {
     yield* settle(owner.id, number.value, vouched.value);
     return;

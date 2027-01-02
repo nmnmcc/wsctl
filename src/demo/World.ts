@@ -255,7 +255,7 @@ export const layer = (url: URL) =>
         scanner,
         copies,
         database,
-        RateLimiter.layerStoreMemory,
+        Layer.provide(RateLimiter.layer, RateLimiter.layerStoreMemory),
       ),
     ),
     Layer.provide(uploads),

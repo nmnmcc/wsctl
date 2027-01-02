@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d79bef06-f7ff-4a8e-85c7-926dd8f87b25",
+  "prevIds": [
+    "f6215e4a-a2ac-4590-b733-6047cd3285c9",
+    "dae14a6b-9adf-43a9-b8c0-da70fcb5ca22"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_struck_once"
+      ],
+      "writes": [
+        "s|idx|public.transactions_struck_once",
+        "n|idx|public.transactions_struck_once",
+        "e|idx|public.transactions_struck_once",
+        "n|rel|public.transactions_struck_once"
+      ],
+      "reads": [
+        "e|tbl|public.transactions",
+        "n|sch|public",
+        "e|col|public.transactions.strike_of"
+      ],
+      "sharedWrites": []
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"transactions_struck_once\"]"
+    }
+  ]
+}

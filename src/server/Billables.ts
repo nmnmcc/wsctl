@@ -12,6 +12,7 @@ import {
   type Plan,
   planned,
   type ProductOffer,
+  type WorkInput,
   Worth,
 } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -70,17 +71,19 @@ export const costIn = ({ worth }: { readonly worth: SQLWrapper }): SQL =>
   )`;
 
 /** What something is on an invoice. */
-const lineOf = Effect.fnUntraced(function* ({ description, id, taxable, taxClassId, worth }: Billable) {
+const lineOf = Effect.fnUntraced(function* ({ description, doneOn, id, taxable, taxClassId, worth }: Billable) {
   const { currency } = yield* Account;
   const { format, messages } = yield* accountWording;
+  const work = Worth.match(worth, {
+    Fixed: () => description,
+    Hours: ({ hours, rate }) =>
+      messages.invoice.worked(description, format.decimal(hours), format.money({ amount: rate, currency })),
+  });
   const line: Invoices.Line = {
     kind: "manual",
     billableId: id,
-    description: Worth.match(worth, {
-      Fixed: () => description,
-      Hours: ({ hours, rate }) =>
-        messages.invoice.worked(description, format.decimal(hours), format.money({ amount: rate, currency })),
-    }),
+    description: doneOn === null ? work : messages.invoice.done(format.day(doneOn), work),
+    ...(doneOn === null ? {} : { period: { start: doneOn, end: CalendarDate.addDays(doneOn, 1) } }),
     amount: costOf(worth),
     taxable,
     taxClassId,
@@ -200,6 +203,13 @@ export const add = Effect.fn("Billables.add")(function* ({ plan, ...input }: Bil
   );
   yield* auditAccount({ _tag: "BillableAdded", billableId: id, billable: input.description });
   return id;
+});
+
+/** Notes the hours of several days, each line for itself. */
+export const addWork = Effect.fn("Billables.addWork")(function* ({ lines, ...all }: WorkInput) {
+  return yield* Effect.forEach(lines, ({ hours, rate, ...line }) =>
+    add({ ...line, ...all, worth: { _tag: "Hours", hours, rate }, note: "" }),
+  );
 });
 
 const changePlan = (id: BillableId, plan: Plan | null) =>

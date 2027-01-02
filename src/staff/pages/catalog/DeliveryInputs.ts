@@ -1,5 +1,5 @@
 /** How a product is ordered, set up and ended. */
-import { Array, Record } from "effect";
+import { Array, Option, Record, Result } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -9,10 +9,19 @@ import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { Recurring } from "#domain/Cycle";
 import { InclusionTerm } from "#domain/IncludedDomains";
-import { blankSettings, type ModuleSettings, openOf, type PanelPlan, type PanelView } from "#domain/Modules";
+import {
+  blankSettings,
+  type ModuleName,
+  type ModuleSettings,
+  openOf,
+  type PanelPlan,
+  type PanelView,
+} from "#domain/Modules";
 import type { PackageServer } from "#domain/Packages";
+import type { SupplierOffers } from "#domain/SiteCertificates";
 import { DomainKind, ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { moduleName } from "#localization/Cells";
 
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import type { Marks, Values } from "./Drafts.ts";
@@ -84,29 +93,99 @@ const InclusionInputs = <M>(
   ] as const;
 };
 
+/** What the ways call a certificate of a supplier. No module has a slash in its name. */
+const certificateOf = (supplier: ModuleName): string => `certificate/${supplier}`;
+
 /** The ways in which every product can be set up, by the name of what sets it up. */
-export const usualWays = (panels: CatalogChoices["panels"]) => ({
+export const usualWays = (panels: CatalogChoices["panels"], suppliers: ReadonlyArray<SupplierOffers>) => ({
   Staff: { _tag: "Staff" } as const,
   Nothing: { _tag: "Nothing" } as const,
   ...Record.fromEntries(
     Array.map(panels, (panel) => [panel.name, { _tag: "Account", plan: blankPlan(panel), serverGroup: "" } as const]),
   ),
+  ...Record.fromEntries(
+    Array.flatMap(suppliers, ({ offers: [offer], supplier }) =>
+      offer === undefined ? [] : [[certificateOf(supplier), { _tag: "Certificate", supplier, offer } as const]],
+    ),
+  ),
 });
 
 /** What sets a product up, by the name that it has in the ways. */
-export const wayOf = (delivery: Values["delivery"]): string =>
-  delivery._tag === "Account" ? delivery.plan.name : delivery._tag;
+export const wayOf = (delivery: Values["delivery"]): string => {
+  if (delivery._tag === "Certificate") return certificateOf(delivery.supplier);
+  return delivery._tag === "Account" ? delivery.plan.name : delivery._tag;
+};
+
+/** What a product is that is now set up in another way: no certificate is a website. */
+export const kindFor = ({ _tag }: Values["delivery"], kind: Values["kind"]): Values["kind"] =>
+  _tag === "Certificate" ? "other" : kind;
 
 /** What the form calls these ways. */
 export const waysToSetUp = (
   words: Wording,
   { catalog: { products: own } }: StaffTexts,
   panels: CatalogChoices["panels"],
+  suppliers: ReadonlyArray<SupplierOffers>,
 ) => [
   { value: "Staff", label: own.noPanel },
   { value: "Nothing", label: own.nothing },
   ...Array.map(panels, ({ label, name }) => ({ value: name, label: words.translate(label) })),
+  ...Array.flatMap(suppliers, ({ offers, supplier }) =>
+    Array.isReadonlyArrayEmpty(offers)
+      ? []
+      : [{ value: certificateOf(supplier), label: own.certificateFrom(moduleName(supplier, words.naming)) }],
+  ),
 ];
+
+type Certified = Extract<Values["delivery"], { readonly _tag: "Certificate" }>;
+
+/** With the offer of a product, which stays what it is while its supplier does not answer or sells it no more. */
+export const offersWith = (
+  suppliers: ReadonlyArray<SupplierOffers>,
+  delivery: Values["delivery"],
+): ReadonlyArray<SupplierOffers> => {
+  if (delivery._tag !== "Certificate") return suppliers;
+  const { offer, supplier } = delivery;
+  const [[own = { supplier, offers: [] }], others] = Array.partition(suppliers, (one) =>
+    one.supplier === supplier ? Result.succeed(one) : Result.fail(one),
+  );
+  const isSold = Array.some(own.offers, ({ code }) => code === offer.code);
+  return [{ supplier, offers: isSold ? own.offers : [offer, ...own.offers] }, ...others];
+};
+
+/** Which of the certificates of a supplier a service is. */
+export const CertificateInputs = <M, Whole extends object>(
+  { catalog: { products: own } }: StaffTexts,
+  { format }: Wording,
+  fields: Fields.Fields<M, Whole>,
+  { path, set, value }: Form.Cell<Certified, Whole>,
+  suppliers: ReadonlyArray<SupplierOffers>,
+) => {
+  const { offer, supplier } = value;
+  const sold = Array.flatMap(offersWith(suppliers, value), (one) => (one.supplier === supplier ? one.offers : []));
+  const { included, most } = offer.names;
+  return [
+    fields.select(
+      {
+        path: `${path}.offer`,
+        value: offer.code,
+        set: (code) =>
+          set({
+            ...value,
+            offer: Array.findFirst(sold, (one) => one.code === code).pipe(Option.getOrElse(() => offer)),
+          }),
+      },
+      {
+        label: own.certificate,
+        hint: own.certificateNames({
+          included: format.number(included),
+          most: most > included ? format.number(most) : null,
+        }),
+        options: Array.map(sold, ({ code, name }) => ({ value: code, label: name })),
+      },
+    ),
+  ];
+};
 
 /** What can be said about the account of its own that a service gets, if it gets one. */
 export const AccountInputs = <M, Whole extends object>(
@@ -169,7 +248,12 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
   {
     choices: { panels, welcomeTemplates },
     servers,
-  }: { readonly choices: CatalogChoices; readonly servers: ReadonlyArray<PackageServer> },
+    suppliers: sold,
+  }: {
+    readonly choices: CatalogChoices;
+    readonly servers: ReadonlyArray<PackageServer>;
+    readonly suppliers: ReadonlyArray<SupplierOffers>;
+  },
   marks: Marks<M>,
   /** How many are left, which holds at once and is changed on its own. */
   stock: Stock,
@@ -209,8 +293,9 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
   };
 
   const offered = Array.filter(panels, ({ enabled, name }) => enabled || wayOf(delivery) === name);
+  const suppliers = offersWith(sold, delivery);
   const ways: Readonly<Record<string, Values["delivery"]>> = {
-    ...usualWays(offered),
+    ...usualWays(offered, suppliers),
     Feature: { _tag: "Feature", feature: { key: "", value: "" } },
   };
   const mails = Array.map(welcomeTemplates, ({ id, name }) => ({ value: id, label: name }));
@@ -250,12 +335,15 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         {
           path: "delivery",
           value: wayOf(delivery),
-          set: (way): Values => ({ ...whole.value, delivery: ways[way] ?? delivery }),
+          set: (way): Values => {
+            const next = ways[way] ?? delivery;
+            return { ...whole.value, delivery: next, kind: kindFor(next, kind) };
+          },
         },
         {
           label: own.panel,
           options: [
-            ...waysToSetUp(words, texts, offered),
+            ...waysToSetUp(words, texts, offered, suppliers),
             ...(place === null ? [{ value: "Feature", label: own.feature }] : []),
           ],
         },
@@ -269,6 +357,15 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
             fields,
             { path: "delivery", value: delivery, set: (next) => ({ ...whole.value, delivery: next }) },
             { panels, servers },
+          )
+        : []),
+      ...(delivery._tag === "Certificate"
+        ? CertificateInputs(
+            texts,
+            words,
+            fields,
+            { path: "delivery", value: delivery, set: (next) => ({ ...whole.value, delivery: next }) },
+            suppliers,
           )
         : []),
       ...(delivery._tag === "Feature" ? feature(delivery) : []),

@@ -171,6 +171,9 @@ export type HookId = typeof HookId.Type;
 
 export const ImportId = id().pipe(Schema.brand("ImportId"));
 export type ImportId = typeof ImportId.Type;
+/** Identifies an address of another system that leads on here. */
+export const FormerAddressId = id().pipe(Schema.brand("FormerAddressId"));
+export type FormerAddressId = typeof FormerAddressId.Type;
 
 export const IncomingMailId = id().pipe(Schema.brand("IncomingMailId"));
 export type IncomingMailId = typeof IncomingMailId.Type;
@@ -203,6 +206,12 @@ export const SupplierInvoiceId = id().pipe(Schema.brand("SupplierInvoiceId"));
 export type SupplierInvoiceId = typeof SupplierInvoiceId.Type;
 export const SupplierFileId = id().pipe(Schema.brand("SupplierFileId"));
 export type SupplierFileId = typeof SupplierFileId.Type;
+
+/** What the operator itself has paid, and a file of it. */
+export const ExpenseId = id().pipe(Schema.brand("ExpenseId"));
+export type ExpenseId = typeof ExpenseId.Type;
+export const ExpenseFileId = id().pipe(Schema.brand("ExpenseFileId"));
+export type ExpenseFileId = typeof ExpenseFileId.Type;
 
 /** What a service for sales taxes is told of a document. */
 export const TaxRecordId = id().pipe(Schema.brand("TaxRecordId"));
@@ -349,6 +358,9 @@ export type AwaitedForwardId = typeof AwaitedForwardId.Type;
 
 export const InvoiceLinkId = id().pipe(Schema.brand("InvoiceLinkId"));
 export type InvoiceLinkId = typeof InvoiceLinkId.Type;
+export const SiteCertificateId = id().pipe(Schema.brand("SiteCertificateId"));
+export type SiteCertificateId = typeof SiteCertificateId.Type;
+
 export const PassId = id().pipe(Schema.brand("PassId"));
 export type PassId = typeof PassId.Type;
 

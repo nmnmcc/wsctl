@@ -1,6 +1,5 @@
 /** The command `reseal`: after there is a new key, it seals with that what the keys before have sealed. */
 import { Array, Console, Effect } from "effect";
-import { Command } from "effect/cli";
 
 import { Resealing } from "#domain/Health";
 import { texts } from "#localization/catalogs/en/staff/index";
@@ -8,7 +7,7 @@ import { secretsText } from "#localization/Findings";
 import * as SealedSecrets from "#server/SealedSecrets";
 import { Vault } from "#server/security/Vault";
 
-import { answer, format, json } from "./Answering.ts";
+import { answer, format } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
 
 const { health: own } = texts.health;
@@ -35,7 +34,7 @@ const report = Effect.fnUntraced(function* ({ lost, old, sealed }: Resealing) {
   ];
 });
 
-export const reseal = Command.make("reseal", { json }, (asked) =>
+export const reseal = (asked: { readonly json: boolean }) =>
   Effect.gen(function* () {
     const done = yield* SealedSecrets.reseal;
     if (asked.json) yield* answer(Resealing, done);
@@ -43,7 +42,4 @@ export const reseal = Command.make("reseal", { json }, (asked) =>
     return Array.isReadonlyArrayEmpty([...done.old, ...done.lost])
       ? undefined
       : yield* new Ended({ code: codes.attention });
-  }),
-).pipe(
-  Command.withDescription("Seal all stored secrets with the first key in WSCTL_SECRET_KEY, so that the others can go"),
-);
+  });

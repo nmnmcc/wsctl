@@ -8,7 +8,7 @@ import { orAllBut } from "./AllBut.ts";
 import * as Amount from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { NoteCreditChange } from "./Credit.ts";
-import { Format } from "./Electronic.ts";
+import { Format, Syntax } from "./Electronic.ts";
 import { AdminId, CorrectionId, CustomerId, InvoiceId, InvoiceItemId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
@@ -160,6 +160,8 @@ export const OwnCorrectionView = Schema.Struct({
   buyer: Party,
   /** The format of its e-invoice, if there is one. */
   einvoice: Schema.NullOr(Format),
+  /** The syntaxes in which there is a file of it. */
+  syntaxes: Schema.Array(Syntax),
   /** Whether its customer has to wait for the document until a national system for invoices has taken it. */
   isHeld: Schema.Boolean,
   /** What became of the credit that it gave, the first change before the others. */

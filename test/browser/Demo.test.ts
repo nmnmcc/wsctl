@@ -93,6 +93,24 @@ const follow = Effect.fnUntraced(function* (page: Page, mails: Locator) {
 });
 
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
+  it.effect("names the packages that are in it, also those that only its thread has, with their licenses", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      yield* asked(() => page.goto(`${url}/licenses.txt`));
+      const shown = yield* asked(() => page.locator("body").innerText());
+      // The page, its thread, the pages of wsctl in it, and the fonts.
+      for (const name of [
+        "@effect/platform-browser",
+        "@electric-sql/pglite",
+        "@novnc/novnc",
+        "@fontsource-variable/inter",
+      ])
+        assert.include(shown, `\n${name} `);
+      assert.include(shown, "PostgreSQL Global Development Group");
+    }),
+  );
+
   it.effect("sells, writes mails and lets time pass without a server", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;

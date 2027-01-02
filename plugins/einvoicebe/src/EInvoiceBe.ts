@@ -113,6 +113,8 @@ const Attachments = Schema.Array(Schema.Struct({ file_name: Schema.String, file_
 
 export const einvoicebe = AccessPoint.make({
   settings: Settings,
+  // Its documentation names Peppol BIS Billing 3.0 alone.
+  variants: [],
   open: ({ apiKey }) =>
     Effect.map(Http.Http, ({ verifying: client }) => {
       const send = (request: HttpClientRequest.HttpClientRequest) =>

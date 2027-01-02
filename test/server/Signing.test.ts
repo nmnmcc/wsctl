@@ -102,10 +102,13 @@ layer(World.layer, { buildPerTest: true })("A domain whose name servers sign it"
 
   test.effect("is only for whoever has it", () =>
     Effect.gen(function* () {
-      const { id } = yield* held;
+      const domain = yield* held;
       const other = yield* World.addCustomer("Grace Hopper");
-      const foreign = { customerId: other.id, id };
-      assert.strictEqual(yield* ruleOf(Signing.signing(foreign)), "NotFound");
+      const foreign = { customerId: other.id, id: domain.id };
+      // However often others look, they take none of the looks of whoever has it.
+      const looks = yield* Effect.forEach(Array.range(1, 61), () => ruleOf(Signing.signing(foreign)));
+      assert.deepStrictEqual(Array.dedupe(looks), ["NotFound"]);
+      assert.deepStrictEqual(yield* Signing.signing(domain), { registered: [], published: [key] });
       assert.strictEqual(yield* ruleOf(Signing.sign(foreign, SigningInput.make({ keys: [key] }))), "NotFound");
       assert.strictEqual(yield* ruleOf(Signing.unsign(foreign)), "NotFound");
     }),

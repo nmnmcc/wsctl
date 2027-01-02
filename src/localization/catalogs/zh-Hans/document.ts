@@ -76,6 +76,7 @@ export const document: Messages["document"] = {
   pastLine: "见我们原有系统所开的账单",
   reverseCharge: "反向征收（Reverse charge）",
   onReverseCharge: "反向征收",
+  throughShop: (country) => `按购买方所在国家/地区征收的增值税：${country}。通过欧盟一站式服务申报。`,
   total: "合计",
   deposit: (share) => `预付款 ${share}，接受报价时支付`,
   rest: ({ text }) => `余款，${text} 天后支付`,

@@ -33,9 +33,9 @@ interface Offer {
   readonly href: string;
 }
 
-/** What is only chosen or switched in a form nobody has to look up before. */
-const isLookedUp = ({ input, occasion }: Field) =>
-  occasion === null && input._tag !== "Flag" && input._tag !== "Choice" && input._tag !== "Number";
+/** What is only chosen or switched in a form, or may be left empty, nobody has to look up before. */
+const isLookedUp = ({ input, isRequired, occasion }: Field) =>
+  isRequired && occasion === null && input._tag !== "Flag" && input._tag !== "Choice" && input._tag !== "Number";
 
 /** Channels that are asked for the same things. */
 const chats: ReadonlyArray<Channel> = ["Slack", "Discord", "Teams"];

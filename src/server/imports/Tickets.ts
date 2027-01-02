@@ -1,14 +1,16 @@
-/** The tickets of an import with what was written in them. */
+/** The tickets of an import with what was written in them, and the files that were sent with that. */
 import { Array, DateTime, Effect, Option, Order, Result, Schema, String } from "effect";
 
-import { TicketId, TicketReplyId } from "#domain/Ids";
+import { AttachmentId, type CustomerId, TicketId, TicketReplyId } from "#domain/Ids";
 import type { RowOf } from "#domain/Imports";
 import { TicketNumber } from "#domain/Support";
 
+import { cleanName } from "../Attachments.ts";
 import type * as tables from "../database/schema/index.ts";
 import { Office } from "../Operation.ts";
 import * as Support from "../Support.ts";
 import type { Brought } from "./Catalogue.ts";
+import type { FileOf } from "./Enclosures.ts";
 import type { Ground } from "./Ground.ts";
 import { ofOwner, type Services } from "./Holdings.ts";
 import {
@@ -28,7 +30,15 @@ import type { Customers } from "./People.ts";
 import { readIn, type Tables } from "./Reading.ts";
 
 type NewTicket = typeof tables.tickets.$inferInsert & { readonly id: TicketId };
-type NewReply = typeof tables.ticketReplies.$inferInsert & { readonly id: TicketReplyId };
+type NewReply = typeof tables.ticketReplies.$inferInsert & Pick<Written, "createdAt" | "id">;
+type NewAttachment = typeof tables.attachments.$inferInsert & { readonly id: AttachmentId };
+
+/** A message, as far as a file that was sent with it has to know. */
+interface Written {
+  readonly id: TicketReplyId;
+  readonly customerId: CustomerId | null;
+  readonly createdAt: DateTime.Utc;
+}
 
 /** A message that both sides see, as far as it tells who waits for whom. */
 type Said = Pick<RowOf<"messages">, "author" | "writtenAt">;
@@ -44,6 +54,7 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
   owners: Customers,
   services: Services,
   { asked }: Brought,
+  fileOf: FileOf,
 ) {
   const { now, settings } = yield* Office;
   const { catalog, taken } = ground;
@@ -150,6 +161,38 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
     yield* candidates(ground, "messages", files.messages, ({ writtenAt }) => DateTime.formatIso(writtenAt)),
     judgeMessage,
   );
-  return { tickets: { ...passed, entries: [...passed.entries, ...lost] }, messages };
+  const findReply = finder(
+    ground,
+    "messages",
+    messages,
+    ({ customerId, reply: { createdAt, id } }): Written => ({ id, customerId, createdAt }),
+    ({ customerId, recordId }) => {
+      const reply = ground.replies.get(recordId);
+      return reply === undefined ? undefined : { ...reply, customerId };
+    },
+  );
+
+  const attachments = pass(
+    "attachments",
+    yield* candidates(ground, "attachments", files.attachments, () => ""),
+    ({ file, id, name = file, reply: of }, { recordId, row }) => {
+      const { must } = judging("attachments", row.line);
+      const wanted = { purpose: "attachments", id, file } as const;
+      return Result.map(
+        all({ reply: must("reply", findReply(of)), place: must("file", fileOf(wanted, recordId)) }),
+        ({ place, reply }) => {
+          const attachment: NewAttachment = {
+            ...place,
+            id: AttachmentId.make(recordId),
+            replyId: reply.id,
+            name: cleanName(name),
+            createdAt: reply.createdAt,
+          };
+          return { value: { attachment, customerId: reply.customerId, wanted }, remarks: [] };
+        },
+      );
+    },
+  );
+  return { tickets: { ...passed, entries: [...passed.entries, ...lost] }, messages, attachments };
 });
 export type Conversations = Effect.Success<ReturnType<typeof tickets>>;

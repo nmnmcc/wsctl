@@ -5,7 +5,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect listens on a server of Node's.
 import { createServer } from "node:http";
 
-import { NodeHttpServer } from "@effect/platform-node";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { ByteSize, Config, Effect, flow, Layer } from "effect";
 import { HttpEffect, HttpIncomingMessage, HttpMiddleware, HttpRouter, HttpServerResponse } from "effect/http";
 

@@ -2,6 +2,8 @@
  * Names that somebody else has, and that customers want once they are free.
  * Whoever sells them is asked for each once a day. Its customers are told of
  * the first day on which it is free, and the name is not watched any more.
+ * They order it themselves: registrars forbid programs that catch a name as
+ * soon as it is free.
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { Array, Effect, Option, Struct } from "effect";

@@ -79,6 +79,7 @@ import { DeliveryState } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
 import { Share } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
+import { CertificateName } from "./SiteCertificates.ts";
 import { Span } from "./Spans.ts";
 import { Held } from "./StoredFile.ts";
 import { Body, Email, HostName, Line } from "./Text.ts";
@@ -276,6 +277,8 @@ export const Message = Schema.TaggedUnion({
   ChargeImpossible: { payableId: PayableId },
   /** A kept card ends this month. */
   PayMethodEnding: { payMethodId: PayMethodId },
+  /** The operator has left the payment provider that keeps these, and nothing else of the customer can be charged. */
+  PayMethodWanted: { payMethods: Schema.NonEmptyArray(PayMethodId) },
   /** Staff remind of what a customer has not paid, in one mail. Without something to pay it with there is no link. */
   PaymentReminder: {
     invoices: Schema.NonEmptyArray(InvoiceId),
@@ -352,6 +355,19 @@ export const Message = Schema.TaggedUnion({
   ServiceKept: { serviceId: ServiceId },
   /** A service ends by itself soon, such as a trial. */
   LastDayAhead: { serviceId: ServiceId },
+  /** The website of a service shows a certificate that ends soon, and that nobody has renewed. */
+  CertificateEnding: { serviceId: ServiceId, validUntil: Schema.DateTimeUtcFromString },
+  /** A certificate was bought, and it is not known yet for which names. */
+  CertificateWanted: { serviceId: ServiceId },
+  /** An authority wants to see that names are the customer's, and that is for them to show. */
+  CertificateProof: { serviceId: ServiceId, names: Schema.Array(CertificateName) },
+  /** It was issued. wsctl installs it at the website, or the customer where it is needed if there is none. */
+  CertificateIssued: {
+    serviceId: ServiceId,
+    names: Schema.Array(CertificateName),
+    website: Schema.NullOr(HostName),
+  },
+  CertificateRefused: { serviceId: ServiceId, names: Schema.Array(CertificateName) },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
   HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
@@ -374,6 +390,8 @@ export const Message = Schema.TaggedUnion({
   DomainOfferDeclined: { domainId: DomainId, invited: Schema.String },
   /** Staff send the code with which the domain goes to another provider. Only the page behind the link has it. */
   TransferCodeSent: { domainId: DomainId, link: Link },
+  /** Somebody outside is to register, transfer or renew a domain for the operator, and to say by the link what came of it. */
+  DomainOrdered: { domainId: DomainId, link: Link },
   /** Before a domain expires, after it has, and when nobody can renew it any more. */
   DomainExpiring: { domainId: DomainId },
   DomainExpired: { domainId: DomainId },
@@ -690,6 +708,7 @@ const mails = {
   ChargeAhead: ["invoice", "billing"],
   ChargeImpossible: ["invoice", "billing"],
   PayMethodEnding: ["invoice", "billing"],
+  PayMethodWanted: ["invoice", "billing"],
   PaymentReminder: ["invoice", "billing"],
   PaymentRequested: ["invoice", "billing"],
   PaymentShared: ["invoice", "billing"],
@@ -722,6 +741,11 @@ const mails = {
   ServiceEnding: ["product", "services"],
   ServiceKept: ["product", "services"],
   LastDayAhead: ["product", "services"],
+  CertificateEnding: ["product", "services"],
+  CertificateWanted: ["product", "services"],
+  CertificateProof: ["product", "services"],
+  CertificateIssued: ["product", "services"],
+  CertificateRefused: ["product", "services"],
   ServiceEnded: ["product", "services"],
   ServiceDeletedSoon: ["product", "services"],
   HoldingsGiven: ["product", "services"],
@@ -737,6 +761,7 @@ const mails = {
   DomainOffered: ["domain", "services"],
   DomainOfferDeclined: ["domain", "services"],
   TransferCodeSent: ["domain", "services"],
+  DomainOrdered: ["domain", "services"],
   DomainExpiring: ["domain", "services"],
   DomainExpired: ["domain", "services"],
   DomainEnded: ["domain", "services"],

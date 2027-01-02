@@ -15,7 +15,7 @@ import { Keepable, type PayMethodView, ProviderFields, type WayToOrder, type Way
 import { Questions } from "#domain/Questions";
 import type { CartQuote } from "#domain/Store";
 import { OptionalCode } from "#domain/Text";
-import { moduleName, ownWayName } from "#localization/Cells";
+import { gatewayNotice, moduleName, ownWayName } from "#localization/Cells";
 
 import { Agreed } from "../../Agreement.ts";
 import { methodName } from "../billing/Charged.ts";
@@ -76,7 +76,7 @@ export const OrderWay = Schema.Struct({
   payMethodId: Schema.NullOr(PayMethodId),
   /** What can become of what it is paid with. */
   keeps: Keepable,
-  /** How soon the money is there, if that is known. */
+  /** How soon the money is there, if that is known, and what the provider wants to be said. */
   about: Schema.Array(Schema.String),
   /** The form of its provider that can stand beside the order. */
   fields: Schema.NullOr(ProviderFields),
@@ -94,8 +94,8 @@ export const Ordering = Schema.Struct({
   isBasket: Schema.Boolean,
 });
 
-const aboutOf = (words: Wording, way: Option.Option<WayToPay>): ReadonlyArray<string> =>
-  Array.filter([arrivalOf(words, Option.getOrNull(way)?.arrivesIn ?? null)], String.isNonEmpty);
+const aboutOf = (words: Wording, arrivesIn: WayToPay["arrivesIn"], notice = ""): ReadonlyArray<string> =>
+  Array.filter([arrivalOf(words, arrivesIn), notice], String.isNonEmpty);
 
 /** The ways that take the order, and what is kept with any of them, which comes first, as it takes the least work. */
 export const orderWays = (
@@ -116,7 +116,7 @@ export const orderWays = (
       fields: null,
       about: aboutOf(
         words,
-        Array.findFirst(ways, ({ gateway }) => gateway === method.gateway),
+        Option.getOrNull(Array.findFirst(ways, ({ gateway }) => gateway === method.gateway))?.arrivesIn ?? null,
       ),
     }),
   ),
@@ -127,7 +127,7 @@ export const orderWays = (
     payMethodId: null,
     keeps: way.keeps,
     fields: mayPay ? way.fields : null,
-    about: aboutOf(words, Option.some(way)),
+    about: aboutOf(words, way.arrivesIn, gatewayNotice(way.gateway, words.naming)),
   })),
 ];
 

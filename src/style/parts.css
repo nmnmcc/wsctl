@@ -2458,6 +2458,26 @@ a > :has(> .breaking) {
     padding-block-end: 0.75rem;
   }
 }
+/* A day and its hours: what was done takes a line of its own where there is no room for all four beside each other. */
+.work-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-m);
+  align-items: end;
+
+  & > :nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+}
+@container lines (width >= 42rem) {
+  .work-fields {
+    grid-template-columns: 10rem minmax(0, 1fr) 6.5rem 8.5rem;
+
+    & > :nth-child(-n + 2) {
+      grid-column: auto;
+    }
+  }
+}
 @container lines (width >= 26rem) {
   .line-fields {
     grid-template-columns: minmax(0, 1fr) 8.5rem auto;
@@ -2969,7 +2989,10 @@ summary {
   /* The last word has room behind it for the button, so that this one never stands in a line of its own. */
   & > :first-child:not(button) {
     padding-inline-end: 1.75rem;
+    /* What has several lines, such as a key, is read in them, and no hyphen looks like a part of it. */
+    white-space-collapse: preserve-breaks;
     overflow-wrap: anywhere;
+    hyphens: none;
     user-select: all;
   }
   & > a {

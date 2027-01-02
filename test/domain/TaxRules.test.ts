@@ -20,6 +20,7 @@ const rule = (
 ): TaxRule => ({
   divided: false,
   asked: false,
+  follows: null,
   taxClassId: null,
   level,
   name: { en: name },
@@ -82,6 +83,29 @@ const company = (country: string, taxId: string): Taxed => ({ ...at(country), ta
 const policyOf = (who: Taxed, settings = usual) => taxation(rules, settings, reverseCharge, []).policyFor(who);
 const abroad = (settings = usual) => taxation(rules, settings, reverseCharge, []).ofCompanyAbroad;
 
+const taxedIn = (who: Taxed, settings = usual) =>
+  taxation(
+    [...rules, { ...rule("USt.", 19, "AT"), follows: CountryCode.make("DE") }, rule("Nothing", 0, "CH")],
+    settings,
+    reverseCharge,
+    [],
+  ).policyFor(who).taxedIn;
+
+describe("The country whose tax is charged", () => {
+  it("is that of the rule, or the one whose rate the rule follows, or else that of the operator", () => {
+    assert.strictEqual(taxedIn(at("CA", "QC")), "CA");
+    assert.strictEqual(taxedIn(at("AT")), "DE");
+    assert.strictEqual(taxedIn(at("JP")), "DE");
+    assert.strictEqual(taxedIn(at("JP"), { ...usual, companyAddress: region("FR") }), "FR");
+  });
+
+  it("is none where nothing is charged", () => {
+    assert.isNull(taxedIn(at("CH")));
+    assert.isNull(taxedIn({ ...at("CA"), taxExempt: true }));
+    assert.isNull(taxedIn(company("ES", "ESB12345678")));
+  });
+});
+
 describe("Whoever is a company in another country", () => {
   it("owes the tax there, which the invoice says", () => {
     assert.deepStrictEqual(policyOf(company("ES", "ESB12345678")), {
@@ -90,6 +114,7 @@ describe("Whoever is a company in another country", () => {
       isAsked: false,
       classes: [],
       place: null,
+      taxedIn: null,
       compound: false,
       perLine: false,
       inclusive: false,
@@ -103,6 +128,21 @@ describe("Whoever is a company in another country", () => {
     const spanish = company("ES", "ESB12345678");
     assert.deepStrictEqual(abroad(), policyOf(spanish));
     assert.deepStrictEqual(abroad(untaxed), policyOf(spanish, untaxed));
+  });
+
+  it("pays what people do there if its number is from a third country, which anybody can read on an invoice", () => {
+    const places = [company("FR", "ESB12345678"), company("NO", "ESB12345678"), company("NZ", "AU51824753556")];
+    const { awaits, isServed, policyFor } = taxation(rules, { ...usual, sellsInUnion: false }, reverseCharge, []);
+    assert.deepStrictEqual(
+      Array.map(places, (who) => [policyFor(who).reverseCharge, policyFor(who).tax1.name.en]),
+      Array.makeBy(3, () => [false, "Anywhere"]),
+    );
+    assert.deepStrictEqual(Array.map(places, isServed), [false, true, true]);
+    assert.isFalse(Array.some(places, (who) => awaits({ ...who, confirmedTaxId: null })));
+    // Greece and Northern Ireland begin their numbers otherwise than their countries are called.
+    assert.isTrue(policyFor(company("GR", "EL094259216")).reverseCharge);
+    assert.isTrue(policyFor(company("GB", "XI123456789")).reverseCharge);
+    assert.isTrue(policyFor(company("NZ", "NZ49091850")).reverseCharge);
   });
 
   it("pays it here if the company or its number is from here, or if its number is not confirmed", () => {

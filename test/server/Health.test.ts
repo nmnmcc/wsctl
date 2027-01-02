@@ -295,7 +295,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       yield* Payments.saveGateway({
         name: "stripe",
         enabled: true,
-        settings: { ...settings, publishableKey: "pk_test_1", secretKey: "sk_test_1", webhookSecret: "whsec_1" },
+        settings: { ...settings, publishableKey: "pk_test_1", restrictedKey: "rk_test_1", webhookSecret: "whsec_1" },
       });
       const { steps: playing } = yield* inquiry(Health.firstSteps).pipe(World.stripeWith({ isTest: true }));
       const paying = Array.findFirst(playing, ({ step }) => step === "payment");

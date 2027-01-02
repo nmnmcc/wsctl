@@ -79,6 +79,7 @@ export type {
   Archive,
   PanelBackups,
   PanelDeed,
+  PanelCertificates,
   PanelDriver,
   PanelMail,
   PanelRedirects,
@@ -92,6 +93,7 @@ export type {
   Reached,
   RestoreState,
   Server,
+  WebsiteCertificate,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";
 export { firstBoot } from "#server/modules/panels/FirstBoot";

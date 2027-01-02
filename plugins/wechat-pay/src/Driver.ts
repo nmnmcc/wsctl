@@ -250,6 +250,28 @@ export const make = Effect.fnUntraced(function* (region: Region) {
       );
     });
 
+  /** WeChat Pay tells only whether a trade was paid. A refund it tells of to whoever knows its number. */
+  const lookUp = (reference: string) =>
+    Effect.gen(function* () {
+      const name = yield* Gateway.named(Reference, reference);
+      // WeChat Pay names payments with 28 digits, and wsctl its trades with more, which are hexadecimal.
+      const told = yield* asked(/^\d{28}$/.test(name) ? "id" : "out-trade-no", name);
+      if (Option.isNone(told)) return yield* Failure.refused(`WeChat Pay knows no payment ${name}.`);
+      const trade = yield* trades.find(told.value.number);
+      // Of a trade that is not paid WeChat Pay may tell no amount, and then it is the one that was asked.
+      const asks = Option.getOrUndefined(trade);
+      const { currency = asks?.currency, number, state, total = asks?.amount } = told.value;
+      if (total === undefined || currency === undefined) {
+        return yield* Failure.refused(`Payment ${name} has not been paid.`);
+      }
+      return {
+        name: told.value.reference ?? number,
+        amount: inUnits(total, currency),
+        isOurs: Option.isSome(trade),
+        events: Option.isSome(trade) && paid.has(state) ? yield* booked(told.value) : [],
+      };
+    });
+
   /** Asks for a trade that does not exist: WeChat Pay signs its answer only if the signature of the request was right. */
   const trial = Effect.flatMap(
     Effect.flatMap(trades.fresh, (number) => region.query("out-trade-no", number)),
@@ -273,6 +295,7 @@ export const make = Effect.fnUntraced(function* (region: Region) {
     checkout,
     notified,
     returned,
+    lookUp,
     refund,
   } satisfies Gateway.Gateway;
 });

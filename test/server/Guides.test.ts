@@ -105,6 +105,7 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
         Accounts.addGroup({
           name: "Resellers",
           discount: Share.make(0),
+          hourlyRate: null,
           ...Record.map(GroupTerms.fields, () => false),
         }),
       );

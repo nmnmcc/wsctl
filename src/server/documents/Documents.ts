@@ -27,7 +27,7 @@ import type { DataPart } from "#domain/CustomerData";
 import type { Printed } from "#domain/CustomFields";
 import type { Period } from "#domain/Cycle";
 import type { OwnInvoicesInFile } from "#domain/Documents";
-import type { BankDetails, Description, Syntax } from "#domain/Electronic";
+import { type BankDetails, type Description, type Syntax, syntaxesOf } from "#domain/Electronic";
 import { NotFound, Refused } from "#domain/Errors";
 import type {
   ClearanceId,
@@ -46,13 +46,17 @@ import { plainOf } from "#domain/Markdown";
 import type { Party } from "#domain/Party";
 import type { ShownDocument } from "#domain/Preview";
 import type { Rate } from "#domain/Rate";
+import type { AnyReport, Cell, CellKind, ReportFilter } from "#domain/Reports";
 import { companyAccount, companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
 import * as Tax from "#domain/Tax";
+import { isThroughShop } from "#domain/TaxNumbers";
+import type { CountryCode } from "#domain/Text";
 import type { DocumentKind } from "#domain/Vocabulary";
-import { moduleName, paymentName, wayOf } from "#localization/Cells";
+import { cellText, moduleName, paymentName, wayOf } from "#localization/Cells";
 import { wholeLine } from "#localization/Contents";
 import type { Messages } from "#localization/Messages";
+import { labelOf } from "#localization/Reports";
 import { shownText } from "#localization/Shown";
 import { statusName } from "#localization/Statuses";
 import { depositOf, detailsOf, itemized, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
@@ -94,15 +98,16 @@ import * as Payments from "../Payments.ts";
 import { isNameBelow } from "../Places.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
+import * as Reports from "../Reports.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import type { Storage } from "../stores/Storage.ts";
 import * as Support from "../Support.ts";
-import { type Wording, wordingFor } from "../Wording.ts";
+import { type Reads, type Wording, wordingFor } from "../Wording.ts";
 import { cii } from "./Cii.ts";
 import * as DataTables from "./DataTables.ts";
 import { Printer } from "./Printer.ts";
-import { type Fact, type Printable, type Sheet, tabled } from "./Sheet.ts";
+import { type Fact, type Printable, type Sheet, type Table, tabled } from "./Sheet.ts";
 
 /** Where paper has the format “Letter”, by the data of Unicode. Everywhere else it is A4. */
 const lettered = HashSet.fromIterable(String.split("BZ CA CL CO CR GT MX NI PA PH PR SV US VE", " "));
@@ -159,6 +164,7 @@ const letterhead = Effect.fnUntraced(function* ({
   ];
   const isBelow = buyer.country !== null && isNameBelow(buyer.country, buyer.address);
   return {
+    form: "letter",
     language,
     pages: document.page("{page}", "{pages}"),
     paper:
@@ -224,6 +230,10 @@ const buyerFacts = (buyer: Party, wording: Wording, fields: ReadonlyArray<Printe
   ...(buyer.taxId === "" ? [] : [taxIdOf(buyer, wording.messages)]),
   ...Array.map(fields, ({ name, value }) => ({ label: wording.translate(name), value: shownText(wording, value) })),
 ];
+
+/** That the tax of another country goes there by way of the one-stop shop, if a document charges such a one. */
+const shopNote = (seller: Party, taxedIn: CountryCode | null, { format, messages }: Wording): string =>
+  taxedIn !== null && isThroughShop(seller, taxedIn) ? messages.document.throughShop(format.country(taxedIn)) : "";
 
 /** What the law of India wants on a tax invoice besides: where it is supplied, and whether the buyer owes the tax. */
 const indianFacts = (
@@ -372,7 +382,7 @@ const electronicFile = Effect.fnUntraced(function* (
   { buyer, language }: Pick<Invoice, "buyer" | "language">,
   kind: DocumentKind,
 ) {
-  if (electronic === null) return yield* new NotFound();
+  if (electronic === null || !Array.contains(syntaxesOf(electronic), syntax)) return yield* new NotFound();
   const { settings } = yield* Office;
   const { messages } = yield* wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const title = messages.vocabulary.documentKind[kind];
@@ -575,7 +585,13 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
         money(moved.amount),
       ]),
     ),
-    notes: titled(document.notes, Array.join(Array.filter([notes, awaited?.text ?? ""], String.isNonEmpty), "\n\n")),
+    notes: titled(
+      document.notes,
+      Array.join(
+        Array.filter([notes, shopNote(seller, policy.taxedIn, wording), awaited?.text ?? ""], String.isNonEmpty),
+        "\n\n",
+      ),
+    ),
     acceptAt: "",
     signing: null,
     talk: [],
@@ -818,7 +834,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
         },
       },
     ],
-    notes: null,
+    notes: titled(document.notes, shopNote(seller, policy.taxedIn, wording)),
     acceptAt: "",
     signing: null,
     talk: [],
@@ -882,7 +898,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
   return {
     ...(yield* letterhead({
       buyer: party,
-      seller: Issuing.sellerOf(settings, buyer.language),
+      seller: own.seller,
       language: buyer.language,
       settings,
       wording,
@@ -1032,6 +1048,71 @@ const statementSheet = Effect.fn("Documents.statementSheet")(function* (filter: 
 export const statementPdf = (filter: SpanFilter) =>
   Effect.flatMap(statementSheet(filter), (sheet) => publish(null, sheet));
 
+/** How a column of a report stands on paper. */
+const reportColumns: Partial<Record<CellKind, Table["columns"][number]["kind"]>> = {
+  Count: "number",
+  Decimal: "number",
+  Money: "number",
+  Rate: "number",
+  Record: "text",
+  Text: "text",
+};
+
+/** A report with its sums and all of its rows, for whoever reads it on paper. */
+export const reportPdf = Effect.fn("Documents.reportPdf")(function* (
+  name: AnyReport,
+  filter: ReportFilter,
+  { language, timeZone }: Omit<Reads, "region">,
+) {
+  const { settings, today } = yield* Office;
+  const { parts, period, rows, sums, until } = yield* Reports.whole(name, filter);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const { format, messages } = wording;
+  const { document, report, statement: own } = messages;
+  const described = (yield* Reports.describedIn(wording))(name);
+  const modules = yield* Modules.named;
+  const written = (cell: Cell) => cellText(cell, wording, modules);
+  const seller = Issuing.sellerOf(settings, language);
+  const sheet: Sheet = {
+    ...(yield* letterhead({ buyer: seller, seller, language, settings, wording })),
+    form: "list",
+    buyer: [],
+    day: today,
+    title: described.title,
+    number: period === null ? format.day(until) : format.span(period),
+    heading: described.title,
+    mark: "",
+    facts: [
+      ...(period === null ? [] : [{ label: own.period, value: format.span(period) }]),
+      { label: document.issuedOn, value: format.day(today) },
+      ...Array.map(parts, ({ cell, scope }) => ({ label: report.column[scope], value: written(cell) })),
+    ],
+    subject: "",
+    introduction: described.about,
+    items: {
+      columns: Array.map(described.columns, ({ kind, label }) => ({
+        title: label,
+        kind: reportColumns[kind] ?? "word",
+      })),
+      rows: Array.map(rows, Array.map(written)),
+      total: null,
+    },
+    sums: Array.flatMap(sums, ({ cells, column }) =>
+      column === null
+        ? []
+        : Array.map(cells, (cell) => ({ label: labelOf(described, column), value: written(cell), isTotal: false })),
+    ),
+    aside: null,
+    stamp: null,
+    further: [],
+    notes: null,
+    acceptAt: "",
+    signing: null,
+    talk: [],
+  };
+  return yield* printed(`${Reports.fileNameOf(name)}-${until}`, [sheet], null);
+});
+
 /** Whose receipt it has to be, and for the part of which invoice it is, if not for all of the payment. */
 interface Received {
   readonly customerId?: CustomerId;
@@ -1045,24 +1126,27 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
 ) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const { allocations, credit, customer, gateway, method, paidOn, reference, refunds, ...payment } = yield* asked(
-    read.query.transactions.findFirst({
-      where: { id, customerId: given(customerId), amount: { gt: Amount.zero }, isStruck: false },
-      with: {
-        customer: { with: { money: { columns: { code: true, decimals: true } } } },
-        allocations: {
-          where: { invoiceId: given(invoiceId) },
-          with: { invoice: { columns: { number: true } } },
-          orderBy: { invoiceId: "asc" },
+  const ofPart = {
+    columns: { amount: true },
+    with: { allocations: { where: { invoiceId: given(invoiceId) }, columns: { amount: true } } },
+  } as const;
+  const { allocations, credit, customer, gateway, method, paidOn, reference, refunds, strikes, ...payment } =
+    yield* asked(
+      read.query.transactions.findFirst({
+        where: { id, customerId: given(customerId), amount: { gt: Amount.zero }, isStruck: false },
+        with: {
+          customer: { with: { money: { columns: { code: true, decimals: true } } } },
+          allocations: {
+            where: { invoiceId: given(invoiceId) },
+            with: { invoice: { columns: { number: true } } },
+            orderBy: { invoiceId: "asc" },
+          },
+          credit: { columns: { amount: true } },
+          refunds: ofPart,
+          strikes: { ...ofPart, where: { isStruck: false } },
         },
-        credit: { columns: { amount: true } },
-        refunds: {
-          columns: { amount: true },
-          with: { allocations: { where: { invoiceId: given(invoiceId) }, columns: { amount: true } } },
-        },
-      },
-    }),
-  );
+      }),
+    );
   if (invoiceId !== undefined && Array.isReadonlyArrayEmpty(allocations)) return yield* new NotFound();
   const amount = invoiceId === undefined ? payment.amount : Amount.sumAll(Array.map(allocations, Struct.get("amount")));
   const { language, money: currency } = customer;
@@ -1072,11 +1156,9 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
   const { document, vocabulary } = messages;
   const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
   const money = (part: Amount.Amount) => format.money({ amount: part, currency });
+  const gone = [...refunds, ...strikes];
   const refunded = Amount.sumAll(
-    Array.map(
-      invoiceId === undefined ? refunds : Array.flatMap(refunds, Struct.get("allocations")),
-      Struct.get("amount"),
-    ),
+    Array.map(invoiceId === undefined ? gone : Array.flatMap(gone, Struct.get("allocations")), Struct.get("amount")),
   );
   const rest = Amount.subtract(amount, Amount.sumAll(Array.map(allocations, Struct.get("amount"))));
   const isCredit = Array.isReadonlyArrayNonEmpty(credit);

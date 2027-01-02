@@ -19,6 +19,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Pedidos",
     quotes: "Orçamentos",
     billables: "Itens faturáveis",
+    expenses: "Despesas",
     commissions: "Comissões dos afiliados",
     services: "Serviços",
     transactions: "Pagamentos e reembolsos",
@@ -41,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "E-mails",
     activity: "Registro de atividades",
     notes: "Notas internas",
+    assessments: "Análises antifraude de pedidos",
   },
   dataRequestKind: {
     access: "Informações sobre dados armazenados",
@@ -439,6 +441,19 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Status",
     nameservers: "Servidores de nomes",
   },
+  contactRole: {
+    registrant: "Titular",
+    admin: "Contato administrativo",
+    tech: "Contato técnico",
+    billing: "Contato de cobrança",
+  },
+  domainOrder: {
+    everyRole: "Titular e todos os contatos",
+    domain: "Domínio",
+    ascii: "Forma ASCII",
+    years: "Anos",
+    expiresThen: "Data de vencimento após a conclusão",
+  },
   domainExtra: {
     idProtection: "Proteção de identidade",
     records: "Registros DNS",
@@ -617,6 +632,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "Moeda",
     gateway: "Forma de pagamento preferida",
     chargeDay: "Dia da cobrança no mês",
+    hourlyRate: "Valor por hora",
     answers: "Outros dados",
   },
   actorKind: {
@@ -771,6 +787,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "Informar um documento ao serviço de impostos",
     clear: "Informar documentos a um sistema nacional de faturamento",
     lookIntoInbox: "Buscar faturas de fornecedores",
+    certify: "Obter um certificado",
     takeIn: "Registrar a fatura de um fornecedor",
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de e-mail",

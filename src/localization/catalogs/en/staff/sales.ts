@@ -298,6 +298,20 @@ export const sales = {
   },
   service: {
     awaitsUser: "In the panel, the account still belongs to the previous customer’s user",
+    /** The certificate that a service is for, as its supplier has it. */
+    certificate: {
+      title: "Certificate",
+      supplier: "Supplier",
+      reference: "Order at the supplier",
+      names: "Names",
+      state: "Status",
+      steps: { ordering: "Being ordered", proving: "Waiting for proof", done: "Issued", refused: "Not issued" },
+      issuer: "Issuer",
+      validUntil: "Valid until",
+      orderUntil: "Reissue free until",
+      place: "Installation",
+      trouble: "Last problem",
+    },
     /** Its account goes to another server of its panel. */
     /** What a panel has of a service. */
     mailboxes: (n: Count) => plural(n, { one: `${n.text} mailbox`, other: `${n.text} mailboxes` }),
@@ -739,6 +753,9 @@ export const sales = {
     turned: { on: "Applied automatically", off: "Decided by staff" },
   },
   domain: {
+    orderedFrom: "Ordered by email",
+    orderAgain: "Send order again",
+    orderedAgain: "Order sent",
     /** What was seen of it when it was looked at. */
     look: {
       website: "Website",

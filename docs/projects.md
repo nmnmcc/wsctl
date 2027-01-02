@@ -105,8 +105,9 @@ get it by mail.
   item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for) with the title of the project, once. That is
   invoiced as soon as you set the project to a status that means done, or at once, with the next invoice, or when you decide. If
   you change or remove a status under **Settings → Statuses**, nothing is billed by that.
-- **By the hour**: the time that is worked, at a rate per hour. Without one, it is the rate under **Settings → Projects**,
-  converted for customers who pay in another currency.
+- **By the hour**: the time that is worked, at a rate per hour. Without one, it is [what an hour costs the
+  customer](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for): what is agreed with them, with their group or for
+  everybody.
 - **Free of charge**: nothing is billed.
 - **With the order**: the project has begun with an order of the customer, which was the price of it. Nothing more is
   billed.
@@ -116,7 +117,7 @@ agreed rate, before taxes.
 
 A price that was billed cannot be changed any more, and its project cannot be deleted. Once the billable item is deleted, it
 can be billed again. Saying what a project costs takes the permission to bill projects. Whoever may only create projects
-begins them by the hour at the usual rate. A project without a customer has neither a price nor a rate, as it has no
+begins them by the hour at the usual rate of the customer. A project without a customer has neither a price nor a rate, as it has no
 currency. If a project goes over to another customer, its price or rate is converted to their currency.
 
 ## Time

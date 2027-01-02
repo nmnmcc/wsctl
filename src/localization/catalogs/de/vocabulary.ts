@@ -19,6 +19,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Bestellungen",
     quotes: "Angebote",
     billables: "Abrechenbare Posten",
+    expenses: "Ausgaben",
     commissions: "Provisionen im Partnerprogramm",
     services: "Dienste",
     transactions: "Zahlungen und Erstattungen",
@@ -41,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "E-Mails",
     activity: "Aktivitätsprotokoll",
     notes: "Interne Notizen",
+    assessments: "Betrugsprüfungen von Bestellungen",
   },
   dataRequestKind: {
     access: "Auskunft über gespeicherte Daten",
@@ -439,6 +441,19 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Status",
     nameservers: "Nameserver",
   },
+  contactRole: {
+    registrant: "Domaininhaber/‑in",
+    admin: "Administrativer Kontakt",
+    tech: "Technischer Kontakt",
+    billing: "Kontakt für Rechnungen",
+  },
+  domainOrder: {
+    everyRole: "Domaininhaber/‑in und alle Kontakte",
+    domain: "Domain",
+    ascii: "ASCII-Schreibweise",
+    years: "Jahre",
+    expiresThen: "Ablaufdatum nach Erledigung",
+  },
   domainExtra: {
     idProtection: "Inhaberschutz",
     records: "DNS-Einträge",
@@ -622,6 +637,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "Währung",
     gateway: "Bevorzugtes Zahlungsmittel",
     chargeDay: "Abbuchung am Tag des Monats",
+    hourlyRate: "Stundensatz",
     answers: "Weitere Angaben",
   },
   actorKind: {
@@ -776,6 +792,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "Dokument an den Steuerdienst melden",
     clear: "Dokumente an ein nationales Rechnungssystem melden",
     lookIntoInbox: "Nach Rechnungen von Lieferanten sehen",
+    certify: "Zertifikat beschaffen",
     takeIn: "Rechnung eines Lieferanten entgegennehmen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",

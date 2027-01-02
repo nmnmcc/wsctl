@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
 
 import { accountName } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
@@ -66,6 +66,7 @@ import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { needsOfHit } from "#domain/Search";
 import { deletionOn } from "#domain/Services";
+import type { CertificateName } from "#domain/SiteCertificates";
 import { Suspension } from "#domain/Suspension";
 import type { Taxable } from "#domain/Tax";
 import * as Tax from "#domain/Tax";
@@ -89,6 +90,7 @@ import { permissionsIn } from "#localization/Allowed";
 import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
+import { orderFacts, orderTitle, setupFacts } from "#localization/DomainOrders";
 import { usedText } from "#localization/Measures";
 import { priceWithTerm } from "#localization/Priced";
 import { purchaseName } from "#localization/Purchases";
@@ -112,12 +114,15 @@ import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Debits from "../Debits.ts";
 import * as Dispatches from "../Dispatches.ts";
+import * as DomainOrders from "../DomainOrders.ts";
 import * as Domains from "../Domains.ts";
+import * as DomainWork from "../DomainWork.ts";
 import * as Endings from "../Endings.ts";
 import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { tellingOf } from "../hooks/Telling.ts";
+import * as Hosted from "../Hosted.ts";
 import { termPrice, withIncluded } from "../IncludedDomains.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
@@ -683,6 +688,28 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     });
     return { service, factsOf };
   });
+
+const mostNames = 3;
+
+/** A certificate that a service is for. Of many names, those stand there that fit into a line. */
+const aboutCertificate = Effect.fnUntraced(function* (
+  { names, serviceId }: { readonly names: ReadonlyArray<CertificateName>; readonly serviceId: ServiceId },
+  website: HostName | null = null,
+) {
+  const { factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+  const { href: link } = yield* Site.certificatePage(serviceId);
+  return {
+    facts: (wording: Wording) => ({
+      ...factsOf(wording),
+      link,
+      names: wording.format.list([
+        ...Array.map(Array.take(names, mostNames), wording.format.host),
+        ...(names.length > mostNames ? ["…"] : []),
+      ]),
+      website: website === null ? "" : wording.format.host(website),
+    }),
+  };
+});
 
 /** A suspended service with the invoices that it is to run again for, and those of the add-ons that it does not run without. */
 const aboutDebt = Effect.fnUntraced(function* (id: ServiceId) {
@@ -1737,6 +1764,20 @@ const abouts = {
       }),
     };
   }),
+  PayMethodWanted: Effect.fnUntraced(function* ({ payMethods: ids }) {
+    const { read } = yield* Database;
+    const methods = yield* read.query.payMethods.findMany({
+      columns: { customerId: true, label: true },
+      where: { id: { in: [...ids] } },
+      orderBy: { position: "asc", id: "asc" },
+    });
+    // Whoever has removed them since is not asked for another one.
+    if (!Array.isReadonlyArrayNonEmpty(methods)) return yield* new NotFound();
+    const { href: link } = yield* Site.payMethodsPage("customer", methods[0].customerId);
+    return {
+      facts: ({ format }) => ({ payMethod: format.list(Array.map(methods, Struct.get("label"))), link }),
+    };
+  }),
   PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId, templateId }) {
     const { read } = yield* Database;
     const { today } = yield* Office;
@@ -2135,6 +2176,25 @@ const abouts = {
       }),
     };
   }),
+  CertificateEnding: Effect.fnUntraced(function* ({ serviceId, validUntil }) {
+    const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const seen = yield* Hosted.staffOfService(serviceId);
+    // It may have been renewed, or another name have come, before the mail is written.
+    const isStill =
+      seen?.domain === service.domain &&
+      seen.certificate._tag === "Shown" &&
+      DateTime.Equivalence(seen.certificate.validUntil, validUntil);
+    if (!isStill) return yield* new NotFound();
+    return { facts: (wording) => ({ ...factsOf(wording), validUntil: wording.format.instantWithZone(validUntil) }) };
+  }),
+  CertificateWanted: Effect.fnUntraced(function* ({ serviceId }) {
+    const { factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const { href: link } = yield* Site.certificatePage(serviceId);
+    return { facts: (wording) => ({ ...factsOf(wording), link }) };
+  }),
+  CertificateProof: (message) => aboutCertificate(message),
+  CertificateIssued: ({ website, ...message }) => aboutCertificate(message, website),
+  CertificateRefused: (message) => aboutCertificate(message),
   DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
     const { facts, service } = yield* aboutDebt(serviceId);
     const until = yield* Ahead.deletionOf(service);
@@ -2208,6 +2268,33 @@ const abouts = {
     );
     return {
       facts: ({ format }) => ({ domain: format.host(domain.name), validUntil: format.day(until), link }),
+    };
+  }),
+  DomainOrdered: Effect.fnUntraced(function* ({ domainId: id, link }) {
+    // It may be done or taken back before the mail is written.
+    const { domain, until, work } = yield* Effect.filterOrFail(
+      DomainWork.openOrderOf({ domainId: id }),
+      Predicate.isNotNull,
+      () => new NotFound(),
+    );
+    const { order, setup } = yield* ofAccount(domain.customerId)(
+      Effect.flatMap(Domains.domainFrom(id), (ordered) =>
+        Effect.all({ order: DomainOrders.contentOf(ordered, work), setup: DomainOrders.setupOf(ordered, work) }),
+      ),
+    );
+    return {
+      facts: (wording) => ({
+        todo: orderTitle(wording, order),
+        items: valuesOf(
+          Array.map(
+            [...orderFacts(wording, order), ...(setup === null ? [] : setupFacts(wording, setup))],
+            ([label, value]) => ({ label, value }),
+          ),
+          wording.messages,
+        ),
+        validUntil: wording.format.day(until),
+        link,
+      }),
     };
   }),
   DomainFree: ({ name }) =>
@@ -2480,7 +2567,8 @@ const abouts = {
       read.query.taxIdChecks.findFirst({ where: { id }, with: { customer: true } }),
     );
     const isStill =
-      Option.isNone(confirmed(customer)) && Option.exists(readTaxId(customer.taxId), ({ text }) => text === number);
+      Option.isNone(confirmed(customer)) &&
+      Option.exists(readTaxId(customer.taxId, customer.address?.country ?? null), ({ text }) => text === number);
     if (!isStill) return yield* new NotFound();
     const { href: link } = yield* Site.profilePage;
     return { facts: () => ({ taxId: customer.taxId, link }) };

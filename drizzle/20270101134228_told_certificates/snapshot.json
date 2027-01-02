@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c48b0225-4c45-4dd0-9b86-3ee9b586150d",
+  "prevIds": [
+    "89fd0bdc-37d3-4db4-88cd-aac11d3fe59b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hosted_looks",
+        "told_of"
+      ],
+      "writes": [
+        "s|col|public.hosted_looks.told_of",
+        "n|col|public.hosted_looks.told_of",
+        "e|col|public.hosted_looks.told_of"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "told_of",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

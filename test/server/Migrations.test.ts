@@ -1,7 +1,7 @@
 /** What happens to the tables of an installation that holds something. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, Path, Record, Schema, String, Struct } from "effect";
+import { Array, Effect, Exit, FileSystem, Layer, Path, Record, Result, Schema, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { Activity } from "#domain/Activity";
@@ -300,6 +300,76 @@ layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test
         ]);
         // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
       }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+    }),
+  );
+
+  test.effect("describe the variant of every e-invoice, also where a document never changes", () =>
+    Effect.gen(function* () {
+      const former = yield* before("20270101194123_described_variants");
+      const database = yield* TestDatabase.empty;
+
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: former }));
+        yield* sql`insert into currencies (code, decimals) values ('EUR', 2)`;
+        yield* sql`with owner as (insert into users (email, name, language) values ('ada@example.org', 'Ada', 'en') returning id),
+          customer as (insert into customers (owner_id, email, name, language, currency)
+            select id, 'ada@example.org', 'Ada', 'en', 'EUR' from owner returning id),
+          affiliate as (insert into affiliates (customer_id, code) select id, 'ada' from customer returning id),
+          payout as (insert into payouts (affiliate_id, amount, paid_on)
+            select id, 500, '2026-12-31' from affiliate, generate_series(1, 2) returning id)
+          insert into self_billings
+            (payout_id, number, issued_on, starts_on, ends_on, language, supplier, recipient, charges, reverse_charge, electronic)
+            select id, 'S-' || row_number() over (), '2026-12-31', '2026-12-01', '2026-12-31', 'en', '{}', '{}', '[]', false,
+              case when row_number() over () = 1 then '{ "number": "S-1" }'::jsonb end
+            from payout`;
+
+        yield* sql.withTransaction(Postgres.migrations);
+        const described = { number: "S-1", variant: null, exchange: null, charges: [] };
+        assert.deepStrictEqual(
+          yield* sql`select electronic - 'id' as electronic, electronic ->> 'id' = payout_id::text as "isNamed"
+            from self_billings order by number`,
+          [
+            { electronic: described, isNamed: true },
+            { electronic: null, isNamed: null },
+          ],
+        );
+        // What was let through for the migration is refused again.
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(sql`update self_billings set number = 'S-3'`)));
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
+      }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+    }),
+  );
+
+  // Such a migration runs through on every database that has none of these records, as most of those of tests have not.
+  test.effect("change records that are only ever added by lifting what refuses it", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const all = yield* path.fromFileUrl(new URL("../../drizzle", import.meta.url));
+      const names = Array.filter(yield* files.readDirectory(all), String.startsWith("20"));
+      const database = yield* TestDatabase.empty;
+
+      const sealed = yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql.withTransaction(Postgres.migrations);
+        return yield* sql<{ readonly name: string }>`select tgrelid::regclass::text as name from pg_trigger
+          where tgfoid = 'refuse'::regproc and tgtype & 16 = 16 and tgattr::text = '' and tgqual is null`;
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
+      }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+      assert.include(Array.map(sealed, Struct.get("name")), "self_billings");
+
+      const forgotten = yield* Effect.forEach(names, (name) =>
+        Effect.map(files.readFileString(path.join(all, name, "migration.sql")), (statements) =>
+          Array.filterMap(sealed, ({ name: table }) =>
+            new RegExp(`^UPDATE "?${table}"?\\s`, "imu").test(statements) &&
+            !new RegExp(`^ALTER TABLE "?${table}"? DISABLE TRIGGER`, "imu").test(statements)
+              ? Result.succeed(`${name}: ${table}`)
+              : Result.failVoid,
+          ),
+        ),
+      );
+      assert.deepStrictEqual(Array.flatten(forgotten), []);
     }),
   );
 });

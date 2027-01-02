@@ -1,7 +1,8 @@
 # @nmnmcc/wsctl-hcaptcha
 
 Has [hCaptcha](https://www.hcaptcha.com) find out whether whoever signs in, orders or writes is a person. Most people see
-nothing of it. If it is in doubt, it shows pictures above the page.
+nothing of it. If it is in doubt, it shows pictures above the page. As long as it is on, the foot of the pages says that it
+protects them, with links to its privacy policy and its terms, as hCaptcha wants it.
 
 ## Settings
 

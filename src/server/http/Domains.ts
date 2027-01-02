@@ -29,6 +29,7 @@ import * as DomainExtras from "../DomainExtras.ts";
 import * as DomainList from "../DomainList.ts";
 import * as DomainLookups from "../DomainLookups.ts";
 import * as DomainOffers from "../DomainOffers.ts";
+import * as DomainOrders from "../DomainOrders.ts";
 import * as Domains from "../Domains.ts";
 import * as DomainTransfers from "../DomainTransfers.ts";
 import * as Exports from "../Exports.ts";
@@ -226,6 +227,7 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     withdrawCodeLink: ({ params }) => operation(Domains.withOwnerOf(params.id)(CodeLinks.withdraw(params.id))),
     recordWork: ({ params, payload }) =>
       operation(Domains.withOwnerOf(params.id)(Registration.recordWork(params.id, payload))),
+    orderAgain: ({ params }) => operation(Domains.withOwnerOf(params.id)(DomainOrders.again(params.id))),
     recall: ({ params, payload }) =>
       explained(
         Effect.flatMap(subjectOf(params.id), (subject) =>

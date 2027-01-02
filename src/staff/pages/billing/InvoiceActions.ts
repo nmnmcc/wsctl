@@ -11,7 +11,6 @@ import type { IconName } from "#components/Icon";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Words } from "#components/Words";
-import { Syntax } from "#domain/Electronic";
 import { isRemindable, waitsUntil } from "#domain/Hold";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
@@ -71,12 +70,12 @@ export const InvoiceActions = Html.component({
   props: Schema.Struct(
     Struct.pick(StaffInvoiceView.fields, [
       "customer",
-      "einvoice",
       "hold",
       "id",
       "isProforma",
       "lines",
       "status",
+      "syntaxes",
       "ways",
     ]),
   ),
@@ -93,7 +92,7 @@ export const InvoiceActions = Html.component({
       const { messages } = words;
       const { common } = messages;
       const { collecting, holding, invoice: own, pdf, reminder } = texts.billing;
-      const { customer, einvoice, hold, id, isProforma, lines, status, ways } = h.props;
+      const { customer, hold, id, isProforma, lines, status, syntaxes, ways } = h.props;
       const { combine, correct, collect } = own.groups;
       const params = { id };
       const isDraft = status === "draft";
@@ -175,16 +174,12 @@ export const InvoiceActions = Html.component({
       ];
       const reads: ReadonlyArray<More.Entry | false> = [
         file,
-        ...Array.map(
-          Syntax.literals,
-          (syntax) =>
-            einvoice !== null && {
-              label: common.einvoice[syntax],
-              icon: "download" as const,
-              isFile: true,
-              href: addressIn(visit.site, addresses.staffDocuments.invoiceXml({ params: { id, syntax } })),
-            },
-        ),
+        ...Array.map(syntaxes, (syntax): More.Entry => ({
+          label: common.einvoice[syntax],
+          icon: "download",
+          isFile: true,
+          href: addressIn(visit.site, addresses.staffDocuments.invoiceXml({ params: { id, syntax } })),
+        })),
         !isDraft &&
           visit.sees("NewMail") && {
             label: texts.customers.customer.write,

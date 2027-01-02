@@ -5,10 +5,11 @@ import { Amount } from "./Amount.ts";
 import { CalendarDate, Month, monthOf, Year } from "./CalendarDate.ts";
 import { BookedId, BooksHandoverId, CustomerId } from "./Ids.ts";
 import { Related } from "./Matter.ts";
+import { ModuleName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { Rate } from "./Rate.ts";
-import { AccountNumber } from "./Settings.ts";
+import { AccountNumber, DebtorNumber } from "./Settings.ts";
 import { Span, SpanFilter } from "./Spans.ts";
 import { CountryCode } from "./Text.ts";
 
@@ -25,8 +26,8 @@ export const journalColumns = [
 export type JournalColumn = (typeof journalColumns)[number];
 
 /**
- * What can be booked: documents, money that moved, credit that was given, credit that paid an invoice, and commission
- * that affiliates got.
+ * What can be booked: documents, money that moved, credit that was given, credit that paid an invoice, commission
+ * that affiliates got, and what the operator has spent.
  */
 export const Booking = Schema.Literals([
   "Invoiced",
@@ -38,9 +39,26 @@ export const Booking = Schema.Literals([
   "Granted",
   "Moved",
   "Commissioned",
+  "Spent",
 ]);
 
-/** Something that is booked and cannot be in the file for DATEV, so that somebody has to book it by hand. */
+/**
+ * Why something that is booked cannot be in a file: it is in a currency that the file does not take, it charges two taxes on
+ * the same, it also takes a payment in advance, its tax has no rate, nobody has said what its rate is called in the
+ * program, the program takes no corrections, or the program would come to another tax.
+ */
+export const Hindrance = Schema.Literals([
+  "currency",
+  "two_taxes",
+  "advance",
+  "no_rate",
+  "unplaced",
+  "correction",
+  "rounding",
+]);
+export type Hindrance = typeof Hindrance.Type;
+
+/** Something that is booked and cannot be in a file for a program, so that somebody has to book it by hand. */
 export const Omission = Schema.Struct({
   day: CalendarDate,
   kind: Booking,
@@ -48,8 +66,7 @@ export const Omission = Schema.Struct({
   document: Schema.String,
   /** Negative for what goes back to the customer. */
   amount: Money,
-  /** It is not in euros, or it charges two taxes, which one account cannot take out. */
-  reason: Schema.Literals(["currency", "two_taxes"]),
+  reason: Hindrance,
 });
 export type Omission = typeof Omission.Type;
 
@@ -85,10 +102,28 @@ export const BooksView = Schema.Struct({
   span: Span,
   isSetUp: Schema.Boolean,
   datev: Schema.Literals(["ready", "not_set_up", "two_years"]),
+  /** Whether each customer has an account of their own, so that DATEV can have a file of them. */
+  hasDebtors: Schema.Boolean,
+  /** Whether the documents themselves go to DATEV as well. */
+  hasDocuments: Schema.Boolean,
   /** Nothing unless the file for DATEV can be made. */
   batch: Schema.NullOr(Batch),
 });
 export type BooksView = typeof BooksView.Type;
+
+/** What the file for a program for accounting has of some days, and what it lacks. */
+export const BooksExport = Schema.Struct({
+  /** The module that knows the format. */
+  program: ModuleName,
+  label: Words,
+  /** How many invoices, credit notes and debit notes are in it. */
+  documents: Schema.Int,
+  /** What it lacks, the oldest first, and not more than 200. */
+  omitted: Schema.Array(Omission),
+  /** How many it lacks in all. */
+  omissions: Schema.Int,
+});
+export type BooksExport = typeof BooksExport.Type;
 
 /** A rate of tax that no account for revenue is there for, with the country of the buyers. */
 const Unplaced = Schema.Struct({ rate: Rate, country: Schema.NullOr(CountryCode) });
@@ -144,6 +179,8 @@ export const BooksHandover = Schema.Struct({
   handedAt: Schema.DateTimeUtc,
   /** Who said so, unless they are no longer there. */
   admin: Schema.NullOr(Schema.String),
+  /** Whether each customer had an account of their own in it. */
+  hasDebtors: Schema.Boolean,
   entries: Schema.Int,
 });
 export type BooksHandover = typeof BooksHandover.Type;
@@ -151,15 +188,18 @@ export type BooksHandover = typeof BooksHandover.Type;
 /** What a month comes to. */
 export const BooksMonthView = Schema.Struct({
   ...BooksMonth.fields,
-  /** What came in, went back and was kept by providers, once in each currency. */
-  money: Schema.Array(Schema.Struct({ received: Money, refunded: Money, fees: Money })),
+  /** What came in, went back, was kept by providers and was spent, once in each currency. */
+  money: Schema.Array(Schema.Struct({ received: Money, refunded: Money, fees: Money, spent: Money })),
   /** The newest first. */
   handovers: Schema.Array(BooksHandover),
 });
 export type BooksMonthView = typeof BooksMonthView.Type;
 
+/** An account of the ledger, or that of a customer. */
+const BookedOn = Schema.Union([AccountNumber, DebtorNumber]);
+
 /** An amount that leaves one account and arrives at another. */
-const Posting = Schema.Struct({ text: Schema.String, debit: AccountNumber, credit: AccountNumber, amount: Money });
+const Posting = Schema.Struct({ text: Schema.String, debit: BookedOn, credit: BookedOn, amount: Money });
 
 /** Something that was booked, with its postings. */
 export const BooksEntry = Schema.Struct({
@@ -167,9 +207,10 @@ export const BooksEntry = Schema.Struct({
   day: CalendarDate,
   /** The number of the document, or the reference of the payment. Empty if it has none. */
   document: Schema.String,
-  /** The invoice or the transaction, if it is about one. */
+  /** The invoice, the transaction or the expense, if it is about one. */
   about: Schema.NullOr(Related),
-  customer: Schema.Struct({ id: CustomerId, name: Schema.String }),
+  /** Nobody for what the operator has spent. */
+  customer: Schema.NullOr(Schema.Struct({ id: CustomerId, name: Schema.String })),
   /** Whether it was handed over. */
   isHanded: Schema.Boolean,
   /** Empty as long as one of its rates has no account. */

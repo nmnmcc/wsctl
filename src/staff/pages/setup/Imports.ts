@@ -3,9 +3,11 @@ import { Array, Equal, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Heading } from "#components/Editing";
+import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -40,7 +42,13 @@ export const Imports = Html.component({
         props: { title: titles.Imports },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Heading(h, page.title(h.h1), add),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, { props: { ...add, look: "main", icon: "add" } }),
+                LinkButton(h, { label: titles.FormerAddresses, href: StaffRoute.FormerAddresses.href() }),
+              ],
+            }),
             Loaded(h, words, h.queries.imports, (imports) =>
               Table(h, words, {
                 rows: imports,

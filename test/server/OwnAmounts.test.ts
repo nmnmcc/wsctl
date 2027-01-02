@@ -45,6 +45,7 @@ const withPlain: Readonly<Record<WithPlain, PgTable>> = {
   customers: tables.customers,
   debits: tables.debits,
   disputes: tables.disputes,
+  expenses: tables.expenses,
   domains: tables.domains,
   invoiceItems: tables.invoiceItems,
   invoices: tables.invoices,
@@ -59,6 +60,7 @@ const withPlain: Readonly<Record<WithPlain, PgTable>> = {
   quoteItems: tables.quoteItems,
   services: tables.services,
   settlements: tables.settlements,
+  submissions: tables.submissions,
   taxRecords: tables.taxRecords,
   tldFees: tables.tldFees,
   tldPrices: tables.tldPrices,
@@ -81,6 +83,7 @@ describe("Amounts in the default currency", () => {
       Array.flatMap(places, ({ columns, table }) => Array.map(columns, ({ key }) => `${getTableName(table)}.${key}`)),
       [
         "affiliate_terms.commission",
+        "customer_groups.hourlyRate",
         "hooks.conditions",
         "products.commission",
         "servers.monthlyCost",

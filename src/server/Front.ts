@@ -12,7 +12,6 @@ import { pageAt, type SiteView } from "#domain/Site";
 import { find, type Found, type InEach, type Translated } from "#domain/Translated";
 
 import * as Announcements from "./Announcements.ts";
-import { iconOf } from "./look/Networks.ts";
 import { Office } from "./Operation.ts";
 import { Site } from "./Site.ts";
 import * as Store from "./Store.ts";
@@ -51,7 +50,6 @@ export const frameOf = (settings: Settings, language: Language, today: CalendarD
       ? Array.map(settings.socialAccounts, ({ network, url }) => ({
           name: nameOfNetwork(network),
           url: url.href,
-          icon: iconOf(network),
         }))
       : [],
     termsUrl: placed(settings.termsPage),

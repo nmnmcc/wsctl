@@ -50,17 +50,19 @@ import type {
 } from "#domain/Ids";
 import { IncludedDomain } from "#domain/IncludedDomains";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
-import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
+import { ModuleName, type PanelName, type RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
 import { DomainsInPromotion, type PromotionCode, type PromotionRefusal } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import { OwnFields } from "#domain/RegistryFields";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint, Storage } from "#domain/Servers";
+import { CertificateOffer } from "#domain/SiteCertificates";
 import type { TaxLevel } from "#domain/TaxRules";
-import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
+import { type CountryCode, type CurrencyCode, type Email, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { StepTaken, type TrialResult } from "#domain/Trials";
 import {
@@ -341,6 +343,8 @@ export const products = snakeCase.table(
     feature: json(Feature),
     /** Whether there is nothing to set up, so that nobody has to do anything for it. */
     needsNothing: boolean().notNull().default(false),
+    /** The certificate that a service is for, as its supplier sells it. Its customer says for which names. */
+    certificate: json(Schema.Struct({ supplier: ModuleName, offer: CertificateOffer })),
     /** Whether the service that it is for is suspended as well as long as it is not paid. */
     suspendsParent: boolean().notNull().default(false),
     payType: payType().notNull(),
@@ -403,6 +407,7 @@ export const products = snakeCase.table(
     check("products_place", sql`num_nonnulls(${t.groupId}, ${t.slug}) <> 1`),
     check("products_feature", sql`${t.feature} is null or (${t.module} is null and ${t.groupId} is null)`),
     check("products_nothing", sql`not ${t.needsNothing} or (${t.module} is null and ${t.feature} is null)`),
+    check("products_certificate", sql`${t.certificate} is null or ${t.needsNothing}`),
     check("products_in_stock", sql`${t.stock} >= 0`),
     check("products_billing_day", sql`${t.billingDay} between 1 and 31`),
     check("products_charge_next_days", sql`${t.chargeNextDays} >= 0`),
@@ -762,6 +767,7 @@ export const customerGroups = snakeCase.table(
     id: id<CustomerGroupId>(),
     name: text().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    hourlyRate: ownAmount(),
     taxExempt: boolean().notNull().default(false),
     chargeExempt: boolean().notNull().default(false),
     noticeExempt: boolean().notNull().default(false),
@@ -776,6 +782,7 @@ export const customerGroups = snakeCase.table(
   (t) => [
     unique("customer_groups_name_taken").on(t.name),
     check("customer_groups_discount", sql`${t.discount} between 0 and 100000`),
+    check("customer_groups_hourly_rate", sql`${t.hourlyRate} >= 0`),
   ],
 );
 
@@ -788,6 +795,8 @@ export const tlds = snakeCase.table(
     registrar: text()
       .$type<RegistrarName>()
       .references(() => registrars.name),
+    /** Who gets a mail with what is to be done for its domains without a registrar, if the staff do not do it. */
+    ordersTo: text().$type<Email>(),
     /** Whether customers can get domains with it. Those that they have are renewed either way. */
     isOnSale: boolean().notNull().default(true),
     authCodeRequired: boolean().notNull().default(true),
@@ -806,6 +815,8 @@ export const tlds = snakeCase.table(
     lookup: json(Lookup),
     /** Which name servers its domains get, if not those of the settings. */
     nameservers: json(Schema.Array(HostName)).notNull().default([]),
+    /** What the operator asks for its domains, beside what the registrar does. */
+    questions: json(OwnFields).notNull().default([]),
     label: extensionLabel(),
     /** What its domains are taxed as, if not as everything else. */
     taxClassId: uuid()

@@ -6,6 +6,7 @@ import {
   BillableId,
   CustomerId,
   DomainId,
+  ExpenseId,
   InvoiceId,
   MailAccountId,
   OccasionId,
@@ -32,6 +33,8 @@ export const matters = {
   Payment: { id: TransactionId },
   /** Work or anything else that staff want to be paid for. */
   Billable: { id: BillableId },
+  /** What the operator itself has paid. */
+  Expense: { id: ExpenseId },
   Server: { id: ServerId },
   MailAccount: { id: MailAccountId },
 };
@@ -60,6 +63,7 @@ const names = {
   ticketId: "Ticket",
   projectId: "Project",
   billableId: "Billable",
+  expenseId: "Expense",
   transactionId: "Payment",
   serverId: "Server",
 } as const satisfies Readonly<Record<string, Exclude<Related["_tag"], "Customer">>>;

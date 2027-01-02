@@ -95,6 +95,7 @@ export const frame = {
     promotions: "No promotions",
     bundles: "No bundles",
     trackingLinks: "No tracking links",
+    formerAddresses: "No old links",
     replies: "No canned replies",
     rules: "No rules",
     texts: "No texts",

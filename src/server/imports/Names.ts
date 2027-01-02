@@ -70,6 +70,7 @@ const groups = Effect.fn("Names.groups")(function* ({ group }: Catalog, files: T
         plain({
           name: record.name,
           discount: record.discount ?? Rate.zero,
+          hourlyRate: null,
           ...Record.map(GroupTerms.fields, (_, term) => record[term] ?? false),
         }),
       ),
@@ -212,6 +213,7 @@ export const extensions = Effect.fn("Names.extensions")(function* (catalog: Cata
             input: {
               extension: record.name,
               registrar: found.registrar,
+              ordersTo: null,
               authCodeRequired: record.authCode ?? true,
               acceptanceRequired: false,
               label: record.label ?? null,

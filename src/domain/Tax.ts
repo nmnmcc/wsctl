@@ -11,6 +11,7 @@ import { TaxClassId } from "./Ids.ts";
 import { ModuleName } from "./Modules.ts";
 import { type Currency, Money, perhaps } from "./Money.ts";
 import * as Rate from "./Rate.ts";
+import { CountryCode } from "./Text.ts";
 import { languagesOf, type Translated, TranslatedNotes } from "./Translated.ts";
 
 export const Level = Schema.Struct({
@@ -53,6 +54,8 @@ export const Rates = Schema.Struct({
   classes: Schema.Array(Schema.Struct({ id: TaxClassId, ...Ruled.fields })),
   /** Is there if a service computes the taxes at the address, which then is told of what was sold there. */
   place: Schema.NullOr(Place),
+  /** The country whose tax the first one is. Nothing if none is charged, and for an invoice of another system. */
+  taxedIn: Schema.NullOr(CountryCode),
 });
 export type Rates = typeof Rates.Type;
 
@@ -410,15 +413,18 @@ export const chargedByLine = (
 export const rateOf = ({ amount, base, rate }: Pick<Charge, "amount" | "base" | "rate">): Rate.Rate =>
   rate ?? (base <= 0 ? Rate.zero : Rate.Rate.make(Amount.scale(amount, Rate.whole, base)));
 
-/** The taxes that a document charges on something. What a service has said of it is one of them, and has no other beside it. */
+/**
+ * The taxes that a document charges on something, where one that is charged alone is the first. What a service has said of
+ * it is one of them, and has no other beside it.
+ */
 export const chargedOn = (policy: Policy, { charges }: Pick<Totals, "charges">, what: Taxable): Levels => {
   if (!what.taxable) return { tax1: none, tax2: none };
   const levels = levelsOf(policy, what.taxClassId);
   const { name } = levels.tax1;
   const said = Array.findFirst(charges, (charge) => charge.rate === null && Equal.equals(charge.name, name));
-  return isServed(policy, what) && Option.isSome(said)
-    ? { tax1: { name, rate: rateOf(said.value) }, tax2: none }
-    : levels;
+  if (isServed(policy, what) && Option.isSome(said)) return { tax1: { name, rate: rateOf(said.value) }, tax2: none };
+  const [tax1, tax2] = inOrder(levels.tax1, levels.tax2);
+  return { tax1, tax2 };
 };
 
 /**
@@ -435,8 +441,7 @@ export const chargesByLine = (
     const rate = rateOf(charge);
     const bearing = Array.map(lines, (line) => {
       const { tax1, tax2 } = chargedOn(policy, totals, line);
-      const [first, second] = inOrder(tax1, tax2);
-      return line.taxable && Equal.equals(level === 1 ? first : second, { name, rate }) ? line.amount : null;
+      return line.taxable && Equal.equals(level === 1 ? tax1 : tax2, { name, rate }) ? line.amount : null;
     });
     const known = Array.map(bearing, (part) => part ?? Amount.zero);
     const shares = Amount.shares(amount, known, Amount.sumAll(known));

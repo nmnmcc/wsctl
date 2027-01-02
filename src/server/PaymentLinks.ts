@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option, pipe, Predicate, Redacted, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import { syntaxesOf } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
 import type { InvoiceId, JointPaymentId, UserId } from "#domain/Ids";
@@ -217,6 +218,7 @@ export const view = Effect.fn("PaymentLinks.view")(function* (token: Redacted.Re
           dueOn: invoice.dueOn,
           balance: { amount: Ledger.balanceOf(invoice), currency },
           einvoice: invoice.electronic?.format ?? null,
+          syntaxes: syntaxesOf(invoice.electronic),
         })),
         balance,
         shares: yield* Billing.sharesOf(unpaid),

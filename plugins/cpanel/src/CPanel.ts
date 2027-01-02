@@ -25,6 +25,8 @@ import {
 } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
+import { certificatesOf } from "./Certificates.ts";
+import { telling } from "./Reading.ts";
 import { toolsOf } from "./Tools.ts";
 import { zoneOf } from "./Zone.ts";
 
@@ -199,10 +201,6 @@ const Older = Schema.Struct({
     }),
   ]),
 });
-
-/** What such a function tells. */
-const telling = <S extends Schema.Constraint>(data: S) =>
-  Schema.Struct({ data: Schema.Struct({ uapi: Schema.Struct({ data }) }) });
 
 /**
  * The mailboxes of an account, in bytes. A quota of nothing is none. The main
@@ -488,7 +486,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     username: string,
     name: string,
     parameters: Readonly<Record<string, string | number | undefined>>,
-    module: "DiskUsage" | "DNS" | "Email" | "Ftp" | "LangPHP" | "Mime" | "Mysql" | "ResourceUsage" = "Email",
+    module: "DiskUsage" | "DNS" | "Email" | "Ftp" | "LangPHP" | "Mime" | "Mysql" | "ResourceUsage" | "SSL" = "Email",
   ) {
     const answer = yield* run("uapi_cpanel", {
       "cpanel.user": username,
@@ -828,6 +826,7 @@ export const cpanel = Panel.make({
               }),
             ),
         },
+        certificates: certificatesOf((username, name, parameters) => change(username, name, parameters, "SSL")),
         zone: zoneOf((username, name, parameters) => change(username, name, parameters, "DNS")),
         redirects: {
           all: ({ domain, username }) =>

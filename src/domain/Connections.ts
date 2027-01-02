@@ -12,6 +12,7 @@ import { MailDomain } from "./MailDomains.ts";
 import { ListStanding } from "./MailingLists.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { GatewayUse } from "./Payments.ts";
 import { CarriedDocuments } from "./Peppol.ts";
 import type { Permission } from "./Permission.ts";
 import { SubmittedDocuments } from "./Submissions.ts";
@@ -44,10 +45,12 @@ export const ConnectionKind = Schema.Literals([
   "signIn",
   "accessPoint",
   "bookkeeper",
+  "exporter",
   "authority",
   "taxService",
   "invoiceSystem",
   "mailingList",
+  "certificateSupplier",
   "rateSource",
   "assessor",
   "captcha",
@@ -196,6 +199,8 @@ export const AccountStanding = Schema.Struct({
   formerUntil: Schema.NullOr(Schema.DateTimeUtc),
   /** What a registrar holds, and what is to be paid from it. */
   funds: Schema.NullOr(RegistrarFunds),
+  /** What is paid through a payment provider. */
+  use: Schema.NullOr(GatewayUse),
   /** What an access point has delivered. */
   documents: Schema.NullOr(CarriedDocuments),
   /** What a program for accounting, a service for sales taxes or a national system for invoices has got. */

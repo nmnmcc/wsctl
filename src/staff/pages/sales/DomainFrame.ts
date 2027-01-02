@@ -27,6 +27,11 @@ export class WorkAtRegistrar extends UiHttpApi.CommandService<WorkAtRegistrar>()
   group: "staffDomains",
   endpoint: "work",
 }) {}
+class OrderAgain extends UiHttpApi.CommandService<OrderAgain>()("staff/OrderAgain", {
+  ...commands,
+  group: "staffDomains",
+  endpoint: "orderAgain",
+}) {}
 class RemoveDomain extends UiHttpApi.CommandService<RemoveDomain>()("staff/RemoveDomain", {
   ...commands,
   group: "staffDomains",
@@ -41,6 +46,11 @@ export const WorkButton = Action.make("WorkButton", Schema.Struct({ id: DomainId
 
 const Deeds = More.make("DomainDeeds", DomainId, {
   ...watching((id: DomainId) => ({ _tag: "Domain", id })),
+  orderAgain: More.doing({
+    command: OrderAgain,
+    args: (id: DomainId) => ({ params: { id } }),
+    needs: "services.commands",
+  }),
   remove: More.doing({
     command: RemoveDomain,
     args: (id: DomainId) => ({ params: { id } }),
@@ -49,7 +59,7 @@ const Deeds = More.make("DomainDeeds", DomainId, {
 });
 
 /** What the registrar charges for, and nobody can take back. A domain has one of them at a time. */
-const ordered = ["register", "transfer", "renew"] as const;
+const charged = ["register", "transfer", "renew"] as const;
 
 export const DomainActions = Html.component({
   name: "DomainActions",
@@ -62,6 +72,7 @@ export const DomainActions = Html.component({
       "late",
       "left",
       "name",
+      "ordered",
       "status",
     ]),
     /** Whether one of them stands out. Where the page has a form, that is what it is there for. */
@@ -79,13 +90,13 @@ export const DomainActions = Html.component({
       const { texts, visit, words } = h.reads;
       const { common } = words.messages;
       const { domain: own, handover, record, whois } = texts.sales;
-      const { actions, id, left, status } = h.props;
+      const { actions, id, left, ordered, status } = h.props;
       const name = words.format.host(h.props.name);
       const params = { id };
       const isLive = isLiveDomain(status);
       const asking = (form: "done" | "handover" | "recall" | "renew") =>
         StaffRoute.Domain.href({ params, search: { form } });
-      const waiting = Array.filter(ordered, (work) => Array.contains(actions, work));
+      const waiting = Array.filter(charged, (work) => Array.contains(actions, work));
       const phase = phaseOf(h.props);
       return h.div.class("actions").children(
         // What is paid already comes before what can be sold.
@@ -124,6 +135,12 @@ export const DomainActions = Html.component({
                   icon: "check",
                   href: asking("done"),
                 },
+              ordered !== null && {
+                name: "orderAgain",
+                label: own.orderAgain,
+                icon: "mail",
+                success: own.orderedAgain,
+              },
               Array.contains(actions, "recall") &&
                 visit.may("services.commands") && { label: own.recall.title, icon: "close", href: asking("recall") },
               visit.may("services.change") && {
@@ -162,7 +179,15 @@ export const DomainActions = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, WorkAtRegistrar.layer, RemoveDomain.layer]));
+  .pipe(
+    Component.provide([
+      ListWatched.layer,
+      WatchRecord.layer,
+      WorkAtRegistrar.layer,
+      RemoveDomain.layer,
+      OrderAgain.layer,
+    ]),
+  );
 
 /** The name servers of a domain, one below the other. */
 export const HostLines = <M>(h: Html.H<M>, hosts: Array.NonEmptyReadonlyArray<string>) =>
@@ -222,7 +247,17 @@ export const headOf = <M>(h: Html.H<M>, domain: StaffDomainView, current: StaffD
   actions: [
     DomainActions(h, {
       props: {
-        ...Struct.pick(domain, ["actions", "expiresOn", "id", "isRenewable", "late", "left", "name", "status"]),
+        ...Struct.pick(domain, [
+          "actions",
+          "expiresOn",
+          "id",
+          "isRenewable",
+          "late",
+          "left",
+          "name",
+          "ordered",
+          "status",
+        ]),
         isMain: current === null,
       },
     }),

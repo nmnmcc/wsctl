@@ -6,6 +6,7 @@ import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { LoggedValue } from "#domain/Logged";
+import type { Currency } from "#domain/Money";
 import * as Phone from "#domain/Phone";
 import { nameOf as registrantName } from "#domain/Registrant";
 import type { HostName } from "#domain/Text";
@@ -139,12 +140,16 @@ export const domain = Effect.fnUntraced(function* (row: typeof tables.domains.$i
   } satisfies Said<DomainField>;
 });
 
-export const customer = ({
-  address,
-  ...row
-}: Omit<Pick<typeof tables.customers.$inferSelect, Exclude<ProfilePart, "answers">>, "address"> & {
-  readonly address: Whereabouts | null;
-}) =>
+export const customer = (
+  {
+    address,
+    ...row
+  }: Omit<Pick<typeof tables.customers.$inferSelect, Exclude<ProfilePart, "answers">>, "address"> & {
+    readonly address: Whereabouts | null;
+  },
+  /** The one of the row, whose code alone says nothing of its coins. */
+  currency: Currency,
+) =>
   ({
     name: text(row.name),
     reading: text(row.reading),
@@ -157,5 +162,6 @@ export const customer = ({
     currency: text(row.currency),
     gateway: module(row.gateway),
     chargeDay: row.chargeDay === null ? null : Number.make({ number: row.chargeDay }),
+    hourlyRate: row.hourlyRate === null ? null : Money.make({ money: { amount: row.hourlyRate, currency } }),
     answers: null,
   }) satisfies Said<ProfilePart>;

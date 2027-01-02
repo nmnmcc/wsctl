@@ -7,7 +7,7 @@ import { CreditReason, type OwnCreditEntry } from "#domain/Credit";
 import { DomainDifference } from "#domain/DomainFindings";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
 import { endonymOf } from "#domain/Language";
-import type { DeedName, ModuleKind, NamedModules } from "#domain/Modules";
+import type { DeedName, GatewayName, ModuleKind, NamedModules } from "#domain/Modules";
 import { writtenAs } from "#domain/Network";
 import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
@@ -56,6 +56,12 @@ export const deedsIn = ({ modules, translate }: Naming): ReadonlyArray<{ value: 
         }))
       : [],
   );
+
+/** What a payment provider wants to be said where customers choose it, or nothing. */
+export const gatewayNotice = (name: GatewayName, { modules, translate }: Naming): string => {
+  const brought = modules[name];
+  return brought?.kind === "gateway" && brought.notice !== null ? translate(brought.notice) : "";
+};
 
 /** The name that the operator gave a way to pay in the language of the reader, if it has one there. */
 export const ownWayName = ({ name }: WayToPay, { language }: Pick<Words<unknown>, "language">): string | undefined =>

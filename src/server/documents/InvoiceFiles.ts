@@ -89,9 +89,18 @@ const listed = Effect.fnUntraced(function* (
   );
 });
 
-const issuedAs = Effect.fnUntraced(function* (one: Listed) {
+/** An invoice, or a note of one. */
+type Document =
+  | { readonly _tag: "Invoice"; readonly id: InvoiceId }
+  | { readonly _tag: "Correction"; readonly id: CorrectionId };
+
+const issuedAs = Effect.fnUntraced(function* (one: Document) {
   return one._tag === "Invoice" ? yield* invoiceSheet(one.id) : yield* correctionSheet(one.id);
 });
+
+/** The PDF of a document. It is read by itself, so that the database has no transaction open for as long as somebody loads the file. */
+export const pdfOf = (one: Document) =>
+  inquiry(Effect.flatMap(issuedAs(one), ({ electronic, sheet }) => publish(electronic, sheet)));
 
 /** A document alone, in the form in which its archive has it. In one of e-invoices it is only if it has one. */
 const alone = (format: "electronic" | "pdfs") =>
@@ -102,21 +111,36 @@ const alone = (format: "electronic" | "pdfs") =>
       : yield* electronicOf(document);
   });
 
-/** Gives each file a name of its own, also where small letters are the same as large ones. The operator chooses how they are named. */
+/** How often each name was asked for, in small letters. */
+type Taken = HashMap.HashMap<string, number>;
+
+/** A name that no other file has, also where small letters are the same as large ones: the one that is meant, or it with a number. */
+const distinctName = (taken: Taken, meant: string): readonly [Taken, string] => {
+  const key = String.toLowerCase(meant);
+  const numbered = (times: number) => (times === 1 ? meant : String.replace(/(?=\.[a-z]+$)/, `-${times}`)(meant));
+  const free = (times: number): number =>
+    times > 1 && HashMap.has(taken, String.toLowerCase(numbered(times))) ? free(times + 1) : times;
+  const times = free(Option.getOrElse(HashMap.get(taken, key), () => 0) + 1);
+  const name = numbered(times);
+  return [HashMap.set(HashMap.set(taken, String.toLowerCase(name), 1), key, times), name];
+};
+
+export const distinctNames = (names: ReadonlyArray<string>): ReadonlyArray<string> =>
+  Array.mapAccum(names, HashMap.empty<string, number>(), distinctName)[1];
+
+/** Gives each file a name of its own. The operator chooses how they are named. */
 const distinct = <E, R>(files: Stream.Stream<Enclosure, E, R>) =>
   Stream.mapAccum(
     files,
     () => HashMap.empty<string, number>(),
     (taken, file) => {
-      const key = String.toLowerCase(file.name);
-      const before = Option.getOrElse(HashMap.get(taken, key), () => 0);
-      const name = before === 0 ? file.name : String.replace(/(?=\.[a-z]+$)/, `-${before + 1}`)(file.name);
-      return [HashMap.set(taken, key, before + 1), [{ ...file, name }]];
+      const [known, name] = distinctName(taken, file.name);
+      return [known, [{ ...file, name }]];
     },
   );
 
 /** An archive of files. What is compressed already is not compressed again. */
-const archive = <E, R>(files: Stream.Stream<Enclosure, E, R>) =>
+export const archive = <E, R>(files: Stream.Stream<Enclosure, E, R>) =>
   distinct(files).pipe(
     Stream.map(({ content, name, type }) =>
       Zip.file(name, content, { method: type === "application/pdf" ? "Store" : "Deflate" }),

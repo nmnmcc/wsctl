@@ -4,6 +4,7 @@ import {
   type AnyPgColumn,
   bigint,
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -26,6 +27,7 @@ import type {
   SubmissionId,
   TaxRecordId,
   TaxReturnId,
+  TransactionId,
 } from "#domain/Ids";
 import type { BookkeeperName, ModuleName } from "#domain/Modules";
 import { BookAccounts } from "#domain/Settings";
@@ -33,7 +35,7 @@ import { SubmissionState } from "#domain/Submissions";
 import { type ReturnPeriod, TaxFigure, TaxScope } from "#domain/TaxReturns";
 
 import { address, day, id, instant, json } from "../columns.ts";
-import { corrections, invoices } from "./sales.ts";
+import { allocations, corrections, invoices } from "./sales.ts";
 import { admins } from "./system.ts";
 
 /** Entries of a month that were handed over together. */
@@ -67,7 +69,7 @@ export const booksHanded = snakeCase.table(
 
 export const submissionState = pgEnum("submission_state", SubmissionState.literals);
 
-/** A document that a program for accounting is to get, once each. */
+/** A document that a program for accounting is to get, or what it got of a payment, once each. */
 export const submissions = snakeCase.table(
   "submissions",
   {
@@ -82,24 +84,44 @@ export const submissions = snakeCase.table(
     correctionId: uuid()
       .$type<CorrectionId>()
       .references(() => corrections.id),
+    /** Money that the document got or gave back, or nothing for the document itself. */
+    transactionId: uuid().$type<TransactionId>(),
+    /** How much of the money is for the document. It is negative if it went back. */
+    amount: bigint({ mode: "number" }).$type<Amount>(),
     state: submissionState().notNull().default("waiting"),
     /** By what the program knows whoever pays, once it was told of them. The next document of the account names them so. */
     customer: text(),
+    /** By what the program knows the document, which its payments name. */
+    document: text(),
     /** Where people find the document in the program, if that is known. */
     address: address(),
     /** When the document came into the books, or was given up. */
     settledAt: instant(),
   },
   (t) => [
-    unique("submissions_once").on(t.bookkeeper, t.invoiceId, t.correctionId).nullsNotDistinct(),
+    unique("submissions_once").on(t.bookkeeper, t.invoiceId, t.correctionId, t.transactionId).nullsNotDistinct(),
+    foreignKey({
+      name: "submissions_allocation",
+      columns: [t.transactionId, t.invoiceId],
+      foreignColumns: [allocations.transactionId, allocations.invoiceId],
+    }),
     index().on(t.invoiceId),
     index().on(t.correctionId),
+    index().on(t.transactionId, t.invoiceId),
     index().on(t.bookkeeper, t.settledAt),
     index("submissions_waiting")
       .on(t.bookkeeper, t.id)
       .where(sql`${t.state} = 'waiting'`),
     check("submissions_settled", sql`(${t.state} = 'waiting') = (${t.settledAt} is null)`),
-    check("submissions_customer", sql`${t.state} <> 'entered' or ${t.customer} is not null`),
+    check(
+      "submissions_customer",
+      sql`case when ${t.transactionId} is null then ${t.state} <> 'entered' or ${t.customer} is not null
+        else num_nonnulls(${t.customer}, ${t.document}, ${t.address}) = 0 end`,
+    ),
+    check(
+      "submissions_amount",
+      sql`(${t.transactionId} is null) = (${t.amount} is null) and ${t.amount} is distinct from 0`,
+    ),
     check("submissions_address", sql`${t.address} is null or ${t.state} = 'entered'`),
   ],
 );

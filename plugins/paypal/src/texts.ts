@@ -12,6 +12,7 @@ export const texts = Plugin.texts({
     label: "PayPal",
     about: "PayPal account",
     pay: "Pay with PayPal",
+    notice: "Powered by PayPal. You need a PayPal account, unless PayPal lets you pay as a guest.",
     settings: {
       clientId: {
         label: "Client ID",
@@ -33,6 +34,7 @@ export const texts = Plugin.texts({
     label: "PayPal",
     about: "PayPal 账户",
     pay: "使用 PayPal 付款",
+    notice: "Powered by PayPal。付款需要 PayPal 账户，除非 PayPal 允许您以访客身份付款。",
     settings: {
       clientId: { label: "客户端 ID" },
       webhookId: { label: "Webhook ID" },
@@ -48,6 +50,7 @@ export const texts = Plugin.texts({
     label: "PayPal",
     about: "PayPal 帳戶",
     pay: "使用 PayPal 付款",
+    notice: "Powered by PayPal。付款需要 PayPal 帳戶，除非 PayPal 允許您以訪客身分付款。",
     settings: {
       clientId: { label: "用戶端 ID" },
       webhookId: { label: "Webhook ID" },
@@ -63,6 +66,8 @@ export const texts = Plugin.texts({
     label: "PayPal",
     about: "PayPal アカウント",
     pay: "PayPal で支払う",
+    notice:
+      "Powered by PayPal。お支払いには PayPal アカウントが必要です。ただし、PayPal でゲストとして支払える場合は不要です。",
     settings: {
       clientId: {
         label: "クライアント ID",
@@ -82,6 +87,7 @@ export const texts = Plugin.texts({
     label: "PayPal",
     about: "PayPal-Konto",
     pay: "Mit PayPal bezahlen",
+    notice: "Powered by PayPal. Sie brauchen ein PayPal-Konto, sofern PayPal Ihnen keine Zahlung als Gast anbietet.",
     settings: {
       clientId: {
         label: "Client-ID",
@@ -101,6 +107,8 @@ export const texts = Plugin.texts({
     label: "PayPal",
     about: "Compte PayPal",
     pay: "Payer avec PayPal",
+    notice:
+      "Powered by PayPal. Vous devez avoir un compte PayPal, sauf si PayPal vous permet de payer en tant qu’invité.",
     settings: {
       clientId: {
         label: "Identifiant client",
@@ -120,6 +128,8 @@ export const texts = Plugin.texts({
     label: "PayPal",
     about: "Conta do PayPal",
     pay: "Pagar com PayPal",
+    notice:
+      "Powered by PayPal. Você precisa de uma conta do PayPal, a menos que o PayPal permita pagar como convidado.",
     settings: {
       clientId: {
         label: "ID do cliente da API",

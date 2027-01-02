@@ -1,9 +1,9 @@
 /** The clients that drivers speak through, on the network. */
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect has no TLS socket that tells the certificate of the other side, nor one that shows its own.
 import type { Socket as Connection } from "node:net";
-import { createSecureContext, type SecureContext, TLSSocket } from "node:tls";
+import { createSecureContext, type SecureContext, type SecureContextOptions, TLSSocket } from "node:tls";
 
-import { NodeHttpClient } from "@effect/platform-node";
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { WebSocket } from "@effect/platform-node/NodeWS";
 import { buildConnector } from "@effect/platform-node/Undici";
 import { Cache, Context, Duration, Effect, Layer, Redacted, type Scope } from "effect";
@@ -67,10 +67,13 @@ const pinnedTo = (
     });
 };
 
-/** What is shown to a server that asks who comes. A key of another certificate shows nothing. */
-const shownBy = ({ certificate, key }: Identity) =>
+/**
+ * What is shown to a server that asks who comes, where someone else than the usual authorities may be trusted to say that it is
+ * the right one. A key of another certificate shows nothing.
+ */
+export const shownBy = ({ certificate, key }: Identity, trusted: Pick<SecureContextOptions, "ca"> = {}) =>
   Effect.try({
-    try: () => createSecureContext({ cert: certificate, key: Redacted.value(key) }),
+    try: () => createSecureContext({ ...trusted, cert: certificate, key: Redacted.value(key) }),
     catch: () => "The certificate and the private key do not belong together, or are not in PEM.",
   }).pipe(Effect.catch(refused));
 

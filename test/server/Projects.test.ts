@@ -960,7 +960,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
 
   test.effect("cost what an hour usually does, and as much for somebody who pays in another currency", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ projects: true, projectsShown: ["tasks"], projectRate: Amount.Price.make(9000) });
+      yield* World.setRules({ projects: true, projectsShown: ["tasks"], hourlyRate: Amount.Price.make(9000) });
       const ada = yield* addMember("Ada");
       const { id: lena } = yield* World.addCustomer("Lena");
       const euro = CurrencyCode.make("EUR");

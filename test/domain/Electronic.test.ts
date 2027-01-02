@@ -3,17 +3,21 @@ import { Array, Result, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { describe, listOf, netOf, type Source } from "#domain/Electronic";
+import { describe, dueOf, grossOf, listOf, netOf, type Source, untaxedOf } from "#domain/Electronic";
 import { LeitwegId } from "#domain/LeitwegId";
 import { ParticipantId } from "#domain/Peppol";
 import * as Rate from "#domain/Rate";
 
 import { sample, taxedAt, totalsOf } from "../support/einvoice.ts";
+import { australian, charged, japanese, singaporean, sold } from "../support/variants.ts";
 
 const money = (amount: number) => Amount.Amount.make(amount);
 const day = (text: string) => CalendarDate.make(text);
 
 const refusal = (source: Source) => Result.match(describe(source), { onFailure: String, onSuccess: () => "" });
+/** The variant of Peppol that a document follows, or the rule that it would break. */
+const variantFor = (source: Source) =>
+  Result.match(describe(source), { onFailure: String, onSuccess: ({ variant }) => variant });
 
 group("Leitweg-IDs", () => {
   it("have check digits after ISO/IEC 7064 MOD 97-10", () => {
@@ -47,10 +51,6 @@ group("A description", () => {
   const invoice = sample("xrechnung", "invoice");
 
   it("is refused where the standard has no words for what wsctl charged", () => {
-    assert.strictEqual(
-      refusal({ ...invoice, policy: { ...invoice.policy, tax2: { name: {}, rate: Rate.Rate.make(5000) } } }),
-      "einvoice_second_tax",
-    );
     assert.strictEqual(refusal({ ...invoice, currency: { ...invoice.currency, decimals: 3 } }), "einvoice_currency");
     assert.strictEqual(refusal({ ...invoice, untaxed: { category: null, reason: "" } }), "einvoice_untaxed_category");
   });
@@ -178,6 +178,115 @@ group("A description", () => {
       "CG",
       "CG",
       "CG",
+    ]);
+  });
+
+  it("has a second tax as a charge on the whole document, which its sums have in them", () => {
+    const description = Result.getOrThrow(
+      describe(
+        charged({
+          ...invoice,
+          policy: { ...taxedAt(5), tax2: { name: { en: "PST" }, rate: Rate.Rate.make(7000) } },
+          lines: [sold("Hosting", 10_000), sold("Advice", 500, { taxable: false })],
+        }),
+      ),
+    );
+    assert.deepStrictEqual(description.charges, [
+      {
+        name: "PST",
+        amount: money(700),
+        share: { base: money(10_000), rate: Rate.Rate.make(7000) },
+        category: "E",
+      },
+    ]);
+    assert.deepStrictEqual(Array.map(description.subtotals, Struct.pick(["category", "taxable", "tax", "reason"])), [
+      { category: "S", taxable: money(10_000), tax: money(500), reason: "" },
+      { category: "E", taxable: money(1200), tax: money(0), reason: "Exempt under § 4 UStG" },
+    ]);
+    assert.deepStrictEqual(
+      [netOf(description), untaxedOf(description), grossOf(description), dueOf(description)],
+      [10_500, 11_200, 11_700, 11_700],
+    );
+  });
+
+  it("follows the variant of a country only if both sides are where it is known", () => {
+    const bill = australian("invoice");
+    assert.strictEqual(variantFor(bill), "aunz");
+    assert.strictEqual(variantFor(japanese("invoice")), "jp");
+    assert.isNull(variantFor({ ...bill, format: "facturx" }));
+    assert.isNull(variantFor({ ...bill, buyer: japanese("invoice").buyer }));
+    assert.isNull(variantFor(sample("peppol", "invoice")));
+  });
+
+  it("is refused where it would break a rule of a variant", () => {
+    const [australia, japan, singapore] = [australian("invoice"), japanese("invoice"), singaporean("invoice")];
+    const register = { scheme: "0060", value: "150483782" } as const;
+    assert.strictEqual(
+      refusal({ ...australia, seller: { ...australia.seller, peppolId: register } }),
+      "einvoice_seller_register",
+    );
+    assert.strictEqual(
+      refusal({ ...australia, buyer: { ...australia.buyer, peppolId: register } }),
+      "einvoice_buyer_register",
+    );
+    assert.strictEqual(
+      refusal({ ...australia, policy: { ...australia.policy, reverseCharge: true } }),
+      "einvoice_untaxed_variant",
+    );
+    assert.strictEqual(
+      refusal({ ...australia, seller: { ...australia.seller, taxId: "47 555 222 001" } }),
+      "einvoice_seller_tax_id",
+    );
+    assert.strictEqual(
+      refusal(
+        charged({
+          ...australia,
+          policy: { ...australia.policy, tax2: { name: { en: "Levy" }, rate: Rate.Rate.make(1000) } },
+        }),
+      ),
+      "einvoice_second_tax",
+    );
+    assert.strictEqual(
+      refusal({ ...japan, seller: { ...japan.seller, taxId: "1234567890123" } }),
+      "einvoice_qualified_number",
+    );
+    assert.strictEqual(refusal({ ...japan, untaxed: { category: "Z", reason: "" } }), "einvoice_untaxed_variant");
+    assert.strictEqual(
+      refusal({ ...singapore, seller: { ...singapore.seller, peppolId: register } }),
+      "einvoice_seller_register",
+    );
+    assert.strictEqual(refusal({ ...singapore, seller: { ...singapore.seller, taxId: "" } }), "einvoice_seller_tax_id");
+    assert.strictEqual(
+      refusal({ ...singapore, buyer: { ...singapore.buyer, reference: "" }, purchaseOrder: "" }),
+      "einvoice_buyer_reference",
+    );
+  });
+
+  it("keeps the tax of Japan between the two whole units of the currency around what the rate says", () => {
+    const bill = japanese("invoice");
+    const taxedWith = (amount: number) => ({
+      ...bill,
+      currency: { ...bill.currency, decimals: 2 },
+      lines: [sold("A", 250_350)],
+      totals: totalsOf(250_350, { percent: 10, base: 250_350, amount }, 250_350 + amount),
+    });
+    assert.deepStrictEqual(
+      Array.map([25_035, 25_000, 25_100, 24_999, 25_101], (tax) => refusal(taxedWith(tax))),
+      ["", "", "", "einvoice_tax_mismatch", "einvoice_tax_mismatch"],
+    );
+  });
+
+  it("of a credit note in Japan is an invoice on which everything counts less", () => {
+    const [invoiced, credited] = Array.map(["invoice", "credit_note"] as const, (kind) =>
+      Result.getOrThrow(describe(japanese(kind))),
+    );
+    assert.strictEqual(credited?.type, "380");
+    assert.deepStrictEqual(Array.map(credited?.lines ?? [], Struct.get("quantity")), [-1, -1, 1, -1]);
+    assert.strictEqual(grossOf(credited ?? invoiced ?? { charges: [], lines: [], subtotals: [] }), -3269);
+    assert.deepStrictEqual(Array.map(credited?.subtotals ?? [], Struct.pick(["category", "taxable", "tax"])), [
+      { category: "S", taxable: money(-900), tax: money(-90) },
+      { category: "E", taxable: money(-1200), tax: money(0) },
+      { category: "AA", taxable: money(-999), tax: money(-80) },
     ]);
   });
 

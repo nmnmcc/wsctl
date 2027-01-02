@@ -476,6 +476,31 @@ layer(services, { buildPerTest: true })("Alipay through Antom", (it) => {
     );
   });
 
+  describe("a payment that is looked up", () => {
+    it.effect("is told with what was paid back of it", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        const events = yield* gateway.notified(yield* checkoutAndPay(fake, gateway));
+        const name = referenceOf(events);
+        const back = yield* gateway.refund(name, dollars(10_00), "t:12345");
+        const known = { name, amount: dollars(123_45), isOurs: true, events: [...events, ...back] };
+        assert.deepStrictEqual(yield* gateway.lookUp(name), known);
+        assert.deepInclude(yield* failureOf(gateway.lookUp(String.repeat(32)("f"))), { reason: "Refused" });
+      }),
+    );
+
+    it.effect("has no events before it is paid, and is not ours if nobody began it here", () =>
+      Effect.gen(function* () {
+        const { fake, gateway } = yield* setup();
+        yield* gateway.checkout(payable, computer);
+        const [waiting] = yield* fake.waiting;
+        assert.isDefined(waiting);
+        const waits = yield* gateway.lookUp(waiting.trade);
+        assert.deepInclude(waits, { amount: dollars(123_45), isOurs: true, events: [] });
+      }),
+    );
+  });
+
   describe("refunds", () => {
     it.effect("pay back part after part, up to what was paid", () =>
       Effect.gen(function* () {

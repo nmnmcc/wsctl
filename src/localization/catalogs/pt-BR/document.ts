@@ -77,6 +77,8 @@ export const document: Messages["document"] = {
   pastLine: "Conforme a fatura emitida pelo nosso sistema anterior",
   reverseCharge: "Autoliquidação do IVA (reverse charge)",
   onReverseCharge: "Reverse charge",
+  throughShop: (country) =>
+    `Imposto sobre valor agregado do país do comprador: ${country}. Declarado pelo balcão único da União Europeia.`,
   total: "Total",
   deposit: (share) => `Entrada de ${share}, ao aceitar`,
   rest: (days) =>

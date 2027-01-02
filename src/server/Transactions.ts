@@ -28,6 +28,7 @@ import {
 } from "#domain/Payments";
 
 import * as Ahead from "./Ahead.ts";
+import { cameIn } from "./Books.ts";
 import * as Consequences from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { narrowed } from "./database/Narrowed.ts";
@@ -67,7 +68,7 @@ const tell = Effect.fnUntraced(function* (_tag: "PaymentRecorded" | "PayoutRecor
 type Worded<A extends { readonly gateway: MoneyWay }> = Omit<A, "gateway"> & { readonly gateway: string };
 
 /** The way as the books have it. Whoever names a provider means one that there is, or the one that they have already. */
-const inWords = Effect.fnUntraced(function* (way: MoneyWay, former?: string) {
+export const wayInWords = Effect.fnUntraced(function* (way: MoneyWay, former?: string) {
   const name = nameOfWay(way);
   if (Predicate.isString(way) && name !== former) yield* requireProvider(way);
   return name;
@@ -88,7 +89,7 @@ const bookReceived = Effect.fnUntraced(function* ({ asCredit, invoices, notify, 
 });
 
 export const receive = Effect.fn("Transactions.receive")(function* ({ gateway, ...money }: MoneyIn) {
-  return yield* bookReceived({ ...money, gateway: yield* inWords(gateway) });
+  return yield* bookReceived({ ...money, gateway: yield* wayInWords(gateway) });
 });
 
 /** Books money that was paid to the customer for no invoice. */
@@ -100,7 +101,7 @@ const bookPaidOut = Effect.fnUntraced(function* ({ fromCredit, notify, ...paymen
 });
 
 export const payOut = Effect.fn("Transactions.payOut")(function* ({ gateway, ...money }: MoneyOut) {
-  return yield* bookPaidOut({ ...money, gateway: yield* inWords(gateway) });
+  return yield* bookPaidOut({ ...money, gateway: yield* wayInWords(gateway) });
 });
 
 /** Books money that has arrived for one invoice. What it does not need becomes credit, as does all of it if it is paid. */
@@ -157,7 +158,7 @@ export const edit = Effect.fn("Transactions.edit")(function* (
 ) {
   const writer = yield* Writer;
   const found = yield* Ledger.movementOf(id);
-  const input = { ...noted, gateway: yield* inWords(gateway, found.gateway) };
+  const input = { ...noted, gateway: yield* wayInWords(gateway, found.gateway) };
   yield* Ledger.checkReference(input);
   const { note, paidOn } = input;
   const reference = referenceOf(found, input);
@@ -199,7 +200,7 @@ const putRight = Effect.fnUntraced(function* (id: TransactionId, input: Transact
   const writer = yield* Writer;
   const { asCredit, amount, gateway, invoices, notify, ...rest } = input;
   const found = yield* Ledger.movementOf(id);
-  const noted = { ...rest, gateway: yield* inWords(gateway, found.gateway) };
+  const noted = { ...rest, gateway: yield* wayInWords(gateway, found.gateway) };
   const isOut = found.amount < 0;
   const isNoted = Predicate.isNotNull(found.adminId);
   const isHanded = isNoted && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0;
@@ -300,13 +301,9 @@ type Columns = Pick<
   "amount" | "customerId" | "gateway" | "id" | "paidOn" | "reference" | "strikeOf"
 >;
 
-/** What was struck out counts against what it was, so that both together are nothing. */
-const cameIn = ({ amount, strikeOf }: Pick<Columns, "amount" | "strikeOf">) =>
-  sql`(${amount} > 0) = (${strikeOf} is null)`;
-
-/** How much of a payment went back to whoever paid it. */
-const returnedOf = (refunds: ReadonlyArray<Pick<Ledger.Transaction, "amount">>) =>
-  Amount.negate(Amount.sumAll(Array.map(refunds, Struct.get("amount"))));
+/** How much of some money went again with what is booked against it. */
+const goneWith = (booked: ReadonlyArray<Pick<Ledger.Booked, "amount">>) =>
+  Amount.negate(Amount.sumAll(Array.map(booked, Struct.get("amount"))));
 
 /** What makes that money is in a state. */
 const states = Effect.map(
@@ -457,8 +454,8 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
     },
     with: {
       customer: ofCustomer,
+      ...Ledger.withShares,
       ...ofInvoices,
-      refunds: { columns: { amount: true } },
       credit: { columns: { amount: true } },
       disputes: ofDispute,
     },
@@ -466,14 +463,15 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
     limit: oneMore(filter),
   });
   return pageOf(
-    Array.map(found, ({ allocations, amount, credit, customer, disputes, fee, refunds, ...transaction }) => ({
+    Array.map(found, ({ credit, customer, disputes, ...transaction }) => ({
       ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck"]),
-      kind: kindOf({ ...transaction, amount }),
-      amount: { amount, currency: customer.money },
-      returned: { amount: returnedOf(refunds), currency: customer.money },
-      fee: { amount: fee, currency: customer.money },
+      kind: kindOf(transaction),
+      amount: { amount: transaction.amount, currency: customer.money },
+      refunded: { amount: goneWith(transaction.refunds), currency: customer.money },
+      struck: { amount: goneWith(transaction.strikes), currency: customer.money },
+      fee: { amount: transaction.fee, currency: customer.money },
       dispute: disputeAmong(disputes, customer.money),
-      invoices: Array.map(allocations, Struct.get("invoice")),
+      invoices: Array.map(transaction.allocations, Struct.get("invoice")),
       credited: { amount: Amount.sumAll(Array.map(credit, Struct.get("amount"))), currency: customer.money },
       customer: Struct.pick(customer, ["id", "name"]),
     })) satisfies ReadonlyArray<TransactionEntry>,
@@ -508,23 +506,24 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
         },
         refunds: Ledger.withShares.refunds,
         refunded: true,
-        strikes: true,
+        strikes: { with: { allocations: true, restore: true } },
         struck: true,
-        restores: true,
-        restored: true,
+        restore: true,
+        restored: { with: { struck: true } },
         takenIn: true,
         disputes: ofDispute,
       },
     }),
   );
-  const { admin, allocations, amount, bankEntry, credit, customer: payer, fee, refunds, restores, strikes } = found;
+  const { admin, allocations, amount, bankEntry, credit, customer: payer, fee, refunds, restored, strikes } = found;
   const contents = yield* contentsOf(Array.map(allocations, Struct.get("invoiceId")));
   const { rate, settlement, takenAmount, takenIn } = found;
   // The money of a payment is at the bank by itself, or with what the provider sent for several.
   const arrived = bankEntry ?? settlement?.bankEntry ?? null;
   const { credit: balance, money: currency, ...customer } = payer;
   const kind = kindOf(found);
-  const left = Ledger.leftOf(found);
+  const standing = { ...found, strikes: Array.filter(strikes, (strike) => !strike.isStruck) };
+  const left = Ledger.leftOf(standing);
   const credited = Amount.sumAll(Array.map(credit, Struct.get("amount")));
   return {
     ...Struct.pick(found, [
@@ -540,13 +539,14 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
     ]),
     kind,
     amount: { amount, currency },
-    returned: { amount: returnedOf(refunds), currency },
+    refunded: { amount: goneWith(standing.refunds), currency },
+    struck: { amount: goneWith(standing.strikes), currency },
     fee: { amount: fee, currency },
     dispute: disputeAmong(found.disputes, currency),
     customer,
     admin: admin?.name ?? null,
     isEditable: found.adminId !== null && (yield* read.$count(tables.booksHanded, asHanded(id))) === 0,
-    isCorrectable: found.adminId !== null && !found.isStruck && Array.isReadonlyArrayEmpty(refunds),
+    isCorrectable: found.adminId !== null && left.total === amount,
     credited: { amount: credited, currency },
     refundable: kind === "payment" ? (credited === 0 ? left.rest : Amount.min(left.rest, balance)) : Amount.zero,
     invoices: Array.map(allocations, ({ amount: part, invoice }) => ({
@@ -565,7 +565,14 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
           : Amount.zero,
     })),
     related: pipe(
-      [found.refunded, found.struck, found.restored, ...refunds, ...strikes, ...restores],
+      [
+        found.refunded,
+        found.struck,
+        found.restore,
+        ...(restored === null ? [] : [restored, restored.struck]),
+        ...refunds,
+        ...Array.flatMap(strikes, (strike) => [strike, strike.restore]),
+      ],
       Array.filter(Predicate.isNotNull),
       Array.sortBy(Order.mapInput(Order.String, Struct.get("id"))),
       Array.map((other) => Ledger.movementFrom(other, other.amount)),

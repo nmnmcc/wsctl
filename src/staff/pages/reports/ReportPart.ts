@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Part, PartLink } from "#components/Record";
 import { Words } from "#components/Words";
-import { AnyReport, ReportName } from "#domain/Reports";
+import { AnyReport, ReportName, ReportScope } from "#domain/Reports";
 import { Span } from "#domain/Spans";
 
 import { queries } from "../../Client.ts";
@@ -36,6 +36,8 @@ export const ReportPart = Html.component({
     of: AnyReport,
     /** The days that the page is about. A page about the present has none. */
     span: Schema.NullOr(Span),
+    /** The part of the business that the page is about. */
+    scope: ReportScope,
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -43,14 +45,16 @@ export const ReportPart = Html.component({
   queries: {
     report: {
       query: GetReport,
-      args: ({ props: { look, name, span }, reads: { texts, words } }) => {
+      args: ({ props: { look, name, scope, span }, reads: { texts, words } }) => {
         const report = lookOf(name, describedIn(texts, words)(name));
         return {
           params: { name },
-          query:
-            span === null || report.span === null
-              ? {}
-              : ((look === "picture" ? courseOf(report, span, words.today) : undefined) ?? span),
+          query: {
+            ...scope,
+            ...(span !== null &&
+              report.span !== null &&
+              ((look === "picture" ? courseOf(report, span, words.today) : undefined) ?? span)),
+          },
         };
       },
     },
@@ -62,9 +66,9 @@ export const ReportPart = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { reports: own } = texts;
-      const { look, name, of, span } = h.props;
+      const { look, name, of, scope, span } = h.props;
       const report = lookOf(name, describedIn(texts, words)(name));
-      const search = span === null || report.span === null ? {} : span;
+      const search = { ...scope, ...(report.span !== null && span) };
       const { format, messages, today } = words;
       return Part(
         h,
@@ -102,7 +106,10 @@ export const ReportPart = Html.component({
                   Drawing(h, h.reads, report, picture, {
                     hot: span?.until ?? today,
                     leadsTo: (month) =>
-                      StaffRoute.Report.href({ params: { name: of }, search: monthFrom(month, today) }),
+                      StaffRoute.Report.href({
+                        params: { name: of },
+                        search: { ...scope, ...monthFrom(month, today) },
+                      }),
                   }).key(picture.currency?.code ?? ""),
                 ),
               )

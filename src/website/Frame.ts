@@ -97,5 +97,9 @@ export const framed = (
     content,
     h.footer
       .class("bottom")
-      .children(h.a.attr("href", fileAt("LICENSE")).children("Free software under the AGPL 3.0, without any warranty")),
+      .children(
+        h.a.attr("href", fileAt("LICENSE")).children("Free software under the AGPL 3.0, without any warranty"),
+        h.a.attr("href", to("licenses.txt")).children("Licenses of the packages in this website"),
+        h.a.attr("href", to("demo/licenses.txt")).children("Licenses of the packages in the demo"),
+      ),
   );

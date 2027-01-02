@@ -24,6 +24,8 @@ export const connections = {
     taxService: "Tax services",
     invoiceSystem: "National invoice systems",
     mailingList: "Newsletters",
+    exporter: "Accounting files",
+    certificateSupplier: "Certificates",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */
   funds: {
@@ -34,6 +36,23 @@ export const connections = {
     autoRenew: "Auto-renewal",
     cost: "Cost",
     yearly: "Cost per year",
+  },
+  /** What is paid through a payment provider, and another one in its place. */
+  use: {
+    title: "Payments through this provider",
+    invoices: "Unpaid invoices",
+    customers: "Preferred by customers",
+    keeping: "Customers with a saved payment method",
+    replace: "Replace provider",
+    by: "Replacement",
+    any: "Left to each customer",
+    asks: (count: Count) =>
+      plural(count, {
+        one: `Ask ${count.text} customer without another saved payment method for a new one`,
+        other: `Ask ${count.text} customers without another saved payment method for a new one`,
+      }),
+    effect:
+      "The provider is turned off; payments under way still arrive, and refunds of earlier payments remain possible",
   },
   /** What an access point has delivered. */
   carried: {
@@ -47,6 +66,8 @@ export const connections = {
   },
   /** What a program for accounting has got. */
   submitted: {
+    /** A line below a document of which a payment was told. */
+    payment: (amount: string): string => `Payment: ${amount}`,
     entered: "Entered this month",
     waiting: "Waiting",
     failed: "Failed",

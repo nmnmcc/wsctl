@@ -175,6 +175,10 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     delivery: Match.valueTags({
       Staff: () => line(own.noPanel),
       Nothing: () => line(own.nothing),
+      Certificate: ({ offer, supplier }) => [
+        { text: offer.name },
+        { about: own.supplier, text: moduleName(supplier, naming) },
+      ],
       Feature: ({ feature: { key, value } }) => [
         { text: own.feature },
         { about: own.featureKey, text: key },

@@ -8,6 +8,7 @@ import { DisputeState } from "./Disputes.ts";
 import {
   ArticleId,
   BillableId,
+  ExpenseId,
   ContactId,
   DisputeId,
   DomainId,
@@ -88,6 +89,8 @@ export const Hit = Schema.TaggedUnion({
     customer: CustomerName,
   },
   Billable: { id: BillableId, description: Schema.String, amount: Money, customer: CustomerName },
+  /** What the operator itself has paid. */
+  Expense: { id: ExpenseId, description: Schema.String, supplier: Schema.String, amount: Money },
   /** A payment that somebody disputes at the bank, by the name that the provider has for that. */
   Dispute: { id: DisputeId, reference: Schema.String, state: DisputeState, amount: Money, customer: CustomerName },
   /** A card that a customer keeps, by its last four digits. */
@@ -113,6 +116,7 @@ export const holderOf: (hit: Hit) => string | null = Hit.match({
   Server: () => null,
   Payment: ({ customer }) => customer.name,
   Billable: ({ customer }) => customer.name,
+  Expense: ({ supplier }) => supplier,
   Dispute: ({ customer }) => customer.name,
   Card: ({ customer }) => customer.name,
   Mistake: () => null,
@@ -138,6 +142,7 @@ export const needsOfHit: Readonly<Record<HitKind, Permission>> = {
   Server: "settings",
   Payment: "billing",
   Billable: "billing",
+  Expense: "billing",
   Dispute: "billing",
   Card: "billing",
   Mistake: "logs",

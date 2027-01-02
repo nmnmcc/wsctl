@@ -1,15 +1,30 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, between, eq, isNull, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  between,
+  eq,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  notExists,
+  or,
+  type SQL,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { NotFound } from "#domain/Errors";
 import type { InvoiceId } from "#domain/Ids";
 import { convert, type Money, type Quoted } from "#domain/Money";
 import {
   Cell,
   type CellKind,
   type AnyReport,
+  canBeOf,
   type ColumnName,
   type Earned,
   type Income,
@@ -19,9 +34,14 @@ import {
   mostRows,
   type Overview,
   type PluginReportName,
+  type ReportChoices,
+  type ReportFilter,
   type ReportName,
   reports,
   type ReportView,
+  scopeIn,
+  type ScopeName,
+  scopesOf,
   tallies,
   type Tally,
   type TalliedReport,
@@ -29,6 +49,8 @@ import {
 } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
+import type { CountryCode } from "#domain/Text";
+import type { Translated } from "#domain/Translated";
 import { describing } from "#localization/Reports";
 
 import * as Ahead from "./Ahead.ts";
@@ -37,11 +59,12 @@ import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, Office, officeWording } from "./Operation.ts";
 import { isToCheck } from "./OrderStates.ts";
 import * as PluginReports from "./PluginReports.ts";
-import { queries, type Question } from "./ReportQueries.ts";
+import { queryOf, type Question } from "./ReportQueries.ts";
 import { permitted } from "./Staff.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, type Wording, wordingFor } from "./Wording.ts";
@@ -59,7 +82,7 @@ const ofRecurring: ReadonlyArray<ReportName> = [
 ];
 
 /** What a report is asked: its days, and what they mean here. */
-export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
+export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
   const { settings, today } = yield* Office;
   return {
     ...spanOf(filter, today, reports[name].span ?? undefined),
@@ -68,6 +91,7 @@ export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter:
     language: settings.language,
     areDomainsTaxed: settings.taxDomains,
     relieved: Array.contains(ofRecurring, name) ? yield* Taxes.relieved : [],
+    scope: scopeIn(filter),
   } satisfies Question;
 });
 
@@ -138,8 +162,8 @@ const withNext = Effect.fnUntraced(function* <E, R>(rows: Stream.Stream<Readonly
   );
 });
 
-const ownRows = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
-  const { columns, from, given } = queries[name](yield* questionOf(name, filter));
+const ownRows = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
+  const { columns, from, given } = queryOf(name, yield* questionOf(name, filter));
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
   const rows = yield* tableOf(Record.toEntries(kinds), columns, from, given);
   return name === "unpaid_invoices" ? yield* withNext(rows) : rows;
@@ -150,7 +174,8 @@ export const layoutOf = (name: AnyReport) =>
   isOwn(name) ? Effect.succeed(ownLayoutOf(name)) : Effect.map(PluginReports.layoutOf(name), (view): Layout => view);
 
 /** The days that a report is about, and its rows. */
-const opened = Effect.fnUntraced(function* (name: AnyReport, filter: SpanFilter) {
+const opened = Effect.fnUntraced(function* (name: AnyReport, filter: ReportFilter) {
+  if (!canBeOf(name, scopeIn(filter))) return yield* refuse("report_not_divided");
   const { span } = yield* layoutOf(name);
   const { today } = yield* Office;
   const days = spanOf(filter, today, span ?? undefined);
@@ -166,7 +191,7 @@ export const describedIn = ({ messages, translate }: Wording) =>
   Effect.map(PluginReports.views, (brought) => describing(messages.report, brought, translate));
 
 /** A report with as many rows as a page can show. */
-export const view = Effect.fn("Reports.view")(function* (name: AnyReport, filter: SpanFilter) {
+export const view = Effect.fn("Reports.view")(function* (name: AnyReport, filter: ReportFilter) {
   const { period, rows: all } = yield* opened(name, filter);
   const rows = yield* Stream.runCollect(Stream.take(all, mostRows + 1));
   return {
@@ -177,13 +202,47 @@ export const view = Effect.fn("Reports.view")(function* (name: AnyReport, filter
   } satisfies ReportView;
 });
 
+/** What there is to narrow a report by, in the order in which people look for it. */
+export const choices = Effect.fn("Reports.choices")(function* (name: AnyReport) {
+  const { read } = yield* Database;
+  const has = (scope: ScopeName) => Array.contains(scopesOf(name), scope);
+  const { customerGroups, customers, products, servers } = tables;
+  const country = sql<CountryCode>`${customers.address} ->> 'country'`;
+  return {
+    ...(has("group") && {
+      group: yield* read
+        .select({ id: customerGroups.id, name: customerGroups.name })
+        .from(customerGroups)
+        .orderBy(customerGroups.name),
+    }),
+    ...(has("country") && {
+      country: Array.map(
+        yield* read.selectDistinct({ country }).from(customers).where(isNotNull(country)),
+        Struct.get("country"),
+      ),
+    }),
+    ...(has("product") && {
+      product: yield* read
+        .select({ id: products.id, name: products.name })
+        .from(products)
+        .orderBy(products.position, products.id),
+    }),
+    ...(has("server") && {
+      server: yield* read
+        .select({ id: servers.id, name: servers.name })
+        .from(servers)
+        .orderBy(servers.name, servers.id),
+    }),
+  } satisfies ReportChoices;
+});
+
 /** What the file of a report is called. No system of files takes every sign that a name may have. */
 export const fileNameOf = (name: AnyReport): string => String.replace(":", "-")(name);
 
 /** A report as a file for the spreadsheet of its reader, with all rows. Staff write numbers like the country they work in. */
 export const file = Effect.fn("Reports.file")(function* (
   name: AnyReport,
-  filter: SpanFilter,
+  filter: ReportFilter,
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;
@@ -239,8 +298,8 @@ const counted = (tally: Tally, valueOf: (column: ColumnName) => SQL, kindOf: (co
  * What the rows of a report come to by a tally, computed by the database: one number, or if it is money, one for each
  * currency, and none at all for those of which nobody knows how much they are.
  */
-const tallied = Effect.fnUntraced(function* (name: ReportName, tally: Tally, filter: SpanFilter) {
-  const { columns, from, given } = queries[name](yield* questionOf(name, filter));
+const tallied = Effect.fnUntraced(function* (name: ReportName, tally: Tally, filter: ReportFilter) {
+  const { columns, from, given } = queryOf(name, yield* questionOf(name, filter));
   const values: Readonly<Record<string, SQLWrapper>> = columns;
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
   const {
@@ -377,13 +436,57 @@ const sumsOf = Effect.fnUntraced(function* (name: PluginReportName, filter: Span
   );
 });
 
+/** What there is under an ID, by its name. */
+const calledIn = <Id>(
+  all: ReadonlyArray<{ readonly id: Id; readonly name: string | Translated }> = [],
+  wanted: Id | undefined,
+) =>
+  Option.map(
+    Array.findFirst(all, ({ id }) => id === wanted),
+    ({ name }) => Cell.make({ _tag: "Text", value: name }),
+  );
+
+/** What a report is narrowed by, as its reader calls it. */
+const partsOf = Effect.fnUntraced(function* (name: AnyReport, filter: ReportFilter) {
+  const { country, group, product, server } = scopeIn(filter);
+  const there = yield* choices(name);
+  const found: Readonly<Record<ScopeName, Option.Option<Cell>>> = {
+    group: calledIn(there.group, group),
+    country: Option.map(Option.fromUndefinedOr(country), (value) => Cell.make({ _tag: "Country", value })),
+    product: calledIn(there.product, product),
+    server: calledIn(there.server, server),
+  };
+  return yield* Effect.forEach(
+    Array.filter(Struct.keys(found), (scope) => scopeIn(filter)[scope] !== undefined),
+    (scope) =>
+      Effect.map(
+        Effect.fromOption(found[scope], () => new NotFound()),
+        (cell) => ({ scope, cell }),
+      ),
+  );
+});
+
+/** All of a report at once, with its sums and what it is narrowed by. What has more rows than a page shows is too long for that. */
+export const whole = Effect.fn("Reports.whole")(function* (name: AnyReport, filter: ReportFilter) {
+  const { today } = yield* Office;
+  const { isComplete, period, rows } = yield* view(name, filter);
+  if (!isComplete) return yield* refuse("report_too_long");
+  return {
+    period,
+    until: period?.until ?? today,
+    rows,
+    sums: yield* totalsOf(name, filter),
+    parts: yield* partsOf(name, filter),
+  };
+});
+
 const nothing = Effect.succeed({});
 
 /**
  * What the columns of a report add up to that say the most, in every currency that it has. A report that nothing can
  * be added up of says how many rows it has.
  */
-export const totalsOf = Effect.fn("Reports.totalsOf")(function* (name: AnyReport, filter: SpanFilter) {
+export const totalsOf = Effect.fn("Reports.totalsOf")(function* (name: AnyReport, filter: ReportFilter) {
   if (!isOwn(name)) return yield* sumsOf(name, filter);
   if (!Array.isReadonlyArrayNonEmpty(totals[name])) {
     const { cells } = yield* tallied(name, { by: "rows" }, filter);

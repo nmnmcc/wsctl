@@ -15,6 +15,7 @@ export const services = {
   /** The pages about a service. */
   parts: {
     overview: "Overview",
+    certificate: "Certificate",
     mail: "Mailboxes",
     tools: "Tools",
     backups: "Backups",
@@ -339,6 +340,50 @@ export const services = {
     lost: "It cannot be brought back",
     removed: "Backup deleted",
     panel: "Backups in the panel",
+  },
+  certificate: {
+    names: "Names",
+    /** How many of them a certificate can have. */
+    most: (count: string) => `${count} at most`,
+    key: "Private key",
+    /** Where the key is, and who makes the request. */
+    keys: { made: "Created here", own: "Existing certificate request (CSR)" },
+    request: "Certificate request (CSR)",
+    proof: "Proof of control",
+    proofs: { dns: "DNS record", file: "File on the website", mail: "Email" },
+    approver: "Email address for the proof",
+    applicant: "Applicant",
+    place: "Installation",
+    /** Its customer sees to it, on a server that wsctl does not know. */
+    elsewhere: "Elsewhere",
+    order: "Request certificate",
+    again: "Reissue",
+    ordered: "Certificate requested",
+    states: {
+      issuing: "Being issued",
+      waiting: "Waiting for proof",
+      refused: "Not issued",
+      valid: "Valid",
+      expired: "Expired",
+    },
+    entered: "DNS records entered automatically",
+    record: { type: "Type", host: "Name", value: "Value" },
+    file: { address: "Address", content: "Content" },
+    mailTo: "Link sent to",
+    check: "Check now",
+    checked: "Check requested",
+    giveUp: "Withdraw request",
+    giveUpQuestion: "Withdraw certificate request",
+    givenUp: "Request withdrawn",
+    product: "Product",
+    issuer: "Issuer",
+    validFrom: "Valid from",
+    validUntil: "Valid until",
+    /** When another one takes its place by itself. */
+    next: "Next certificate",
+    download: "Download certificate",
+    install: "Install",
+    placed: "Installation changed",
   },
   mail: {
     address: "Address",

@@ -25,8 +25,10 @@ import { CustomersLive } from "./Customers.ts";
 import { DebitsLive, MandatesLive } from "./Debits.ts";
 import { DecisionsLive } from "./Decisions.ts";
 import { DocumentsLive, SharedInvoicesLive, StaffDocumentsLive } from "./Documents.ts";
+import { DomainOrdersLive } from "./DomainOrders.ts";
 import { DomainsLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
+import { ExpensesLive } from "./Expenses.ts";
 import { FieldsLive } from "./Fields.ts";
 import * as Files from "./Files.ts";
 import { ForwardConsentsLive } from "./ForwardConsents.ts";
@@ -129,6 +131,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StaffServicesLive,
     DomainsLive,
     CodeLinksLive,
+    DomainOrdersLive,
     StaffDomainsLive,
     PriceChangesLive,
     ConnectionsLive,
@@ -145,6 +148,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StatementsLive,
     StaffStatementsLive,
     SupplierInvoicesLive,
+    ExpensesLive,
     CustomerDataLive,
     DataRequestsLive,
     LookLive,

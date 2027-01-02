@@ -594,6 +594,7 @@ export const ProfilePart = Schema.Literals([
   "currency",
   "gateway",
   "chargeDay",
+  "hourlyRate",
   "answers",
 ]);
 export type ProfilePart = typeof ProfilePart.Type;

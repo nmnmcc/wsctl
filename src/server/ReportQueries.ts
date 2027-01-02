@@ -3,6 +3,7 @@
  * are quick however much there is. Days and months are those of the operator.
  */
 import { and, type AnyColumn, eq, inArray, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Array, Option, Result, Struct } from "effect";
 
 import type { Defence } from "#domain/Blocks";
@@ -11,10 +12,10 @@ import { monthsOf, Recurring } from "#domain/Cycle";
 import { type Language, OwnLanguage } from "#domain/Language";
 import type { RelatedKind } from "#domain/Matter";
 import * as Rate from "#domain/Rate";
-import { Age, type ColumnName, type ReportName } from "#domain/Reports";
+import { Age, type ColumnName, type ReportName, type ReportScope } from "#domain/Reports";
 import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
-import { isOwnCredit } from "./Books.ts";
+import { cameIn, isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
 import { priceOn } from "./IncludedDomains.ts";
@@ -42,6 +43,7 @@ const {
   domainNotices,
   domains,
   emailLogs,
+  expenses,
   fieldValues,
   fields,
   hostedLooks,
@@ -72,6 +74,9 @@ const {
   usageDays,
 } = tables;
 
+/** A table whose records belong to customers. */
+type Owned = typeof invoices | typeof orders | typeof projects | typeof services | typeof tickets;
+
 /** What a report is about. */
 export interface Question {
   readonly from: CalendarDate.CalendarDate;
@@ -84,6 +89,8 @@ export interface Question {
   readonly language: Language;
   /** Who does not pay the taxes that prices contain, if anyone is asked what they pay. */
   readonly relieved: ReadonlyArray<Relieved>;
+  /** The part of the business that it is about. */
+  readonly scope: ReportScope;
 }
 
 export interface Query<Name extends ReportName> {
@@ -147,18 +154,40 @@ const theWriter = named("Customer", customers.id, sql`coalesce(${customers.name}
  * The payments of the period, and what was paid back, as negative amounts.
  * Those that an earlier system has booked are in its reports.
  * What takes a payment out of the books makes less of what came in, and is
- * none that went back.
+ * none that went back. There is one payment less only if it takes out all of it.
  */
-const movements = (question: Question) =>
-  sql`movements as (
+const movements = (question: Question) => {
+  const struck = alias(transactions, "struck");
+  const undone = alias(transactions, "undone");
+  return sql`movements as (
     select date_trunc('month', ${transactions.paidOn})::date as month, ${customers.currency} as currency,
       ${customers.id} as customer_id, ${transactions.gateway} as gateway,
       ${transactions.amount} as amount, ${transactions.fee} as fee, ${transactions.paidOn} as day,
-      (${transactions.amount} > 0) = (${transactions.strikeOf} is null) as is_income,
-      case when ${transactions.strikeOf} is null then 1 else -1 end as count
+      ${cameIn(transactions)} as is_income,
+      case when ${struck.id} is null then 1
+        when abs(${transactions.amount}) < abs(${struck.amount}) then 0
+        when ${undone.id} is null then -1 else 1 end as count
     from ${transactions}
     join ${customers} on ${customers.id} = ${transactions.customerId}
+    left join ${transactions} as ${undone} on ${undone.id} = ${transactions.restoreOf}
+    left join ${transactions} as ${struck} on ${struck.id} = coalesce(${transactions.strikeOf}, ${undone.strikeOf})
     where not ${transactions.isPast} and ${transactions.paidOn} between ${question.from} and ${question.until}
+  )`;
+};
+
+const isWhole = ({ scope }: Question) => Array.isReadonlyArrayEmpty(Struct.keys(scope));
+
+/**
+ * The same with what the operator itself has paid, which is of no customer. A part of the business has nothing of that,
+ * as nobody knows for whom it was.
+ */
+const cashflow = (question: Question) => sql`${movements(question)}, cashflow as (
+    select month, currency, amount, fee, day, is_income, count, 0 as spent from movements
+    union all
+    select date_trunc('month', ${expenses.paidOn})::date, ${expenses.currency}, 0, 0, ${expenses.paidOn}, null, 0,
+      ${expenses.amount}
+    from ${expenses}
+    where ${isWhole(question)} and ${expenses.paidOn} between ${question.from} and ${question.until}
   )`;
 
 const flows = {
@@ -169,6 +198,15 @@ const flows = {
   net: money(sql`sum(movements.amount - movements.fee)`),
 };
 
+/** What the operator itself has paid, and what is left after that. Nothing is said of it for a part of the business. */
+const spent = (question: Question) =>
+  isWhole(question)
+    ? {
+        expenses: money(sql`sum(movements.spent)`),
+        afterExpenses: money(sql`sum(movements.amount - movements.fee - movements.spent)`),
+      }
+    : { expenses: sql`null`, afterExpenses: sql`null` };
+
 const moneyInOwn = (amount: SQL) =>
   sql`jsonb_build_object('amount', coalesce(${amount}, 0)::bigint, 'currency', ${ownCurrency})`;
 
@@ -176,16 +214,20 @@ const moneyInOwn = (amount: SQL) =>
 export const incomeAsWhole = (question: Question) => {
   const amount = converted(sql`movements.amount`);
   const fee = converted(sql`movements.fee`);
+  const spending = converted(sql`movements.spent`);
   return {
-    given: sql`${movements(question)}, worths as (${worths(sql`select day, currency from movements`, question.zone)})`,
+    given: sql`${cashflow(question)}, worths as (${worths(sql`select day, currency from cashflow`, question.zone)})`,
     columns: {
       received: moneyInOwn(sql`sum(${amount}) filter (where movements.is_income)`),
       refunded: moneyInOwn(sql`-sum(${amount}) filter (where not movements.is_income)`),
       fees: moneyInOwn(sql`sum(${fee})`),
       net: moneyInOwn(sql`sum(${amount} - ${fee})`),
+      expenses: moneyInOwn(sql`sum(${spending})`),
+      afterExpenses: moneyInOwn(sql`sum(${amount} - ${fee} - ${spending})`),
       foreign: sql`count(*) filter (where not its.is_default)`,
+      foreignPayments: sql`count(*) filter (where not its.is_default and movements.is_income is not null)`,
     },
-    from: sql`from movements
+    from: sql`from cashflow as movements
       join worths using (day, currency)
       join ${currencies} as its on its.code = movements.currency`,
   };
@@ -548,14 +590,14 @@ const hosted = (question: Question) =>
     where ${inArray(services.status, LiveServiceStatus.literals)}
   )`;
 
-export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
+const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
-    given: sql`${months(question)}, ${movements(question)}`,
-    columns: { month: sql`month`, currency, ...flows },
+    given: sql`${months(question)}, ${cashflow(question)}`,
+    columns: { month: sql`month`, currency, ...flows, ...spent(question) },
     from: sql`from months
-      cross join (select distinct currency from movements) as used
+      cross join (select distinct currency from cashflow) as used
       join ${currencies} on ${currencies.code} = used.currency
-      left join movements using (month, currency)
+      left join cashflow as movements using (month, currency)
       group by month, ${currencies.code}
       order by month, ${currencies.code}`,
   }),
@@ -977,7 +1019,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         join ${customers} on ${customers.id} = ${invoices.customerId}
         join ${currencies} on ${currencies.code} = ${customers.currency}
         where ${invoices.status} = 'unpaid'
-        group by ${customers.id}, ${currencies.code}
+        group by ${customers.id}, ${customers.name}, ${currencies.code}
         order by ${worth(sql`sum(${outstanding})`)} desc, ${customers.id}`,
     };
   },
@@ -1143,7 +1185,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     from: sql`from movements
       join ${customers} on ${customers.id} = movements.customer_id
       join ${currencies} on ${currencies.code} = movements.currency
-      group by ${customers.id}, ${currencies.code}
+      group by ${customers.id}, ${customers.name}, ${customers.email}, ${currencies.code}
       order by ${worth(sql`sum(movements.amount)`)} desc, ${customers.id}
       limit 100`,
   }),
@@ -1666,7 +1708,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       join ${projects} on ${projects.id} = ${timeEntries.projectId}
       left join ${admins} on ${admins.id} = ${timeEntries.adminId}
       where ${timeEntries.minutes} is not null and ${timeEntries.workedOn} between ${question.from} and ${question.until}
-      group by ${admins.id}, ${projects.id}
+      group by ${admins.id}, ${projects.id}, ${projects.title}
       order by ${admins.name}, ${admins.id}, ${hoursOf()} desc, ${projects.id}`,
   }),
   project_money: (question) => ({
@@ -1692,7 +1734,59 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       join ${projects} on ${projects.id} = billed.project_id
       join ${customers} on ${customers.id} = ${projects.customerId}
       join ${currencies} on ${currencies.code} = ${customers.currency}
-      group by ${projects.id}, ${customers.id}, ${currencies.code}
+      group by ${projects.id}, ${projects.title}, ${customers.id}, ${customers.name}, ${currencies.code}
       order by ${currencies.code}, sum(entries.amount) desc, ${projects.id}`,
   }),
+};
+
+/**
+ * What stands for the tables in a question about a part of the business: each has the name of its table, which every query
+ * after it finds instead. So no query has to know of what it is asked, and a new one cannot forget it. Only those that
+ * group by a record have to name all that they say of it, as the database knows a key only of a table.
+ */
+const standIns = ({ scope: { country, group, product, server } }: Question): ReadonlyArray<SQL> => {
+  const isOfCustomers = country !== undefined || group !== undefined;
+  const isOfServices = product !== undefined || server !== undefined;
+  const instead = (table: typeof customers | typeof domains | Owned, condition: SQL | undefined) =>
+    sql`${table} as not materialized (select * from ${table} where ${condition})`;
+  const ofThem = ({ customerId }: Readonly<Record<"customerId", AnyColumn>>) =>
+    isOfCustomers ? sql`${customerId} in (select ${customers.id} from ${customers})` : undefined;
+  return [
+    ...(isOfCustomers
+      ? [
+          instead(
+            customers,
+            and(
+              group === undefined ? undefined : eq(customers.groupId, group),
+              country === undefined ? undefined : sql`${customers.address} ->> 'country' = ${country}`,
+            ),
+          ),
+          ...Array.map([orders, invoices, tickets, projects], (table) => instead(table, ofThem(table))),
+        ]
+      : []),
+    ...(isOfCustomers || isOfServices
+      ? [
+          instead(
+            services,
+            and(
+              ofThem(services),
+              product === undefined ? undefined : eq(services.productId, product),
+              server === undefined
+                ? undefined
+                : sql`coalesce(${services.serverId}, (
+                    select parent.server_id from ${services} as parent where parent.id = ${services.parentId}
+                  )) = ${server}`,
+            ),
+          ),
+          instead(domains, isOfServices ? sql`false` : ofThem(domains)),
+        ]
+      : []),
+  ];
+};
+
+/** What the database is asked for a report. */
+export const queryOf = <Name extends ReportName>(name: Name, question: Question): Query<Name> => {
+  const { given, ...query } = queries[name](question);
+  const all = [...standIns(question), ...Array.fromNullishOr(given)];
+  return Array.isReadonlyArrayNonEmpty(all) ? { ...query, given: sql.join(all, sql`, `) } : query;
 };

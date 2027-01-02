@@ -1,11 +1,12 @@
 /** Payments that customers dispute, what staff answer, and what a lost dispute takes back. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Deferred, Effect, Fiber, flow, Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Answer, type DisputeSelection, type EvidenceKind, missingIn } from "#domain/Disputes";
 import { type CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
+import { ContactPermission } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { disputeReason } from "#localization/Disputed";
 import * as Accounts from "#server/Accounts";
@@ -22,6 +23,8 @@ import type { Event, Gateway } from "#server/modules/Gateway";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnCredit from "#server/OwnCredit";
+import * as OwnPayments from "#server/OwnPayments";
+import * as Reports from "#server/Reports";
 import * as Sessions from "#server/Sessions";
 import * as Totals from "#server/Totals";
 import * as Transactions from "#server/Transactions";
@@ -186,12 +189,14 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
     }),
   );
 
-  test.effect("leave the payment to staff if only a part was taken back, or the provider pays back by a refund", () =>
+  test.effect("leave the payment to staff if more is lost than is left, or the provider pays back by a refund", () =>
     Effect.gen(function* () {
       const { customerId, invoiceId } = yield* paid;
-      yield* World.tell(disputed({ state: "lost", amount: World.dollars(400) }));
-      yield* World.tell(disputed({ reference: "du_2", state: "lost", takesBack: false }));
-      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 1000, status: "paid" });
+      yield* World.tell({ _tag: "Refunded", payment: "pi_1", reference: "re_1", amount: World.dollars(300) });
+      const before = yield* invoiceState(invoiceId);
+      yield* World.tell(disputed({ state: "lost" }));
+      yield* World.tell(disputed({ reference: "du_2", state: "lost", amount: World.dollars(100), takesBack: false }));
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), before);
       const all = yield* Database.use(({ read }) => read.query.disputes.findMany({ where: { customerId } }));
       assert.deepStrictEqual(
         Array.map(all, ({ state, strikeId }) => ({ state, strikeId })),
@@ -201,6 +206,95 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
         ],
       );
       World.isWith(yield* inquiry(Disputes.view((yield* disputeOf(customerId)).id)), { outcome: "left" });
+    }),
+  );
+
+  test.effect("about parts of a payment take back just that, each by itself, and bring it back when they are won", () =>
+    Effect.gen(function* () {
+      const { customerId, invoiceId } = yield* paid;
+      const { read } = yield* Database;
+      const nextDue = Effect.map(known(read.query.services.findFirst()), (service) => service.nextDue);
+      const paidUntil = yield* nextDue;
+      const one = disputed({ state: "lost", amount: World.dollars(400), fee: World.dollars(150) });
+      const two = disputed({ reference: "du_2", state: "lost", amount: World.dollars(250) });
+      const outcomes = Effect.gen(function* () {
+        const all = yield* read.query.disputes.findMany({ where: { customerId }, orderBy: { id: "asc" } });
+        return yield* Effect.forEach(all, ({ id }) => Effect.map(inquiry(Disputes.view(id)), Struct.get("outcome")));
+      });
+      const sums = Effect.gen(function* () {
+        const [all] = yield* inquiry(Transactions.sums({ customerId }));
+        const { money } = yield* inquiry(ofAccount(customerId)(Totals.ofCustomer));
+        const amounts: ReadonlyArray<number | undefined> = [
+          all?.received.amount,
+          all?.paidOut.amount,
+          money?.received.amount,
+          money?.refunded.amount,
+        ];
+        return amounts;
+      });
+
+      yield* World.tell(one);
+      yield* World.tell(one);
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 600, status: "unpaid" });
+      assert.notStrictEqual(yield* nextDue, paidUntil);
+      assert.deepStrictEqual(yield* outcomes, ["takenBack"]);
+      assert.deepStrictEqual(yield* sums, [600, 0, 600, 0]);
+      const { payments } = yield* inquiry(Billing.staffView(invoiceId));
+      assert.deepStrictEqual(
+        Array.map(payments, ({ amount, isStruck, kind, refundable }) => [kind, amount, isStruck, refundable]),
+        [
+          ["payment", 1000, false, 600],
+          ["strike", -400, false, 0],
+        ],
+      );
+
+      const entry = yield* known(
+        read.query.transactions.findFirst({ where: { customerId, strikeOf: { isNull: true } } }),
+      );
+      const session = World.contactOf(customerId, ContactPermission.literals);
+      const own = yield* inquiry(ofAccount(customerId)(OwnPayments.view(session, entry.id)));
+      assert.deepStrictEqual(
+        Array.map(own.related, ({ amount, kind }) => [kind, amount]),
+        [["strike", -400]],
+      );
+      // Nobody has paid anything back, so staff do not read that either.
+      const { refunded, struck } = yield* inquiry(Transactions.view(entry.id));
+      assert.deepStrictEqual([refunded.amount, struck.amount], [0, 400]);
+      // It is one payment still, of which less came in.
+      const span = { from: longAgo, until: CalendarDate.make("2025-12-31") };
+      const { rows } = yield* inquiry(Reports.view("gateways", span));
+      assert.deepStrictEqual(Array.map(rows, flow(Array.take(4), Array.drop(2))), [
+        [
+          { _tag: "Count", value: 1 },
+          { _tag: "Money", value: World.dollars(600) },
+        ],
+      ]);
+
+      yield* World.tell(two);
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 350, status: "unpaid" });
+      yield* World.tell({ ...one, state: "won" });
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 750, status: "unpaid" });
+      assert.deepStrictEqual(yield* outcomes, ["won", "takenBack"]);
+
+      // No more goes back than is left, and nothing of the payment is once that is struck as well.
+      const view = yield* inquiry(Transactions.view(entry.id));
+      World.isWith(view, { isStruck: false, refunded: World.dollars(0), struck: World.dollars(250) });
+      assert.deepStrictEqual(
+        Array.map(view.related, ({ amount, kind }) => [kind, amount]),
+        [
+          ["strike", -400],
+          ["strike", -250],
+          ["restore", 400],
+        ],
+      );
+      yield* World.tell(disputed({ reference: "du_3", state: "lost", amount: World.dollars(751) }));
+      assert.deepStrictEqual(yield* outcomes, ["won", "takenBack", "left"]);
+      yield* World.tell(disputed({ reference: "du_4", state: "lost", amount: World.dollars(750) }));
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 0, status: "unpaid" });
+      World.isWith(yield* inquiry(Transactions.view(entry.id)), { isStruck: true });
+      yield* World.tell({ ...two, state: "won" });
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 250, status: "unpaid" });
+      assert.deepStrictEqual(yield* sums, [250, 0, 250, 0]);
     }),
   );
 
@@ -224,7 +318,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       assert.deepStrictEqual(yield* told, ["won"]);
 
       // One that is lost at once cannot be answered, so nobody is asked to.
-      yield* World.tell(disputed({ reference: "du_2", state: "lost", amount: World.dollars(400) }));
+      yield* World.tell(disputed({ reference: "du_2", state: "lost", amount: World.dollars(1400) }));
       assert.deepStrictEqual(yield* told, ["left"]);
       yield* World.tell(disputed({ reference: "du_3", state: "lost", takesBack: false }));
       yield* World.tell({ _tag: "Refunded", payment: "pi_1", reference: "re_1", amount: World.dollars(1000) });

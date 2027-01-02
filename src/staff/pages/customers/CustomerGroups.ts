@@ -31,7 +31,7 @@ class AddGroup extends UiHttpApi.CommandService<AddGroup>()("staff/AddCustomerGr
 }) {}
 
 const AddForm = Form.make("AddForm", { input: GroupInput, command: AddGroup, args: (payload) => ({ payload }) });
-const blank = { name: "", discount: 0, ...Record.map(GroupTerms.fields, () => false) };
+const blank = { name: "", discount: 0, hourlyRate: null, ...Record.map(GroupTerms.fields, () => false) };
 
 const Menu = More.make("GroupMenu", CustomerGroupId, {
   remove: More.doing({

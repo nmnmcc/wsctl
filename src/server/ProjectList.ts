@@ -39,14 +39,16 @@ import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
+import * as HourlyRates from "./HourlyRates.ts";
 import { dayNumber } from "./InvoiceList.ts";
 import { first, known, Office } from "./Operation.ts";
-import { billedItems, isMine, isSeen, switchedOn, usualRate } from "./Projects.ts";
+import { billedItems, isMine, isSeen, switchedOn } from "./Projects.ts";
 import { self } from "./Staff.ts";
 
 const {
   admins,
   currencies,
+  customerGroups,
   customers,
   invoiceItems,
   projectInvoices,
@@ -215,12 +217,14 @@ export const list = Effect.fn("ProjectList.list")(function* (filter: ProjectFilt
         status: Struct.pick(getColumns(projectStatuses), ["id", "name", "hue", "meaning"]),
         customer: { id: customers.id, name: customers.name },
         money: currencies,
+        rates: { own: customers.hourlyRate, ofGroup: customerGroups.hourlyRate },
         assignee: { id: admins.id, name: admins.name },
         place: order.place,
       })
       .from(projects)
       .innerJoin(projectStatuses, eq(projectStatuses.id, projects.status))
       .leftJoin(customers, eq(customers.id, projects.customerId))
+      .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
       .leftJoin(currencies, eq(currencies.code, customers.currency))
       .leftJoin(admins, eq(admins.id, projects.assigneeId))
       .where(and(order.where, which))
@@ -232,14 +236,15 @@ export const list = Effect.fn("ProjectList.list")(function* (filter: ProjectFilt
 
   /** What of a project is not billed yet, which nobody knows as long as an hour has no price. */
   const unbilledOf = Effect.fnUntraced(function* (
-    { billableId, money, terms }: (typeof entries)[number],
+    { billableId, money, rates, terms }: (typeof entries)[number],
     minutes: ReadonlyArray<number>,
   ) {
     if (money === null) return null;
     const currency = Struct.pick(money, ["code", "decimals"]);
     if (terms._tag === "Fixed") return billableId === null ? { amount: terms.amount, currency } : null;
     if (terms._tag !== "Hours" || Number.sumAll(minutes) === 0) return null;
-    const rate = terms.rate ?? (yield* usualRate(money));
+    const rate =
+      terms.rate ?? (yield* HourlyRates.of({ hourlyRate: rates.own, group: { hourlyRate: rates.ofGroup }, money }));
     return rate === null ? null : { amount: costOfTasks(minutes, rate), currency };
   });
 

@@ -5,6 +5,7 @@ import { Array, Effect, type Layer, Option, Record, Schema, Struct } from "effec
 
 import { ImportPlan } from "#domain/Imports";
 import { Database } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Imports from "#server/Imports";
 import type { Http } from "#server/modules/Http";
 
@@ -192,6 +193,19 @@ const ticket = {
   notes: [{ id: "1", name: "Ada", date: "2025-01-10 09:30:00", note: "Be kind." }],
 };
 
+const estimate = {
+  id: "1",
+  status: "Sent",
+  subject: "Server maintenance [hours]",
+  client_id: "1",
+  date_created: "2023-08-10",
+  date_expires: "2029-08-17",
+  notes: "",
+  notes_private: "Call first.",
+  items: [{ id: "1", description: "Maintenance\nAt night", amount: "20.00", taxed: "0", qty: "3", linetotal: 60 }],
+};
+const estimates = [estimate, { ...estimate, id: "2", status: "Invoiced" }];
+
 const answers = (asked: URLSearchParams): Option.Option<Entry> => {
   const id = asked.get("id");
   /** Two of them come at once, whatever is asked for. */
@@ -228,6 +242,39 @@ const answers = (asked: URLSearchParams): Option.Option<Entry> => {
     getTransactions: () => part("transactions", transactions),
     getTickets: () => part("tickets", [{ id: "17", ticket_number: "814003" }]),
     getTicketDetails: () => (id === "814003" ? ticket : {}),
+    getEstimates: () => ({ estimates: Array.map(estimates, Struct.pick(["id", "status"])), totalpages: 1 }),
+    getEstimateDetails: () => ({ estimate: byId(estimates) }),
+    getAffiliates: () => part("affiliates", [{ id: "4", client_id: "1", date_created: "2023-04-20 17:48:19" }]),
+    getAffiliate: () => ({
+      affiliate: { id: "4", client_id: "1", balance: "90.00" },
+      clients: [{ aff_id: "4", client_id: "1", date: "2017-07-31 08:38:38" }],
+    }),
+    getCountryTaxDetails: () =>
+      asked.get("country") === "US"
+        ? { taxes: { L1: { type: "L1", name: "Sales tax", rate: "4.00", country: "US" } } }
+        : { taxes: [] },
+    getKBCategories: () => ({
+      categories: {
+        categories: [
+          { id: "2", parent_cat: "1", name: "Telephones" },
+          { id: "1", parent_cat: "0", name: "Mail" },
+        ],
+      },
+    }),
+    getKBCategoryArticles: () => ({
+      articles: id === "2" ? [{ id: "20", title: "A mailbox", body: "Open the ..." }] : [],
+    }),
+    getKBArticle: () => ({
+      article: {
+        id: "20",
+        title: "A mailbox",
+        body: "<p>Open the <b>settings</b>.</p>",
+        registered: "1",
+        views: "7",
+        upvotes: "2",
+        downvotes: "0",
+      },
+    }),
   };
   return Option.map(Record.get(known, asked.get("call") ?? ""), (answer) => answer());
 };
@@ -259,6 +306,7 @@ layer(World.layer)("The reader of HostBill", (it) => {
       }
       assert.deepEqual(told, {
         drafts: 1,
+        accepted: 1,
         attachments: 0,
         options: 1,
         extras: 1,
@@ -282,6 +330,17 @@ layer(World.layer)("The reader of HostBill", (it) => {
       });
       World.isWith(grace, { phone: "+12125550100", lateFeeExempt: true, credit: 500, currency: "USD" });
       assert.deepStrictEqual(Array.map(grace?.contacts ?? [], Struct.get("name")), ["Books"]);
+
+      const [quote, ...others] = yield* read.query.quotes.findMany({ with: { items: true } });
+      assert.lengthOf(others, 0);
+      World.isWith(quote, { stage: "delivered", customerId: grace?.id, staffNotes: "Call first." });
+      World.isWith(quote?.items[0], { description: "Maintenance", details: "At night", quantity: 3, unitPrice: 2000 });
+      World.isWith(yield* read.query.affiliates.findFirst(), { customerId: grace?.id, carried: 9000 });
+      assert.isAbove(yield* read.$count(tables.referrals), 0);
+      const [article] = yield* read.query.articles.findMany({ with: { category: true } });
+      World.isWith(article, { body: { en: "Open the settings." }, readers: "customers", views: 7, useful: 2 });
+      World.isWith(article?.category, { name: { en: "Telephones" } });
+      World.isWith(yield* read.query.taxRules.findFirst(), { country: "US", area: null, level: 1, rate: 4000 });
       const services = yield* read.query.services.findMany({ orderBy: { recurringAmount: "desc" } });
       World.isWith(services[0], { domain: "navy.example", username: "navy", recurringAmount: 1000 });
       const [end] = yield* read.query.cancelRequests.findMany();

@@ -2,7 +2,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Ref, Struct } from "effect";
 
-import { Amount, zero } from "#domain/Amount";
+import { Amount, Positive, zero } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { BookkeeperName, ModuleName } from "#domain/Modules";
@@ -18,6 +18,7 @@ import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
 import * as OwnCredit from "#server/OwnCredit";
+import * as Payments from "#server/Payments";
 
 import { addAdmin, addClerk, asAdmin } from "../support/desk.ts";
 import { addressIn } from "../support/places.ts";
@@ -91,6 +92,26 @@ const creditNote = (id: InvoiceId, amount: number) =>
     );
   });
 
+const debitNote = (id: InvoiceId, amount: number) =>
+  operation(
+    Billing.withOwnerOf(id)(
+      Billing.debit(id, {
+        lines: [{ description: "Travel", amount: Positive.make(amount), taxable: false, taxClassId: null }],
+        reason: "",
+        due: CalendarDate.make("2025-01-29"),
+        notify: false,
+      }),
+    ),
+  );
+
+/** What it was told of payments: of which document, how much, and by what it knows that. */
+const paid = World.Outside.use((outside) =>
+  Effect.map(
+    Ref.get(outside.paid),
+    Array.map(({ bill, payment: { amount, document } }) => [document.kind, amount, bill === `bill-${document.number}`]),
+  ),
+);
+
 layer(World.layer, { buildPerTest: true })("A program for accounting", (test) => {
   test.effect("gets each document once, with whoever pays and what is taxed", () =>
     Effect.gen(function* () {
@@ -117,6 +138,7 @@ layer(World.layer, { buildPerTest: true })("A program for accounting", (test) =>
         untaxed: Amount.make(5_00),
         advance: zero,
         isReverseCharge: false,
+        taxedIn: CountryCode.make("AT"),
         seller: CountryCode.make("DE"),
         buyer: CountryCode.make("AT"),
       });
@@ -248,6 +270,80 @@ layer(World.layer, { buildPerTest: true })("A program for accounting", (test) =>
       yield* Effect.forEach(yield* World.failures, (failure) => operation(Failures.retry(failure.id)));
       yield* World.work;
       assert.strictEqual((yield* bills).length, 1);
+    }),
+  );
+
+  test.effect("is told what each document got of a payment, once it has the document", () =>
+    Effect.gen(function* () {
+      yield* inUse;
+      const admin = yield* addAdmin("Ada");
+      const raised = yield* invoice((yield* buyer).id);
+      yield* debitNote(raised.id, 10_00);
+      yield* World.pay(raised, "one", 100_00);
+      yield* answers(World.unreachable);
+      yield* minute;
+      assert.deepStrictEqual(yield* paid, []);
+
+      yield* answers(undefined);
+      // The money for an invoice is for that first, and only then for what came on top of it.
+      yield* World.pay(raised, "two");
+      yield* minute;
+      yield* minute;
+      assert.deepStrictEqual(yield* paid, [
+        ["invoice", 100_00, true],
+        ["invoice", 25_00, true],
+        ["debit_note", 10_00, true],
+      ]);
+      const [first] = yield* World.Outside.use((outside) => Ref.get(outside.paid));
+      World.isWith(first?.payment, { paidOn: World.begin, through: "test", reference: "one", strikes: null });
+      const now = yield* seen.pipe(asAdmin(admin));
+      World.isWith(now ?? undefined, { waiting: 0, failed: 0, entered: 5 });
+      assert.deepStrictEqual(now?.latest[0]?.payment, {
+        amount: Amount.make(10_00),
+        currency: { code: euro, decimals: 2 },
+      });
+    }),
+  );
+
+  test.effect("is told of money that went back, and for which note", () =>
+    Effect.gen(function* () {
+      yield* inUse;
+      const raised = yield* invoice((yield* buyer).id);
+      yield* World.pay(raised, "one");
+      const payment = Effect.flatMap(inquiry(Billing.staffView(raised.id)), ({ payments }) =>
+        Effect.fromOption(Array.head(payments)),
+      );
+      yield* Payments.refund((yield* payment).id, {
+        amount: Positive.make(60_00),
+        way: { _tag: "External", reference: "back" },
+        reason: "",
+        notify: false,
+      });
+      const { id } = yield* payment;
+      yield* Payments.strike(id);
+      yield* minute;
+      yield* minute;
+      const [, credited, struck] = yield* World.Outside.use((outside) => Ref.get(outside.paid));
+      World.isWith(credited?.payment, { amount: -60_00, strikes: null });
+      World.isWith(credited?.payment.document, { kind: "credit_note" });
+      World.isWith(struck?.payment, { amount: -65_00, strikes: { id, reference: "one" } });
+      World.isWith(struck?.payment.document, { kind: "invoice" });
+    }),
+  );
+
+  test.effect("is told of earlier payments when staff ask for that, and of none if it takes none", () =>
+    Effect.gen(function* () {
+      const raised = yield* invoice((yield* buyer).id);
+      yield* World.pay(raised, "one");
+      yield* inUse;
+      yield* minute;
+      assert.deepStrictEqual(yield* paid, []);
+      // The document counts once, with what it got.
+      assert.strictEqual(yield* earlier("2025-01-01"), 1);
+      yield* minute;
+      yield* minute;
+      assert.deepStrictEqual(yield* paid, [["invoice", 125_00, true]]);
+      assert.strictEqual(yield* earlier("2025-01-01"), 0);
     }),
   );
 

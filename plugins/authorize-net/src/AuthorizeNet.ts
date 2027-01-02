@@ -309,6 +309,12 @@ export const authorizenet = Gateway.make({
         Option.map(({ transaction }) => transaction),
       );
 
+    /** A transaction that somebody names, which has to be there. */
+    const knownAs = Effect.fnUntraced(function* (reference: string) {
+      const found = yield* detailsOf(yield* Gateway.named(Id, reference));
+      return Option.isSome(found) ? found.value : yield* Failure.refused("Authorize.net knows no such payment.");
+    });
+
     const profileOf = (customerProfileId: string) =>
       Effect.map(
         find(Profile, "getCustomerProfileRequest", { customerProfileId, unmaskExpirationDate: "true" }),
@@ -580,11 +586,20 @@ export const authorizenet = Gateway.make({
         return [];
       }),
 
+      // Authorize.net does not tell of a payment what was paid back of it: that is a transaction of its own.
+      lookUp: Effect.fn("AuthorizeNet.lookUp")(function* (reference) {
+        const transaction = yield* knownAs(reference);
+        const events: ReadonlyArray<Gateway.Event> = yield* outcomeOf(transaction);
+        return {
+          name: transaction.transId,
+          amount: yield* moneyOf(transaction.authAmount),
+          isOurs: Array.isReadonlyArrayNonEmpty(events) || Option.isSome(payableOf(transaction)),
+          events,
+        };
+      }),
+
       refund: Effect.fn("AuthorizeNet.refund")(function* (reference, money, key) {
-        const id = yield* Gateway.named(Id, reference);
-        const found = yield* detailsOf(id);
-        if (Option.isNone(found)) return yield* Failure.refused("Authorize.net knows no such payment.");
-        const { payment, settleAmount, transactionStatus: status } = found.value;
+        const { payment, settleAmount, transId: id, transactionStatus: status } = yield* knownAs(reference);
         const card = payment?.creditCard;
         if (card === undefined)
           return yield* Failure.refused(

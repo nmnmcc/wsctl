@@ -20,13 +20,13 @@ The demo is all of wsctl, with PostgreSQL in WebAssembly, in the browser. Nothin
   many currencies as you like, orders that are accepted by rule or by hand.
 - **Billing.** Invoices without gaps in their numbers, recurring and prorated, with taxes that are added or included;
   credit, late fees, refunds, quotes, upgrades and downgrades, documents as PDF in every script.
-- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, GoCardless, Alipay, WeChat Pay, UnionPay, SEPA debits
+- **Payments.** Stripe, PayPal, Mollie, Authorize.Net, Adyen, Square, GoCardless, Razorpay, BTCPay Server, Alipay, WeChat Pay, UnionPay, SEPA debits
   through your own bank and bank transfer. Kept
   payment methods, such as cards and mandates for direct debit, are
   charged when an invoice is due.
 - **Automation.** Hosting accounts at cPanel & WHM, CyberPanel, DirectAdmin, Enhance, HestiaCP, InterWorx, ISPConfig, KeyHelp, Plesk and Virtualmin;
   machines at Proxmox VE, Virtualizor, SolusVM 1 and 2, Hetzner Cloud and OpenStack; game servers at Pterodactyl and TCAdmin; domains at
-  Namecheap, NameSilo and ResellerClub; suspension, reactivation and termination by your rules.
+  Namecheap, NameSilo, OpenSRS, Enom, CentralNic Reseller, Openprovider, ResellerClub and others on LogicBoxes, and registries over EPP; certificates from GoGetSSL; suspension, reactivation and termination by your rules.
 - **Plugins.** Every panel, registrar and payment provider is a plugin, and others can be installed beside them, with tables
   of their own.
 - **Support.** Tickets on the web and by mail, with attachments, departments, internal notes and canned replies; help
@@ -101,7 +101,8 @@ wsctl was written from public documentation of behaviour, not from anyone's code
 Copyright © the wsctl contributors.
 
 wsctl is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public
-License, version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE).
+License, version 3, as published by the Free Software Foundation. See [LICENSE](LICENSE). [NOTICES.md](NOTICES.md) names
+what others have made.
 
 It comes with ABSOLUTELY NO WARRANTY, not even that it is fit for a particular purpose, as sections 15 and 16 of the
 license say. Whoever runs it is responsible for what it issues, charges and sends, and for meeting the law where they and

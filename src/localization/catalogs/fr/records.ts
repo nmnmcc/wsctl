@@ -33,6 +33,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h à ${rate})`,
+  done: (day, what) => `${day} : ${what}`,
   projectTask: (project, task) => `${project} : ${task}`,
   option: (name, choice) => `${name} : ${choice}`,
   setupFee: (name) => `${name} – frais d’installation`,
@@ -155,6 +156,8 @@ export const records: Messages["records"] = {
   taxService: "service de calcul des taxes",
   invoiceSystem: "système national de facturation",
   mailingList: "logiciel de newsletters",
+  exporter: "format de fichiers comptables",
+  certificateSupplier: "fournisseur de certificats",
   authority: "administration fiscale",
   staffNote: "note",
   calendarEvent: "événement",
@@ -206,6 +209,7 @@ export const records: Messages["records"] = {
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
   trackingLink: "lien de suivi",
+  formerAddress: "ancien lien",
   bundle: "offre groupée",
   user: "personne",
 };
@@ -253,6 +257,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     gateway === ""
       ? `Prestataire de paiement de la facture ${number} retiré`
       : `Prestataire de paiement de la facture ${number} défini : ${gateway}`,
+  GatewayReplaced: ({ former, gateway }) =>
+    gateway === ""
+      ? `Prestataire de paiement ${former} abandonné, sans remplaçant`
+      : `Prestataire de paiement ${former} remplacé par ${gateway}`,
   InvoiceReplaced: ({ invoice: number, by }) => `Remplacement de la facture ${number} par ${by}`,
   InvoiceHeld: ({ invoice: number, hold }) => `Mise en attente de la facture ${number} : ${vocabulary.hold[hold]}`,
   ChargeOrdered: ({ invoice: number }) => `Prélèvement de la facture ${number} lancé`,
@@ -358,6 +366,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Facture ${number} enregistrée dans ${program}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} sur la facture ${number} : enregistrement dans ${program}`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `Paiement ${reference} de la facture ${number} enregistré dans ${program} : ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `Facture ${number} auprès de ${system} : ${vocabulary.clearanceState[state]}`
@@ -415,6 +425,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   MailboxChanged: ({ service, address }) => `Modification de la boîte e-mail ${address} du service ${service}`,
   MailboxRemoved: ({ service, address }) => `Suppression de la boîte e-mail ${address} du service ${service}`,
   SiteForwardsChanged: ({ service }) => `Modification des redirections d’e-mails du service ${service}`,
+  CertificateOrdered: ({ names, service }) => `Demande d’un certificat pour ${format.list(names)} : ${service}`,
+  CertificateIssued: ({ names, service }) => `Certificat émis pour ${format.list(names)} : ${service}`,
+  CertificateInstalled: ({ names, service }) => `Installation du certificat pour ${format.list(names)} : ${service}`,
+  CertificateRefused: ({ names, service }) => `Certificat non émis pour ${format.list(names)} : ${service}`,
+  CertificateGivenUp: ({ names, service }) => `Abandon du certificat pour ${format.list(names)} : ${service}`,
+  CertificateKeyShown: ({ names, service }) =>
+    `Consultation de la clé du certificat pour ${format.list(names)} : ${service}`,
   SiteBackupOrdered: ({ service }) => `Demande de sauvegarde du service ${service}`,
   SiteBackupFailed: ({ service }) => `Échec de la sauvegarde du service ${service}`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
@@ -551,6 +568,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Lien vers le code de transfert du domaine ${format.host(domain)} envoyé à ${to}, valable jusqu’au ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) =>
     `Lien vers le code de transfert du domaine ${format.host(domain)} envoyé à ${to} annulé`,
+  DomainOrderSent: ({ domain, to, work }) =>
+    `Commande envoyée à ${to} : ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderCodeShown: ({ domain, to }) =>
+    `Code de transfert du domaine ${format.host(domain)} consulté par ${to} avec le lien d’une commande`,
+  DomainOrderDone: ({ by, domain, work }) =>
+    `Commande exécutée par ${by} : ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `Commande refusée par ${by} : ${vocabulary.leftWork[work](format.host(domain))}, ${reason}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Enregistrement du domaine ${format.host(domain)}`,
@@ -621,6 +646,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Modification de l’élément à facturer « ${billable} » : ${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `Arrêt de l’élément à facturer « ${billable} »`,
   BillableDeleted: ({ billable }) => `Suppression de l’élément à facturer « ${billable} »`,
+  ExpenseAdded: ({ amount, expense, supplier }) =>
+    `Ajout de la dépense « ${expense} » chez ${supplier} : ${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) =>
+    `Modification de la dépense « ${expense} » chez ${supplier} : ${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) =>
+    `Suppression de la dépense « ${expense} » chez ${supplier} : ${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `Ajout de ${file} à la dépense « ${expense} »`,
+  ExpenseFileRemoved: ({ expense, file }) => `Suppression de ${file} de la dépense « ${expense} »`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

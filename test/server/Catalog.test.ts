@@ -782,7 +782,7 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         minimumPayout: 5000,
         lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 }, minimum: 20 },
         commission: { _tag: "Share", rate: 10_000 },
-        projectRate: 4000,
+        hourlyRate: 4000,
         creditSteps: [1, 1000, 1001],
       });
       yield* operation(
@@ -802,7 +802,7 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         minimumPayout: 7500,
         lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 }, minimum: 30 },
         commission: { _tag: "Share", rate: 10_000 },
-        projectRate: 6000,
+        hourlyRate: 6000,
         creditSteps: [2, 1500, 1502],
       });
       const { read } = yield* Database;

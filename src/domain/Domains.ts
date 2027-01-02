@@ -27,7 +27,17 @@ import { FilledRegistryField } from "./RegistryFields.ts";
 import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
 import { Invoiced, ToldTotal } from "./Tax.ts";
-import { CurrencyCode, Extension, HostName, isGeneric, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
+import {
+  CurrencyCode,
+  Email,
+  Extension,
+  HostName,
+  isGeneric,
+  Line,
+  NameLanguage,
+  Notes,
+  OptionalLine,
+} from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
@@ -431,6 +441,8 @@ export const StaffDomainView = Schema.Struct({
   notices: Schema.Array(DomainNotice),
   /** What wsctl left to the staff to do by hand, if they have not recorded it as done yet. */
   left: Schema.NullOr(HandWork),
+  /** Who outside was asked to do that, when they got the mail with the order, and whether its link still works. */
+  ordered: Schema.NullOr(Schema.Struct({ recipient: Email, sentAt: Schema.DateTimeUtc, isOpen: Schema.Boolean })),
   /** The link with which somebody reads its transfer code, as long as it is good. */
   codeLink: Schema.NullOr(CodeLink),
   /** What comes after the day on which it expires, the first before the others, unless it is renewed. */

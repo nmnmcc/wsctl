@@ -33,6 +33,7 @@ import {
   UsageHistory,
 } from "../Services.ts";
 import { PackContent, Restoring, SiteBackups } from "../SiteBackups.ts";
+import { CertificateOrder, CertificatePlacing, ShownKey, SiteCertificates } from "../SiteCertificates.ts";
 import { NewSiteKey, SiteKeys } from "../SiteKeys.ts";
 import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, Unmatched } from "../SiteMail.ts";
 import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
@@ -55,6 +56,7 @@ const limited = [...error, TooMany];
 const params = { id: ServiceId };
 const oneMailbox = { ...params, mailbox: Schema.String.check(Schema.isMaxLength(320)) };
 const oneBackup = { ...params, backup: Schema.String.check(Schema.isMaxLength(500)) };
+const pem = HttpApiSchema.StreamUint8Array({ contentType: "application/x-pem-file" });
 const archive = HttpApiSchema.StreamUint8Array({ contentType: "application/gzip" });
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
@@ -380,6 +382,57 @@ export class ServicesApi extends HttpApiGroup.make("services")
     HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
       params,
       success: ShownPassword,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+
+    /**
+     * The certificate that the service is for: what was bought, the one that is there, and the one that is on its way, with
+     * what its authority looks for before it issues it.
+     */
+    HttpApiEndpoint.get("certificate", "/services/:id/certificate", {
+      params,
+      success: SiteCertificates,
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /**
+     * Has a certificate issued for some names, or once more for the same ones. It can be there within minutes, or take
+     * days if its authority looks into a company.
+     */
+    HttpApiEndpoint.post("orderCertificate", "/services/:id/certificate/orders", {
+      params,
+      payload: CertificateOrder,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /** Has the authority look at once whether the names are proven. Without this it looks by itself, and later. */
+    HttpApiEndpoint.post("checkCertificate", "/services/:id/certificate/checks", { params, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
+    /** Gives up the certificate that is on its way, so that another one can be had. What is there stays. */
+    HttpApiEndpoint.delete("giveUpCertificate", "/services/:id/certificate/orders", {
+      params,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Says at which website the certificate is installed, and every one that follows it. */
+    HttpApiEndpoint.put("placeCertificate", "/services/:id/certificate/place", {
+      params,
+      payload: CertificatePlacing,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** The certificate with those of its authority behind it, as web servers read it. */
+    HttpApiEndpoint.get("certificateFile", "/services/:id/certificate/file", {
+      params,
+      success: pem,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Answers with the key, if wsctl has made it. The log keeps who has seen it. */
+    HttpApiEndpoint.post("showCertificateKey", "/services/:id/certificate/shown-key", {
+      params,
+      success: ShownKey,
       error: limited,
     })
       .annotate(NeedsOfCustomer, "services.access")

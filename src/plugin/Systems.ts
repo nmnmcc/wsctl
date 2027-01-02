@@ -4,14 +4,17 @@
  *
  * @since 0.1.0
  */
-import { NodeCrypto } from "@effect/platform-node";
-import { Array, Effect, Layer, Ref, Result, Schema, Stream, String, Struct } from "effect";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import { Array, Clock, Context, Effect, Layer, Ref, Result, Schema, Stream, String, Struct } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
+import { RateLimiter } from "effect/persistence";
 
+import { unanswered } from "#domain/Unanswered";
 import type { Database } from "#server/database/Database";
 import { Http } from "#server/modules/Http";
 import { type Letter, type Mail, Mailbox, none } from "#server/modules/Mailbox";
-import type { ModuleError } from "#server/modules/ModuleError";
+import { type ModuleError, unreachable } from "#server/modules/ModuleError";
+import { type Listener, none as noWires, Wires } from "#server/modules/Wires";
 
 import type { Services } from "./Kinds.ts";
 
@@ -153,16 +156,71 @@ export const correspond = (
   });
 
 /**
+ * A server of `converse`.
+ *
+ * @since 0.1.0
+ */
+export interface Speaker {
+  /** What it says by itself to whoever has connected. */
+  readonly greeting: Uint8Array;
+  /** What it says to what the module sends at once. */
+  readonly answer: (sent: Uint8Array) => Effect.Effect<Uint8Array, ModuleError>;
+}
+
+/**
+ * The servers at the other end of wires, each of which is what `connect` says
+ * for where the module goes, if it does not fail as one does that does not
+ * answer. A server that has nothing more to say has closed the connection, so
+ * that whoever waits for more learns that the answer broke off.
+ *
+ * @since 0.1.0
+ */
+export const converse = (connect: (listener: Listener) => Effect.Effect<Speaker, ModuleError>): Layer.Layer<Wires> =>
+  Layer.succeed(
+    Wires,
+    Wires.of({
+      open: Effect.fnUntraced(function* (listener) {
+        const { answer, greeting } = yield* connect(listener);
+        const said = yield* Ref.make(greeting);
+        return {
+          send: (bytes) =>
+            Effect.flatMap(answer(bytes), (more) => Ref.update(said, (before) => new Uint8Array([...before, ...more]))),
+          receive: (length) =>
+            Effect.flatMap(Ref.get(said), (waiting) =>
+              waiting.length < length
+                ? unreachable(unanswered("brokeOff"))
+                : Effect.as(Ref.set(said, waiting.slice(length)), waiting.slice(0, length)),
+            ),
+        };
+      }),
+    }),
+  );
+
+/**
+ * It counts by the clock of whoever asks. What it can forget it looks for once a minute by the real one, as a test that
+ * skips years would otherwise wait for every minute of them.
+ */
+const limiter = Layer.effectContext(
+  Effect.provideService(
+    Layer.build(Layer.provide(RateLimiter.layer, RateLimiter.layerStoreMemory)),
+    Clock.Clock,
+    Context.get(Context.empty(), Clock.Clock),
+  ),
+);
+
+/**
  * The services that wsctl gives a module, but the database: the clients of
  * `simulate`, the mailbox of `correspond` or one whose servers do not answer,
- * and the cryptography of Node.js.
+ * the wires of `converse` or some at whose end nobody answers, the
+ * cryptography of Node.js, and a limiter that has counted nothing yet.
  *
  * @since 0.1.0
  */
 export const services = <E, R>(
   http: Layer.Layer<Http, E, R>,
   mailbox: Layer.Layer<Mailbox> = none,
-): Layer.Layer<Exclude<Services, Database>, E, R> => Layer.mergeAll(http, mailbox, NodeCrypto.layer);
+  wires: Layer.Layer<Wires> = noWires,
+): Layer.Layer<Exclude<Services, Database>, E, R> => Layer.mergeAll(http, mailbox, wires, NodeCrypto.layer, limiter);
 
 /**
  * An answer of 200 with a body.

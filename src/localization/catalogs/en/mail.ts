@@ -135,10 +135,10 @@ export const mail: Messages["mail"] = {
   disputeOutcome: {
     won: "You have won the dispute. The money is yours.",
     takenBack:
-      "You have lost the dispute. The payment has been reversed, and the invoices that it paid are unpaid again.",
+      "You have lost the dispute. The disputed amount has been reversed, and the invoices that it paid are unpaid again.",
     refunded:
       "You have lost the dispute. The payment provider returns the money to the customer, which is recorded as a refund.",
-    left: "You have lost the dispute, but the payment has not been reversed: some of it was refunded before, the customer disputed only a part, or the credit that came from it has been spent. Decide on the page of the payment what to do with it.",
+    left: "You have lost the dispute, but the payment has not been reversed: less than the disputed amount is left of it after refunds, or the credit that came from it has been spent. Decide on the page of the payment what to do with it.",
   },
   sample: {
     customer: "Sam Taylor",

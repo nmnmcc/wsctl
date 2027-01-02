@@ -48,6 +48,7 @@ import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectTerms } from "#domain/Projects";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { QuoteWish } from "#domain/Quotes";
+import type { Role } from "#domain/Registrant";
 import type { Age, Awaited, ColumnName, Expiring, Movement, ReportName, Source } from "#domain/Reports";
 import type { Audience } from "#domain/SecondSteps";
 import type { Device } from "#domain/Sessions";
@@ -152,6 +153,8 @@ export interface InvoiceWords {
   readonly during: (what: string, period: string) => string;
   /** Work that is paid by the hour. */
   readonly worked: (what: string, hours: string, rate: string) => string;
+  /** Work of a day, or something else that was done on it. */
+  readonly done: (day: string, what: string) => string;
   /** Work on a task of a project. */
   readonly projectTask: (project: string, task: string) => string;
   /** A configurable option and what was chosen. */
@@ -312,6 +315,8 @@ export interface DocumentWords {
   readonly reverseCharge: string;
   /** Asks whether the customer owes the tax, and is answered with yes or no. */
   readonly onReverseCharge: string;
+  /** On an invoice that charges the tax of another country, which its seller declares at the one-stop shop. */
+  readonly throughShop: (country: string) => string;
   /** The sum where there is no tax. */
   readonly total: string;
   /** The part of a quote that is due when it is accepted, and what is due some days later. */
@@ -447,6 +452,8 @@ export interface StatementWords {
   readonly change: (format: Format) => Cases<Change>;
   /** What a payment provider kept of a payment. */
   readonly fee: (payment: string) => string;
+  /** What the operator has paid to somebody, in the journal. */
+  readonly spent: (supplier: string, description: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */
@@ -528,6 +535,10 @@ export interface Vocabulary {
   readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;
   readonly inclusionTerm: Names<InclusionTerm>;
+  /** Whom a registry knows with a domain. */
+  readonly contactRole: Names<Role>;
+  /** What is ordered for a domain from somebody outside, beside what has a name already. */
+  readonly domainOrder: Names<"ascii" | "domain" | "everyRole" | "expiresThen" | "years">;
   readonly domainExtra: Names<DomainExtra>;
   /** What is known of a domain here and at its registrar. */
   readonly domainFact: Names<DomainFact>;

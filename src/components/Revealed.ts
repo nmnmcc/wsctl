@@ -1,5 +1,5 @@
 /** A secret that people see when they ask for it. It is gone as soon as they leave the page. */
-import { Redacted, Schema, Struct } from "effect";
+import { Redacted, Schema, String, Struct } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -72,7 +72,16 @@ export const make = <Id, IdCode, Args, Sent, R>(
             )
           : answer === null
             ? h.props.nothing
-            : h.code(Copyable(h, { props: { text: Redacted.value(answer), about: h.props.object } })),
+            : h.code(
+                Copyable(h, {
+                  props: {
+                    // A key ends with a line, which only programs need.
+                    text: String.trimEnd(Redacted.value(answer)),
+                    copied: Redacted.value(answer),
+                    about: h.props.object,
+                  },
+                }),
+              ),
       ),
   });
 };

@@ -20,6 +20,7 @@ import { SignInPart } from "#domain/Credentials";
 import { CreditFilter, CreditHoldingFilter, CreditMoveFilter } from "#domain/Credit";
 import { DataQuery, DataWay } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
+import { FieldKey } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
 import { TaskTopic } from "#domain/DailyRules";
 import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
@@ -32,6 +33,7 @@ import { DomainFindingFilter } from "#domain/DomainFindings";
 import { StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
+import { ExpenseFilter } from "#domain/Expenses";
 import { ExportKind } from "#domain/Exports";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { FollowUpMailFilter, FollowUpState } from "#domain/FollowUps";
@@ -80,6 +82,7 @@ import {
   ExtensionCategoryId,
   FailureId,
   FieldId,
+  FormerAddressId,
   FollowUpId,
   HookDeliveryId,
   HookId,
@@ -112,6 +115,7 @@ import {
   StaffNoteId,
   StaffNoteVersionId,
   StoreId,
+  ExpenseId,
   SupplierInvoiceId,
   TaskListId,
   TaxReturnId,
@@ -140,6 +144,7 @@ import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "
 import { StaffNoteFilter } from "#domain/Notes";
 import { StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
+import { PaymentSought } from "#domain/PaymentLookup";
 import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
@@ -150,7 +155,7 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
 import { ReceiptFilter } from "#domain/Receipts";
-import { AnyReport } from "#domain/Reports";
+import { AnyReport, ReportFilter } from "#domain/Reports";
 import { HitKind, SearchFilter } from "#domain/Search";
 import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
@@ -615,12 +620,14 @@ export const StaffRoute = Route.union({
       /** Without one it has what is not invoiced yet. */
       state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), BillableShelf])),
       saving,
-      edit: asked,
+      /** What is made for a customer who is still to be chosen: one item, or several for the hours of some days. */
+      edit: Schema.optionalKey(Schema.Literals(["new", "work"])),
       /** What is said of those that were chosen. */
       form: Schema.optionalKey(Schema.Literal("day")),
     },
   }),
   NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
+  NewWork: Route.make("/admin/customers/:id/new-work", { params: { id: CustomerId } }),
   Billable: Route.make("/admin/billables/:id", {
     params: { id: BillableId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
@@ -654,6 +661,19 @@ export const StaffRoute = Route.union({
       forward: Schema.optionalKey(SupplierInvoiceId),
     },
   }),
+  Expenses: Route.make("/admin/expenses", { search: Struct.omit(ExpenseFilter.fields, ["limit"]) }),
+  NewExpense: Route.make("/admin/expenses/new", {
+    search: {
+      /** One before of which it says the same. */
+      like: Schema.optionalKey(ExpenseId),
+      /** The invoice of a supplier that it pays. */
+      invoice: Schema.optionalKey(SupplierInvoiceId),
+    },
+  }),
+  Expense: Route.make("/admin/expenses/:id", {
+    params: { id: ExpenseId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "files"])) },
+  }),
   Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked, saving } }),
   BankEntries: Route.make("/admin/transactions/bank", {
     search: {
@@ -662,6 +682,9 @@ export const StaffRoute = Route.union({
       find: Schema.optionalKey(OptionalLine),
       do: Schema.optionalKey(Schema.Literal("upload")),
     },
+  }),
+  PaymentLookup: Route.make("/admin/transactions/lookup", {
+    search: { gateway: Schema.optionalKey(GatewayName), reference: Schema.optionalKey(PaymentSought.fields.reference) },
   }),
   Debits: Route.make("/admin/debits", {
     search: {
@@ -1060,6 +1083,16 @@ export const StaffRoute = Route.union({
   }),
   ExtensionCategories: Route.make("/admin/extensions/categories", { search: { edit: editing(ExtensionCategoryId) } }),
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
+  ExtensionQuestions: Route.make("/admin/extensions/:extension/questions", {
+    params: { extension: Extension },
+    search: {
+      form: asked,
+      /** One of the questions of the operator, with its form in front of the page. */
+      question: Schema.optionalKey(FieldKey),
+      /** In which language the texts of a choice are. */
+      language: Schema.optionalKey(Language),
+    },
+  }),
 
   Setup: Route.make("/admin/setup", { search: { find: text } }),
   Settings: Route.make("/admin/setup/:section", { params: { section: RulesPage } }),
@@ -1117,6 +1150,8 @@ export const StaffRoute = Route.union({
       edit: Schema.optionalKey(Schema.Literal("yes")),
       /** Whether earlier documents are to be sent there. */
       earlier: Schema.optionalKey(Schema.Literal("yes")),
+      /** Whether another payment provider is to take its place. */
+      replace: Schema.optionalKey(Schema.Literal("yes")),
       /** The setting of which the secret is replaced. */
       secret: Schema.optionalKey(Schema.String),
     },
@@ -1131,6 +1166,7 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(BackupRunId), do: Schema.optionalKey(Schema.Literal("settings")) },
   }),
   Imports: Route.make("/admin/imports"),
+  FormerAddresses: Route.make("/admin/imports/addresses", { search: { edit: editing(FormerAddressId) } }),
   NewImport: Route.make("/admin/imports/new", {
     search: {
       /** The file of which it is told what it can have. */
@@ -1304,7 +1340,7 @@ export const StaffRoute = Route.union({
   Reports: Route.make("/admin/reports", { search: { form: editing(DispatchId) } }),
   Report: Route.make("/admin/reports/:name", {
     params: { name: AnyReport },
-    search: { ...SpanFilter.fields, ...dispatching },
+    search: { ...ReportFilter.fields, ...dispatching },
   }),
   Exports: Route.make("/admin/exports", {
     search: {
@@ -1477,11 +1513,15 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewInvoice: "billing.change",
   Billables: "billing",
   NewBillable: "billing.change",
+  NewWork: "billing.change",
   Billable: "billing",
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
   SupplierInvoices: "billing",
+  Expenses: "billing",
+  NewExpense: "billing.change",
+  Expense: "billing",
   Transactions: "billing",
   BankEntries: "billing",
   Debits: "billing",
@@ -1492,6 +1532,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Dispute: "billing.disputes",
   Credits: "billing",
   Balances: "billing.balances",
+  PaymentLookup: "billing.change",
   PayoutRequest: "billing",
   Quotes: "billing",
   NewQuote: "billing.change",
@@ -1562,6 +1603,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ExtensionPrices: "catalog.change",
   ExtensionCategories: "catalog",
   Extension: "catalog",
+  ExtensionQuestions: "catalog",
   // This and the reports have the places that somebody may get to, and no others.
   Setup: "any",
   Settings: "settings",
@@ -1584,6 +1626,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Backups: "all",
   // What comes brings passwords and money, so only who may do everything takes it over.
   Imports: "all",
+  FormerAddresses: "all",
   NewImport: "all",
   Numbers: "settings",
   TaxRules: "settings",

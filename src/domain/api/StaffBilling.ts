@@ -16,6 +16,7 @@ import {
   Payer,
   ProductOffer,
   ProductOfferFilter,
+  WorkInput,
 } from "../Billables.ts";
 import { ClearedElsewhere } from "../Clearances.ts";
 import { Collected, Collection } from "../Collecting.ts";
@@ -89,6 +90,7 @@ import { KeepingKinds, MethodLinkInput, MethodLinkView } from "../MethodLinks.ts
 import { BookkeeperName, GatewayName } from "../Modules.ts";
 import { inParts, Page } from "../Page.ts";
 import { PaymentLink, StaffPaymentLinkInput } from "../PaymentLinks.ts";
+import { FoundPayment, PaymentSought } from "../PaymentLookup.ts";
 import {
   MoneyIn,
   MoneyOut,
@@ -230,9 +232,9 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /**
-     * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, and
-     * those that it did not take. Later ones go there by themselves. Answers how many these are. They go there one after
-     * the other.
+     * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, the
+     * payments since then of those that it has, and what it did not take. Later ones go there by themselves. Answers how many
+     * documents these are, also those of which only a payment was missing. They go there one after the other.
      */
     HttpApiEndpoint.post("submitEarlier", "/bookkeepers/:bookkeeper/submissions", {
       params: { bookkeeper: BookkeeperName },
@@ -315,6 +317,16 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: customer,
       payload: BillableInput,
       success: BillableId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Notes the hours of several days at once, such as those of a week. Each line becomes a billable item, whose IDs come
+     * in the same order, and all of them are invoiced as the plan says.
+     */
+    HttpApiEndpoint.post("addWork", "/customers/:id/work", {
+      params: customer,
+      payload: WorkInput,
+      success: Schema.Array(BillableId),
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Work that will be on an invoice, or is: its next days, and the invoices that it was on. */
@@ -620,6 +632,27 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "billing.refunds"),
+    /** The payment providers at which payments can be looked up, also those through which nobody can pay any more. */
+    HttpApiEndpoint.get("lookupProviders", "/payment-lookups", { success: Schema.Array(GatewayName), error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** Asks a payment provider about a payment, and says what of it is in the books. It changes nothing. */
+    HttpApiEndpoint.get("lookUpPayment", "/payment-lookups/:gateway", {
+      params: { gateway: GatewayName },
+      query: PaymentSought,
+      success: FoundPayment,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Books what the provider says has moved of such a payment, as if it had just told it by itself: the payment, what was
+     * paid back of it, and its disputes. What is booked already stays as it is.
+     */
+    HttpApiEndpoint.post("bookPayment", "/payment-lookups/:gateway", {
+      params: { gateway: GatewayName },
+      payload: PaymentSought,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Takes money out of the books that never moved. The invoices that it paid are owed again. */
     HttpApiEndpoint.post("strikePayment", "/transactions/:id/strikes", {
       params: { id: TransactionId },
@@ -642,9 +675,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       query: DisputeSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    })
-      .annotate(NeedsOfStaff, "billing.disputes")
-      .annotate(TakesAway, "disputes"),
+    }).annotate(TakesAway, "disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */
     HttpApiEndpoint.get("dispute", "/disputes/:id", {
       params: { id: DisputeId },

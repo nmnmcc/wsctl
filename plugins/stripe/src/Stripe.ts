@@ -33,7 +33,19 @@ import {
 import { Mac } from "effect/crypto";
 import { Headers } from "effect/http";
 
-import { addressOf, causeOf, connect, Currency, listOf, once, saidOf, Trouble, version } from "./Client.ts";
+import {
+  addressOf,
+  causeOf,
+  connect,
+  Currency,
+  listOf,
+  once,
+  type Path,
+  RestrictedKey,
+  saidOf,
+  Trouble,
+  version,
+} from "./Client.ts";
 
 /** With a publishable key, customers pay in a form of Stripe on the page. Without it, on a page of Stripe. */
 const PublishableKey = Setting.OptionalLine.check(
@@ -43,7 +55,7 @@ const PublishableKey = Setting.OptionalLine.check(
 const Settings = Schema.Struct({
   keepMethods: Setting.Flag,
   publishableKey: PublishableKey,
-  secretKey: Setting.Secret,
+  restrictedKey: RestrictedKey,
   webhookSecret: Setting.OptionalSecret,
 });
 
@@ -85,6 +97,7 @@ const locales: Record<Domain.Language, Gateway.StripeLocale> = {
 };
 
 const IntentId = Schema.String.check(Schema.isPattern(/^pi_\w+$/));
+const ChargeId = Schema.String.check(Schema.isPattern(/^(ch|py)_\w+$/));
 const SetupId = Schema.String.check(Schema.isPattern(/^seti_\w+$/));
 const SessionId = Schema.String.check(Schema.isPattern(/^cs_\w+$/));
 /** Cards that were kept before Stripe had methods begin with `card_` or `src_`, and are charged like these. */
@@ -156,6 +169,9 @@ const Intent = Schema.Struct({
   currency: Currency,
   metadata: Metadata,
 });
+
+/** What took the money of a payment. Stripe names both, and people copy either. */
+const Charge = Schema.Struct({ payment_intent: Schema.NullOr(IntentId) });
 
 /** What the books and later charges need of a payment, beside the payment itself. */
 const details = ["latest_charge.balance_transaction", "payment_method"];
@@ -682,10 +698,10 @@ export const stripe = Gateway.make({
     events,
     before: "webhookSecret",
   },
-  open: Effect.fnUntraced(function* ({ keepMethods, publishableKey, secretKey, webhookSecret }) {
+  open: Effect.fnUntraced(function* ({ keepMethods, publishableKey, restrictedKey, webhookSecret }) {
     const { verifying: client } = yield* Http.Http;
     const signed = Effect.provideService(Mac.Mac, yield* Mac.Mac);
-    const { get, post, remove, upload } = connect(client, secretKey);
+    const { get, post, remove, upload } = connect(client, restrictedKey);
 
     const paymentOf = (id: string): Events =>
       Effect.map(get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details }), outcomeOf);
@@ -706,6 +722,13 @@ export const stripe = Gateway.make({
       if (!(yield* isOurs(payment))) return [];
       const made = Array.filter(yield* refundsOf(payment), ({ status }) => status === "succeeded");
       return Array.map(made, (refund) => refundedBy(payment, refund));
+    });
+
+    /** The payment of which somebody has one of its names: its own, or that of a charge, which Stripe shows as well. */
+    const intentOf = Effect.fn("Stripe.intentOf")(function* (reference: string) {
+      if (!Schema.is(ChargeId)(reference)) return yield* Gateway.named(IntentId, reference);
+      const { payment_intent: id } = yield* get(Charge, `/charges/${reference}`);
+      return id === null ? yield* Failure.refused("This charge was made without a PaymentIntent.") : id;
     });
 
     /** A refund that Stripe could not pay back, as it may tell weeks later, if its payment is ours. */
@@ -763,7 +786,7 @@ export const stripe = Gateway.make({
     /** All that a list has, a hundred at a time. */
     const allOf = <A extends { readonly id: string }, S extends Schema.Codec<A, unknown>>(
       entry: S,
-      path: string,
+      path: Path,
       parameters: Readonly<Record<string, string | ReadonlyArray<string>>>,
     ) =>
       Stream.paginate({}, (after) =>
@@ -820,8 +843,8 @@ export const stripe = Gateway.make({
     });
 
     const isEmbedded = publishableKey !== "";
-    // Keys of the test mode say so, secret ones and restricted ones alike.
-    const isTest = /^[rs]k_test_/.test(Redacted.value(secretKey));
+    // Keys of the test mode say so.
+    const isTest = String.startsWith("rk_test_")(Redacted.value(restrictedKey));
 
     return {
       // The form of Stripe is one that wsctl knows, and lets in what it loads.
@@ -839,7 +862,15 @@ export const stripe = Gateway.make({
           }
         : {}),
       isTest,
-      trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
+      // A key can lack what no payment works without. Stripe then says which permission that is.
+      trial: Effect.forEach(
+        [
+          ...(["/checkout/sessions", "/payment_intents", "/refunds"] as const),
+          ...(keepMethods ? (["/customers", "/setup_intents"] as const) : []),
+        ],
+        (path) => get(listOf(Schema.Struct({})), path, { limit: 1 }),
+        { concurrency: "unbounded", discard: true },
+      ),
       merchant: Effect.map(get(Owner, "/account"), ({ business_profile: profile, id, settings: { dashboard } }) => {
         const name = dashboard.display_name ?? profile?.name ?? id;
         // Cards that are kept in the test mode are not there in the live one.
@@ -847,7 +878,7 @@ export const stripe = Gateway.make({
       }),
       balance: Effect.gen(function* () {
         const today = yield* DateTime.withCurrentZoneOffset(Domain.Days.today, 0);
-        // A restricted key may be allowed to see the balance and nothing else of it.
+        // The key may be allowed to see the balance and nothing else of it.
         const [holding, arriving, disputes, schedule] = yield* Effect.all(
           [
             get(Holding, "/balance"),
@@ -1003,6 +1034,23 @@ export const stripe = Gateway.make({
           ),
           Match.orElse((): Events => Effect.succeed([])),
         );
+      }),
+
+      lookUp: Effect.fn("Stripe.lookUp")(function* (reference) {
+        const id = yield* intentOf(reference);
+        const intent = yield* get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details });
+        const known = { name: intent.id, amount: fromStripe(intent.amount, intent.currency) };
+        if (Option.isNone(Gateway.payableIn(intent.metadata["wsctl"]))) return { ...known, isOurs: false, events: [] };
+        const disputes = yield* get(listOf(Dispute), "/disputes", { payment_intent: id, limit: 100 });
+        return {
+          ...known,
+          isOurs: true,
+          events: [
+            ...outcomeOf(intent),
+            ...(yield* refundsMade(id)),
+            ...Array.map(disputes.data, (dispute) => disputedBy(id, dispute)),
+          ],
+        };
       }),
 
       returned: Effect.fn("Stripe.returned")(function* ({ payableId }, parameters) {

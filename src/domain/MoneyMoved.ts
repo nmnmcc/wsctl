@@ -20,13 +20,23 @@ export const Kept = Schema.Struct({
 });
 export type Kept = typeof Kept.Type;
 
+/**
+ * What came, such as `0.0015 BTC`, where nobody here or at the provider can say what that is worth in the currency of the
+ * payment. Staff find out.
+ */
+export const Unvalued = Schema.NonEmptyString;
+export type Unvalued = typeof Unvalued.Type;
+
 export const MoneyMoved = Schema.TaggedUnion({
   Paid: {
     payableId: PayableId,
     /** The provider's name for the payment. */
     reference: Schema.String,
-    /** As the provider counts it. The core refuses another currency than that of the account. */
-    amount: Money,
+    /**
+     * As the provider counts it. The core refuses another currency than that of the account, and keeps for the staff what has
+     * no known worth.
+     */
+    amount: Schema.Union([Money, Unvalued]),
     /** What the provider keeps. */
     fee: Schema.NullOr(Money),
     kept: Schema.NullOr(Kept),

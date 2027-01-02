@@ -1,0 +1,203 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "133b5624-c45c-401d-a993-1cf6cc4b894f",
+  "prevIds": [
+    "25db7613-f10a-4c6e-ac9a-f87ecbb573be"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customer_groups",
+        "hourly_rate"
+      ],
+      "writes": [
+        "s|col|public.customer_groups.hourly_rate",
+        "n|col|public.customer_groups.hourly_rate",
+        "e|col|public.customer_groups.hourly_rate"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "hourly_rate"
+      ],
+      "writes": [
+        "s|col|public.customers.hourly_rate",
+        "n|col|public.customers.hourly_rate",
+        "e|col|public.customers.hourly_rate"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "billables",
+        "done_on"
+      ],
+      "writes": [
+        "s|col|public.billables.done_on",
+        "n|col|public.billables.done_on",
+        "e|col|public.billables.done_on"
+      ],
+      "reads": [
+        "n|tbl|public.billables",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_groups"
+      ],
+      "writes": [
+        "s|ck|public.customer_groups.customer_groups_hourly_rate",
+        "n|ck|public.customer_groups.customer_groups_hourly_rate",
+        "e|ck|public.customer_groups.customer_groups_hourly_rate",
+        "n|con|public.customer_groups.customer_groups_hourly_rate"
+      ],
+      "reads": [
+        "n|tbl|public.customer_groups",
+        "n|sch|public",
+        "n|col|public.customer_groups.hourly_rate"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_hourly_rate",
+        "n|ck|public.customers.customers_hourly_rate",
+        "e|ck|public.customers.customers_hourly_rate",
+        "n|con|public.customers.customers_hourly_rate"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.hourly_rate"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "billables"
+      ],
+      "writes": [
+        "s|ck|public.billables.billables_done_once",
+        "n|ck|public.billables.billables_done_once",
+        "e|ck|public.billables.billables_done_once",
+        "n|con|public.billables.billables_done_once"
+      ],
+      "reads": [
+        "n|tbl|public.billables",
+        "n|sch|public",
+        "n|col|public.billables.done_on",
+        "n|col|public.billables.plan"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_groups",
+        "name": "hourly_rate",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "hourly_rate",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "done_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_groups",
+        "name": "customer_groups_hourly_rate",
+        "value": "\"hourly_rate\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_hourly_rate",
+        "value": "\"hourly_rate\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "billables_done_once",
+        "value": "\"done_on\" is null or coalesce(\"plan\" ->> '_tag', '') <> 'Every'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -27,6 +27,7 @@ const note = (customerId: CustomerId, plan: PlanInput, values: Partial<BillableI
     customerId,
     Billables.add({
       description: "Backup check",
+      doneOn: null,
       worth: { _tag: "Fixed", amount: Amount.Amount.make(500) },
       taxable: true,
       taxClassId: null,
@@ -168,6 +169,43 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
     }),
   );
 
+  test.effect("come of the hours of several days at once, and say on the invoice what was done on which", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const rate = Amount.Amount.make(8000);
+      const work = yield* World.onAccount(
+        id,
+        Billables.addWork({
+          lines: [
+            { doneOn: on("2025-01-06"), description: "Move of the mails", hours: 2, rate },
+            { doneOn: on("2025-01-07"), description: "Call", hours: 0.25, rate },
+          ],
+          taxable: true,
+          taxClassId: null,
+          plan: { _tag: "NextInvoice" },
+        }),
+      );
+      const notes = yield* Effect.forEach(work, viewOf);
+      assert.deepStrictEqual(
+        Array.map(notes, ({ cost, doneOn, plan }) => `${doneOn} ${cost.amount} ${plan?._tag}`),
+        ["2025-01-06 16000 NextInvoice", "2025-01-07 2000 NextInvoice"],
+      );
+      assert.deepStrictEqual(yield* Renewals.invoiceBillables(work), []);
+      const [invoice] = yield* World.unpaid(id);
+      assert.deepStrictEqual(
+        Array.map(invoice?.items ?? [], ({ description, periodEnd, periodStart }) => [
+          description,
+          periodStart,
+          periodEnd,
+        ]),
+        [
+          ["6 Jan 2025: Move of the mails (2 h at US$80.00)", "2025-01-06", "2025-01-07"],
+          ["7 Jan 2025: Call (0.25 h at US$80.00)", "2025-01-07", "2025-01-08"],
+        ],
+      );
+    }),
+  );
+
   test.effect("can be invoiced at once, also together with a renewal, and only by their customer", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -242,6 +280,7 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
 
       const edited = {
         description: "Cables",
+        doneOn: null,
         worth: { _tag: "Fixed", amount: Amount.Amount.make(700) },
         taxable: false,
         taxClassId: null,
@@ -364,6 +403,7 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
       const billable = yield* note(id, { _tag: "Held" });
       const same = {
         description: "Backup check",
+        doneOn: null,
         taxable: true,
         taxClassId: null,
         plan: { _tag: "Held" },

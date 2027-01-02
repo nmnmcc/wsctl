@@ -11,7 +11,7 @@ import { addMonths } from "#domain/CalendarDate";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Office, operation } from "./Operation.ts";
-import { lateBy, outstanding, queries } from "./ReportQueries.ts";
+import { lateBy, outstanding, queryOf } from "./ReportQueries.ts";
 import { questionOf } from "./Reports.ts";
 
 const { currencies, customers, invoices, monthlyFigures } = tables;
@@ -22,8 +22,8 @@ export const keep = operation(
     const writer = yield* Writer;
     const { today } = yield* Office;
     const question = yield* questionOf("recurring", {});
-    const { given: lines } = queries.recurring(question);
-    const { given: renewals } = queries.forecast(question);
+    const { given: lines } = queryOf("recurring", question);
+    const { given: renewals } = queryOf("forecast", question);
     const thisMonth = addMonths(today, 0, 1);
     const nextMonth = addMonths(today, 1, 1);
     const sumOf = (rows: SQL) =>

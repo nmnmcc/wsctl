@@ -41,6 +41,7 @@ import * as OwnInvoices from "../OwnInvoices.ts";
 import * as OwnPayments from "../OwnPayments.ts";
 import * as Payables from "../Payables.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
+import * as PaymentLookup from "../PaymentLookup.ts";
 import * as Payments from "../Payments.ts";
 import * as PayoutRequests from "../PayoutRequests.ts";
 import * as Peppol from "../Peppol.ts";
@@ -216,6 +217,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofBillables(query, session)), send)),
     payer: ({ params }) => inquiry(ofAccount(params.id)(BillableList.payer)),
     addBillable: (request) => change(Billables.add(request.payload))(request),
+    addWork: (request) => change(Billables.addWork(request.payload))(request),
     billable: ({ params }) => inquiry(BillableList.view(params.id)),
     editBillable: ({ params, payload }) =>
       operation(Billables.withOwnerOf(params.id)(Billables.edit(params.id, payload))),
@@ -318,6 +320,9 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.pay(params.id, payload))),
     declineRequest: ({ params, payload }) =>
       operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.decline(params.id, payload))),
+    lookupProviders: () => PaymentLookup.providers,
+    lookUpPayment: ({ params, query }) => explained(PaymentLookup.find(params.gateway, query.reference)),
+    bookPayment: ({ params, payload }) => explained(PaymentLookup.book(params.gateway, payload.reference)),
     balances: () => Balances.list,
     refreshBalances: () => Balances.refresh,
     creditHoldings: ({ query }) => inquiry(Credits.list(query)),

@@ -41,7 +41,7 @@ const stateAfter = (last: Answer | null | undefined): TaxId.TaxIdState =>
 /** What is known about the number of the account. Nothing if it is none that anyone is asked about. */
 export const ofAccount = Effect.gen(function* () {
   const { customer } = yield* Account;
-  const number = TaxId.read(customer.taxId);
+  const number = TaxId.read(customer.taxId, customer.address?.country ?? null);
   if (Option.isNone(number)) return null;
   if (Option.isSome(TaxId.confirmed(customer))) return "confirmed" as const;
   if (!(yield* isKnowable(number.value))) return null;
@@ -51,10 +51,21 @@ export const ofAccount = Effect.gen(function* () {
 /** The number that keeps someone from owing the taxes themselves only because it is not confirmed. */
 export const missing = Effect.fn("TaxIdStates.missing")(function* (who: Taxed) {
   const { awaits } = yield* Taxes.now;
-  const number = TaxId.read(who.taxId);
+  const number = TaxId.read(who.taxId, who.address?.country ?? null);
   if (!awaits(who) || Option.isNone(number)) return null;
   return (yield* isKnowable(number.value)) ? number.value : null;
 });
+
+/**
+ * The same for the customer, whom it concerns only as far as it decides about their taxes. Where it does not, they are
+ * told of it once it is confirmed.
+ */
+export const ofOwner = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const state = yield* ofAccount;
+  if (state === null || state === "confirmed") return state;
+  return (yield* missing(yield* Taxes.taxedOf(customer))) === null ? null : state;
+}).pipe(Effect.withSpan("TaxIdStates.ofOwner"));
 
 /** What is known of the number of a buyer, if it decides about their taxes. */
 const decisive = Effect.fnUntraced(function* <E, R>(
@@ -95,7 +106,7 @@ export const ofNumber = (number: TaxId.VatNumber, finding: Finding | null): type
  */
 export const ofStranger = Effect.fn("TaxIdStates.ofStranger")(function* (who: Taxed, finding: Finding | null) {
   const state = yield* decisive(who, () => Effect.succeed(finding));
-  const number = TaxId.read(who.taxId);
+  const number = TaxId.read(who.taxId, who.address?.country ?? null);
   return state === null || Option.isNone(number)
     ? null
     : ({ state, ...holderOf(number.value, finding) } satisfies Told);

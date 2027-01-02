@@ -3,7 +3,7 @@
  * collects them also traces and metrics. The variables of OpenTelemetry say
  * where they go to.
  */
-import { NodeHttpClient } from "@effect/platform-node";
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { Array, Console, Effect, ErrorReporter, Layer, Logger, Stdio } from "effect";
 import { UrlParams } from "effect/http";
 import { Otlp, OtlpSerialization } from "effect/observability";

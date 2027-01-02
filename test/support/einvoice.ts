@@ -15,14 +15,15 @@
  * - `einvoice/facturx`: the schema and the rules of Factur-X 1.10, which is ZUGFeRD 2.6, in the profile EN 16931. FeRD
  *   puts these artefacts under the Apache License 2.0 (https://www.ferd-net.de, “Disclaimer and rights of use”).
  *
- * The rules of Peppol BIS Billing 3.0 come without such a licence, so `devenv.nix` fetches them and names their place.
+ * The rules of Peppol BIS Billing 3.0 and of its variants for some countries come without such a licence, so `devenv.nix`
+ * fetches them and names their place.
  */
 import { Array, Config, Effect, FileSystem, Record, Result, String } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { Format, Source, Syntax } from "#domain/Electronic";
+import type { Description, Format, Source, Syntax } from "#domain/Electronic";
 import { TaxClassId } from "#domain/Ids";
 import { LeitwegId } from "#domain/LeitwegId";
 import * as Rate from "#domain/Rate";
@@ -37,10 +38,23 @@ const schema = (file: string): Check => ({ _tag: "Schema", file: `${here}/${file
 const rules = (file: string): Check => ({ _tag: "Rules", file });
 
 /** What a file has to pass, by its syntax, its root and the specification that it follows. */
-const checksOf = (syntax: Syntax, format: Format, isCreditNote: boolean, peppol: string): ReadonlyArray<Check> =>
-  syntax === "ubl"
+const checksOf = (
+  { format, syntax, type, variant }: Pick<Written, "format" | "syntax" | "type" | "variant">,
+  peppol: string,
+): ReadonlyArray<Check> => {
+  const isCreditNote = syntax === "ubl" && type === "381";
+  const ubl = schema(isCreditNote ? "ubl/maindoc/UBL-CreditNote-2.1.xsd" : "ubl/maindoc/UBL-Invoice-2.1.xsd");
+  if (variant !== null) {
+    const place = `${peppol}/${variant}/trn-${isCreditNote ? "creditnote" : "invoice"}/schematron`;
+    return [
+      ubl,
+      rules(`${place}/PINT-UBL-validation-preprocessed.xslt`),
+      rules(`${place}/PINT-jurisdiction-aligned-rules.xslt`),
+    ];
+  }
+  return syntax === "ubl"
     ? [
-        schema(isCreditNote ? "ubl/maindoc/UBL-CreditNote-2.1.xsd" : "ubl/maindoc/UBL-Invoice-2.1.xsd"),
+        ubl,
         rules(`${here}/en16931/EN16931-UBL-validation.xslt`),
         ...(format === "xrechnung" ? [rules(`${here}/xrechnung/XRechnung-UBL-validation.xsl`)] : []),
         ...(format === "peppol" ? [rules(`${peppol}/PEPPOL-EN16931-UBL.xsl`)] : []),
@@ -54,6 +68,7 @@ const checksOf = (syntax: Syntax, format: Format, isCreditNote: boolean, peppol:
           ? [schema("facturx/Factur-X_1.10.0_EN16931.xsd"), rules(`${here}/facturx/FACTUR-X_EN16931.xslt`)]
           : []),
       ];
+};
 
 const attribute = (name: string, tag: string): string => new RegExp(`\\b${name}="([^"]*)"`, "u").exec(tag)?.[1] ?? "";
 
@@ -73,9 +88,8 @@ const brokenIn = (report: string): ReadonlyArray<string> =>
   );
 
 /** A document, and what it says it is. */
-export interface Written {
+export interface Written extends Pick<Description, "format" | "variant"> {
   readonly xml: string;
-  readonly format: Format;
   readonly syntax: Syntax;
   readonly type: string;
 }
@@ -91,8 +105,8 @@ export const problems = Effect.fn("problems")(function* (documents: ReadonlyArra
   const fs = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const peppol = yield* Config.String("PEPPOL_RULES");
-  const checks = Array.flatMap(documents, ({ format, syntax, type }, index) =>
-    Array.map(checksOf(syntax, format, syntax === "ubl" && type === "381", peppol), (check) => ({ ...check, index })),
+  const checks = Array.flatMap(documents, (document, index) =>
+    Array.map(checksOf(document, peppol), (check) => ({ ...check, index })),
   );
   const found = yield* Effect.forEach(Record.values(Array.groupBy(checks, ({ file }) => file)), (same) =>
     Effect.gen(function* () {
@@ -160,6 +174,7 @@ export const taxedAt = (
   isAsked: false,
   classes: [],
   place: null,
+  taxedIn: null,
   compound: false,
   inclusive: others.inclusive ?? false,
   perLine: false,
@@ -185,6 +200,7 @@ export const reduced = TaxClassId.make("01942c3c-5a00-7000-8000-000000000007");
  * 12.00 and -1.00, of which 9.00 are taxed at 19 %.
  */
 export const sample = (format: Format, kind: Source["kind"]): Source => ({
+  id: "01942c3c-5a00-7000-8000-000000000001",
   format,
   kind,
   number: {
@@ -196,6 +212,7 @@ export const sample = (format: Format, kind: Source["kind"]): Source => ({
   issuedOn: on("2026-12-21"),
   dueOn: kind === "credit_note" ? null : on("2027-01-04"),
   currency: { code: CurrencyCode.make("EUR"), decimals: 2 },
+  exchange: null,
   note: kind === "invoice" ? "" : "Because <it> & more\nAbteilung: IT",
   purchaseOrder: "PO-2026-17",
   preceding: kind === "invoice" ? null : { number: "RE-2026-0001", issuedOn: on("2026-12-01") },
@@ -221,7 +238,7 @@ export const sample = (format: Format, kind: Source["kind"]): Source => ({
     account: { id: "DE02120300000000202051", bic: "BYLADEM1001", name: "Beispiel GmbH" },
   },
   policy: taxedAt(19),
-  taxName: "",
+  translate: ({ en = "" }) => en,
   untaxed: { category: "E", reason: "Exempt under § 4 UStG" },
   lines: [
     {

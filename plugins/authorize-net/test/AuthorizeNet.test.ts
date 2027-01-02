@@ -363,6 +363,42 @@ layer(database())("Authorize.net", (it) => {
     }),
   );
 
+  it.effect("looks up a payment or a refund, each by its own number", () =>
+    Effect.gen(function* () {
+      const refundId = "60020981700";
+      const { gateway } = yield* play(authorizenet, settings, {
+        [asked("getTransactionDetails")]: [
+          details({ transactionStatus: "settledSuccessfully" }),
+          details({
+            transId: refundId,
+            refTransId: transId,
+            transactionType: "refundTransaction",
+            transactionStatus: "refundSettledSuccessfully",
+            order: { invoiceNumber: "0000-000000000001" },
+            authAmount: 10,
+            settleAmount: 10,
+          }),
+          details({ transactionStatus: "settledSuccessfully" }),
+          details({ transactionStatus: "settledSuccessfully", order: { invoiceNumber: "shop-1" } }),
+          notThere,
+        ],
+      });
+      assert.deepStrictEqual(yield* gateway.lookUp(transId), { name: transId, amount, isOurs: true, events: [paid] });
+      const back = money(10_00, "USD", 2);
+      assert.deepStrictEqual(yield* gateway.lookUp(refundId), {
+        name: refundId,
+        amount: back,
+        isOurs: true,
+        events: [{ _tag: "Refunded", payment: transId, reference: refundId, amount: back }],
+      });
+      assert.deepStrictEqual(yield* gateway.lookUp(transId), { name: transId, amount, isOurs: false, events: [] });
+      assert.deepStrictEqual(yield* failureOf(gateway.lookUp(transId)), {
+        reason: "Refused",
+        detail: "Authorize.net knows no such payment.",
+      });
+    }),
+  );
+
   it.effect("tells a refund of a payment of wsctl, and nothing of what it does not know", () =>
     Effect.gen(function* () {
       const refundId = "60020981700";

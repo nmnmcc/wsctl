@@ -10,7 +10,7 @@ import { OtherSignIn, StaffService } from "./Identities.ts";
 import { NetworkIssueId } from "./Ids.ts";
 import { CatalogPlace, Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
-import { NamedModules } from "./Modules.ts";
+import { NamedModules, Words } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { WordsInUse } from "./OwnWords.ts";
@@ -130,6 +130,8 @@ export const SiteView = Schema.Struct({
    * name. Those of panels, registrars and access points reach the staff alone.
    */
   modules: NamedModules,
+  /** What the service that tells people from programs wants to be said on the pages, with its links as in Markdown. */
+  captchaNotice: Schema.NullOr(Words),
   /** The reports that plugins bring, as far as whoever looks may see them. Customers hear of none. */
   reports: Schema.Array(PluginReport),
   /** What accounts receive of their documents unless they choose, and what they can choose. */

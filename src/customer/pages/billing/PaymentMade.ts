@@ -148,9 +148,11 @@ export const PaymentMade = Html.component({
                 {
                   name: document.reference,
                   cell: (other) =>
-                    h.a
-                      .attr("href", CustomerRoute.PaymentMade.href({ params: { id: other.id } }))
-                      .children(other.reference),
+                    other.kind === "strike"
+                      ? other.reference
+                      : h.a
+                          .attr("href", CustomerRoute.PaymentMade.href({ params: { id: other.id } }))
+                          .children(other.reference),
                 },
                 {
                   name: document.amount,

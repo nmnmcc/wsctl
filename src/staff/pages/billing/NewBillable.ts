@@ -37,6 +37,7 @@ const BillableForm = Form.about("NewBillableForm", CustomerId, {
 
 const blank: typeof BillableInput.Encoded = {
   description: "",
+  doneOn: null,
   worth: { _tag: "Fixed", amount: noNumber },
   taxable: true,
   taxClassId: null,
@@ -87,6 +88,7 @@ export const NewBillable = Html.component({
                             form,
                             {
                               description: fields.cell("description"),
+                              doneOn: fields.cell("doneOn"),
                               worth: fields.cell("worth"),
                               taxable: fields.cell("taxable"),
                               taxClassId: fields.cell("taxClassId"),

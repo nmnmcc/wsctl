@@ -193,6 +193,16 @@ export const domains: CustomerTexts["domains"] = {
     provider: "現在の事業者",
     mailed: "レジストラから登録者のメールアドレスに送信しました",
   },
+  /** Where somebody outside carries out an order for the operator. */
+  order: {
+    from: "依頼元",
+    outcome: "結果",
+    done: "完了",
+    declined: "対応不可",
+    reason: "理由",
+    saved: "結果を記録しました",
+    over: "依頼が完了済みか、リンクが無効です",
+  },
   offered: {
     title: "譲渡の申し出があるドメイン",
     giver: "譲渡元",

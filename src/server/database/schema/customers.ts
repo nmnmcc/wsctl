@@ -220,6 +220,8 @@ export const customers = snakeCase.table(
     chargesNext: boolean().notNull().default(true),
     /** The day of the month on which invoices are charged. Without one, each is charged when it is due. */
     chargeDay: integer(),
+    /** What an hour of work costs, if that was agreed with this customer alone. */
+    hourlyRate: bigint({ mode: "number" }).$type<Amount.Amount>(),
     /** How often a statement of the account is sent by itself. */
     statementEvery: text().$type<StatementRhythm>(),
     /** The last day that is behind the customer: of the last statement, or of what was over before they wanted any. */
@@ -266,6 +268,7 @@ export const customers = snakeCase.table(
     check("customers_credit_covers", sql`${t.credit} >= 0`),
     check("customers_charge_limit", sql`${t.chargeLimit} > 0`),
     check("customers_charge_notice", sql`${t.chargeNoticeDays} > 0`),
+    check("customers_hourly_rate", sql`${t.hourlyRate} >= 0`),
     check("customers_charge_day", sql`${t.chargeDay} between 1 and 31`),
     check("customers_statement", sql`(${t.statementEvery} is null) = (${t.statementUntil} is null)`),
     check("customers_closed", sql`${t.status} <> 'closed' or ${t.closing} is not null`),

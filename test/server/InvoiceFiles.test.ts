@@ -1,5 +1,5 @@
 /** Many invoices as one file, and the link by which somebody gets those of each month. */
-import { assert, layer } from "@effect/vitest";
+import { assert, describe, it, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Exit, flow, Option, Redacted, Schema, Stream, String, Struct } from "effect";
 import { Zip } from "effect/encoding";
@@ -84,6 +84,19 @@ const credit = (id: InvoiceId, amount: number) =>
       ),
     );
   });
+
+describe("Names of files", () => {
+  it("are given once, also where one is as another one with a number would be", () => {
+    assert.deepStrictEqual(InvoiceFiles.distinctNames(["a.pdf", "A.pdf", "a-2.pdf", "a-2-2.pdf", "a.pdf", "b.pdf"]), [
+      "a.pdf",
+      "A-2.pdf",
+      "a-2-2.pdf",
+      "a-2-2-2.pdf",
+      "a-3.pdf",
+      "b.pdf",
+    ]);
+  });
+});
 
 layer(World.layer, { buildPerTest: true })("A file of invoices", (test) => {
   test.effect("has those that are wanted by their days, and no draft and no pro forma invoice", () =>

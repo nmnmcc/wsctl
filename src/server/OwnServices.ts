@@ -306,6 +306,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     later: yield* laterFor(id),
     awaitedChange: yield* awaitedChange(session, id),
     abilities: yield* Provisioning.abilitiesOf(service),
+    isCertificate: plan !== null && plan.certificate !== null,
     runsOncePaid: Services.isSuspendedOverdue(service) && settings.unsuspendWhenPaid,
     isDelayed: service.status === "pending" && (yield* Failures.isGivenUp(id)),
     hasPassword: yield* Provisioning.tellsPassword(service),

@@ -69,7 +69,7 @@ const shopping = Effect.gen(function* () {
       settings: {
         keepMethods: true,
         publishableKey: "pk_test_1",
-        secretKey: Redacted.make("sk_test_1"),
+        restrictedKey: Redacted.make("rk_test_1"),
         webhookSecret: Redacted.make("whsec_1"),
       },
     }),

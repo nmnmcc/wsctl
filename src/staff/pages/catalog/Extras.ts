@@ -34,9 +34,11 @@ const { OptionGroup: optionsAddress, Product: address } = Router.navigable(Staff
 
 const Message = UiSchema.TaggedEnum({ Started: { id: ProductId }, GroupAdded: { id: OptionGroupId } });
 
-/** What sets an add-on up: a panel by its name, a change of the account of its service, staff, or nothing. */
-const deliveryOf = ({ feature, module, needsNothing }: ProductEntry) =>
-  feature === null ? (module ?? (needsNothing ? "Nothing" : "Staff")) : "Feature";
+/** What sets an add-on up: a panel by its name, a change of the account of its service, a supplier, staff, or nothing. */
+const deliveryOf = ({ certificate, feature, module, needsNothing }: ProductEntry) => {
+  if (certificate !== null) return "Certificate";
+  return feature === null ? (module ?? (needsNothing ? "Nothing" : "Staff")) : "Feature";
+};
 
 /** The groups of options, with what is chosen of them and what they add to a price. */
 const OptionTable = <M>(
@@ -143,6 +145,7 @@ export const Extras = Html.component({
         Staff: catalog.products.noPanel,
         Nothing: catalog.products.nothing,
         Feature: catalog.products.feature,
+        Certificate: catalog.products.certificate,
       };
 
       return Page(h, {
@@ -205,7 +208,7 @@ export const Extras = Html.component({
                       options: Array.map(Array.dedupe(Array.map(addons, deliveryOf)), (value) => ({
                         value,
                         label:
-                          value === "Staff" || value === "Nothing" || value === "Feature"
+                          value === "Staff" || value === "Nothing" || value === "Feature" || value === "Certificate"
                             ? deliveries[value]
                             : moduleName(value, words.naming),
                       })),

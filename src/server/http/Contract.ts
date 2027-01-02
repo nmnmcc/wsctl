@@ -50,6 +50,11 @@ import { readAt } from "./Unchanged.ts";
 
 const named = (needs: string): string => `\`${needs}\``;
 
+const neededOf = (oneOf: ReadonlyArray<string>, index: number): string => {
+  const permissions = `permission${oneOf.length === 1 ? "" : "s"} ${Array.join(Array.map(oneOf, named), ", ")}`;
+  return `Needs ${oneOf.length === 1 ? "the" : "one of the"} ${permissions}${index === 0 ? "" : " too"}.`;
+};
+
 /** Who may make a call at all, unless everybody may. */
 const callersOf = (method: string, annotations: Context.Context<never>): Option.Option<string> =>
   Option.orElse(
@@ -58,9 +63,7 @@ const callersOf = (method: string, annotations: Context.Context<never>): Option.
         ? "Every administrator may call it."
         : needs === "self"
           ? "Every administrator may call it, even one who still has to set up two-step sign-in."
-          : needs.length === 1
-            ? `Needs the permission ${Array.join(Array.map(needs, named), "")}.`
-            : `Needs one of the permissions ${Array.join(Array.map(needs, named), ", ")}.`,
+          : Array.join(Array.map(needs, neededOf), " "),
     ),
     () =>
       Option.map(needOfCustomer(method, annotations), (needs) =>

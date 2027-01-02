@@ -58,12 +58,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `Servidores de nomes abaixo de ${domain}`,
   },
   contacts: {
-    role: {
-      registrant: "Titular",
-      admin: "Contato administrativo",
-      tech: "Contato técnico",
-      billing: "Contato de cobrança",
-    },
     roles: { role: "Função", source: "Origem" },
     sources: { own: "Contato próprio", registrant: "Titular", settings: "Configurações" },
     others: "Outros contatos",

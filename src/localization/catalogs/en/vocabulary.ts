@@ -19,6 +19,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Orders",
     quotes: "Quotes",
     billables: "Billable items",
+    expenses: "Expenses",
     commissions: "Commissions of affiliates",
     services: "Services",
     transactions: "Payments and refunds",
@@ -41,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "Emails",
     activity: "Activity log",
     notes: "Internal notes",
+    assessments: "Fraud checks of orders",
   },
   dataRequestKind: {
     access: "Information about stored data",
@@ -439,6 +441,19 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Status",
     nameservers: "Name servers",
   },
+  contactRole: {
+    registrant: "Registrant",
+    admin: "Administrative contact",
+    tech: "Technical contact",
+    billing: "Billing contact",
+  },
+  domainOrder: {
+    everyRole: "Registrant and all contacts",
+    domain: "Domain",
+    ascii: "ASCII form",
+    years: "Years",
+    expiresThen: "Expiry date after completion",
+  },
   domainExtra: {
     idProtection: "ID protection",
     records: "DNS records",
@@ -617,6 +632,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "Currency",
     gateway: "Preferred payment method",
     chargeDay: "Charge on day of the month",
+    hourlyRate: "Rate per hour",
     answers: "Other details",
   },
   actorKind: {
@@ -772,6 +788,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "Report a document to the tax service",
     clear: "Tell a national invoice system about documents",
     lookIntoInbox: "Look for invoices of suppliers",
+    certify: "Obtain a certificate",
     takeIn: "Take in an invoice of a supplier",
     mail: "Send an email",
     mailbox: "Read a mailbox",

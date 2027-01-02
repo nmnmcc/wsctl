@@ -28,6 +28,7 @@ const policy: Tax.Policy = {
     },
     isExempt: false,
   },
+  taxedIn: null,
   compound: false,
   inclusive: false,
   perLine: false,

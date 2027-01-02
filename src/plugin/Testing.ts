@@ -9,7 +9,7 @@
  */
 import { fileURLToPath } from "node:url";
 
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { PgliteClient } from "@effect/sql-pglite";
 import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String } from "effect";
 
@@ -17,7 +17,7 @@ import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Document } from "#domain/Clearances";
-import { ActivityId, AffiliateId, CustomerId, InvoiceId, ProductId, ServiceId } from "#domain/Ids";
+import { ActivityId, AffiliateId, CustomerId, InvoiceId, ProductId, ServiceId, TransactionId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
 import { Rate } from "#domain/Rate";
@@ -29,13 +29,14 @@ import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
 import type { Placed as Ordered } from "#server/modules/Assessor";
-import type { Bill, Buyer } from "#server/modules/Bookkeeper";
+import type { Bill, Buyer, Payment } from "#server/modules/Bookkeeper";
 import type { Questions } from "#server/modules/Decider";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import type { Before } from "#server/modules/InvoiceSystem";
 import { type Mailbox, none } from "#server/modules/Mailbox";
 import type { Subscriber } from "#server/modules/MailingList";
 import type { Question, Sale, Trade } from "#server/modules/TaxService";
+import { none as noWires, type Wires } from "#server/modules/Wires";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
@@ -141,6 +142,7 @@ export const order: Ordered = {
  */
 export const buyer: Buyer = {
   id: holder.id,
+  number: 1001,
   name: holder.name,
   company: "Rechen GmbH",
   taxId: "DE123456789",
@@ -167,9 +169,26 @@ export const bill: Bill = {
   untaxed: Amount.zero,
   advance: Amount.zero,
   isReverseCharge: false,
+  taxedIn: CountryCode.make("DE"),
   seller: CountryCode.make("DE"),
   buyer: CountryCode.make("DE"),
   file: { name: "2026-0042.pdf", content: new TextEncoder().encode("%PDF-1.7") },
+};
+
+/**
+ * All of that invoice, paid by card two days later.
+ *
+ * @since 0.1.0
+ */
+export const payment: Payment = {
+  id: TransactionId.make("019b3a5e-0000-7000-8000-000000000042"),
+  document: { kind: bill.kind, number: bill.number },
+  paidOn: CalendarDate.make("2026-03-06"),
+  amount: bill.total,
+  currency: bill.currency,
+  through: "Stripe",
+  reference: "pi_42",
+  strikes: null,
 };
 
 /**
@@ -439,6 +458,7 @@ export const complete = (gateway: Gateway): Required<Processor> => ({
   returned: missing,
   charge: missing,
   refund: missing,
+  lookUp: missing,
   adopt: missing,
   forget: missing,
   kinds: missing,
@@ -496,7 +516,7 @@ export const play = Effect.fnUntraced(function* (kind: GatewayKind, settings: Sc
  *
  * @since 0.1.0
  */
-export const vatNumber = (text: string): VatNumber => Option.getOrThrow(read(text));
+export const vatNumber = (text: string): VatNumber => Option.getOrThrow(read(text, null));
 
 const unitsOf = (units: number) => Amount.Amount.make(units);
 
@@ -562,8 +582,8 @@ export const asked: Questions = (() => {
 
 /**
  * A module of any kind, opened with `settings` and the services that wsctl
- * gives it, whose system answers with `answer`, or by mail into the `mailbox`
- * of `correspond`.
+ * gives it, whose system answers with `answer`, by mail into the `mailbox` of
+ * `correspond`, or at the other end of the `wires` of `converse`.
  *
  * @since 0.1.0
  */
@@ -572,9 +592,10 @@ export const open = Effect.fnUntraced(function* <Opened>(
   settings: Schema.Json,
   answer: (received: Received) => Reply | Effect.Effect<Reply> = () => ({ status: 500, body: null }),
   mailbox: Layer.Layer<Mailbox> = none,
+  wires: Layer.Layer<Wires> = noWires,
 ) {
   const { http, received } = yield* simulate(answer);
-  const opened = yield* Effect.provide(kind.open(settings), yield* Layer.build(services(http, mailbox)));
+  const opened = yield* Effect.provide(kind.open(settings), yield* Layer.build(services(http, mailbox, wires)));
   return {
     opened,
     received,

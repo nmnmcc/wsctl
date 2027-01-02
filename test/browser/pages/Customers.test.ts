@@ -70,6 +70,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/pay/token"),
           at("/invoice-files/token"),
           at("/transfer-code/token"),
+          at("/domain-order/token"),
           at("/payment-method/token"),
           at("/mandate/token"),
           at("/consent/stopped?why=address"),
@@ -116,12 +117,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         );
         assert.deepStrictEqual([...strangers.reloads, ...customers.reloads], []);
         assert.deepStrictEqual([...running.unseen, ...consumers.unseen], []);
+        // The walks of their own have been to these. Whether another one comes by as well depends on which service it meets first.
+        const isLeft = (tag: string) => !isOfService(tag) && !isOfWithdrawal(tag);
         // Only a registrar has name servers of one's own, and none is connected here.
-        assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), [
+        assert.deepStrictEqual(Array.filter(Array.intersection(strangers.unseen, customers.unseen), isLeft), [
           "Enter",
-          "ServicePart",
           "DomainHosts",
-          "Withdrawal",
           "NotFound",
         ]);
       }),

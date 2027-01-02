@@ -201,6 +201,16 @@ export const domains = {
     provider: "Current provider",
     mailed: "Sent by the registrar to the email address of the domain owner",
   },
+  /** Where somebody outside carries out an order for the operator. */
+  order: {
+    from: "Ordered by",
+    outcome: "Outcome",
+    done: "Completed",
+    declined: "Not possible",
+    reason: "Reason",
+    saved: "Outcome recorded",
+    over: "Order already completed or link no longer valid",
+  },
   /** Domains of other customers that somebody can take over. */
   offered: {
     title: "Offered domains",

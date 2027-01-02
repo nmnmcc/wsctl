@@ -1,5 +1,5 @@
 /** The records of domains. The registrars are spoken to by jobs. */
-import { and, eq, ne, type SQL } from "drizzle-orm";
+import { and, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { Array, BigDecimal, Effect, Function, Option, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
@@ -27,7 +27,7 @@ import { oneMore, pageOf } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import type { Taxable } from "#domain/Tax";
-import { type HostName, isInternational } from "#domain/Text";
+import { type HostName, isInternational, upwards } from "#domain/Text";
 import { type DomainExtra, DomainField, isComingDomain, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -168,6 +168,19 @@ export const ledTo = Effect.fn("Domains.ledTo")(function* (hosts: ReadonlyArray<
   return Array.filter(found, ({ nameservers }) =>
     Array.isReadonlyArrayNonEmpty(Array.intersection(nameservers, hosts)),
   );
+});
+
+/** The domain that a name belongs to or that it is, among all that are there, or those of one customer. */
+export const above = Effect.fn("Domains.above")(function* (
+  name: string,
+  whose: { readonly customerId?: CustomerId } = {},
+) {
+  const { read } = yield* Database;
+  const found = yield* read.query.domains.findFirst({
+    where: { ...whose, name: { in: [...upwards(name)] }, status: { in: [...LiveDomainStatus.literals] } },
+    orderBy: (domain) => desc(sql`length(${domain.name})`),
+  });
+  return Option.fromUndefinedOr(found);
 });
 
 /** Runs an effect on the locked account of the customer whose domain it is. */
@@ -741,7 +754,10 @@ const details = Effect.fnUntraced(function* (
     waitsUntil: WithdrawalRights.waitsUntil(domain, settings),
     nameservers: (isExpected(domain) ? domain.arrival.nameservers : null) ?? domain.nameservers,
     hostNameservers: yield* OwnNameservers.ofDomain({ ...domain, customerId: customer.id }),
-    registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
+    registryFields: filledWith(
+      yield* RegistryFields.askedAt(yield* RegistryFields.placeOf(domain)),
+      domain.registryValues,
+    ),
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
       extra,
       status,
@@ -807,6 +823,7 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           currency: domain.premium.renew.currency,
         },
     left: yield* DomainWork.leftOf(id),
+    ordered: yield* DomainWork.orderedFor(id),
   } satisfies Omit<
     StaffDomainView,
     | "codeLink"

@@ -2,10 +2,11 @@
  * Makes the styles of the site and its scripts. The manual takes its colours and its parts from wsctl, and the first
  * page has a style of its own. What is in `public` goes along as it is.
  */
-import { Array, Effect, HashSet, Path, pipe, String } from "effect";
+import { Array, Effect, FileSystem, HashSet, Path, pipe, String } from "effect";
 import { build, type CSSOptions } from "vite";
 
 import { browsers } from "#style/Bundling";
+import * as Licenses from "#style/Licenses";
 
 type Visitor = NonNullable<NonNullable<CSSOptions["lightningcss"]>["visitor"]>;
 
@@ -36,8 +37,10 @@ const only = (classes: HashSet.HashSet<string>): Visitor => ({
 });
 
 export const style = Effect.fn("Style.style")(function* (directory: string, classes: HashSet.HashSet<string>) {
+  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const here = yield* path.fromFileUrl(new URL("./", import.meta.url));
+  const { folders, plugin } = Licenses.noting();
   yield* Effect.promise(() =>
     build({
       configFile: false,
@@ -45,6 +48,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
       base: "./",
       publicDir: path.join(here, "public"),
       logLevel: "error",
+      plugins: [plugin],
       css: { transformer: "lightningcss", lightningcss: { visitor: only(classes) } },
       build: {
         outDir: directory,
@@ -59,4 +63,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
       },
     }),
   );
+  // The search brings its own scripts, which are no part of this build.
+  const search = path.join(here, "../../node_modules/pagefind");
+  yield* fs.writeFileString(path.join(directory, Licenses.licensesFile), yield* Licenses.text([...folders, search]));
 });

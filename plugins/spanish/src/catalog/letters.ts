@@ -58,6 +58,7 @@ export const letters: Language.LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, cobro automático el {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, sin método de pago",
     PayMethodEnding: "{{payMethod}}, validez hasta {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, sin más cobros",
     PaymentReminder: "Recordatorio de pago: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, en un solo pago",
     PaymentShared: "{{invoice}} de {{customer}}, {{balance}}",
@@ -90,6 +91,11 @@ export const letters: Language.LetterWords = {
     ServiceEnding: `El servicio termina el {{endsOn}}: ${service}`,
     ServiceKept: `El servicio continúa: ${service}`,
     LastDayAhead: `Último día, el {{endsOn}}: ${service}`,
+    CertificateEnding: `El certificado caduca el {{validUntil}}: ${service}`,
+    CertificateWanted: `Nombres necesarios para un certificado: ${service}`,
+    CertificateProof: "Prueba necesaria para un certificado: {{names}}",
+    CertificateIssued: "Certificado para {{names}}",
+    CertificateRefused: "Ningún certificado para {{names}}",
     ServiceEnded: `Servicio terminado: ${service}`,
     ServiceDeletedSoon: `Los datos se eliminan el {{until}}: ${service}`,
     HoldingsGiven: "Traspaso a otro cliente: {{holdings}}",
@@ -105,6 +111,7 @@ export const letters: Language.LetterWords = {
     DomainOffered: "{{customer}} le ofrece el dominio {{domain}}",
     DomainOfferDeclined: "{{invited}} ha rechazado el dominio {{domain}}",
     TransferCodeSent: "Código de transferencia de {{domain}}",
+    DomainOrdered: "Encargo: {{todo}}",
     DomainExpiring: "{{domain}}, caduca el {{expiresOn}}",
     DomainExpired: "{{domain}}, caducó el {{expiresOn}}",
     DomainEnded: "{{domain}}, ya no se puede renovar",
@@ -272,6 +279,8 @@ export const letters: Language.LetterWords = {
     metric: "Tipo de consumo",
     name: "Nombre",
     nameservers: { one: "Servidor de nombres", several: "Servidores de nombres" },
+    names: "Nombres",
+    website: "Sitio web",
     network: "Red",
     newAddress: "Nueva dirección",
     note: "Número",
@@ -370,6 +379,13 @@ export const letters: Language.LetterWords = {
     former_methods:
       "Los métodos de pago del titular anterior se eliminan. No se cobra nada automáticamente hasta que haya uno nuevo.",
     goes_on: "El servicio continúa y su consumo se cobra.",
+    certificate_names: "El certificado se emite en cuanto sepamos para qué nombres es.",
+    certificate_proof:
+      "La autoridad quiere ver que los nombres son suyos antes de emitir el certificado. Su cuenta muestra lo que busca.",
+    certificate_again:
+      "La autoridad ha terminado la solicitud. El certificado se puede solicitar de nuevo, también para otros nombres o con otra prueba.",
+    certificate_due:
+      "La mayoría de los certificados se renuevan antes por sí mismos. Cuando caduca, los navegadores advierten a quien visita el sitio web.",
     held: "{{customer}} no participa en esta solicitud. Solo el personal puede ver el mensaje hasta que alguien lo acepte.",
     invitation_expired: "La invitación ha caducado. Se puede enviar una nueva desde la lista de miembros.",
     invited:
@@ -403,6 +419,8 @@ export const letters: Language.LetterWords = {
     returned: "Durante un mes no se avisa de otros correos electrónicos devueltos por esta dirección.",
     shared: "{{customer}} le pide que haga este pago. No necesita una cuenta para ello.",
     unseen: "No hace falta iniciar sesión. Solo el proveedor de pagos ve lo que introduzca allí.",
+    replaced:
+      "Hemos cambiado de proveedor de pagos. Lo que está guardado en el anterior ya no se cobra. Añada de nuevo un método de pago.",
     withdrawal_received: "Hemos recibido su desistimiento del contrato.",
     sign_out:
       "Si no ha sido usted, cierre de inmediato la sesión en todos los demás dispositivos y revise sus formas de iniciar sesión.",

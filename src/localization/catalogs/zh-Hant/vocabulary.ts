@@ -19,6 +19,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "訂單",
     quotes: "報價單",
     billables: "可計費項目",
+    expenses: "支出",
     commissions: "推廣佣金",
     services: "服務",
     transactions: "付款與退款",
@@ -41,6 +42,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mails: "郵件",
     activity: "活動日誌",
     notes: "內部備註",
+    assessments: "訂單的詐騙偵測",
   },
   dataRequestKind: {
     access: "查詢所存資料",
@@ -427,6 +429,19 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "狀態",
     nameservers: "名稱伺服器",
   },
+  contactRole: {
+    registrant: "註冊人",
+    admin: "管理聯絡人",
+    tech: "技術聯絡人",
+    billing: "付款聯絡人",
+  },
+  domainOrder: {
+    everyRole: "註冊人及所有聯絡人",
+    domain: "網域",
+    ascii: "ASCII 形式",
+    years: "年數",
+    expiresThen: "完成後的到期日",
+  },
   domainExtra: {
     idProtection: "註冊資訊保護",
     records: "DNS 紀錄",
@@ -605,6 +620,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "貨幣",
     gateway: "偏好的付款方式",
     chargeDay: "每月扣款日",
+    hourlyRate: "每小時費率",
     answers: "其他資料",
   },
   actorKind: {
@@ -759,6 +775,7 @@ export const vocabulary: Messages["vocabulary"] = {
     recordTax: "向稅額計算服務報送單據",
     clear: "向國家帳單系統報送單據",
     lookIntoInbox: "查收供應商帳單",
+    certify: "取得憑證",
     takeIn: "接收供應商帳單",
     mail: "寄送郵件",
     mailbox: "讀取信箱",

@@ -219,12 +219,15 @@ catalogs:
     '@novnc/novnc':
       specifier: ^1.7.0
       version: 1.7.0
+    '@peculiar/asn1-csr':
+      specifier: ^3.3.0
+      version: 3.3.0
     '@peculiar/asn1-schema':
-      specifier: ^3.2.0
-      version: 3.2.0
+      specifier: ^3.3.0
+      version: 3.3.0
     '@peculiar/asn1-x509':
-      specifier: ^3.2.0
-      version: 3.2.0
+      specifier: ^3.3.0
+      version: 3.3.0
     '@stripe/stripe-js':
       specifier: ^10.5.1
       version: 10.5.1
@@ -371,6 +374,9 @@ importers:
       '@formatjs/intl-localematcher':
         specifier: 'catalog:'
         version: 0.10.4
+      '@nmnmcc/wsctl-adyen':
+        specifier: workspace:*
+        version: link:plugins/adyen
       '@nmnmcc/wsctl-affiliate-steps':
         specifier: workspace:*
         version: link:plugins/affiliate-steps
@@ -392,9 +398,24 @@ importers:
       '@nmnmcc/wsctl-bank-transfer':
         specifier: workspace:*
         version: link:plugins/bank-transfer
+      '@nmnmcc/wsctl-blesta':
+        specifier: workspace:*
+        version: link:plugins/blesta
       '@nmnmcc/wsctl-brevo':
         specifier: workspace:*
         version: link:plugins/brevo
+      '@nmnmcc/wsctl-brreg':
+        specifier: workspace:*
+        version: link:plugins/brreg
+      '@nmnmcc/wsctl-btcpay':
+        specifier: workspace:*
+        version: link:plugins/btcpay
+      '@nmnmcc/wsctl-centralnic':
+        specifier: workspace:*
+        version: link:plugins/centralnic
+      '@nmnmcc/wsctl-clientexec':
+        specifier: workspace:*
+        version: link:plugins/clientexec
       '@nmnmcc/wsctl-cpanel':
         specifier: workspace:*
         version: link:plugins/cpanel
@@ -416,6 +437,12 @@ importers:
       '@nmnmcc/wsctl-enhance':
         specifier: workspace:*
         version: link:plugins/enhance
+      '@nmnmcc/wsctl-enom':
+        specifier: workspace:*
+        version: link:plugins/enom
+      '@nmnmcc/wsctl-epp':
+        specifier: workspace:*
+        version: link:plugins/epp
       '@nmnmcc/wsctl-facture':
         specifier: workspace:*
         version: link:plugins/facture
@@ -425,6 +452,9 @@ importers:
       '@nmnmcc/wsctl-gocardless':
         specifier: workspace:*
         version: link:plugins/gocardless
+      '@nmnmcc/wsctl-gogetssl':
+        specifier: workspace:*
+        version: link:plugins/gogetssl
       '@nmnmcc/wsctl-hcaptcha':
         specifier: workspace:*
         version: link:plugins/hcaptcha
@@ -461,9 +491,9 @@ importers:
       '@nmnmcc/wsctl-listmonk':
         specifier: workspace:*
         version: link:plugins/listmonk
-      '@nmnmcc/wsctl-mailchimp':
+      '@nmnmcc/wsctl-logicboxes':
         specifier: workspace:*
-        version: link:plugins/mailchimp
+        version: link:plugins/logicboxes
       '@nmnmcc/wsctl-mautic':
         specifier: workspace:*
         version: link:plugins/mautic
@@ -473,6 +503,9 @@ importers:
       '@nmnmcc/wsctl-mollie':
         specifier: workspace:*
         version: link:plugins/mollie
+      '@nmnmcc/wsctl-moneybird':
+        specifier: workspace:*
+        version: link:plugins/moneybird
       '@nmnmcc/wsctl-namecheap':
         specifier: workspace:*
         version: link:plugins/namecheap
@@ -482,6 +515,12 @@ importers:
       '@nmnmcc/wsctl-open-exchange-rates':
         specifier: workspace:*
         version: link:plugins/open-exchange-rates
+      '@nmnmcc/wsctl-openprovider':
+        specifier: workspace:*
+        version: link:plugins/openprovider
+      '@nmnmcc/wsctl-opensrs':
+        specifier: workspace:*
+        version: link:plugins/opensrs
       '@nmnmcc/wsctl-openstack':
         specifier: workspace:*
         version: link:plugins/openstack
@@ -506,12 +545,15 @@ importers:
       '@nmnmcc/wsctl-pterodactyl':
         specifier: workspace:*
         version: link:plugins/pterodactyl
+      '@nmnmcc/wsctl-quickbooks':
+        specifier: workspace:*
+        version: link:plugins/quickbooks
+      '@nmnmcc/wsctl-razorpay':
+        specifier: workspace:*
+        version: link:plugins/razorpay
       '@nmnmcc/wsctl-recaptcha':
         specifier: workspace:*
         version: link:plugins/recaptcha
-      '@nmnmcc/wsctl-resellerclub':
-        specifier: workspace:*
-        version: link:plugins/resellerclub
       '@nmnmcc/wsctl-s3':
         specifier: workspace:*
         version: link:plugins/s3
@@ -521,6 +563,9 @@ importers:
       '@nmnmcc/wsctl-sepa-debit':
         specifier: workspace:*
         version: link:plugins/sepa-debit
+      '@nmnmcc/wsctl-sevdesk':
+        specifier: workspace:*
+        version: link:plugins/sevdesk
       '@nmnmcc/wsctl-solusvm1':
         specifier: workspace:*
         version: link:plugins/solusvm1
@@ -530,6 +575,9 @@ importers:
       '@nmnmcc/wsctl-spanish':
         specifier: workspace:*
         version: link:plugins/spanish
+      '@nmnmcc/wsctl-square':
+        specifier: workspace:*
+        version: link:plugins/square
       '@nmnmcc/wsctl-stripe':
         specifier: workspace:*
         version: link:plugins/stripe
@@ -545,6 +593,9 @@ importers:
       '@nmnmcc/wsctl-turnstile':
         specifier: workspace:*
         version: link:plugins/turnstile
+      '@nmnmcc/wsctl-uid':
+        specifier: workspace:*
+        version: link:plugins/uid
       '@nmnmcc/wsctl-unionpay':
         specifier: workspace:*
         version: link:plugins/unionpay
@@ -566,15 +617,24 @@ importers:
       '@nmnmcc/wsctl-whmcs':
         specifier: workspace:*
         version: link:plugins/whmcs
+      '@nmnmcc/wsctl-wisecp':
+        specifier: workspace:*
+        version: link:plugins/wisecp
+      '@nmnmcc/wsctl-xero':
+        specifier: workspace:*
+        version: link:plugins/xero
       '@nmnmcc/wsctl-yubikey':
         specifier: workspace:*
         version: link:plugins/yubikey
+      '@peculiar/asn1-csr':
+        specifier: 'catalog:'
+        version: 3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.1.0))(asn1js@4.1.0)
       '@peculiar/asn1-schema':
         specifier: 'catalog:'
-        version: 3.2.0(asn1js@4.1.0)
+        version: 3.3.0(asn1js@4.1.0)
       '@peculiar/asn1-x509':
         specifier: 'catalog:'
-        version: 3.2.0(@peculiar/asn1-schema@3.2.0(asn1js@4.1.0))(asn1js@4.1.0)
+        version: 3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.1.0))(asn1js@4.1.0)
       bcryptjs:
         specifier: 'catalog:'
         version: 3.0.3
@@ -727,6 +787,21 @@ importers:
         specifier: 'catalog:'
         version: 2.12.0
 
+  plugins/adyen:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)))(@effect/sql-pglite@4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)))(@electric-sql/pglite@0.5.17)(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/affiliate-steps:
     devDependencies:
       '@effect/vitest':
@@ -820,7 +895,67 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
+  plugins/blesta:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/brevo:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/brreg:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/btcpay:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/centralnic:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/clientexec:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -919,6 +1054,30 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
+  plugins/enom:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/epp:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/facture:
     devDependencies:
       '@effect/vitest':
@@ -944,6 +1103,18 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/gocardless:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/gogetssl:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -1103,7 +1274,7 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
-  plugins/mailchimp:
+  plugins/logicboxes:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -1151,6 +1322,18 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
+  plugins/moneybird:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/namecheap:
     devDependencies:
       '@effect/vitest':
@@ -1176,6 +1359,30 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/open-exchange-rates:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/openprovider:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/opensrs:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -1286,7 +1493,7 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
-  plugins/recaptcha:
+  plugins/quickbooks:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -1298,7 +1505,19 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
-  plugins/resellerclub:
+  plugins/razorpay:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/recaptcha:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -1346,6 +1565,18 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
+  plugins/sevdesk:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/solusvm1:
     devDependencies:
       '@effect/vitest':
@@ -1381,6 +1612,18 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)))(@effect/sql-pglite@4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)))(@electric-sql/pglite@0.5.17)(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/square:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
       effect:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
@@ -1583,6 +1826,18 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
+  plugins/uid:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/unionpay:
     devDependencies:
       '@effect/vitest':
@@ -1665,6 +1920,30 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/whmcs:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/wisecp:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/xero:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -2261,21 +2540,27 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@peculiar/asn1-schema@3.2.0':
-    resolution: {integrity: sha512-a4mdZ/e2z6+0f7BzIVIgfT9gCkUGoE7XlJp1FZpBQaq2127Sp7VEeZ6KX8tbVc2MgnGXQh/y48ws0Uyrsw9JvA==}
+  '@peculiar/asn1-csr@3.3.0':
+    resolution: {integrity: sha512-RWsLiJdq8ojwJNElZ3Box/prN+OR2LKX+CZYPKHFZ2iz+wx5upFdEVMerhaX+OTVkBtFf21zlt2AWeRkzYpdOg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@peculiar/asn1-schema': ^3.3.0
+
+  '@peculiar/asn1-schema@3.3.0':
+    resolution: {integrity: sha512-xp/NKz0yNo1IDR/SQZkitMO5AuZOCdxrB7jkN1kNgc4rknt8WjgZ3cBHms9Nit7NmR6MKLbrcsmaCDEV77jCcQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       asn1js: ^4.0.0
 
-  '@peculiar/asn1-x509@3.2.0':
-    resolution: {integrity: sha512-g8D3RdG8vwkl+l7xJ9TcXjybljeWOILpOCV3ZqkqQkEjBSLMmFVUo9/Vnawh0JpHK3F3rH8+RjAthsEwp+/Qlg==}
+  '@peculiar/asn1-x509@3.3.0':
+    resolution: {integrity: sha512-rROwujPXAOQRjgFHjYgr/0roiT/gxw3OmvpKNO3tW0hyfv1AMsP4yvSmvDkZ1LDYPhdpA0rbXGrbG4PM9dZCMw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
-      '@peculiar/asn1-schema': ^3.2.0
+      '@peculiar/asn1-schema': ^3.3.0
       asn1js: ^4.0.0
 
-  '@peculiar/utils@4.1.1':
-    resolution: {integrity: sha512-Iw+pcp/fKEmKFhM3GCBXWBnfI/KvgZiAnquogvkQf+ExvrVSaj6H0Exa3nU0LgyNRpgnOFyFFpm4T2jAcvbJ0Q==}
+  '@peculiar/utils@4.2.0':
+    resolution: {integrity: sha512-lOZ2eXlCrB1fnceaspfy+gSOj2A/zXAZdzhvdnCx+fvbzZ/OA89wD0Mwqr4jViA83K0wAld9cCYDr0qI7EgVaA==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
   '@pinojs/redact@0.4.0':
@@ -4139,18 +4424,25 @@ snapshots:
   '@pagefind/windows-x64@1.6.0':
     optional: true
 
-  '@peculiar/asn1-schema@3.2.0(asn1js@4.1.0)':
+  '@peculiar/asn1-csr@3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.1.0))(asn1js@4.1.0)':
     dependencies:
-      '@peculiar/utils': 4.1.1
+      '@peculiar/asn1-schema': 3.3.0(asn1js@4.1.0)
+      '@peculiar/asn1-x509': 3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.1.0))(asn1js@4.1.0)
+    transitivePeerDependencies:
+      - asn1js
+
+  '@peculiar/asn1-schema@3.3.0(asn1js@4.1.0)':
+    dependencies:
+      '@peculiar/utils': 4.2.0
       asn1js: 4.1.0
 
-  '@peculiar/asn1-x509@3.2.0(@peculiar/asn1-schema@3.2.0(asn1js@4.1.0))(asn1js@4.1.0)':
+  '@peculiar/asn1-x509@3.3.0(@peculiar/asn1-schema@3.3.0(asn1js@4.1.0))(asn1js@4.1.0)':
     dependencies:
-      '@peculiar/asn1-schema': 3.2.0(asn1js@4.1.0)
-      '@peculiar/utils': 4.1.1
+      '@peculiar/asn1-schema': 3.3.0(asn1js@4.1.0)
+      '@peculiar/utils': 4.2.0
       asn1js: 4.1.0
 
-  '@peculiar/utils@4.1.1': {}
+  '@peculiar/utils@4.2.0': {}
 
   '@pinojs/redact@0.4.0': {}
 
@@ -4443,7 +4735,7 @@ snapshots:
 
   asn1js@4.1.0:
     dependencies:
-      '@peculiar/utils': 4.1.1
+      '@peculiar/utils': 4.2.0
 
   assertion-error@2.0.1: {}
 

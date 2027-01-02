@@ -1,0 +1,285 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f6215e4a-a2ac-4590-b733-6047cd3285c9",
+  "prevIds": [
+    "c48b0225-4c45-4dd0-9b86-3ee9b586150d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "domain_work"
+      ],
+      "writes": [
+        "s|enum|public.domain_work",
+        "n|enum|public.domain_work",
+        "e|enum|public.domain_work",
+        "n|type|public.domain_work"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_orders"
+      ],
+      "writes": [
+        "s|tbl|public.domain_orders",
+        "n|tbl|public.domain_orders",
+        "e|tbl|public.domain_orders",
+        "n|rel|public.domain_orders",
+        "n|type|public.domain_orders",
+        "n|rel|public.domain_orders_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.domain_work"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "orders_to"
+      ],
+      "writes": [
+        "s|col|public.tlds.orders_to",
+        "n|col|public.tlds.orders_to",
+        "e|col|public.tlds.orders_to"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domain_orders",
+        "domain_orders_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.domain_orders_digest_index",
+        "n|idx|public.domain_orders_digest_index",
+        "e|idx|public.domain_orders_digest_index",
+        "n|rel|public.domain_orders_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.domain_orders",
+        "n|sch|public",
+        "n|col|public.domain_orders.digest"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_orders"
+      ],
+      "writes": [
+        "s|fk|public.domain_orders.domain_orders_domain_id_domains_id_fkey",
+        "n|fk|public.domain_orders.domain_orders_domain_id_domains_id_fkey",
+        "e|fk|public.domain_orders.domain_orders_domain_id_domains_id_fkey",
+        "n|con|public.domain_orders.domain_orders_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domain_orders",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domain_orders.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "domain_orders",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "domain_work",
+        "values": [
+          "register",
+          "transfer",
+          "renew"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "orders_to",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "work",
+        "type": "domain_work",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "recipient",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "sent_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "domain_orders_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "domain_orders_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_orders",
+        "name": "domain_orders_pkey",
+        "columns": [
+          "domain_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

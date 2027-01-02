@@ -14,3 +14,8 @@ proves your question. Numbers of Northern Ireland that begin with XI are VIES's.
 
 Register an application in the HMRC Developer Hub (https://developer.service.hmrc.gov.uk) and subscribe it to the API
 "Check a UK VAT number", version 2. It needs no address to come back to, as wsctl signs in as the application itself.
+
+HMRC looks at the application before it opens production to it, and asks who is responsible for it in your company, for a
+privacy policy, and how data of customers is encrypted and tested. You accept its
+[terms of use](https://developer.service.hmrc.gov.uk/api-documentation/docs/terms-of-use) yourself. wsctl is not "HMRC
+recognised", and must not be called that.

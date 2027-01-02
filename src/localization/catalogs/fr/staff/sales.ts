@@ -313,6 +313,19 @@ export const sales: StaffTexts["sales"] = {
   },
   service: {
     awaitsUser: "Sur le panneau, le compte appartient encore à l’utilisateur du client précédent",
+    certificate: {
+      title: "Certificat",
+      supplier: "Fournisseur",
+      reference: "Commande chez le fournisseur",
+      names: "Noms",
+      state: "État",
+      steps: { ordering: "Commande en cours", proving: "En attente de preuve", done: "Émis", refused: "Non émis" },
+      issuer: "Émetteur",
+      validUntil: "Valide jusqu’au",
+      orderUntil: "Réémission gratuite jusqu’au",
+      place: "Installation",
+      trouble: "Dernier problème",
+    },
     /** Its account goes to another server of its panel. */
     mailboxes: (n) =>
       plural(n, {
@@ -750,6 +763,9 @@ export const sales: StaffTexts["sales"] = {
     turned: { on: "Repris automatiquement", off: "Décidé par l’équipe" },
   },
   domain: {
+    orderedFrom: "Commandé par e-mail",
+    orderAgain: "Renvoyer la commande",
+    orderedAgain: "Commande envoyée",
     look: {
       website: "Site web",
       mail: "E-mail",

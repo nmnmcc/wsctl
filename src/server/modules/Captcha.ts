@@ -2,6 +2,7 @@
 import type { Effect } from "effect";
 
 import type { Widget } from "#domain/Captcha";
+import type { Words } from "#domain/Modules";
 
 import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
@@ -31,4 +32,10 @@ export interface CaptchaService {
   readonly verify: (shown: Shown) => Effect.Effect<boolean, ModuleError>;
 }
 
-export type CaptchaModule = AccountModule<Nature, CaptchaService>;
+/** What wsctl knows of the service itself. */
+interface Known extends Nature {
+  /** What the service wants to be said on every page where its widget runs, in every language. Its links are as in Markdown. */
+  readonly notice: Words | null;
+}
+
+export type CaptchaModule = AccountModule<Known, CaptchaService>;

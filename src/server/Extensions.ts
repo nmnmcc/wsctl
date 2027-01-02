@@ -2,7 +2,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option, pipe, Predicate, Record, Struct } from "effect";
 
-import { NotFound } from "#domain/Errors";
+import { NotFound, Refused } from "#domain/Errors";
 import {
   type DomainFees,
   type ExtensionCategoryInput,
@@ -15,6 +15,8 @@ import {
 } from "#domain/Extensions";
 import type { ExtensionCategoryId } from "#domain/Ids";
 import { convert } from "#domain/Money";
+import { unreadableIn } from "#domain/Questions";
+import type { ExtensionQuestions, ExtensionQuestionsInput } from "#domain/RegistryFields";
 import type { CurrencyCode, Extension } from "#domain/Text";
 
 import { logged } from "./Catalog.ts";
@@ -23,6 +25,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import { extensionCategories, tldCategories, tldFees, tldPrices, tlds } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
+import { ofRegistrar } from "./RegistryFields.ts";
 
 /** How many rows are written at once, as a statement takes only so many values. */
 export const atOnce = 1000;
@@ -95,6 +98,7 @@ export const view = Effect.fn("Extensions.view")(function* (extension: Extension
     tld,
     position: _,
     rule: __,
+    questions: ___,
     categories,
     fees,
     prices,
@@ -141,6 +145,29 @@ export const edit = Effect.fn("Extensions.edit")(function* (extension: Extension
   const columns = Struct.omit(input, ["categories", "fees", "prices"]);
   yield* asked(first(writer.update(tlds).set(columns).where(eq(tlds.tld, extension)).returning({ tld: tlds.tld })));
   yield* finish(extension, input);
+});
+
+export const questionsOf = Effect.fn("Extensions.questionsOf")(function* (extension: Extension) {
+  const { read } = yield* Database;
+  const { questions, ...place } = yield* asked(
+    read.query.tlds.findFirst({
+      where: { tld: extension },
+      columns: { tld: true, registrar: true, questions: true },
+    }),
+  );
+  return { asked: yield* ofRegistrar(place), questions } satisfies ExtensionQuestions;
+});
+
+/** Asks this of whoever orders a domain with an extension, beside what its registrar does. */
+export const ask = Effect.fn("Extensions.ask")(function* (extension: Extension, input: ExtensionQuestionsInput) {
+  const writer = yield* Writer;
+  yield* Option.match(unreadableIn(input.questions), {
+    onNone: () => Effect.void,
+    onSome: (index) =>
+      Effect.fail(new Refused({ rule: "field_pattern_unreadable", part: `questions.${index}.shape.pattern` })),
+  });
+  yield* asked(first(writer.update(tlds).set(input).where(eq(tlds.tld, extension)).returning({ tld: tlds.tld })));
+  yield* audit({ _tag: "RecordSaved", record: "tld", name: extension });
 });
 
 /** Deletes an extension that nobody has a domain with. One without prices is not sold any more. */

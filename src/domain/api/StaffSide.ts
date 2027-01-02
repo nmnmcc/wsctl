@@ -18,6 +18,7 @@ import { DebitsApi } from "./Debits.ts";
 import { DecisionsApi } from "./Decisions.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
+import { ExpensesApi } from "./Expenses.ts";
 import { FieldsApi } from "./Fields.ts";
 import { HoldingsApi } from "./Holdings.ts";
 import { HooksApi } from "./Hooks.ts";
@@ -118,6 +119,7 @@ const staff = HttpApi.make("staff")
   .add(
     StaffStatementsApi,
     SupplierInvoicesApi,
+    ExpensesApi,
     CustomerDataApi,
     DataRequestsApi,
     IdentityProvidersApi,

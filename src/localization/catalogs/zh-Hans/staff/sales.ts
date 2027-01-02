@@ -285,6 +285,19 @@ export const sales: StaffTexts["sales"] = {
   },
   service: {
     awaitsUser: "在控制面板中，该账户仍属于原客户的用户",
+    certificate: {
+      title: "证书",
+      supplier: "供应商",
+      reference: "供应商处的订单",
+      names: "域名",
+      state: "状态",
+      steps: { ordering: "正在订购", proving: "等待验证", done: "已签发", refused: "未签发" },
+      issuer: "颁发者",
+      validUntil: "到期时间",
+      orderUntil: "可免费重新签发至",
+      place: "安装位置",
+      trouble: "最近的问题",
+    },
     /** Its account goes to another server of its panel. */
     mailboxes: (n) => `${n.text} 个邮箱`,
     relocation: {
@@ -703,6 +716,9 @@ export const sales: StaffTexts["sales"] = {
     turned: { on: "自动采用", off: "由员工决定" },
   },
   domain: {
+    orderedFrom: "已邮件委托",
+    orderAgain: "重新发送委托",
+    orderedAgain: "委托已发送",
     look: {
       website: "网站",
       mail: "邮件",

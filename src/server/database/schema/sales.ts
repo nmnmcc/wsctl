@@ -88,6 +88,7 @@ import type {
   ReferralId,
   ServerId,
   ServiceId,
+  SiteCertificateId,
   StockWaitId,
   TaxClassId,
   TrackingLinkId,
@@ -96,6 +97,7 @@ import type {
   UserId,
 } from "#domain/Ids";
 import { LinePart } from "#domain/Invoices";
+import { HandWork } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
@@ -114,6 +116,13 @@ import { RegistryValues } from "#domain/RegistryFields";
 import { type LeavingDoubt, Relocation, type RelocationStep } from "#domain/Relocations";
 import { CustomItem } from "#domain/Services";
 import { type BackupStep, Restoration } from "#domain/SiteBackups";
+import {
+  CertificateName,
+  type CertificateStep,
+  type CertificateWay,
+  Proof,
+  type ProofKind,
+} from "#domain/SiteCertificates";
 import { WebLead } from "#domain/SiteLeads";
 import { SshKey } from "#domain/SshKey";
 import { Scan } from "#domain/StoredFile";
@@ -868,6 +877,74 @@ export const siteBackupRuns = snakeCase.table(
 );
 
 /**
+ * The certificates that were bought for services of a supplier, each with how it comes about. A service has one that is
+ * under way at most, beside those that were issued.
+ */
+export const siteCertificates = snakeCase.table(
+  "site_certificates",
+  {
+    id: id<SiteCertificateId>(),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .notNull()
+      .references(() => services.id, { onDelete: "cascade" }),
+    supplier: text().$type<ModuleName>().notNull(),
+    /** What the supplier calls what it sells, and for how many months it was bought. */
+    code: text().notNull(),
+    months: integer().notNull(),
+    way: text().$type<CertificateWay>().notNull(),
+    names: json(Schema.Array(CertificateName)).notNull(),
+    request: text().notNull(),
+    /** Nothing if the request was made elsewhere, where the key is. */
+    key: sealed("certificate"),
+    proof: text().$type<ProofKind>().notNull(),
+    approver: text().$type<Email>(),
+    applicant: json(Registrant).$type<PlacedRegistrant>().notNull(),
+    /** The service at whose panel it is installed. */
+    placeId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "set null" }),
+    step: text().$type<CertificateStep>().notNull(),
+    /** What the supplier calls the order. Until it has answered, that is the order that comes before, if there is one. */
+    reference: text(),
+    proofs: json(Schema.Array(Proof)).notNull().default([]),
+    /** Whether wsctl has entered the records that prove the names. */
+    isEntered: boolean().notNull().default(false),
+    chain: text(),
+    issuer: text(),
+    validFrom: instant(),
+    validUntil: instant(),
+    /** Until when it can be issued again without being bought again. */
+    orderUntil: instant(),
+    installedAt: instant(),
+    /** What the supplier or the panel has said last, if it refused something. */
+    trouble: text(),
+    startedAt: instant().notNull(),
+    /** When it was ordered the last time. Whoever orders again does not know whether that has arrived. */
+    askedAt: instant(),
+    /** When its customer was told that there is something to do for them. */
+    toldAt: instant(),
+    /** When wsctl does the next thing about it: looks at the supplier, or has the next one issued. */
+    nextAt: instant(),
+  },
+  (t) => [
+    index().on(t.serviceId),
+    index().on(t.placeId),
+    index()
+      .on(t.nextAt)
+      .where(sql`${t.nextAt} is not null`),
+    uniqueIndex("site_certificates_under_way")
+      .on(t.serviceId)
+      .where(sql`${t.step} in ('ordering', 'proving')`),
+    check(
+      "site_certificates_issued",
+      sql`num_nonnulls(${t.chain}, ${t.issuer}, ${t.validFrom}, ${t.validUntil}, ${t.orderUntil}) = case ${t.step} when 'done' then 5 else 0 end`,
+    ),
+    check("site_certificates_installed", sql`${t.installedAt} is null or ${t.step} = 'done'`),
+  ],
+);
+
+/**
  * The last move of a service to another server of its panel. The service is at the other server from the moment on that
  * `moved_at` says, and never before. Only then is there an old account that could be deleted. As long as it is not over,
  * neither the service nor one of the servers is deleted from the records, or nobody would know of that account.
@@ -1376,6 +1453,28 @@ export const codeLinks = snakeCase.table(
   (t) => [uniqueIndex().on(t.digest), index().on(t.customerId)],
 );
 
+export const domainWork = pgEnum("domain_work", HandWork.literals);
+
+/**
+ * What somebody outside was asked to do for a domain, until they say what has come of it or it is done otherwise. There is
+ * one as long as the staff are left with the same work.
+ */
+export const domainOrders = snakeCase.table(
+  "domain_orders",
+  {
+    domainId: uuid()
+      .$type<DomainId>()
+      .primaryKey()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    work: domainWork().notNull(),
+    digest: bytes().notNull(),
+    /** Who has got the mail with the order. */
+    recipient: text().$type<Email>().notNull(),
+    sentAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest)],
+);
+
 /**
  * Whether whoever reads at an address has agreed that mail of a customer goes there, or is asked. Only the digest of what
  * is in the link of the mail is kept.
@@ -1502,6 +1601,8 @@ export const hostedLooks = snakeCase.table(
     leading: leading().notNull(),
     /** The same of the servers that take its mail. */
     mailLeading: leading().notNull(),
+    /** The end of the certificate of which its customer was told that it comes. One that is renewed has another. */
+    toldOf: instant(),
   },
   (t) => [index().on(t.domain)],
 );
@@ -1644,6 +1745,8 @@ export const billables = snakeCase.table(
       .notNull()
       .references(() => customers.id),
     description: text().notNull(),
+    /** The day on which it was done, which its invoice says. */
+    doneOn: day(),
     worth: json(Worth).notNull(),
     taxable: boolean().notNull(),
     /** What it is taxed as, if not as everything else. */
@@ -1665,6 +1768,7 @@ export const billables = snakeCase.table(
   (t) => [
     index().on(t.customerId),
     index("billables_searchable").using("gin", sql`${searchable.billable(t)} gin_trgm_ops`),
+    check("billables_done_once", sql`${t.doneOn} is null or coalesce(${t.plan} ->> '_tag', '') <> 'Every'`),
   ],
 );
 
@@ -1818,15 +1922,15 @@ export const transactions = snakeCase.table(
       .references((): AnyPgColumn => transactions.id),
     /** Why it went back, as its customer reads it. */
     reason: text().notNull().default(""),
-    /** What it takes out of the books. */
+    /** The payment that it takes out of the books, or a part of it. */
     strikeOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** The payment that it puts back into the books after it was taken out, as a dispute was won after all. */
+    /** The entry that it undoes, which took a payment or a part of it out of the books: the dispute was won after all. */
     restoreOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
-    /** Whether another one takes it out of the books, or undoes that it takes one out. A trigger keeps this. */
+    /** Whether nothing of it is left in the books, or another one undoes that it takes one out. A trigger keeps this. */
     isStruck: boolean().notNull().default(false),
     note: text().notNull().default(""),
     /** What the processor took or gave back, if it was another currency than the customer's. */
@@ -1860,9 +1964,6 @@ export const transactions = snakeCase.table(
     index().on(t.customerId, t.id),
     index().on(t.refundOf),
     index().on(t.strikeOf),
-    uniqueIndex("transactions_struck_once")
-      .on(t.strikeOf)
-      .where(sql`not ${t.isStruck}`),
     index().on(t.restoreOf),
     index().on(t.paidOn),
     check("transactions_amount", sql`${t.amount} <> 0 and (${t.refundOf} is null or ${t.amount} < 0)`),
@@ -2007,7 +2108,7 @@ export const disputes = snakeCase.table(
     /** What was written for the bank. */
     evidence: json(Evidence),
     submittedAt: instant(),
-    /** What took the payment out of the books when the dispute was lost. */
+    /** What took the disputed amount out of the books when the dispute was lost. */
     strikeId: uuid()
       .$type<TransactionId>()
       .references(() => transactions.id),
@@ -2503,6 +2604,8 @@ export const affiliates = snakeCase.table(
     billing: json(SelfBilling),
     /** What they got for joining, in the currency of their account. */
     gift: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    /** What another system still owed them when they came from there, in the currency of their account. */
+    carried: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
     toBank: boolean(),
     /** Since when staff have stopped them, if they have. */
@@ -2517,6 +2620,7 @@ export const affiliates = snakeCase.table(
     unique("affiliates_one_per_customer").on(t.customerId),
     unique("affiliates_code_taken").on(t.code),
     check("affiliates_gift", sql`${t.gift} >= 0`),
+    check("affiliates_carried", sql`${t.carried} >= 0`),
   ],
 );
 
@@ -2633,6 +2737,8 @@ export const referrals = snakeCase.table(
     serviceId: uuid()
       .$type<ServiceId>()
       .references(() => services.id, { onDelete: "set null" }),
+    /** Whether its first payment was made in another system, so that all that are made here are for renewals. */
+    renews: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

@@ -146,6 +146,7 @@ export const pages = {
   NewBillable: Component.lazy("NewBillable", () =>
     import("./pages/billing/NewBillable.ts").then((file) => file.NewBillable),
   ),
+  NewWork: Component.lazy("NewWork", () => import("./pages/billing/NewWork.ts").then((file) => file.NewWork)),
   Billable: Component.lazy("Billable", () => import("./pages/billing/Billable.ts").then((file) => file.Billable)),
   GatherInvoices: Component.lazy("GatherInvoices", () =>
     import("./pages/billing/GatherInvoices.ts").then((file) => file.GatherInvoices),
@@ -156,6 +157,14 @@ export const pages = {
   ),
   SupplierInvoices: Component.lazy("SupplierInvoices", () =>
     import("./pages/billing/SupplierInvoices.ts").then((file) => file.SupplierInvoices),
+  ),
+  Expenses: Component.lazy("Expenses", () => import("./pages/billing/Expenses.ts").then((file) => file.Expenses)),
+  NewExpense: Component.lazy("NewExpense", () =>
+    import("./pages/billing/NewExpense.ts").then((file) => file.NewExpense),
+  ),
+  Expense: Component.lazy("Expense", () => import("./pages/billing/Expense.ts").then((file) => file.Expense)),
+  PaymentLookup: Component.lazy("PaymentLookup", () =>
+    import("./pages/billing/PaymentLookup.ts").then((file) => file.PaymentLookup),
   ),
   NewTransaction: Component.lazy("NewTransaction", () =>
     import("./pages/billing/NewTransaction.ts").then((file) => file.NewTransaction),
@@ -322,6 +331,9 @@ export const pages = {
     import("./pages/catalog/ExtensionCategories.ts").then((file) => file.ExtensionCategories),
   ),
   Extension: Component.lazy("Extension", () => import("./pages/catalog/Extension.ts").then((file) => file.Extension)),
+  ExtensionQuestions: Component.lazy("ExtensionQuestions", () =>
+    import("./pages/catalog/ExtensionQuestions.ts").then((file) => file.ExtensionQuestions),
+  ),
   Setup: Component.lazy("Setup", () => import("./pages/setup/Setup.ts").then((file) => file.Setup)),
   Settings: Component.lazy("Settings", () => import("./pages/setup/Settings.ts").then((file) => file.Settings)),
   Servers: Component.lazy("Servers", () => import("./pages/setup/Servers.ts").then((file) => file.Servers)),
@@ -353,6 +365,9 @@ export const pages = {
   Files: Component.lazy("Files", () => import("./pages/setup/Files.ts").then((file) => file.Files)),
   Backups: Component.lazy("Backups", () => import("./pages/setup/Backups.ts").then((file) => file.Backups)),
   Imports: Component.lazy("Imports", () => import("./pages/setup/Imports.ts").then((file) => file.Imports)),
+  FormerAddresses: Component.lazy("FormerAddresses", () =>
+    import("./pages/setup/FormerAddresses.ts").then((file) => file.FormerAddresses),
+  ),
   NewImport: Component.lazy("NewImport", () => import("./pages/setup/NewImport.ts").then((file) => file.NewImport)),
   Numbers: Component.lazy("Numbers", () => import("./pages/setup/Numbers.ts").then((file) => file.Numbers)),
 
@@ -515,11 +530,16 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
     Billables: (route) => pages.Billables(h, of(route)),
     NewBillable: (route) => pages.NewBillable(h, of(route)),
+    NewWork: (route) => pages.NewWork(h, of(route)),
     Billable: (route) => pages.Billable(h, of(route)),
     GatherInvoices: (route) => pages.GatherInvoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
     SupplierInvoices: (route) => pages.SupplierInvoices(h, of(route)),
+    Expenses: (route) => pages.Expenses(h, of(route)),
+    NewExpense: (route) => pages.NewExpense(h, of(route)),
+    Expense: (route) => pages.Expense(h, of(route)),
+    PaymentLookup: (route) => pages.PaymentLookup(h, of(route)),
     NewTransaction: (route) => pages.NewTransaction(h, of(route)),
     Transaction: (route) => pages.Transaction(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),
@@ -599,6 +619,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ExtensionPrices: (route) => pages.ExtensionPrices(h, of(route)),
     ExtensionCategories: (route) => pages.ExtensionCategories(h, of(route)),
     Extension: (route) => pages.Extension(h, of(route)),
+    ExtensionQuestions: (route) => pages.ExtensionQuestions(h, of(route)),
     Setup: (route) => pages.Setup(h, of(route)),
     Settings: ({ params: { section } }) =>
       section === "flow"
@@ -621,6 +642,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Files: (route) => pages.Files(h, of(route)),
     Backups: (route) => pages.Backups(h, of(route)),
     Imports: (route) => pages.Imports(h, of(route)),
+    FormerAddresses: (route) => pages.FormerAddresses(h, of(route)),
     NewImport: (route) => pages.NewImport(h, of(route)),
     Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),

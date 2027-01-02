@@ -1,19 +1,24 @@
-/** The numbers under which the tax authorities of Europe know companies, and what those say about them. */
+/** The numbers under which tax authorities know companies, and what those say about them. */
 import { Array, Option, Schema, String } from "effect";
 
 import { Address } from "./Address.ts";
 import { TaxIdCheckId } from "./Ids.ts";
 import { AuthorityName } from "./Modules.ts";
+import { isKnown, isOther, readNational } from "./NationalTaxIds.ts";
 import { inParts } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CountryCode, OptionalLine } from "./Text.ts";
 
-/** A number that begins with the place where it was given out. */
+/** A number of which is known where it was given out. */
 export interface VatNumber {
-  /** The whole number, without the spaces and signs that people write into it. */
+  /**
+   * The whole number, without the spaces and signs that people write into it. It begins with the place where it was given
+   * out, also where people leave that out, so that it says by itself whose number it is.
+   */
   readonly text: string;
+  /** That place: as the numbers of Europe begin, and elsewhere the code of the country. */
   readonly prefix: string;
-  /** What follows the prefix. */
+  /** What else there is of the number. */
   readonly digits: string;
   readonly country: CountryCode;
 }
@@ -29,18 +34,41 @@ const countries: Readonly<Record<string, string>> = { EL: "GR", XI: "GB" };
 /** With what the numbers of a country begin. Those of Northern Ireland are for goods only. */
 export const prefixOf = (country: CountryCode): string => (country === "GR" ? "EL" : country);
 
-/** Whether companies of a country have numbers that can be read here. */
-export const isNumbered = (country: CountryCode): boolean => Array.contains(prefixes, prefixOf(country));
+const isEuropean = (country: string): boolean => Array.contains(prefixes, prefixOf(CountryCode.make(country)));
 
-/** Reads what someone entered as their tax number. Without a prefix nobody can say whose number it is. */
-export const read = (taxId: string): Option.Option<VatNumber> => {
-  const text = String.replace(/[^\dA-Z+*]/gu, "")(String.toUpperCase(taxId));
-  return Option.map(String.match(form)(text), ([, prefix = "", digits = ""]) => ({
-    text,
-    prefix,
-    digits,
-    country: CountryCode.make(countries[prefix] ?? prefix),
-  }));
+/** Whether companies of a country have numbers that can be read here. */
+export const isNumbered = (country: CountryCode): boolean => isEuropean(country) || isKnown(country);
+
+/**
+ * Whether a company there owes the tax itself on what it buys abroad, once its number is confirmed. Switzerland has a
+ * seller who is registered there charge its tax to companies as well, and in Brazil nobody from abroad charges any.
+ */
+export const owesItself = (country: CountryCode): boolean =>
+  isNumbered(country) && !Array.contains(["BR", "CH"], country);
+
+export const bare = (taxId: string): string => String.replace(/[^\dA-Z+*]/gu, "")(String.toUpperCase(taxId));
+
+/**
+ * Reads what somebody in a country entered as their tax number. A number of Europe begins with the place where it was
+ * given out. Others are written without it at home, so only the address says what they are.
+ */
+export const read = (taxId: string, home: string | null): Option.Option<VatNumber> => {
+  const entered = bare(taxId);
+  if (home !== null && isOther(entered, home)) return Option.none();
+  return Option.orElse(
+    Option.map(readNational(entered, home), ({ country, ...number }) => ({
+      ...number,
+      prefix: country,
+      country: CountryCode.make(country),
+    })),
+    () =>
+      Option.map(String.match(form)(entered), ([, prefix = "", digits = ""]) => ({
+        text: entered,
+        prefix,
+        digits,
+        country: CountryCode.make(countries[prefix] ?? prefix),
+      })),
+  );
 };
 
 /** What follows the prefix in the whole numbers of each place, as the authorities of Europe describe it. */
@@ -77,24 +105,27 @@ const wholes: Readonly<Record<string, string>> = {
 };
 
 /**
- * Whether a number is a whole one, if it begins as one of Europe does. What else a company pays its taxes under looks
- * different everywhere, and nobody can say whether that is right.
+ * Whether a number is a whole one, if it begins as one of Europe does, or is that of somebody in a country whose numbers
+ * are known: Australia, Brazil, India, New Zealand, Norway and Switzerland. What else a company pays its taxes under
+ * looks different everywhere, and nobody can say whether that is right.
  *
- * **Example** (A number that was cut off)
+ * **Example** (A number that was cut off, and one with a wrong digit)
  *
  * ```ts
  * import { deepStrictEqual } from "node:assert/strict";
  *
  * import { isWhole } from "#domain/TaxId";
  *
- * deepStrictEqual(isWhole("DE 123 456 789"), true);
- * deepStrictEqual(isWhole("DE12"), false);
- * deepStrictEqual(isWhole("12/345/67890"), true);
+ * deepStrictEqual(isWhole("DE 123 456 789", "DE"), true);
+ * deepStrictEqual(isWhole("DE12", "DE"), false);
+ * deepStrictEqual(isWhole("51 824 753 556", "AU"), true);
+ * deepStrictEqual(isWhole("51 824 753 557", "AU"), false);
+ * deepStrictEqual(isWhole("12/345/67890", null), true);
  * ```
  */
-export const isWhole = (taxId: string): boolean =>
-  Option.match(read(taxId), {
-    onNone: () => true,
+export const isWhole = (taxId: string, home: string | null): boolean =>
+  Option.match(read(taxId, home), {
+    onNone: () => home === null || taxId === "" || !isKnown(home) || isOther(bare(taxId), home),
     onSome: ({ digits, prefix }) => new RegExp(`^${wholes[prefix] ?? ".*"}$`, "u").test(digits),
   });
 
@@ -111,21 +142,23 @@ export const fitsAddress = fitting(
   }: {
     readonly address?: { readonly country: CountryCode } | null | undefined;
     readonly taxId?: string | undefined;
-  }) => address == null || !isNumbered(address.country) || isWhole(taxId),
+  }) => address == null || !isNumbered(address.country) || isWhole(taxId, address.country),
 );
 
 /** The number under which the company pays taxes, which stands on every invoice. */
-export const OwnTaxId = OptionalLine.check(Schema.makeFilter(isWhole, expects("vat_number")));
+export const OwnTaxId = OptionalLine.check(Schema.makeFilter((taxId) => isWhole(taxId, null), expects("vat_number")));
 
 /** The number of a customer, and the one that an authority has confirmed last. */
 export interface Confirmable {
+  /** Where they are. */
+  readonly address: { readonly country: CountryCode } | null;
   readonly taxId: string;
   readonly confirmedTaxId: string | null;
 }
 
 /** The number of a customer if it is confirmed. One that was changed since is not. */
-export const confirmed = ({ confirmedTaxId, taxId }: Confirmable): Option.Option<VatNumber> =>
-  Option.filter(read(taxId), ({ text }) => text === confirmedTaxId);
+export const confirmed = ({ address, confirmedTaxId, taxId }: Confirmable): Option.Option<VatNumber> =>
+  Option.filter(read(taxId, address?.country ?? null), ({ text }) => text === confirmedTaxId);
 
 /**
  * What is known about a number:

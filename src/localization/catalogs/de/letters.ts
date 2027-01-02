@@ -60,6 +60,7 @@ export const letters: LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, automatische Abbuchung am {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, kein Zahlungsmittel hinterlegt",
     PayMethodEnding: "{{payMethod}} gültig bis {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, keine weiteren Abbuchungen",
     PaymentReminder: "Zahlungserinnerung: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, in einer Zahlung",
     PaymentShared: "{{invoice}} von {{customer}}, {{balance}}",
@@ -92,6 +93,11 @@ export const letters: LetterWords = {
     ServiceEnding: `${service}, endet am {{endsOn}}`,
     ServiceKept: `${service}, wird weitergeführt`,
     LastDayAhead: `${service}, letzter Tag {{endsOn}}`,
+    CertificateEnding: `Zertifikat läuft ab, {{validUntil}}: ${service}`,
+    CertificateWanted: `Namen für ein Zertifikat benötigt: ${service}`,
+    CertificateProof: "Nachweis für ein Zertifikat benötigt: {{names}}",
+    CertificateIssued: "Zertifikat für {{names}}",
+    CertificateRefused: "Kein Zertifikat für {{names}}",
     ServiceEnded: `${service}, beendet`,
     ServiceDeletedSoon: `${service}, Löschen der Daten am {{until}}`,
     HoldingsGiven: "An ein anderes Kundenkonto übertragen: {{holdings}}",
@@ -107,6 +113,7 @@ export const letters: LetterWords = {
     DomainOffered: "{{customer}} bietet Ihnen die Domain {{domain}} an",
     DomainOfferDeclined: "{{invited}} übernimmt {{domain}} nicht",
     TransferCodeSent: "Transfercode für {{domain}}",
+    DomainOrdered: "Auftrag: {{todo}}",
     DomainExpiring: "{{domain}}, läuft am {{expiresOn}} ab",
     DomainExpired: "{{domain}}, am {{expiresOn}} abgelaufen",
     DomainEnded: "{{domain}}, nicht mehr verlängerbar",
@@ -273,6 +280,8 @@ export const letters: LetterWords = {
     metric: "Gemessen",
     name: "Name",
     nameservers: alike("Nameserver"),
+    names: "Namen",
+    website: "Website",
     network: "Netz",
     newAddress: "Neue Adresse",
     note: "Nummer",
@@ -370,6 +379,13 @@ export const letters: LetterWords = {
     former_methods:
       "Die Zahlungsmittel der Person, der das Konto bisher gehörte, sind gelöscht. Bis ein neues hinterlegt ist, wird nichts automatisch abgebucht.",
     goes_on: "Der Dienst läuft weiter, und sein Verbrauch wird berechnet.",
+    certificate_names: "Das Zertifikat wird ausgestellt, sobald wir wissen, für welche Namen es ist.",
+    certificate_proof:
+      "Die Zertifizierungsstelle will vor der Ausstellung sehen, dass die Namen Ihnen gehören. Wonach sie sucht, steht in Ihrem Kundenkonto.",
+    certificate_again:
+      "Die Zertifizierungsstelle hat den Antrag beendet. Das Zertifikat kann neu beantragt werden, auch für andere Namen oder mit einem anderen Nachweis.",
+    certificate_due:
+      "Die meisten Zertifikate werden früher von selbst erneuert. Nach dem Ablauf warnen Browser vor der Website.",
     held: "{{customer}} ist an dieser Anfrage nicht beteiligt. Nur das Team sieht die Nachricht, bis sie jemand freigibt.",
     invitation_expired: "Die Einladung war abgelaufen. In der Liste der Mitglieder lässt sich eine neue senden.",
     invited:
@@ -403,6 +419,8 @@ export const letters: LetterWords = {
     returned: "Weitere E-Mails, die innerhalb eines Monats von dieser Adresse zurückkommen, werden nicht gemeldet.",
     shared: "{{customer}} bittet Sie, diese Zahlung zu übernehmen. Dafür ist kein Konto nötig.",
     unseen: "Eine Anmeldung ist nicht nötig. Ihre Eingaben sieht nur der Zahlungsanbieter.",
+    replaced:
+      "Wir haben den Zahlungsanbieter gewechselt. Was beim bisherigen hinterlegt ist, wird nicht mehr belastet. Bitte fügen Sie erneut ein Zahlungsmittel hinzu.",
     withdrawal_received: "Ihr Widerruf des Vertrags ist eingegangen.",
     sign_out:
       "Wenn Sie das nicht waren, melden Sie sofort alle anderen Geräte ab und prüfen Sie Ihre Wege zur Anmeldung.",

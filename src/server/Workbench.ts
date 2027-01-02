@@ -638,6 +638,7 @@ export const nameIn = ({ translate }: Pick<Wording, "translate">, record: Hit): 
     Server: ({ name }) => name,
     Payment: ({ reference }) => reference,
     Billable: ({ description }) => description,
+    Expense: ({ description }) => description,
     Dispute: ({ reference }) => reference,
     Card: ({ label }) => label,
     Mistake: ({ trace }) => trace,

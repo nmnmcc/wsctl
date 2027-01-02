@@ -173,7 +173,9 @@ export const relieve = Effect.fn("Rewriting.relieve")(function* () {
   const [relieved, kept] = Array.partition(waiting, (invoice) =>
     // They may have moved in the meantime, or entered another number.
     taxes.reverseCharge &&
-    TaxId.read(invoice.buyer.taxId).pipe(Option.exists(({ text }) => text === customer.confirmedTaxId)) &&
+    TaxId.read(invoice.buyer.taxId, invoice.buyer.country).pipe(
+      Option.exists(({ text }) => text === customer.confirmedTaxId),
+    ) &&
     (invoice.status === "unpaid" || invoice.status === "paid") &&
     Tax.taxesOf(invoice) > 0 &&
     Ledger.fundsOf(invoice) === 0

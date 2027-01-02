@@ -134,6 +134,18 @@ const withinUnion = ({ path, set, value }: Form.Cell<string, Values>): Form.Cell
   set: (next) => set(next ?? EuropeanUnion.union),
 });
 
+/** From where each customer has an account. One that is left empty means that all share one. */
+const debtorsOf = (accounts: Form.Cell<Accounts, Values>): Form.Cell<string, Values> => {
+  const { path, set, value = "" } = Form.at(accounts, "debtors");
+  return { path, value, set: (next) => set(next === "" ? undefined : next) };
+};
+
+/** Whether the documents go to DATEV as well. */
+const documentsOf = (datev: Form.Cell<NonNullable<Values["datev"]>, Values>): Form.Cell<boolean, Values> => {
+  const { path, set, value = false } = Form.at(datev, "documents");
+  return { path, set, value };
+};
+
 /** The account for the tax on it. One that is left empty is that for all tax. */
 const taxOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): Form.Cell<string, Values> => {
   const { path, set, value = "" } = Form.at(revenue, "tax");
@@ -155,6 +167,7 @@ const blankAccounts: Accounts = {
   grants: "",
   commission: "",
   commissionAbroad: "",
+  expenses: "",
   inputTax: "",
 };
 type Unit = keyof StaffTexts["setup"]["settings"]["units"];
@@ -406,6 +419,19 @@ export const Settings = Html.component({
               group(
                 "registration",
                 fields.text(cell("companyTaxId"), said("companyTaxId")),
+                fields.entries(cell("taxNumbers"), {
+                  ...said("taxNumbers"),
+                  add: own.addTaxNumber,
+                  blank: { country: EuropeanUnion.union, number: "" },
+                  entry: (each) =>
+                    h.div.class("columns columns-s").children(
+                      OptionalCountryField(h, words, fields, withinUnion(Form.at(each, "country")), {
+                        label: words.messages.common.country,
+                        none: own.oneStopShop,
+                      }),
+                      fields.text(Form.at(each, "number"), { label: own.taxNumber }),
+                    ),
+                }),
                 fields.text(cell("companyRegistration"), said("companyRegistration")),
                 fields.text(cell("invoiceContact"), { ...said("invoiceContact"), ...demanded(invoiceContact === "") }),
               ),
@@ -445,6 +471,7 @@ export const Settings = Html.component({
             group(
               "issue",
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
+              fields.optionalAmount(cell("hourlyRate"), currency, said("hourlyRate")),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), counting("applyCredit")),
@@ -765,7 +792,6 @@ export const Settings = Html.component({
               ? [
                   group(
                     "projectWork",
-                    fields.optionalAmount(cell("projectRate"), currency, said("projectRate")),
                     fields.switched(cell("projectsShown"), { ...said("projectsShown"), start: [] }, (parts) =>
                       fields.checks(parts, {
                         label: own.projectParts,
@@ -902,7 +928,7 @@ export const Settings = Html.component({
             const ownBooks = own.books;
             const account = (
               accounts: Form.Cell<Accounts, Values>,
-              name: Exclude<keyof Accounts, "money" | "revenue">,
+              name: Exclude<keyof Accounts, "debtors" | "money" | "revenue">,
             ) => fields.text(Form.at(accounts, name), { label: ownBooks[name] });
             return [
               fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
@@ -922,6 +948,7 @@ export const Settings = Html.component({
                     "owed",
                     { label: ownBooks.groups.owed },
                     account(accounts, "receivable"),
+                    fields.text(debtorsOf(accounts), { label: ownBooks.debtors, hint: ownBooks.debtorsHint }),
                     account(accounts, "credit"),
                     account(accounts, "grants"),
                   ),
@@ -965,6 +992,11 @@ export const Settings = Html.component({
                     { label: ownBooks.groups.affiliates },
                     account(accounts, "commission"),
                     account(accounts, "commissionAbroad"),
+                  ),
+                  fields.group(
+                    "expenses",
+                    { label: texts.titles.Expenses },
+                    account(accounts, "expenses"),
                     account(accounts, "inputTax"),
                   ),
                 ),
@@ -990,6 +1022,7 @@ export const Settings = Html.component({
                         })),
                       },
                     ),
+                    fields.checkbox(documentsOf(datev), { label: ownBooks.documents, hint: ownBooks.documentsHint }),
                   ),
               ),
             ];

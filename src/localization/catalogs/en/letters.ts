@@ -60,6 +60,7 @@ export const letters: LetterWords = {
     ChargeAhead: "{{invoice}}, {{balance}}, charged automatically on {{day}}",
     ChargeImpossible: "{{invoice}}, {{balance}}, no payment method",
     PayMethodEnding: "{{payMethod}} valid until {{validUntil}}",
+    PayMethodWanted: "{{payMethod}}, no longer charged",
     PaymentReminder: "Payment reminder: {{invoice}}, {{balance}}",
     PaymentRequested: "{{invoice}}, {{balance}}, in one payment",
     PaymentShared: "{{invoice}} of {{customer}}, {{balance}}",
@@ -92,6 +93,11 @@ export const letters: LetterWords = {
     ServiceEnding: `${service}, ends on {{endsOn}}`,
     ServiceKept: `${service}, continues`,
     LastDayAhead: `${service}, last day {{endsOn}}`,
+    CertificateEnding: `Certificate expires {{validUntil}}: ${service}`,
+    CertificateWanted: `Names needed for a certificate: ${service}`,
+    CertificateProof: "Proof needed for a certificate: {{names}}",
+    CertificateIssued: "Certificate for {{names}}",
+    CertificateRefused: "No certificate for {{names}}",
     ServiceEnded: `${service}, ended`,
     ServiceDeletedSoon: `${service}, data deleted on {{until}}`,
     HoldingsGiven: "Moved to another customer: {{holdings}}",
@@ -107,6 +113,7 @@ export const letters: LetterWords = {
     DomainOffered: "{{customer}} offers to hand over the domain {{domain}}",
     DomainOfferDeclined: "{{invited}} declined the domain {{domain}}",
     TransferCodeSent: "Transfer code for {{domain}}",
+    DomainOrdered: "Order: {{todo}}",
     DomainExpiring: "{{domain}}, expires on {{expiresOn}}",
     DomainExpired: "{{domain}}, expired on {{expiresOn}}",
     DomainEnded: "{{domain}}, can no longer be renewed",
@@ -273,6 +280,8 @@ export const letters: LetterWords = {
     metric: "Measured",
     name: "Name",
     nameservers: { one: "Name server", several: "Name servers" },
+    names: "Names",
+    website: "Website",
     network: "Network",
     newAddress: "New address",
     note: "Number",
@@ -368,6 +377,13 @@ export const letters: LetterWords = {
     former_methods:
       "The payment methods of the previous owner are deleted. Nothing is charged automatically until there is a new one.",
     goes_on: "The service continues, and its usage is charged.",
+    certificate_names: "The certificate is issued once we know for which names it is.",
+    certificate_proof:
+      "The authority wants to see that the names are yours before it issues the certificate. Your account shows what it looks for.",
+    certificate_again:
+      "The authority has ended the request. The certificate can be requested again, also for other names or with another proof.",
+    certificate_due:
+      "Most certificates are renewed by themselves earlier than this. Once it has expired, browsers warn visitors of the website.",
     held: "{{customer}} is not a participant in this ticket. Only staff can see the message until someone accepts it.",
     invitation_expired: "The invitation has expired. A new one can be sent from the list of members.",
     invited:
@@ -401,6 +417,8 @@ export const letters: LetterWords = {
     returned: "Further bounces from this address within a month are not reported.",
     shared: "{{customer}} asks you to make this payment. You do not need an account for it.",
     unseen: "You do not have to sign in. Only the payment provider sees what you enter there.",
+    replaced:
+      "We have changed our payment provider, so what is saved with the previous one is not charged any more. Please add a payment method again.",
     withdrawal_received: "We have received your withdrawal from the contract.",
     sign_out: "If that was not you, sign out all other devices immediately and check your sign-in methods.",
     split: "Services, domains, invoices, tickets and access of the two accounts are separate again.",

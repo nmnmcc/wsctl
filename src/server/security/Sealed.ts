@@ -11,6 +11,7 @@ export const placeOf = {
   authCode: "others",
   backup: "connections",
   call: "others",
+  certificate: "services",
   delivery: "connections",
   field: "others",
   hook: "connections",

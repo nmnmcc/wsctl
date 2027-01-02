@@ -24,6 +24,7 @@ import {
   CustomerId,
   DepartmentId,
   DomainId,
+  ExpenseId,
   FailureId,
   InvoiceId,
   NetworkIssueId,
@@ -40,7 +41,7 @@ import {
   TodoStepId,
   TransactionId,
 } from "./Ids.ts";
-import { LeftTitle, Task } from "./Job.ts";
+import { HandWork, LeftTitle, Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
 import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
@@ -140,6 +141,8 @@ export const RecordKind = Schema.Literals([
   "taxService",
   "invoiceSystem",
   "mailingList",
+  "exporter",
+  "certificateSupplier",
   "admin",
   "affiliate",
   "announcement",
@@ -202,6 +205,7 @@ export const RecordKind = Schema.Literals([
   "ticketStatus",
   "tld",
   "trackingLink",
+  "formerAddress",
   "bundle",
   "user",
 ]);
@@ -214,6 +218,8 @@ const Invoice = { invoiceId: InvoiceId, invoice: Text };
 const Several = { matters: Schema.Array(Related), invoices: Schema.Array(Text) };
 /** Work or anything else that staff want to be paid for, by its description. */
 const Billable = { billableId: BillableId, billable: Text };
+/** What the operator itself has paid, by what it is for. */
+const Expense = { expenseId: ExpenseId, expense: Text };
 /** Some money, as the books name it. */
 const Movement = { transactionId: TransactionId, reference: Text };
 /** Money that goes back or is taken out of the books, and the entry that does it. */
@@ -280,6 +286,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceResent: Invoice,
   /** Empty if it may be paid in any way. */
   InvoiceWayChosen: { ...Invoice, gateway: Text },
+  /** A payment provider was left, and what the customer paid through it is paid through another one, or as they like. */
+  GatewayReplaced: { former: Text, gateway: Text },
   InvoiceReplaced: { ...Invoice, by: Text },
   /** It is left alone for now. */
   InvoiceHeld: { ...Invoice, hold: HoldKind },
@@ -378,6 +386,8 @@ export const Activity = Schema.TaggedUnion({
     correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
     program: Text,
   },
+  /** What the invoice, or one of its credit and debit notes, got of a payment is noted in a program for accounting. */
+  PaymentSubmitted: { ...Invoice, amount: Money, reference: Text, program: Text },
   /** A national system for invoices has taken the invoice, or one of its credit and debit notes, or refused it. */
   DocumentCleared: {
     ...Invoice,
@@ -388,6 +398,11 @@ export const Activity = Schema.TaggedUnion({
   /** An invoice of a supplier, or a note that corrects one, was taken in from where e-invoices arrive. */
   SupplierInvoiceReceived: { ...SupplierInvoice, kind: BillKind, total: Money, source: Text },
   SupplierInvoiceForwarded: { ...SupplierInvoice, kind: BillKind, to: Email },
+  ExpenseAdded: { ...Expense, supplier: Text, amount: Money },
+  ExpenseEdited: { ...Expense, supplier: Text, amount: Money },
+  ExpenseDeleted: { ...Expense, supplier: Text, amount: Money },
+  ExpenseFileAdded: { ...Expense, file: Text },
+  ExpenseFileRemoved: { ...Expense, file: Text },
   /** A program for accounting is to get the documents that it lacks since a day. */
   EarlierDocumentsSubmitted: { program: Text, since: CalendarDate, count: Schema.Int },
   /** Evidence was written down. Until it is submitted, it can still change. */
@@ -444,6 +459,12 @@ export const Activity = Schema.TaggedUnion({
   MailboxRemoved: { ...Service, address: Text },
   /** Other addresses of the domain of a service are forwarded at its panel. */
   SiteForwardsChanged: Service,
+  CertificateOrdered: { ...Service, names: Schema.Array(Text) },
+  CertificateIssued: { ...Service, names: Schema.Array(Text) },
+  CertificateInstalled: { ...Service, names: Schema.Array(Text) },
+  CertificateRefused: { ...Service, names: Schema.Array(Text) },
+  CertificateGivenUp: { ...Service, names: Schema.Array(Text) },
+  CertificateKeyShown: { ...Service, names: Schema.Array(Text) },
   SiteBackupOrdered: Service,
   SiteBackupFailed: Service,
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
@@ -529,6 +550,12 @@ export const Activity = Schema.TaggedUnion({
   /** Staff send somebody of the account a link to the transfer code, or take it back. */
   CodeLinkSent: { ...Domain, to: Text, until: CalendarDate },
   CodeLinkWithdrawn: { ...Domain, to: Text },
+  /** Somebody outside is asked to do something for a domain, and what they said of it. */
+  DomainOrderSent: { ...Domain, work: HandWork, to: Text },
+  /** Whoever got the order has read the code of the transfer. */
+  DomainOrderCodeShown: { ...Domain, to: Text },
+  DomainOrderDone: { ...Domain, work: HandWork, by: Text },
+  DomainOrderDeclined: { ...Domain, work: HandWork, by: Text, reason: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },

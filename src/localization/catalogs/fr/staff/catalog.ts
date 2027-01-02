@@ -260,6 +260,13 @@ export const catalog: StaffTexts["catalog"] = {
     panel: "Panneau",
     noPanel: "Aucun, mise en service par l’équipe",
     nothing: "Aucun, rien à mettre en service",
+    supplier: "Fournisseur de certificats",
+    certificate: "Certificat",
+    certificateFrom: (name) => `Certificat, commandé chez ${name}`,
+    certificateNames: ({ included, most }) =>
+      most === null
+        ? `Noms compris : ${included}`
+        : `Noms compris : ${included}. Davantage selon la quantité, jusqu’à ${most}`,
     whereabouts: "Serveur et forfait",
     sought: "Nom, forfait",
     feature: "Modification du compte du service",
@@ -488,6 +495,9 @@ export const catalog: StaffTexts["catalog"] = {
     registrar: "Bureau d’enregistrement",
     noRegistrar: "Aucun (à la main)",
     noRegistrars: "Aucun bureau d’enregistrement utilisé",
+    ordersTo: "Commandes par e-mail à",
+    ordersToHint:
+      "Enregistre, transfère et renouvelle les domaines, puis confirme par un lien ; sans adresse, l’équipe s’en charge",
     register: "Enregistrement",
     transfer: "Transfert",
     renew: "Renouvellement",
@@ -596,6 +606,26 @@ export const catalog: StaffTexts["catalog"] = {
     stop: "Retirer de la vente",
     sell: "Mettre en vente",
     nothing: "Aucune extension",
+    questions: {
+      add: "Nouvelle question",
+      edit: "Modifier la question",
+      none: "Aucune question",
+      by: "Posée par",
+      parameter: "Paramètre chez le bureau d’enregistrement",
+      parameterHint: "Nom dans son API ; vide : ne lui est pas envoyée",
+      yes: "Valeur si la case est cochée",
+      no: "Valeur si la case n’est pas cochée",
+      noHint: "Vide : non envoyée",
+      changeable: "Modifiable après l’enregistrement",
+      /** That an answer is only demanded after certain answers to another question. */
+      depending: "Dépend d’une autre réponse",
+      other: "Autre question",
+      answers: "Obligatoire après ces réponses",
+      answersHint: "Une par ligne",
+      dependsOn: (question: string) => `Dépend de : ${question}`,
+      remove: (question: string) => `Supprimer la question ${question}`,
+      removal: "Elle n’est plus posée ; les réponses données restent avec les domaines",
+    },
     costs: {
       on: "Date",
       sold: "Proposées ici",

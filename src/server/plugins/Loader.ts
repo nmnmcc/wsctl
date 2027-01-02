@@ -66,15 +66,17 @@ import { contrastOf } from "#style/Shade";
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
 import { isOn } from "../Modules.ts";
-import type { AccessPoint } from "../modules/AccessPoint.ts";
+import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
 import type { CaptchaModule } from "../modules/Captcha.ts";
+import type { CertificateSupplier } from "../modules/CertificateSupplier.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
+import type { Exporter } from "../modules/Exporter.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { ImporterModule } from "../modules/Importer.ts";
@@ -169,7 +171,12 @@ const ModuleWords = Schema.Struct({
 /** There is nothing to set up. */
 const PlainWords = Schema.Struct(Struct.omit(ModuleWords.fields, ["settings"]));
 
-const GatewayWords = Schema.Struct({ ...ModuleWords.fields, pay: Text });
+/** What a service wants to be said where it is used, if it wants that. */
+const noticed = { notice: Schema.optionalKey(Text) };
+
+const GatewayWords = Schema.Struct({ ...ModuleWords.fields, ...noticed, pay: Text });
+
+const CaptchaWords = Schema.Struct({ ...ModuleWords.fields, ...noticed });
 
 const EntryWords = Schema.Struct({ label: Text, hint: Schema.optionalKey(Text) });
 
@@ -209,7 +216,7 @@ const Needed = Schema.Struct({
   rateSources: wordsOf(ModuleWords),
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
-  captchas: wordsOf(ModuleWords),
+  captchas: wordsOf(CaptchaWords),
   secondSteps: wordsOf(ModuleWords),
   fileStores: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
@@ -221,6 +228,8 @@ const Needed = Schema.Struct({
   themes: wordsOf(PlainWords),
   languages: wordsOf(PlainWords),
   mailingLists: wordsOf(ModuleWords),
+  exporters: wordsOf(ModuleWords),
+  certificateSuppliers: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -242,6 +251,9 @@ const inEvery = (texts: Plugin["texts"], english: string, path: ReadonlyArray<st
 
 /** A text of a module in every language, which is this one in English and stands there among its words. */
 type Say = (english: string, ...path: ReadonlyArray<string>) => Words;
+
+const noticeOf = ({ notice }: { readonly notice?: string }, say: Say): Words | null =>
+  notice === undefined ? null : say(notice, "notice");
 
 /** What every module of a plugin is. */
 type Described = Omit<Module, "nature">;
@@ -298,7 +310,7 @@ const gateways: Family<Kinds.GatewayKind, typeof GatewayWords.Type, GatewayModul
       : [`The notice about notifications stands before ${notifications.before}, which is no setting.`],
   load: (kind, module, { said, say }, shared) => {
     const { charges, means, notifications, taken } = kind;
-    const nature = { charges, means, notifications, taken, pay: say(said.pay, "pay") };
+    const nature = { charges, means, notifications, taken, pay: say(said.pay, "pay"), notice: noticeOf(said, say) };
     return Effect.succeed({ ...account(kind, module, shared), nature });
   },
 };
@@ -326,11 +338,22 @@ const alike = <Opened extends object>({
   load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
 });
 
-const accessPoints = alike<AccessPoint>({ shelf: "accessPoints", called: "access point" });
+const accessPoints: Family<Kinds.AccessPointKind, typeof ModuleWords.Type, AccessPointModule> = {
+  shelf: "accessPoints",
+  called: "access point",
+  wrong: () => [],
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { variants: kind.variants } }),
+};
 const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of exchange rates" });
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
 const mailingLists = alike<MailingList>({ shelf: "mailingLists", called: "program with a mailing list" });
+const exporters = alike<Exporter>({ shelf: "exporters", called: "format of files for accounting" });
+const certificateSuppliers = alike<CertificateSupplier>({
+  shelf: "certificateSuppliers",
+  called: "supplier of certificates",
+});
 
 /** What a policy of a page lets in: one host, or all below one, and nothing that ends the list that it stands in. */
 const letIn = /^https:\/\/(?:\*\.)?[a-z\d-]+(?:\.[a-z\d-]+)+$/;
@@ -346,7 +369,7 @@ const isFrom = (address: string, hosts: ReadonlyArray<string>): boolean => {
   );
 };
 
-const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule> = {
+const captchas: Family<Kinds.CaptchaKind, typeof CaptchaWords.Type, CaptchaModule> = {
   shelf: "captchas",
   called: "service that tells people from programs",
   wrong: ({ hosts, script }) => [
@@ -356,9 +379,10 @@ const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule
     ),
     ...(isFrom(script, hosts) ? [] : [`The script ${script} is from none of the hosts of its widget.`]),
   ],
-  load: (kind, module, _, shared) => {
+  load: (kind, module, { said, say }, shared) => {
     const { hosts, name, opens, options, script } = kind;
-    return Effect.succeed({ ...account(kind, module, shared), nature: { hosts, name, opens, options, script } });
+    const nature = { hosts, name, opens, options, script, notice: noticeOf(said, say) };
+    return Effect.succeed({ ...account(kind, module, shared), nature });
   },
 };
 
@@ -709,6 +733,8 @@ const families = {
   taxService: taxServices,
   invoiceSystem: invoiceSystems,
   mailingList: mailingLists,
+  exporter: exporters,
+  certificateSupplier: certificateSuppliers,
   panel: panels,
   fileStore: fileStores,
   theme: themes,
@@ -937,6 +963,13 @@ const check = (
       taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
       invoiceSystem: describe(invoiceSystems, exported, provides.invoiceSystems, words.invoiceSystems),
       mailingList: describe(mailingLists, exported, provides.mailingLists, words.mailingLists),
+      exporter: describe(exporters, exported, provides.exporters, words.exporters),
+      certificateSupplier: describe(
+        certificateSuppliers,
+        exported,
+        provides.certificateSuppliers,
+        words.certificateSuppliers,
+      ),
     };
     const readers = describe(importers, exported, provides.importers, words.importers);
     const reports = describeReports(exported, words.reports);
@@ -1134,6 +1167,8 @@ export const playing = <E, R, E2, R2>(
           taxService: playedAs("taxService"),
           invoiceSystem: playedAs("invoiceSystem"),
           mailingList: playedAs("mailingList"),
+          exporter: playedAs("exporter"),
+          certificateSupplier: playedAs("certificateSupplier"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
           theme: modules.theme,
@@ -1266,6 +1301,8 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         taxService: loadedAs("taxService"),
         invoiceSystem: loadedAs("invoiceSystem"),
         mailingList: loadedAs("mailingList"),
+        exporter: loadedAs("exporter"),
+        certificateSupplier: loadedAs("certificateSupplier"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

@@ -136,10 +136,10 @@ export const mail: Messages["mail"] = {
   disputeOutcome: {
     won: "A contestação foi decidida a seu favor. O dinheiro fica com você.",
     takenBack:
-      "A contestação foi decidida a favor do cliente. O pagamento saiu dos livros, e as faturas que ele pagou devem ser pagas novamente.",
+      "A contestação foi decidida a favor do cliente. O valor contestado saiu dos livros, e as faturas que ele pagou devem ser pagas novamente.",
     refunded:
       "A contestação foi decidida a favor do cliente. O provedor de pagamento devolve o dinheiro, o que é registrado como reembolso.",
-    left: "A contestação foi decidida a favor do cliente, mas o pagamento continua nos livros: uma parte já foi devolvida, o cliente recuperou só uma parte ou o crédito que veio dele já foi gasto. Decida no pagamento o que fazer com ele.",
+    left: "A contestação foi decidida a favor do cliente, mas o pagamento continua nos livros: depois de reembolsos, resta dele menos que o valor contestado, ou o crédito que veio dele já foi gasto. Decida no pagamento o que fazer com ele.",
   },
   sample: {
     customer: "Alex Souza",

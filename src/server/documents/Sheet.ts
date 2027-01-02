@@ -42,6 +42,11 @@ export type Fact = typeof Fact.Type;
 export const Sheet = Schema.Struct({
   language: Language,
   paper: Schema.Literals(["A4", "LETTER"]),
+  /**
+   * A letter shows whom it is for where the window of an envelope is. A list stays in the house: it lies across, as its
+   * table may have many columns, and begins with what it is.
+   */
+  form: Schema.Literals(["letter", "list"]),
   /** What the foot of each page says of it, with `{page}` and `{pages}` for its number and that of all. */
   pages: Schema.String,
   /** The day that the file says it was made on, so that printing it again gives the same file. */

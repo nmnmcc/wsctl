@@ -7,6 +7,7 @@ import { limitsOf } from "#domain/Files";
 import { companyCountry, type Settings } from "#domain/Settings";
 import { officeRules, type SiteView, type Surroundings } from "#domain/Site";
 
+import * as Captcha from "./Captcha.ts";
 import * as Clearances from "./Clearances.ts";
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -49,6 +50,7 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       Extensions.areSold,
       Clearances.nationalOf(settings),
       readableByCustomers(settings),
+      Captcha.notice,
     ]),
     ([
       currencies,
@@ -59,6 +61,7 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       domains,
       national,
       readable,
+      captchaNotice,
     ]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
@@ -96,6 +99,7 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       phonePin: settings.phonePin,
       signInWith,
       staffReset: settings.staffReset,
+      captchaNotice,
       ...named,
       einvoices: {
         usual: settings.invoiceFormat,

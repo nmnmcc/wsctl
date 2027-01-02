@@ -32,9 +32,10 @@ let
   '';
   # With the Java that veraPDF needs anyway. By itself it brings another one, of 600 MB.
   saxon = pkgs.saxon-he.override { inherit (pkgs) jre; };
-  # The rules of Peppol BIS Billing 3.0 as two stylesheets. OpenPEPPOL publishes them without a licence that allows copies,
-  # so they are not part of the source. SchXslt, from Maven Central, turns their Schematron into XSLT. Each file is pinned
-  # by its hash and fetched once, so that no test depends on whether these sites answer while it runs.
+  # The rules of Peppol BIS Billing 3.0 as two stylesheets, and those of its variants for some countries, which are
+  # stylesheets already. OpenPEPPOL publishes them without a licence that allows copies, so they are not part of the
+  # source. SchXslt, from Maven Central, turns the Schematron of the former into XSLT. Each file is pinned by its hash and
+  # fetched once, so that no test depends on whether these sites answer while it runs.
   peppolRules =
     let
       rules =
@@ -58,14 +59,28 @@ let
         ];
         sha256 = "4f4f21edab7b37f96ad59ae12a344d3510f1092ac46b6d81a4efa0120b73cb58";
       };
+      # The release that OpenPEPPOL keeps at an address of its own. The one of the day has none that stays.
+      variant =
+        country: sha256:
+        pkgs.fetchurl {
+          url = "https://docs.peppol.eu/poac/${country}/2025-Q4/pint-${country}/resources.zip";
+          name = "pint-${country}-2025-Q4.zip";
+          inherit sha256;
+        };
+      aunz = variant "aunz" "5750a93fe98c4e1bad1d1030f749a473d4b2c3afc5bdeb5372889804b4273d1a";
+      jp = variant "jp" "556dc47dd94948cccfdc04910dec138b743f66898213121187aa6649ced99776";
+      sg = variant "sg" "efd2137893e82b75aef19f4520b5ce2f88c2439ef85c02ec7259245cf4495d95";
     in
-    pkgs.runCommand "peppol-rules-3.1.0" { nativeBuildInputs = [ saxon ]; } ''
+    pkgs.runCommand "peppol-rules-3.1.0" { nativeBuildInputs = [ pkgs.unzip saxon ]; } ''
       mkdir $out
       compile() {
         saxon-he "-s:$2" "-xsl:jar:file:${schxslt}!/xslt/2.0/pipeline-for-svrl.xsl" "-o:$out/PEPPOL-EN16931-$1.xsl"
       }
       compile UBL ${ubl}
       compile CII ${cii}
+      unzip -q ${aunz} '*.xslt' -d $out/aunz
+      unzip -q ${jp} '*.xslt' -d $out/jp
+      unzip -q ${sg} '*.xslt' -d $out/sg
     '';
   http = config.processes.wsctl.ports.http.value;
   vite = config.processes.vite.ports.http.value;

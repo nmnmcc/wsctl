@@ -1,5 +1,5 @@
 /**
- * Programs that send mails to a list of people, such as Mailchimp. wsctl tells
+ * Programs that send mails to a list of people, such as Brevo. wsctl tells
  * them of the customers who want news, and learns from them who has left. One
  * is made with `make`: its settings, and how it is opened with them.
  *

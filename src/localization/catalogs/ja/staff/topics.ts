@@ -20,6 +20,7 @@ export const topics: StaffTexts["topics"] = {
   Invoices: "請求、未払い、延滞",
   SupplierInvoices: "仕入れ、受け取った電子請求書、買掛",
   Transactions: "支払い、入金、返金",
+  PaymentLookup: "Stripe、PayPal、未登録の支払い",
   BankEntries: "銀行明細、振込、CSV",
   Credits: "残高、前払い",
   Balances: "入金、手数料",

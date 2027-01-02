@@ -277,18 +277,18 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* receive(customerId, "T-1", 1000, []);
-      const returned = Effect.gen(function* () {
+      const refunded = Effect.gen(function* () {
         const { entries } = yield* inquiry(Transactions.list({ customerId, state: "in" }));
         const viewed = yield* viewOf(id);
-        assert.deepStrictEqual(entries[0]?.returned, viewed.returned, "the list says the same");
-        return viewed.returned.amount;
+        assert.deepStrictEqual(entries[0]?.refunded, viewed.refunded, "the list says the same");
+        return viewed.refunded.amount;
       });
-      assert.strictEqual(yield* returned, 0);
+      assert.strictEqual(yield* refunded, 0);
       yield* refund(id, 400);
-      assert.strictEqual(yield* returned, 400);
+      assert.strictEqual(yield* refunded, 400);
       assert.strictEqual(yield* World.mailsOf("PayoutRecorded"), 0);
       yield* refund(id, 600, { notify: true });
-      assert.strictEqual(yield* returned, 1000);
+      assert.strictEqual(yield* refunded, 1000);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("PayoutRecorded"), 1);
     }),
@@ -341,7 +341,8 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
         Array.map(Array.flatten(rows), (cell) =>
           cell._tag === "Money" ? cell.value.amount : cell._tag === "Count" ? cell.value : undefined,
         ),
-        [undefined, undefined, 1, 1500, 0, 0, 1500],
+        // Nothing was spent, so all of it is left.
+        [undefined, undefined, 1, 1500, 0, 0, 1500, 0, 1500],
       );
     }),
   );

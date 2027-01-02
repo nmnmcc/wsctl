@@ -24,6 +24,8 @@ export const connections: StaffTexts["connections"] = {
     taxService: "税計算",
     invoiceSystem: "国の請求書システム",
     mailingList: "ニュースレター",
+    exporter: "会計用ファイル",
+    certificateSupplier: "証明書",
   },
   funds: {
     balance: "残高",
@@ -33,6 +35,20 @@ export const connections: StaffTexts["connections"] = {
     autoRenew: "自動更新",
     cost: "費用",
     yearly: "年間費用",
+  },
+  use: {
+    title: "この決済サービスでの支払い",
+    invoices: "未払いの請求書",
+    customers: "優先指定している顧客",
+    keeping: "お支払い方法を登録済みの顧客",
+    replace: "決済サービスを切り替える",
+    by: "切り替え先",
+    any: "顧客ごとの選択に任せる",
+    asks: (count) =>
+      plural(count, {
+        other: `ほかに登録済みのお支払い方法がない顧客 ${count.text} 人に、新しいお支払い方法の登録を依頼`,
+      }),
+    effect: "この決済サービスは無効になります。処理中の支払いは引き続き入金され、過去の支払いも返金できます",
   },
   carried: {
     delivered: "今月の配信済み",
@@ -44,6 +60,7 @@ export const connections: StaffTexts["connections"] = {
     state: "状態",
   },
   submitted: {
+    payment: (amount) => `支払い: ${amount}`,
     entered: "今月の登録済み",
     waiting: "待機中",
     failed: "失敗",

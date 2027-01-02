@@ -1,5 +1,6 @@
 /** Fills a fresh installation, whose database `WSCTL_DATABASE_URL` names, with the sample: `node src/demo/furnish.ts <its address>`. */
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Layer, Schema, Stdio } from "effect";
 import { Digest } from "effect/crypto";
 import { FetchHttpClient } from "effect/http";

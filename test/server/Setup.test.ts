@@ -360,12 +360,16 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
             plugin: "stripe",
             enabled: true,
             settings: { keepMethods: true, publishableKey: "" },
-            secrets: ["secretKey", "webhookSecret"],
+            secrets: ["restrictedKey", "webhookSecret"],
           },
           { name: "paypal", plugin: "paypal", enabled: false, settings: null, secrets: [] },
           { name: "gocardless", plugin: "gocardless", enabled: false, settings: null, secrets: [] },
           { name: "mollie", plugin: "mollie", enabled: false, settings: null, secrets: [] },
           { name: "authorizenet", plugin: "authorize-net", enabled: false, settings: null, secrets: [] },
+          { name: "adyen", plugin: "adyen", enabled: false, settings: null, secrets: [] },
+          { name: "square", plugin: "square", enabled: false, settings: null, secrets: [] },
+          { name: "razorpay", plugin: "razorpay", enabled: false, settings: null, secrets: [] },
+          { name: "btcpay", plugin: "btcpay", enabled: false, settings: null, secrets: [] },
           { name: "alipay", plugin: "alipay", enabled: false, settings: null, secrets: [] },
           { name: "alipay-global", plugin: "alipay-global", enabled: false, settings: null, secrets: [] },
           { name: "wechat-pay", plugin: "wechat-pay", enabled: false, settings: null, secrets: [] },
@@ -386,7 +390,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
         Payments.saveGateway({
           name: "stripe",
           enabled,
-          settings: { keepMethods: false, publishableKey: "", secretKey: Redacted.make("sk"), ...entered },
+          settings: { keepMethods: false, publishableKey: "", restrictedKey: Redacted.make("rk_1"), ...entered },
         }).pipe(
           World.stripeWith({
             subscribe: ({ href }) => Effect.as(Ref.update(addresses, Array.append(href)), Redacted.make("told")),
@@ -417,13 +421,13 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
 
   test.effect("keep the secrets that a form leaves out, and need each of them once", () =>
     Effect.gen(function* () {
-      const settings = { keepMethods: false, publishableKey: "", secretKey: Redacted.make("sk_new") };
+      const settings = { keepMethods: false, publishableKey: "", restrictedKey: Redacted.make("rk_new") };
       yield* Payments.saveGateway({ name: "stripe", enabled: false, settings });
       const stored = yield* inquiry(Modules.settingsOf("gateway:stripe"));
       assert.deepStrictEqual(Option.getOrNull(stored), {
         enabled: false,
         merchant: null,
-        settings: { keepMethods: false, publishableKey: "", secretKey: "sk_new", webhookSecret: "whsec" },
+        settings: { keepMethods: false, publishableKey: "", restrictedKey: "rk_new", webhookSecret: "whsec" },
       });
       World.isWith(yield* Effect.flip(inquiry(Modules.gateway("stripe"))), { rule: "gateway_disabled" });
 

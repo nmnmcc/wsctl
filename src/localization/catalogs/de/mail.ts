@@ -139,10 +139,10 @@ export const mail: Messages["mail"] = {
   disputeOutcome: {
     won: "Die Zahlungsanfechtung ist zu Ihren Gunsten entschieden. Das Geld bleibt bei Ihnen.",
     takenBack:
-      "Die Zahlungsanfechtung ist zu Ihren Ungunsten entschieden. Die Zahlung ist aus den Büchern genommen, und die damit bezahlten Rechnungen sind erneut zu bezahlen.",
+      "Die Zahlungsanfechtung ist zu Ihren Ungunsten entschieden. Der angefochtene Betrag ist aus den Büchern genommen, und die damit bezahlten Rechnungen sind erneut zu bezahlen.",
     refunded:
       "Die Zahlungsanfechtung ist zu Ihren Ungunsten entschieden. Der Zahlungsanbieter gibt das Geld zurück, was als Erstattung gebucht wird.",
-    left: "Die Zahlungsanfechtung ist zu Ihren Ungunsten entschieden, aber die Zahlung steht noch in den Büchern: Ein Teil ist schon zurückgegangen, es wurde nur ein Teil angefochten, oder das Guthaben daraus ist ausgegeben. Entscheiden Sie bei der Zahlung, was daraus wird.",
+    left: "Die Zahlungsanfechtung ist zu Ihren Ungunsten entschieden, aber die Zahlung steht noch in den Büchern: Nach Erstattungen ist weniger als der angefochtene Betrag davon übrig, oder das Guthaben daraus ist ausgegeben. Entscheiden Sie bei der Zahlung, was daraus wird.",
   },
   sample: {
     customer: "Kim Schneider",

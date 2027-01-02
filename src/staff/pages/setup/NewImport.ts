@@ -3,7 +3,7 @@
  * likes: whatever nobody here knows then stands in the plan, to be told what it means. What is done in earnest in the end
  * is what was tried last.
  */
-import { Array, Effect, Match, Option, pipe, Predicate, Result, Schema, String } from "effect";
+import { Array, Effect, Match, Number, Option, pipe, Predicate, Result, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
@@ -26,7 +26,7 @@ import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
-import { importMegabytes, ImportOrder } from "#domain/api/Imports";
+import { importEnclosures, importMegabytes, ImportOrder } from "#domain/api/Imports";
 import { besideFiles } from "#domain/Files";
 import { choiceIn, columnsOf, ImportFile, type ImportNames, ImportPlan, ImportReport, neededIn } from "#domain/Imports";
 import { addressIn, type SiteView } from "#domain/Site";
@@ -38,6 +38,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { dayChoices, decimalChoices } from "../../Writing.ts";
+import { ImportComparing } from "./ImportComparing.ts";
 import { addedIn, ImportCounts, ImportFindings, ImportStateMark, isRefusing, telling } from "./ImportFindings.ts";
 import { freeFor, kindNamed, PlanInput, type PlanValues, withUnknown } from "./ImportPlanning.ts";
 
@@ -49,8 +50,8 @@ class ListNames extends UiHttpApi.QueryService<ListNames>()("staff/ListImportNam
   endpoint: "names",
 }) {}
 
-/** The files of an import, and which records each has. */
-const Chosen = Schema.Struct({ files: Files, kinds: Schema.Array(ImportFile) });
+/** The files of an import, which records each has, and what some of these records are, such as attachments. */
+const Chosen = Schema.Struct({ files: Files, kinds: Schema.Array(ImportFile), enclosures: Files });
 
 const encodeOrder = Schema.encodeResult(besideFiles(ImportOrder));
 
@@ -59,11 +60,15 @@ const sending = {
   group,
   endpoint: "import",
   args: { ...Chosen.fields, order: ImportOrder },
-  request: ({ files, kinds, order }: typeof Chosen.Type & { readonly order: typeof ImportOrder.Type }) => {
+  request: ({ enclosures, files, kinds, order }: typeof Chosen.Type & { readonly order: typeof ImportOrder.Type }) => {
     const form = new FormData();
     form.append("input", Result.getOrThrow(encodeOrder(order)));
     Array.forEach(Array.zip(kinds, files), ([kind, file]) => {
       form.append(kind, file);
+    });
+    Array.forEach(enclosures, (file) => {
+      // A trial asks only which of them are there.
+      form.append("files", order.isTrial ? new File([], file.name) : file);
     });
     return { payload: form };
   },
@@ -109,6 +114,8 @@ class ReadPlan extends Command.Service<ReadPlan>()("staff/ReadImportPlan", {
 const Message = UiSchema.TaggedEnum({
   Added: { files: Files },
   Removed: { index: Schema.Int },
+  Enclosed: { files: Files },
+  EnclosuresRemoved: {},
   /** Somebody says which records a file has. */
   Named: { index: Schema.Int, kind: ImportFile },
   /** Somebody wants to know what a file can have. */
@@ -122,12 +129,26 @@ const Model = Schema.Struct({
   files: Files,
   /** Which records each file has, or null as long as neither its name nor anybody says so. */
   kinds: Schema.Array(Schema.NullOr(ImportFile)),
+  enclosures: Files,
   plan: Schema.NullOr(Schema.Struct({ name: Schema.String, isWrong: Schema.Boolean })),
   initial: Schema.toEncoded(PlanInput),
   tried: Schema.NullOr(Schema.Struct({ plan: ImportPlan, report: ImportReport })),
 });
 
-const blank: PlanValues = { source: "", days: "ymd", decimal: ".", timeZone: null, columns: [], values: [], same: [] };
+/** What comes as a file beside the line that says what it is. */
+const enclosing: ReadonlyArray<ImportFile> = ["downloads", "attachments"];
+
+const blank: PlanValues = {
+  source: "",
+  days: "ymd",
+  decimal: ".",
+  timeZone: null,
+  columns: [],
+  values: [],
+  same: [],
+  addresses: [],
+  readOn: null,
+};
 
 const filled = Form.filled(PlanInput);
 const read = Schema.decodeResult(PlanInput);
@@ -213,7 +234,7 @@ export const NewImport = Html.component({
   queries: { names: { query: ListNames, args: () => ({}) } },
 })
   .make({
-    init: () => ({ files: [], kinds: [], plan: null, initial: blank, tried: null }),
+    init: () => ({ files: [], kinds: [], enclosures: [], plan: null, initial: blank, tried: null }),
     update: {
       Added: ($, { files }) => {
         const { model } = $;
@@ -238,6 +259,16 @@ export const NewImport = Html.component({
         kinds: Array.remove(model.kinds, index),
         tried: null,
       }),
+      // Of two with the same name, the one that was chosen last is meant.
+      Enclosed: ({ model }, { files }) => ({
+        ...model,
+        enclosures: [
+          ...Array.filter(model.enclosures, ({ name }) => !Array.some(files, (file) => file.name === name)),
+          ...files,
+        ],
+        tried: null,
+      }),
+      EnclosuresRemoved: ({ model }) => ({ ...model, enclosures: [], tried: null }),
       Named: ({ model }, { index, kind }) => ({
         ...model,
         kinds: Array.map(model.kinds, (other, position) => (position === index ? kind : other)),
@@ -264,7 +295,7 @@ export const NewImport = Html.component({
         return { ...model, tried: model.tried === null ? null : { ...model.tried, report: telling(report) } };
       },
     },
-    view: (h, { files, initial, kinds, plan, tried }) => {
+    view: (h, { enclosures, files, initial, kinds, plan, tried }) => {
       const { texts, visit, words } = h.reads;
       const { imports: own, titles } = texts;
       const { format, messages } = words;
@@ -374,10 +405,48 @@ export const NewImport = Html.component({
                     .children(`CSV · ${common.files.one(format.fileSize(importMegabytes * 2 ** 20))}`),
                 ),
               ),
+            Array.some(known, (kind) => Array.contains(enclosing, kind)) &&
+              h.section
+                .class("card stack")
+                .on("drop", ({ files: dropped }) => Message.Enclosed({ files: dropped }), dropping)
+                .children(
+                  h.h2(own.enclosures),
+                  Array.isReadonlyArrayNonEmpty(enclosures) &&
+                    h.div.class("row").children(
+                      own.enclosed(format.count(enclosures.length)),
+                      h.span
+                        .class("faint")
+                        .children(format.fileSize(Number.sumAll(Array.map(enclosures, ({ size }) => size)))),
+                      IconButton(h, {
+                        icon: "close",
+                        label: common.files.remove(own.enclosed(format.count(enclosures.length))),
+                        onPress: Message.EnclosuresRemoved(),
+                      }),
+                    ),
+                  h.div.class("row").children(
+                    h.label.class("button").children(
+                      Icon(h, "clip"),
+                      h.span(common.files.add),
+                      h.input
+                        .class("unseen")
+                        .attrs({ type: "file", multiple: "", "aria-describedby": "import-enclosures-hint" })
+                        .value("")
+                        .on("change", ({ files: added }) => Message.Enclosed({ files: added })),
+                    ),
+                    h.p
+                      .class("field-hint")
+                      .id("import-enclosures-hint")
+                      .children(
+                        own.enclosed(format.count(importEnclosures)),
+                        " · ",
+                        common.files.one(format.fileSize(importMegabytes * 2 ** 20)),
+                      ),
+                  ),
+                ),
             isKnown &&
               Loaded(h, words, h.queries.names, (names) =>
                 PlanForm(h, {
-                  props: { subject: { files, kinds: known }, initial, success: null },
+                  props: { subject: { files, kinds: known, enclosures }, initial, success: null },
                   onEmit: { Sent: ({ result, values }) => Message.Tried({ report: result, values }) },
                   view: (form) => {
                     const fields = Fields.of(h, words, form, "rows");
@@ -517,7 +586,13 @@ export const NewImport = Html.component({
                     isWorth &&
                       RunButton(h, {
                         props: {
-                          subject: { files, kinds: known, plan: tried.plan, isPartial: isRefusing(tried.report) },
+                          subject: {
+                            files,
+                            kinds: known,
+                            enclosures,
+                            plan: tried.plan,
+                            isPartial: isRefusing(tried.report),
+                          },
                           label: isRefusing(tried.report) ? own.runRest : own.run,
                           look: "main",
                           doubt: {
@@ -531,6 +606,8 @@ export const NewImport = Html.component({
                   Array.isReadonlyArrayEmpty(tried.report.faults) && ImportCounts(h, words, texts, tried.report),
                 ),
                 ...ImportFindings(h, words, texts, tried.report, nameOf),
+                Array.isReadonlyArrayEmpty(tried.report.faults) &&
+                  ImportComparing(h, { props: { files, kinds: known, plan: tried.plan } }),
               ),
           ),
       });

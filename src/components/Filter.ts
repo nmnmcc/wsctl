@@ -475,11 +475,15 @@ const Bar = Html.component({
       const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");
       const isAlone = Array.isReadonlyArrayEmpty(texts) || Array.isReadonlyArrayEmpty(others);
       const isNarrowed = Array.some(Array.flatMap(parts, clearedOf), ({ value }) => value !== undefined);
+      const beginning = Option.filter(
+        Array.findFirst(parts, (one) => one._tag !== "Order"),
+        () => isBrief || Array.isReadonlyArrayEmpty(texts),
+      );
       return (
         h.div
           .class("filter", isBrief && "filter-brief")
-          // Beside another one it says which it is.
-          .attrs({ role: "search", "aria-label": isBrief ? texts[0]?.label : undefined })
+          // The main search of a page has no name. Others may stand beside one another, and say by what they narrow.
+          .attrs({ role: "search", "aria-label": Option.getOrUndefined(beginning)?.label })
           .children(
             h.div
               .class("filter-fields")

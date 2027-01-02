@@ -61,4 +61,7 @@ export const make = Effect.map(SqlClient.SqlClient, (sql) =>
   }),
 );
 
-export const layer = Layer.effect(RateLimiter.RateLimiterStore, make).pipe(Layer.provide(client));
+export const layer = RateLimiter.layer.pipe(
+  Layer.provide(Layer.effect(RateLimiter.RateLimiterStore, make)),
+  Layer.provide(client),
+);

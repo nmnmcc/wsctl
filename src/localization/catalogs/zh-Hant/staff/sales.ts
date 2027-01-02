@@ -285,6 +285,19 @@ export const sales: StaffTexts["sales"] = {
   },
   service: {
     awaitsUser: "在控制面板中，該帳戶仍屬於原客戶的使用者",
+    certificate: {
+      title: "憑證",
+      supplier: "供應商",
+      reference: "供應商處的訂單",
+      names: "網域",
+      state: "狀態",
+      steps: { ordering: "正在訂購", proving: "等待驗證", done: "已簽發", refused: "未簽發" },
+      issuer: "發行者",
+      validUntil: "到期時間",
+      orderUntil: "可免費重新簽發至",
+      place: "安裝位置",
+      trouble: "最近的問題",
+    },
     /** Its account goes to another server of its panel. */
     mailboxes: (n) => `${n.text} 個郵件信箱`,
     relocation: {
@@ -703,6 +716,9 @@ export const sales: StaffTexts["sales"] = {
     turned: { on: "自動採用", off: "由員工決定" },
   },
   domain: {
+    orderedFrom: "已郵件委託",
+    orderAgain: "重新寄送委託",
+    orderedAgain: "委託已寄送",
     look: {
       website: "網站",
       mail: "郵件",

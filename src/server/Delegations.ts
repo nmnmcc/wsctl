@@ -1,9 +1,11 @@
 /** What other name servers would answer for a domain, so that nothing is missing when it is led to them. */
-import { Array, Effect, Equal, HashSet, Match, Option, Predicate, Schema } from "effect";
+import { Array, Effect, Equal, HashSet, Match, Option, Predicate, Schema, String } from "effect";
 import type * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
 
-import type { Delegation, DelegationInput } from "#domain/Domains";
+import { Delegation, type DelegationInput } from "#domain/Domains";
+import type { CustomerId } from "#domain/Ids";
+import type { Proof } from "#domain/SiteCertificates";
 import type { HostName } from "#domain/Text";
 import { isRunningService } from "#domain/Vocabulary";
 import { type Compared, ZoneRecord } from "#domain/Zone";
@@ -141,8 +143,8 @@ const compared = Effect.fnUntraced(function* (
 
 /** What these name servers answer for each record of a domain. */
 const compareWith = Effect.fnUntraced(function* (subject: Subject, nameservers: Delegation, zone: Zone) {
-  yield* Limits.allow(["comparison", subject.id], comparisons);
-  const { name } = yield* domainAt(subject);
+  const { id, name } = yield* domainAt(subject);
+  yield* Limits.allow(["comparison", id], comparisons);
   const { records } = yield* Management.records(subject);
   const asked = Array.filter(records ?? [], isAskable);
   const { among, delegatesOf } = yield* NameServers;
@@ -194,6 +196,39 @@ const copyMissing = Effect.fnUntraced(function* (subject: Subject, nameservers: 
       auditAccount({ _tag: "RecordsCopied", ...Domains.reference(domain), added: missing }),
     ),
   );
+});
+
+/** For how many seconds others may remember a record that an authority looks at once or twice. */
+const briefly = 300;
+
+/** The record that proves that a name is somebody's, as it stands among those of a domain above it. */
+const proving = (domain: HostName, { host, type, value }: RecordProof) =>
+  Schema.decodeUnknownOption(ZoneRecord)({
+    _tag: type,
+    host: host === domain ? "@" : String.slice(0, -domain.length - 1)(host),
+    ttl: briefly,
+    ...(type === "CNAME" ? { target: value } : { text: value }),
+  });
+
+type RecordProof = Extract<Proof, { readonly _tag: "Record" }>;
+
+/**
+ * Enters a record that proves that a name is a customer's, where wsctl keeps the records of its domain: at the panel of its
+ * hosting if that answers for it, or else at its registrar. Answers whether that could be done.
+ */
+export const enter = Effect.fn("Delegations.enter")(function* (customerId: CustomerId, proof: RecordProof) {
+  const above = yield* inquiry(Domains.above(proof.host, { customerId }));
+  if (Option.isNone(above)) return false;
+  const { id, name, nameservers } = above.value;
+  const record = proving(name, proof);
+  if (Option.isNone(record)) return false;
+  const subject = { customerId, id };
+  const answering = Schema.decodeOption(Delegation)(nameservers);
+  const zone = Option.isSome(answering) ? yield* zoneAt(subject, answering.value, "change") : null;
+  if (zone === null) yield* Management.addRecords(subject, [record.value]);
+  else if (zone.takes(record.value)) yield* zone.add([record.value]);
+  else return false;
+  return true;
 });
 
 /** Leads a domain to other name servers, and copies there before what they lack, if somebody wants that. */

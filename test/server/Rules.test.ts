@@ -96,6 +96,7 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "services.ssh_key",
         "settings.key",
         "signing_keys.public_key",
+        "site_certificates.code",
         "tax_classes.code",
         "tax_classes.service_code",
         // They say which record it is.

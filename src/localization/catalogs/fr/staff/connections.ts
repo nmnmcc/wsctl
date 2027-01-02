@@ -24,6 +24,8 @@ export const connections: StaffTexts["connections"] = {
     taxService: "Calcul des taxes",
     invoiceSystem: "Systèmes nationaux de facturation",
     mailingList: "Newsletters",
+    exporter: "Fichiers comptables",
+    certificateSupplier: "Certificats",
   },
   funds: {
     balance: "Solde",
@@ -33,6 +35,23 @@ export const connections: StaffTexts["connections"] = {
     autoRenew: "Renouvellement automatique",
     cost: "Coût",
     yearly: "Coût annuel",
+  },
+  use: {
+    title: "Paiements passant par ce prestataire",
+    invoices: "Factures impayées",
+    customers: "Préféré par des clients",
+    keeping: "Clients avec un moyen de paiement enregistré",
+    replace: "Remplacer le prestataire",
+    by: "Remplaçant",
+    any: "Au choix de chaque client",
+    asks: (count) =>
+      plural(count, {
+        one: `Demander un nouveau moyen de paiement à ${count.text} client qui n’en a pas d’autre enregistré`,
+        many: `Demander un nouveau moyen de paiement à ${count.text} de clients qui n’en ont pas d’autre enregistré`,
+        other: `Demander un nouveau moyen de paiement à ${count.text} clients qui n’en ont pas d’autre enregistré`,
+      }),
+    effect:
+      "Le prestataire est désactivé ; les paiements en cours arrivent encore, et les anciens restent remboursables",
   },
   carried: {
     delivered: "Remis ce mois-ci",
@@ -44,6 +63,7 @@ export const connections: StaffTexts["connections"] = {
     state: "Statut",
   },
   submitted: {
+    payment: (amount) => `Paiement : ${amount}`,
     entered: "Enregistrés ce mois-ci",
     waiting: "En attente",
     failed: "En échec",

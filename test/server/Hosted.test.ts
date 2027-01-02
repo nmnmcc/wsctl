@@ -17,10 +17,12 @@ import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 
 import { addAdmin, asAdmin } from "../support/desk.ts";
+import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 /** The server of the world, whose name leads to this address. */
 const here = "203.0.113.10";
+const soon = HostName.make("soon.example");
 const trusted = { issuer: "Let's Encrypt", days: 60, problem: null };
 
 const hosting = (customerId: CustomerId, productId: ProductId, domain: string) =>
@@ -68,6 +70,18 @@ const ruleOf = <A, R>(effect: Effect.Effect<A, { readonly _tag: string }, R>) =>
     onSuccess: () => "none",
   });
 
+/** The websites of whose certificates their customers were told. */
+const endingOf = Effect.gen(function* () {
+  const mails = yield* World.Outside.use(({ mails: sent }) => Ref.get(sent));
+  const { read } = yield* Database;
+  const services = yield* read.query.services.findMany({ columns: { id: true, domain: true } });
+  return Array.flatMap(mails, (mail) =>
+    mail._tag === "CertificateEnding"
+      ? Array.flatMap(services, ({ domain, id }) => (id === mail.serviceId ? [domain] : []))
+      : [],
+  );
+});
+
 /** What staff read of the domain of a service. */
 const seenOf = (id: ServiceId) => inquiry(Hosted.staffOfService(id));
 
@@ -105,6 +119,34 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
         row("moved.example", "elsewhere", "198.51.100.7 2001:db8::7", "valid"),
         row("stays.example", "here", here, "valid"),
       ]);
+    }),
+  );
+
+  test.effect("tells a customer once of a certificate that expires soon, if their website is here", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ending = { ...trusted, days: 5 };
+      yield* Effect.forEach(["soon.example", "fine.example", "moved.example", "selfmade.example"], (name) =>
+        hosting(id, product, name),
+      );
+      yield* elsewhere({
+        "soon.example": { addresses: [here], shows: ending },
+        "fine.example": { addresses: [here], shows: trusted },
+        "moved.example": { addresses: ["198.51.100.7"], shows: ending },
+        "selfmade.example": { addresses: [here], shows: { ...ending, problem: "DEPTH_ZERO_SELF_SIGNED_CERT" } },
+      });
+      yield* looked;
+      assert.deepStrictEqual(yield* endingOf, [soon]);
+      yield* Hosted.look([soon]);
+      yield* World.work;
+      assert.lengthOf(yield* endingOf, 1);
+
+      // Another one that ends soon is another matter.
+      yield* elsewhere({ "soon.example": { addresses: [here], shows: { ...trusted, days: 7 } } });
+      yield* Hosted.look([soon]);
+      yield* World.work;
+      assert.lengthOf(yield* endingOf, 2);
     }),
   );
 
@@ -385,4 +427,32 @@ describe("States of certificates", () => {
     assert.strictEqual(stateOf(shown(30, "CERT_HAS_EXPIRED"), now), "invalid");
     assert.strictEqual(stateOf({ _tag: "Missing", reason: "failed", detail: "connect ECONNREFUSED" }, now), "missing");
   });
+});
+
+/** Looks at a website whose certificate is valid for so many days. */
+const shows = (days: number) =>
+  Effect.andThen(
+    elsewhere({ "soon.example": { addresses: [here], shows: { ...trusted, days } } }),
+    Hosted.look([soon]),
+  );
+
+layer(Post.layer, { buildPerTest: true })("The mail about a certificate", (test) => {
+  test.effect("is not written of one that was renewed meanwhile", () =>
+    Effect.gen(function* () {
+      const { email, id } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* hosting(id, product, "soon.example");
+      yield* Post.send;
+      yield* Post.clear;
+      yield* shows(5);
+      yield* shows(60);
+      yield* Post.send;
+      assert.lengthOf(yield* Post.letters, 0);
+
+      yield* shows(6);
+      yield* Post.send;
+      const { subject } = yield* Post.letterTo(email);
+      assert.match(subject, /^Certificate expires .*: .*, soon\.example$/);
+    }),
+  );
 });

@@ -1,7 +1,6 @@
 /** The commands that look at an installation and change nothing: `doctor` before it runs, and `status` while it does. */
-import { NodeDns } from "@effect/platform-node";
+import * as NodeDns from "@effect/platform-node/NodeDns";
 import { Array, Console, type DateTime, Effect, Layer, Logger, Match, Predicate } from "effect";
-import { Command } from "effect/cli";
 
 import {
   areCurrent,
@@ -29,6 +28,7 @@ import * as Migrations from "#server/Migrations";
 import * as Modules from "#server/Modules";
 import * as Antivirus from "#server/modules/Antivirus";
 import * as Undici from "#server/modules/Undici";
+import * as Wiring from "#server/modules/Wiring";
 import { Herald, incurious, Inquirer, inquiry, unheard } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
 import * as Requirements from "#server/Requirements";
@@ -36,9 +36,10 @@ import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import { Storage } from "#server/stores/Storage";
+import * as Tries from "#server/Tries";
 import { placeOf } from "#staff/FindingPlaces";
 
-import { answer, format, json, table } from "./Answering.ts";
+import { answer, format, table } from "./Answering.ts";
 import { codeOf, codes, Ended } from "./Ending.ts";
 
 /** Less than what works needs: whoever only looks makes no directory, and does no job. */
@@ -52,11 +53,22 @@ const looking = Layer.mergeAll(
   Layer.succeed(Inquirer, incurious),
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
-  Layer.provideMerge(Layer.mergeAll(Undici.layer, Layer.provide(Correspondence.layer, NodeDns.layer), Postgres.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      Undici.layer,
+      Wiring.layer,
+      Layer.provide(Correspondence.layer, NodeDns.layer),
+      Postgres.layer,
+      Tries.layer,
+    ),
+  ),
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
   // The answer is all that stands in the output, so that programs can read it.
   Layer.provideMerge(Layer.succeed(Logger.LogToStderr, true)),
 );
+
+/** For a look at tables that may be of any version. */
+export const glancing = Requirements.after(Requirements.withAnyTables, looking);
 
 const { health: own } = texts.health;
 
@@ -128,7 +140,7 @@ const looked = Effect.gen(function* () {
   return (yield* Installations.isSetUp) ? checks : [notSetUp, ...checks];
 });
 
-export const doctor = Command.make("doctor", { json }, (asked) =>
+export const doctor = (asked: { readonly json: boolean }) =>
   Effect.gen(function* () {
     const needed = yield* Requirements.checks;
     const lacks = Array.filter(needed, ({ ok }) => !ok);
@@ -147,8 +159,7 @@ export const doctor = Command.make("doctor", { json }, (asked) =>
     }
     if (Array.isReadonlyArrayNonEmpty(lacks)) return yield* new Ended({ code: codeOf(lacks) });
     return yield* attention(Array.every(checks, ({ ok }) => ok));
-  }),
-).pipe(Command.withDescription("Find out what is missing or not well, and what to do about it"));
+  });
 
 /** What runs and how it is, as far as the tables can tell it. */
 const statusOf = Effect.gen(function* () {
@@ -199,7 +210,7 @@ const written = Effect.fnUntraced(function* (status: Status) {
   }`;
 });
 
-export const status = Command.make("status", { json }, (asked) =>
+export const status = (asked: { readonly json: boolean }) =>
   Effect.gen(function* () {
     const found = yield* statusOf;
     yield* asked.json ? answer(Status, found) : Effect.flatMap(written(found), (text) => Console.log(text));
@@ -207,8 +218,4 @@ export const status = Command.make("status", { json }, (asked) =>
     return yield* "findings" in found
       ? attention(found.isSetUp && Array.isReadonlyArrayEmpty(found.findings))
       : Effect.void;
-  }),
-).pipe(
-  Command.withDescription("Tell which version runs, whether the tables are up to date, and what is not well"),
-  Command.provide(Requirements.after(Requirements.withAnyTables, looking)),
-);
+  });

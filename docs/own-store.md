@@ -293,4 +293,4 @@ plugins](security.md#two-steps) at which they can show it. The code of one with 
   instead, or lead them to `/login`.
 - A puzzle with the `_tag` `Widget` comes from the service that you have chosen under **Settings → Bot protection**. Show its
   widget on your page then, and add your website where you have the site key from, as such a service works on the websites that it
-  knows.
+  knows. hCaptcha also wants its [sentence](security.md#people-and-programs) to be there, which wsctl writes only on its own pages.

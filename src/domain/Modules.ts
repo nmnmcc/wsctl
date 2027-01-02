@@ -150,6 +150,8 @@ export const Ability = Schema.Literals([
   "suggestions",
   /** Registers names with letters other than those of ASCII. */
   "idn",
+  /** Is told what only the operator asks for an extension, by what its API calls it. */
+  "parameters",
 ]);
 export type Ability = typeof Ability.Type;
 
@@ -373,6 +375,8 @@ export const PlainKind = Schema.Literals([
   "captcha",
   "secondStep",
   "mailingList",
+  "exporter",
+  "certificateSupplier",
 ]);
 export type PlainKind = typeof PlainKind.Type;
 
@@ -393,7 +397,13 @@ export type ModuleKind = typeof ModuleKind.Type;
 
 /** A module of a plugin as pages name it: what it is, and what it is called in every language. */
 export const Named = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
+  Schema.Struct({
+    kind: Schema.Literal("gateway"),
+    label: Words,
+    means: Means,
+    /** What it wants to be said where customers choose it. */
+    notice: Schema.NullOr(Words),
+  }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
   Schema.Struct({
     kind: Schema.Literal("panel"),
@@ -459,7 +469,10 @@ export type FileStoreView = typeof FileStoreView.Type;
 export const ModuleView = Schema.Struct({
   ...described,
   enabled: Schema.Boolean,
-  /** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules. There is nothing to test. */
+  /**
+   * Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules and
+   * formats of files. There is nothing to test.
+   */
   isMute: Schema.Boolean,
   /** Nothing if it was never set up. */
   settings: Schema.NullOr(OpenSettings),

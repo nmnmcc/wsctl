@@ -35,7 +35,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
           settings: {
             keepMethods: true,
             publishableKey: "",
-            secretKey: Redacted.make("sk_test_1"),
+            restrictedKey: Redacted.make("rk_test_1"),
             webhookSecret: Redacted.make("whsec_1"),
           },
         }),

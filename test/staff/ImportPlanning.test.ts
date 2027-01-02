@@ -16,6 +16,8 @@ const plan = planOf({
   columns: { customers: { taxId: "VAT number" } },
   values: { services: { product: { "Basic 5 GB": "Starter", constructor: "Business" } } },
   same: ["1042"],
+  addresses: [{ from: "/viewinvoice.php?id={id}", to: { _tag: "Record", kind: "invoices" } }],
+  readOn: "2025-01-15",
 });
 
 const held: PlanValues = {
@@ -29,6 +31,8 @@ const held: PlanValues = {
     { file: "services", column: "product", there: "constructor", here: "Business" },
   ],
   same: ["1042"],
+  addresses: [{ from: "/viewinvoice.php?id={id}", to: { _tag: "Record", kind: "invoices" } }],
+  readOn: "2025-01-15",
 };
 
 const named = (name: string) => kindNamed(name, []);

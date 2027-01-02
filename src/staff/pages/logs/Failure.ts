@@ -127,6 +127,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   tell: connected("hook"),
   taxId: connected("authority"),
   taxIds: connected("authority"),
+  certify: connected("certificateSupplier"),
   hear: { tag: "Plugins", href: StaffRoute.Plugins.href() },
   move: { tag: "Files", href: StaffRoute.Files.href() },
   backup: backups,

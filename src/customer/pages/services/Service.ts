@@ -17,6 +17,7 @@ import { Denied } from "../account/Denied.ts";
 import { hrefOf, movedTo, ServiceRoute } from "./Address.ts";
 import { Backups } from "./Backups.ts";
 import { Cancel } from "./Cancel.ts";
+import { Certificate } from "./Certificate.ts";
 import { titleOf } from "./Frame.ts";
 import { MachineConsole } from "./MachineConsole.ts";
 import { Mailboxes } from "./Mailboxes.ts";
@@ -60,6 +61,7 @@ const Asked = Html.component({
     // Whoever comes to a page that says nothing about this service learns that there is none.
     if (!Array.contains(partsOf(rightsOf(visit, service), service), params.part)) return Missing(h, {});
     const page = {
+      certificate: () => Certificate(h, { props: { service, form: search.form ?? null } }),
       mail: () => Mailboxes(h, { props: { service, search } }),
       tools: () => Tools(h, { props: { service, search } }),
       backups: () => Backups(h, { props: { service, chosen: search.backup ?? null } }),

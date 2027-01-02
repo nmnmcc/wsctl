@@ -20,6 +20,7 @@ export const topics: StaffTexts["topics"] = {
   Invoices: "offene Posten, überfällig, unbezahlt",
   SupplierInvoices: "Einkauf, eingehende E-Rechnungen, Lieferanten",
   Transactions: "Zahlungen, Erstattungen",
+  PaymentLookup: "Stripe, PayPal, fehlende Zahlung",
   BankEntries: "Kontoauszug, Überweisungen, CSV",
   Credits: "Vorauszahlung, Kontostand",
   Balances: "Auszahlungen, Gebühren",
