@@ -479,37 +479,35 @@ const Bar = Html.component({
         Array.findFirst(parts, (one) => one._tag !== "Order"),
         () => isBrief || Array.isReadonlyArrayEmpty(texts),
       );
-      return (
-        h.div
-          .class("filter", isBrief && "filter-brief")
-          // The main search of a page has no name. Others may stand beside one another, and say by what they narrow.
-          .attrs({ role: "search", "aria-label": Option.getOrUndefined(beginning)?.label })
-          .children(
-            h.div
-              .class("filter-fields")
-              .attr("data-open", isUnfolded || isAlone || isBrief ? "" : undefined)
-              .children(
-                ...Array.map(texts, part),
-                !isAlone &&
-                  !isBrief &&
-                  h.div
-                    .class("filter-more")
-                    .children(
-                      IconButton(h, { icon: "filter", label: common.filter, onPress: Message.Unfolded() }).attr(
-                        "aria-expanded",
-                        `${isUnfolded}`,
-                      ),
+      return h.div
+        .class("filter", isBrief && "filter-brief")
+        // The main search of a page has no name. Others may stand beside one another, and say by what they narrow.
+        .attrs({ role: "search", "aria-label": Option.getOrUndefined(beginning)?.label })
+        .children(
+          h.div
+            .class("filter-fields")
+            .attr("data-open", isUnfolded || isAlone || isBrief ? "" : undefined)
+            .children(
+              ...Array.map(texts, part),
+              !isAlone &&
+                !isBrief &&
+                h.div
+                  .class("filter-more")
+                  .children(
+                    IconButton(h, { icon: "filter", label: common.filter, onPress: Message.Unfolded() }).attr(
+                      "aria-expanded",
+                      `${isUnfolded}`,
                     ),
-                ...Array.map(others, part),
-                // A field on its own is emptied itself.
-                isNarrowed &&
-                  parts.length > 1 &&
-                  h.div
-                    .class("filter-end")
-                    .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),
-              ),
-          )
-      );
+                  ),
+              ...Array.map(others, part),
+              // A field on its own is emptied itself.
+              isNarrowed &&
+                parts.length > 1 &&
+                h.div
+                  .class("filter-end")
+                  .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),
+            ),
+        );
     },
   })
   .pipe(Component.provide([PatchAddress.layer, Choose.layer]));

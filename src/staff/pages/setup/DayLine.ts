@@ -53,41 +53,39 @@ export const DayLine = <M, Lane extends string>(
     const following = days[index + 1];
     return following === undefined ? "min-content" : `minmax(min-content, ${Math.min(following - day, longest)}fr)`;
   });
-  return (
-    h.div
-      .class("card flow")
-      // Where there is no room for all of the days, the keys move them.
-      .attrs({ tabindex: "0", role: "group", "aria-label": label })
-      .style({ "--days": Array.join(columns, " ") })
-      .children(
-        h.div
-          .class("flow-lanes")
-          .attr("aria-hidden", "true")
-          .children(h.span(), ...Array.map(lanes, ([, name]) => h.strong(name))),
-        h.ol.children(
-          ...Array.map(days, (day) =>
-            h.li
-              .key(`${day}`)
-              .class(day === 0 && "flow-due")
-              .children(
-                h.span.class("flow-day").children(day === 0 ? zero : format.offset(day)),
-                ...Array.map(lanes, ([lane]) =>
-                  h.div.class("flow-lane").children(
-                    ...pipe(
-                      events,
-                      Array.filter((event) => event.day === day && event.lane === lane),
-                      Array.map((event) =>
-                        h.p
-                          .key(keyOf(event))
-                          .class("flow-event", event.look)
-                          .children(h.span(event.name), event.about !== undefined && h.small(event.about)),
-                      ),
+  return h.div
+    .class("card flow")
+    // Where there is no room for all of the days, the keys move them.
+    .attrs({ tabindex: "0", role: "group", "aria-label": label })
+    .style({ "--days": Array.join(columns, " ") })
+    .children(
+      h.div
+        .class("flow-lanes")
+        .attr("aria-hidden", "true")
+        .children(h.span(), ...Array.map(lanes, ([, name]) => h.strong(name))),
+      h.ol.children(
+        ...Array.map(days, (day) =>
+          h.li
+            .key(`${day}`)
+            .class(day === 0 && "flow-due")
+            .children(
+              h.span.class("flow-day").children(day === 0 ? zero : format.offset(day)),
+              ...Array.map(lanes, ([lane]) =>
+                h.div.class("flow-lane").children(
+                  ...pipe(
+                    events,
+                    Array.filter((event) => event.day === day && event.lane === lane),
+                    Array.map((event) =>
+                      h.p
+                        .key(keyOf(event))
+                        .class("flow-event", event.look)
+                        .children(h.span(event.name), event.about !== undefined && h.small(event.about)),
                     ),
                   ),
                 ),
               ),
-          ),
+            ),
         ),
-      )
-  );
+      ),
+    );
 };

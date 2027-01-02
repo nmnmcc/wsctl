@@ -489,20 +489,18 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
     const writer = yield* Writer;
     const { now: lastUsedAt } = yield* Office;
     yield* burnChallenge(person, challenge);
-    const used = yield* (
-      writer
-        .update(passkeys)
-        // A key may have learned to ask who holds it only after it was added. On its own it does not come this far then.
-        .set({
-          counter,
-          lastUsedAt,
-          ...(isVerified && { isVerified }),
-          // Nobody had said whose it is, so the device did.
-          ...(use === "enter" && { isKept: true }),
-        })
-        .where(and(eq(passkeys.id, id), eq(passkeys.counter, passkey.counter)))
-        .returning({ id: passkeys.id })
-    );
+    const used = yield* writer
+      .update(passkeys)
+      // A key may have learned to ask who holds it only after it was added. On its own it does not come this far then.
+      .set({
+        counter,
+        lastUsedAt,
+        ...(isVerified && { isVerified }),
+        // Nobody had said whose it is, so the device did.
+        ...(use === "enter" && { isKept: true }),
+      })
+      .where(and(eq(passkeys.id, id), eq(passkeys.counter, passkey.counter)))
+      .returning({ id: passkeys.id });
     // It was removed in the meantime, or its counter says something else by now.
     return Array.isReadonlyArrayEmpty(used) ? yield* refuse("passkey_refused") : undefined;
   });

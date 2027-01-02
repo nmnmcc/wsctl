@@ -171,30 +171,28 @@ const keep = Effect.fnUntraced(function* (
     .from(payMethods)
     .where(eq(payMethods.customerId, customer.id));
   const stored = yield* PaymentTokens.stored(token);
-  const added = yield* (
-    writer
-      .insert(payMethods)
-      .values({
-        customerId: customer.id,
-        gateway,
-        ...own,
-        ...stored,
+  const added = yield* writer
+    .insert(payMethods)
+    .values({
+      customerId: customer.id,
+      gateway,
+      ...own,
+      ...stored,
+      label,
+      expires,
+      position: position ?? sql`coalesce((${last}), -1) + 1`,
+    })
+    .onConflictDoUpdate({
+      target: [payMethods.customerId, payMethods.gateway, payMethods.digest],
+      // Whoever was told that it ends is told again of another end.
+      set: {
         label,
         expires,
-        position: position ?? sql`coalesce((${last}), -1) + 1`,
-      })
-      .onConflictDoUpdate({
-        target: [payMethods.customerId, payMethods.gateway, payMethods.digest],
-        // Whoever was told that it ends is told again of another end.
-        set: {
-          label,
-          expires,
-          endingTold: sql`${payMethods.endingTold} and ${payMethods.expires} is not distinct from excluded.expires`,
-        },
-      })
-      // A row that was there before has been changed by this transaction.
-      .returning({ isNew: sql<boolean>`xmax = 0` })
-  );
+        endingTold: sql`${payMethods.endingTold} and ${payMethods.expires} is not distinct from excluded.expires`,
+      },
+    })
+    // A row that was there before has been changed by this transaction.
+    .returning({ isNew: sql<boolean>`xmax = 0` });
   if (Array.some(added, Struct.get("isNew"))) yield* auditAccount({ _tag: "PayMethodKept", label });
 });
 

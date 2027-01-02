@@ -61,61 +61,59 @@ export const MovedSuspensions = Html.component({
         entries: [],
         next: null,
       }));
-      return (
-        h.div
-          .class("card")
-          // Most drafts leave the suspensions as they are.
-          .attr("hidden", Array.isReadonlyArrayEmpty(entries) ? "" : undefined)
-          .children(
-            Part(
-              h,
-              { title: own.moved },
-              Table(h, words, {
-                rows: entries,
-                empty: { add: null },
-                key: ({ id }) => id,
-                columns: [
-                  { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
-                  { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                  {
-                    name: own.lanes.services,
-                    cell: ({ services }) =>
-                      words.format.list(Array.map(services, (service) => serviceTitle(words, texts, service))),
-                  },
-                  {
-                    name: own.oldDay,
-                    isNumber: true,
-                    cell: ({ now }) => (now === null ? setup.never : Day(h, words, now)),
-                  },
-                  {
-                    name: own.newDay,
-                    isNumber: true,
-                    cell: ({ drafted }) => h.strong(drafted === null ? setup.never : Day(h, words, drafted)),
-                  },
-                ],
-              }),
-              (Array.isReadonlyArrayNonEmpty(model) || next !== null) &&
-                h.nav
-                  .class("pager")
-                  .attr("aria-label", common.pages.label)
-                  .children(
-                    IconButton(h, {
-                      label: common.pages.previous,
-                      icon: "left",
-                      isOff: Array.isReadonlyArrayEmpty(model),
-                      onPress: Message.Back(),
-                    }),
-                    next === null
-                      ? IconButton(h, { label: common.pages.next, icon: "right", isOff: true })
-                      : IconButton(h, {
-                          label: common.pages.next,
-                          icon: "right",
-                          onPress: Message.Onward({ after: next }),
-                        }),
-                  ),
-            ),
-          )
-      );
+      return h.div
+        .class("card")
+        // Most drafts leave the suspensions as they are.
+        .attr("hidden", Array.isReadonlyArrayEmpty(entries) ? "" : undefined)
+        .children(
+          Part(
+            h,
+            { title: own.moved },
+            Table(h, words, {
+              rows: entries,
+              empty: { add: null },
+              key: ({ id }) => id,
+              columns: [
+                { name: titles.Invoice, cell: (invoice) => InvoiceNumber(h, words, visit, invoice) },
+                { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
+                {
+                  name: own.lanes.services,
+                  cell: ({ services }) =>
+                    words.format.list(Array.map(services, (service) => serviceTitle(words, texts, service))),
+                },
+                {
+                  name: own.oldDay,
+                  isNumber: true,
+                  cell: ({ now }) => (now === null ? setup.never : Day(h, words, now)),
+                },
+                {
+                  name: own.newDay,
+                  isNumber: true,
+                  cell: ({ drafted }) => h.strong(drafted === null ? setup.never : Day(h, words, drafted)),
+                },
+              ],
+            }),
+            (Array.isReadonlyArrayNonEmpty(model) || next !== null) &&
+              h.nav
+                .class("pager")
+                .attr("aria-label", common.pages.label)
+                .children(
+                  IconButton(h, {
+                    label: common.pages.previous,
+                    icon: "left",
+                    isOff: Array.isReadonlyArrayEmpty(model),
+                    onPress: Message.Back(),
+                  }),
+                  next === null
+                    ? IconButton(h, { label: common.pages.next, icon: "right", isOff: true })
+                    : IconButton(h, {
+                        label: common.pages.next,
+                        icon: "right",
+                        onPress: Message.Onward({ after: next }),
+                      }),
+                ),
+          ),
+        );
     },
   })
   .pipe(Component.provide([ListMovedSuspensions.layer]));

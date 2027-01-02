@@ -103,20 +103,14 @@ const waiting = Effect.fnUntraced(function* (userId: UserId, places: ReadonlyArr
   const { today } = yield* Office;
   return {
     services: byCustomer(
-      yield* (
-        read
-          .select({ customerId: services.customerId, count: count() })
-          .from(services)
-          // An add-on is no service of its own, and does not stand in the list of them either.
-          .where(
-            and(
-              yield* areSeen(places),
-              isNull(services.parentId),
-              inArray(services.status, OpenServiceStatus.literals),
-            ),
-          )
-          .groupBy(services.customerId)
-      ),
+      yield* read
+        .select({ customerId: services.customerId, count: count() })
+        .from(services)
+        // An add-on is no service of its own, and does not stand in the list of them either.
+        .where(
+          and(yield* areSeen(places), isNull(services.parentId), inArray(services.status, OpenServiceStatus.literals)),
+        )
+        .groupBy(services.customerId),
     ),
     invoices: byCustomer(
       yield* read

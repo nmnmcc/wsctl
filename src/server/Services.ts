@@ -900,14 +900,12 @@ export const ended = Effect.fn("Services.ended")(function* (
   const { today } = yield* Office;
   const { cancelRequests } = tables;
   yield* unbill([service]);
-  const closed = yield* (
-    writer
-      .update(cancelRequests)
-      // It can have ended before the day that was asked for.
-      .set({ done: true, endsOn: sql`least(${cancelRequests.endsOn}, ${today}::date)` })
-      .where(and(eq(cancelRequests.serviceId, service.id), eq(cancelRequests.done, false)))
-      .returning({ cause: cancelRequests.cause })
-  );
+  const closed = yield* writer
+    .update(cancelRequests)
+    // It can have ended before the day that was asked for.
+    .set({ done: true, endsOn: sql`least(${cancelRequests.endsOn}, ${today}::date)` })
+    .where(and(eq(cancelRequests.serviceId, service.id), eq(cancelRequests.done, false)))
+    .returning({ cause: cancelRequests.cause });
   const isWished = Array.some(closed, ({ cause }) => cause === "wish" || cause === "contract_withdrawn");
   const status = isWished || service.status === "pending" ? "cancelled" : "terminated";
   // What never ran has no day on which it stopped.

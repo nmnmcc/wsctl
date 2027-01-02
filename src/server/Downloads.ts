@@ -180,15 +180,13 @@ const servicesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<DownloadId>) 
   const { read } = yield* Database;
   if (!(yield* permitted)("services")) return () => null;
   const { downloadId, productId } = downloadProducts;
-  const found = yield* (
-    read
-      // Whoever has it by the service and by its add-on has it once.
-      .select({ id: downloadId, many: countDistinct(sql`coalesce(${services.parentId}, ${services.id})`) })
-      .from(downloadProducts)
-      .innerJoin(services, eq(services.productId, productId))
-      .where(and(inArray(downloadId, ids), yield* isGiving))
-      .groupBy(downloadId)
-  );
+  const found = yield* read
+    // Whoever has it by the service and by its add-on has it once.
+    .select({ id: downloadId, many: countDistinct(sql`coalesce(${services.parentId}, ${services.id})`) })
+    .from(downloadProducts)
+    .innerJoin(services, eq(services.productId, productId))
+    .where(and(inArray(downloadId, ids), yield* isGiving))
+    .groupBy(downloadId);
   return (id: DownloadId) =>
     Option.match(
       Array.findFirst(found, (row) => row.id === id),

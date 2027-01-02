@@ -2,7 +2,7 @@
  * Texts with the marks of Markdown. They are read into a tree, and only that
  * is ever drawn. HTML in them stays the text that it is.
  */
-import { Array, Equal, Match, Number, Option, pipe, Schema, String } from "effect";
+import { Array, Match, Option, pipe, Schema, String } from "effect";
 import type { Markdown } from "effect/ui/html";
 import { parseMarkdownLenient } from "effect/ui/html/MarkdownParser";
 
@@ -12,9 +12,12 @@ import { unfolded } from "./Text.ts";
 /** The line in an article in whose place readers find the settings for their mailbox. */
 export const mailSettings = "::MailSettings";
 
+/** Every block and item says where in the text it stands if `positions` asks for it. */
+const documentOf = (text: string, positions: boolean): Markdown.Document =>
+  parseMarkdownLenient(text, { islands: { MailSettings: Schema.Struct({}) }, inlineIslands: {}, positions }).document;
+
 /** Reads a text. What is no Markdown, or leads to where no page is, stays as it stands. */
-export const read = (text: string): Markdown.Document =>
-  parseMarkdownLenient(text, { islands: { MailSettings: Schema.Struct({}) }, inlineIslands: {} }).document;
+export const read = (text: string): Markdown.Document => documentOf(text, false);
 
 type Leaf = Exclude<Markdown.Inline, { readonly content: unknown }>;
 
@@ -249,9 +252,6 @@ export const boxOf = ({ blocks: [first], checked }: Markdown.ListItem): Box => (
  */
 export const boxesOf = (text: string): ReadonlyArray<Box> => Array.map(boxedIn(read(text).blocks), boxOf);
 
-/** What may be a box: `[ ]` or `[x]` where an item of a list begins. In code it is none. */
-const boxed = /^([ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[[ x]\](?=[ \t]+\S)/i;
-
 /**
  * A text in which one of its boxes is ticked, or is not any more. Nothing if something else stands beside that box.
  *
@@ -270,33 +270,17 @@ const boxed = /^([ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[[ x]\](?=[ \t]+\S)/i;
  * );
  * ```
  */
-export const ticked = (
-  text: string,
-  { box, isTicked, title }: Box & { readonly box: number },
-): Option.Option<string> => {
-  const lines = String.split("\n")(text);
-  // What reads the text does not tell where in it a box is, so it reads the text with a number in every line that may have one.
-  const numbered = Array.join(
-    Array.map(lines, (line, at) => String.replace(boxed, `$1[ ] ${at} `)(line)),
-    "\n",
+export const ticked = (text: string, { box, isTicked, title }: Box & { readonly box: number }): Option.Option<string> =>
+  pipe(
+    Array.get(boxedIn(documentOf(text, true).blocks), box),
+    Option.filter((item) => boxOf(item).title === title),
+    Option.flatMapNullishOr(({ position }) => position?.start.offset),
+    Option.map((at) => {
+      // The first thing in brackets after the mark of an item is its box.
+      const item = String.replace(/\[[\sx]\]/i, isTicked ? "[x]" : "[ ]")(String.slice(at)(text));
+      return `${String.slice(0, at)(text)}${item}`;
+    }),
   );
-  const boxes = boxesOf(text);
-  return pipe(
-    Array.get(boxes, box),
-    Option.filter((found) => found.title === title),
-    Option.andThen(() => Array.get(boxesOf(numbered), box)),
-    Option.andThen((found) => Number.parse(Array.headNonEmpty(String.split(" ")(found.title)))),
-    Option.andThen((at) => Array.modify(lines, at, String.replace(boxed, `$1[${isTicked ? "x" : " "}]`))),
-    Option.map(Array.join("\n")),
-    // Only this box may be another one after that.
-    Option.filter((next) =>
-      Equal.equals(
-        boxesOf(next),
-        Array.map(boxes, (one, at) => (at === box ? { title, isTicked } : one)),
-      ),
-    ),
-  );
-};
 
 /** The beginning of a text in one line. */
 export const lineOf = (text: string, longest: number): string => {

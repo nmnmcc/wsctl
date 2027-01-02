@@ -156,29 +156,27 @@ const news = Effect.fnUntraced(function* ({ at, since }: Told) {
       from ${projectWatchers} where ${eq(projectWatchers.adminId, adminId)}
   ) as watched`;
   const isCustomer = sql`watched.about ->> '_tag' = 'Customer'`;
-  const found = yield* (
-    read
-      .select({ id: activities.id, about: sql`watched.about`.mapWith(todos.about) })
-      .from(activities)
-      .innerJoin(
-        watched,
-        sql`${activities.names} ? (watched.about ->> 'id')
+  const found = yield* read
+    .select({ id: activities.id, about: sql`watched.about`.mapWith(todos.about) })
+    .from(activities)
+    .innerJoin(
+      watched,
+      sql`${activities.names} ? (watched.about ->> 'id')
         or ${isCustomer} and ${activities.customerId} = (watched.about ->> 'id')::uuid`,
-      )
-      .where(
-        and(
-          gt(activities.createdAt, since),
-          sql`${activities.createdAt} > watched.since`,
-          not(Support.isOwnDoing(colleague, activities)),
-          sql`not exists (select from ${givings}
+    )
+    .where(
+      and(
+        gt(activities.createdAt, since),
+        sql`${activities.createdAt} > watched.since`,
+        not(Support.isOwnDoing(colleague, activities)),
+        sql`not exists (select from ${givings}
             where ${givings.activityId} = ${activities.id} and ${givings.adminId} = ${adminId})`,
-          seen(activities.activity),
-        ),
-      )
-      // Whoever watches a customer and something that they have is told of that, and not twice.
-      .orderBy(desc(activities.id), asc(isCustomer))
-      .limit(most)
-  );
+        seen(activities.activity),
+      ),
+    )
+    // Whoever watches a customer and something that they have is told of that, and not twice.
+    .orderBy(desc(activities.id), asc(isCustomer))
+    .limit(most);
   const once = Array.dedupeWith(found, (one, other) => one.id === other.id);
   const records = yield* Search.shownAll(Array.flatMap(once, ({ about }) => (about === null ? [] : [about])));
   const entries = yield* Logs.some(Array.map(once, Struct.get("id")));

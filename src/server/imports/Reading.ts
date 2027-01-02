@@ -132,10 +132,6 @@ const decoded = Option.liftThrowable((bytes: Uint8Array) => utf8.decode(bytes));
 const textOf = (bytes: Uint8Array): Option.Option<string> =>
   Option.filter(decoded(bytes), (text) => !String.includes("\0")(text));
 
-/** How many lines a record takes: a quoted field may have several of its own. */
-const height = (cells: ReadonlyArray<string>): number =>
-  Array.reduce(cells, 1, (lines, cell) => lines + String.split(cell, /\r\n|\r|\n/).length - 1);
-
 /** What the plan says of a file or a column. A name that nothing has says nothing. */
 const saidOf = <A>(said: Readonly<Record<string, Readonly<Record<string, A>>>>, name: string) =>
   Record.get(said, name).pipe(Option.getOrElse((): Readonly<Record<string, A>> => ({})));
@@ -146,14 +142,13 @@ const sheetOf = Effect.fnUntraced(function* (file: ImportFile, bytes: Uint8Array
   const unread = Option.getOrElse(Record.get(plan.unread, file), () => []);
   const text = textOf(bytes);
   if (Option.isNone(text)) return broken(file, 1, { _tag: "NotUtf8" });
-  const records = yield* Stream.succeed(text.value).pipe(
-    Stream.pipeThroughChannel(Csv.decodeString({ delimiter: delimiterOf(text.value), ignoreEmptyLines: false })),
+  const records = yield* Stream.succeed(bytes).pipe(
+    Stream.pipeThroughChannel(Csv.decodeWithPosition({ delimiter: delimiterOf(text.value), ignoreEmptyLines: true })),
     Stream.runCollect,
     Effect.result,
   );
   if (Result.isFailure(records)) return broken(file, records.failure.line, { _tag: "Unreadable" });
-  const [, numbered] = Array.mapAccum(records.success, 1, (line, cells) => [line + height(cells), { line, cells }]);
-  const filled = Array.filter(numbered, ({ cells }) => Array.some(cells, String.isNonEmpty));
+  const filled = Array.filter(records.success, ({ cells }) => Array.some(cells, String.isNonEmpty));
   if (!Array.isReadonlyArrayNonEmpty(filled)) return broken(file, 1, { _tag: "Unreadable" });
   const [headings, ...rows] = filled;
 

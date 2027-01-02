@@ -56,6 +56,14 @@ describe("The boxes of a text", () => {
     );
   });
 
+  it("are ticked on the line after their mark, and beside others in their own title", () => {
+    const title = "See [ ] there";
+    assert.deepStrictEqual(
+      ticked(`- No box\n-\n  [ ] ${title}`, { box: 0, title, isTicked: true }),
+      Option.some(`- No box\n-\n  [x] ${title}`),
+    );
+  });
+
   it("are left alone if something else stands there by now", () => {
     assert.deepStrictEqual(ticked(text, { box: 0, title: "Both", isTicked: true }), Option.none());
     assert.deepStrictEqual(ticked(text, { box: 4, title: "Only code", isTicked: true }), Option.none());

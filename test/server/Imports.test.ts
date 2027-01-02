@@ -1058,6 +1058,11 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       });
       const wrong = yield* Imports.perform({ customers, services }, how, inEarnest);
       assert.deepEqual(problems(wrong), [["customers:2 name", "Field"]]);
+      // A name on two lines, and a line with nothing, count as what they are.
+      assert.deepEqual(
+        Array.map(wrong.entries, ({ line }) => line),
+        [2, 5, 2],
+      );
       assert.deepEqual(wrong.ignored, [{ file: "customers", column: "Kind" }]);
 
       const oneLine = bytes(

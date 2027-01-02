@@ -181,14 +181,12 @@ export const list = Effect.fn("Promotions.list")(function* (filter: PromotionFil
 /** How many promotions match in each part of the list. */
 export const counts = Effect.fn("Promotions.counts")(function* (filter: PromotionCountsFilter) {
   const { read } = yield* Database;
-  const found = yield* (
-    read
-      .select({ standing: yield* standingNow, count: count() })
-      .from(promotions)
-      .where(yield* meant(filter))
-      // The first of what is selected, as the database takes the same expression with other parameters for another one.
-      .groupBy(sql`1`)
-  );
+  const found = yield* read
+    .select({ standing: yield* standingNow, count: count() })
+    .from(promotions)
+    .where(yield* meant(filter))
+    // The first of what is selected, as the database takes the same expression with other parameters for another one.
+    .groupBy(sql`1`);
   const inState = (state?: PromotionState) =>
     Array.reduce(found, 0, (sum, one) =>
       state === undefined || partOf[one.standing] === state ? sum + one.count : sum,
