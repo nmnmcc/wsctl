@@ -75,6 +75,10 @@ const callers = Effect.gen(function* () {
 /** As many entries as are compared. */
 const several = 3;
 
+/** Which entry it is. What it says may change while a list is read, as what the daily work has done so far does. */
+const nameOf = (entry: Schema.Json) =>
+  Option.match(Schema.decodeUnknownOption(Named)(entry), { onNone: () => entry, onSome: Struct.get("id") });
+
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The lists of the API", (it) => {
   it.effect(
     "are as long as a program asks, and leave nothing out between two parts",
@@ -87,14 +91,21 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The lists 
             const address = yield* Effect.flatMap(placeOf(by, path), Effect.fromOption);
             const part = (query: string) =>
               Effect.flatMap(answered(by, `${address}?${query}`, Part), Effect.fromOption);
-            const whole = yield* part(`limit=${several}`);
+            const whole = Array.map((yield* part(`limit=${several}`)).entries, nameOf);
             const walked = yield* Stream.paginate({}, ({ before }: { readonly before?: string | number }) =>
               Effect.map(
                 part(`limit=1${before === undefined ? "" : `&before=${encodeURIComponent(before)}`}`),
                 Client.part,
               ),
-            ).pipe(Stream.take(several), Stream.runCollect, Effect.option);
-            return { path, whole: whole.entries, walked: Option.getOrNull(walked) };
+            ).pipe(
+              Stream.map(nameOf),
+              // What has come since then stands before the first of them.
+              Stream.dropWhile((name) => !Equal.equals(name, whole[0])),
+              Stream.take(several),
+              Stream.runCollect,
+              Effect.option,
+            );
+            return { path, whole, walked: Option.getOrNull(walked) };
           }).pipe(Effect.option),
         );
         // A list of what the sample has not cannot be asked for.

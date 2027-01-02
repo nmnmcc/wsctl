@@ -236,21 +236,29 @@ const again = () => queueMicrotask(again);
 setTimeout(again, 300);
 </script>`;
 
+/** What is told of an endless page if its test fails. */
+const toldOf = Effect.fnUntraced(function* (options: Parameters<typeof opened>[1]) {
+  const told = Array.empty<unknown>();
+  const listening = Logger.make<unknown, void>(({ message }) => void told.push(message));
+  yield* Effect.gen(function* () {
+    const page = yield* opened(yield* visitor(yield* browsers, {}), options);
+    yield* asked(() => page.setContent(endless));
+    yield* Effect.sleep("1 second");
+    return yield* Effect.fail("The test found something wrong.");
+  }).pipe(Effect.scoped, Effect.ignore, Effect.provideService(Logger.CurrentLoggers, new Set([listening])));
+  return Array.join(Array.map(told, globalThis.String), "\n");
+});
+
 describe("What is told of a page whose test fails", () => {
   it.live("names the script that keeps it from answering", () =>
     Effect.gen(function* () {
-      const told = Array.empty<unknown>();
-      const listening = Logger.make<unknown, void>(({ message }) => void told.push(message));
-      yield* Effect.gen(function* () {
-        const page = yield* opened(yield* visitor(yield* browsers, {}));
-        yield* asked(() => page.setContent(endless));
-        yield* Effect.sleep("1 second");
-        return yield* Effect.fail("The test found something wrong.");
-      }).pipe(Effect.scoped, Effect.ignore, Effect.provideService(Logger.CurrentLoggers, new Set([listening])));
-      assert.include(
-        Array.join(Array.map(told, globalThis.String), "\n"),
-        "const again = () => queueMicrotask(again);",
-      );
+      assert.include(yield* toldOf({}), "const again = () => queueMicrotask(again);");
+    }),
+  );
+
+  it.live("says what its browser does if it has no debugger, as a window for many pages", () =>
+    Effect.gen(function* () {
+      assert.match(yield* toldOf({ isForMany: true }), /worked in the last second: .*renderer for \d\.\d s/u);
     }),
   );
 });

@@ -2820,8 +2820,9 @@ layer(services, {
       const home = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       yield* signIn(home, url, "customer", lena);
       const own = yield* opened(home);
-      yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => own.goto(at(`/services/${id}`)));
       // The page of a service leads on to that of its website.
+      yield* asked(() => own.waitForURL("**/sites/*"));
       yield* asked(() => own.getByText("Too many mails").first().waitFor());
       const said = yield* asked(() => own.locator("main").innerText());
       assert.include(said, "2099");
@@ -3094,9 +3095,14 @@ layer(services, {
       const home = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       yield* signIn(home, url, "customer", lena);
       const own = yield* opened(home);
-      yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
-      yield* asked(() => own.getByText("Der Server wird abgeschaltet").first().waitFor());
+      const { promise: isAsked, resolve: answer } = Promise.withResolvers<void>();
+      yield* asked(() => own.route("**/api/sites/*", (route) => isAsked.then(() => route.continue())));
+      yield* asked(() => own.goto(at(`/services/${id}`)));
+      // It has come to the address of its domain, and nobody waits there for what was before them already.
+      yield* asked(() => own.waitForURL("**/sites/*"));
       const said = yield* asked(() => own.locator("main").innerText());
+      answer();
+      assert.include(said, "Der Server wird abgeschaltet");
       assert.include(said, "2099");
       // Why it was decided is for staff, and only they can take it back.
       assert.notInclude(said, "Nicht mehr angeboten");
