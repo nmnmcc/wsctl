@@ -313,7 +313,7 @@ Ordering a move and deleting the old account ask for the password again, and the
 
 ### CyberPanel
 
-In CyberPanel, give an administrator **API access** under **Users → API Access**, and no two-step sign-in, as wsctl signs in with the
+In CyberPanel, give an administrator **API access** under **API Access** in **Users**, and no two-step sign-in, as wsctl signs in with the
 username and the password of that administrator for everything that it does.
 
 Each service is a user of its own with one website, with the username from wsctl and the email address of the customer.
@@ -410,7 +410,7 @@ wsctl cannot sign the customer in to HestiaCP: it has no documented way.
 
 ### KeyHelp
 
-The API of KeyHelp is off at first. Switch it on in the admin area under **Configuration → API**, make a key there, and let
+The API of KeyHelp is off at first. Switch it on in the admin area under **API** in **Configuration**, make a key there, and let
 it in from the address of wsctl's server only. The key is all that wsctl needs.
 
 Each service is a user of its own, with the username from wsctl and the email address and the name of the customer. Its domain is a
@@ -432,7 +432,7 @@ This was written from the documentation of version 2 of the API, and never tried
 
 ### ISPConfig
 
-In ISPConfig, add a remote user under **System → Remote Users**, and let it in from the address of wsctl's server only. It needs the
+In ISPConfig, add a remote user under **Remote Users** in **System**, and let it in from the address of wsctl's server only. It needs the
 functions for clients, websites, databases, FTP users, cron, mail domains, mail users, mail forwards, catch-all addresses, DNS zones
 and records, servers and quotas. Its name and its password are what wsctl signs in with.
 
@@ -441,7 +441,7 @@ with the language where ISPConfig has it. wsctl adds the website of the domain o
 domain on the default mail server. The website has the space and the traffic of the client template, and PHP by FPM where the
 template allows that.
 
-- **Client template** is the name of a main template under **Client → Limit Templates**. It holds all limits of a client, so an option
+- **Client template** is the name of a main template under **Limit Templates** in **Client**. It holds all limits of a client, so an option
   can only choose another template.
 - wsctl adds a DNS zone by the template of ISPConfig with the ID 1, if the server in wsctl has an IP address and two name servers,
   and the client template allows zones.

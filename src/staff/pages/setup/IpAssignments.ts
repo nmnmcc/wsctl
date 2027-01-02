@@ -64,7 +64,7 @@ export const IpAssignments = Html.component({
           Table(h, words, {
             rows: found.entries,
             key: ({ id }) => id,
-            empty: { text: isRange ? own.none : own.notIn, add: null },
+            empty: { text: isRange ? words.messages.common.nothing : own.notIn, add: null },
             columns: [
               ...(isRange ? [{ name: own.any, cell: ({ ip }: { readonly ip: string }) => ip }] : []),
               { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
