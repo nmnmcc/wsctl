@@ -77,6 +77,10 @@ const Everything = Component.provide(
           }),
           Button(h, { key: "line", props: { subject: null, label: "Cancel request", look: "text" } }),
           Button(h, { key: "codes", props: { subject: null, label: "Email codes", isOn: true } }),
+          Button(h, {
+            key: "plugin",
+            props: { subject: null, label: "Stripe", isOn: true, doubt: { question: "Turn off Stripe" } },
+          }),
           ...Array.map([true, false], (isOn) =>
             Renewal(h, {
               key: `${isOn}`,
@@ -102,7 +106,10 @@ const Everything = Component.provide(
             },
           }),
           calling("alone"),
-          Page(h, { props: { title: "Settings" }, view: () => calling("page") }),
+          Page(h, {
+            props: { title: "Settings" },
+            view: () => h.div(calling("page"), Button(h, { props: { subject: null, label: "Try" } })),
+          }),
           Front(h, { props: { name: "do", title: h.props.title }, slots: { form: calling("front") } }),
           Read(h, {}),
         ),
@@ -135,6 +142,9 @@ layer(services, { buildPerTest: true })("What somebody has asked for", (test) =>
       yield* play.expect(read).toHaveText("Remove Mara Weber?, null");
       yield* play.click(button("Lock"));
       yield* play.expect(read).toHaveText("Lock, Work laptop");
+      // What does not say itself what it is about is about the page.
+      yield* play.click(button("Try"));
+      yield* play.expect(read).toHaveText("Try, Settings");
       yield* play.click(button("Call page"));
       yield* play.expect(read).toHaveText("Settings, page");
       yield* play.click(button("Call alone"));
@@ -151,6 +161,15 @@ layer(services, { buildPerTest: true })("What somebody has asked for", (test) =>
       yield* play.expect(read).toHaveText("„Transfer lock“ einschalten, example.org");
       yield* play.click(HtmlLocator.role("switch", { name: "Email codes" }));
       yield* play.expect(read).toHaveText("„Email codes“ ausschalten, null");
+    }),
+  );
+
+  test.effect("is asked about with what the button does, and not with the name of what it switches", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Everything, { title: null });
+      yield* play.click(HtmlLocator.role("switch", { name: "Stripe" }));
+      yield* play.click(Locator.inside(HtmlLocator.role("alertdialog"), button("Ausschalten")));
+      yield* play.expect(read).toHaveText("Turn off Stripe, null");
     }),
   );
 

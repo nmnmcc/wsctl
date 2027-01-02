@@ -190,7 +190,7 @@ layer(services, {
       yield* asked(() => page.locator("main .head").getByRole("button").last().click());
       yield* asked(() => entryIn(page, "Edit subject").click());
       const subject = page.getByRole("textbox", { name: "Subject" });
-      const question = page.getByRole("alertdialog", { name: "Discard changes" });
+      const question = page.getByRole("alertdialog", { name: "Unsaved changes" });
       yield* asked(() => subject.fill("Another subject"));
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
@@ -211,6 +211,35 @@ layer(services, {
       yield* asked(() => later.goto(page.url(), { waitUntil: "networkidle" }));
       const same = later.getByRole("region", { name: "Write" }).getByRole("textbox");
       assert.strictEqual(yield* asked(() => same.inputValue()), "Not done yet, but soon");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say what is not saved yet to whoever leaves it, and save it if they want that", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const question = page.getByRole("alertdialog", { name: "Unsaved changes" });
+      yield* asked(() => page.goto(at("/admin/ip-ranges?edit=new"), { waitUntil: "networkidle" }));
+      const form = page.getByRole("dialog", { name: "New IP range" });
+      yield* asked(() => form.getByLabel("Name").fill("Rack 9"));
+      yield* asked(() => form.getByLabel("Network").fill("198.51.100.0/24"));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => question.getByText("Name and Network", { exact: true }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      // What is missing is said in the form, and nobody is led away from that.
+      yield* asked(() => question.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => question.waitFor({ state: "detached" }));
+      const gateway = form.getByLabel("Gateway");
+      yield* asked(() => form.locator("[aria-invalid=true]").first().waitFor());
+      yield* asked(() => gateway.fill("198.51.100.1"));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => question.getByText("Name, Network, and Gateway", { exact: true }).waitFor());
+      yield* asked(() => question.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: "Rack 9" }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -3009,7 +3038,7 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.keyboard.press("Escape"));
-      const question = page.getByRole("alertdialog", { name: "Discard changes" });
+      const question = page.getByRole("alertdialog", { name: "Unsaved changes" });
       yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
       yield* asked(() => form.waitFor({ state: "detached" }));
 

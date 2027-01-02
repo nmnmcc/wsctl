@@ -1,5 +1,6 @@
 /** What cannot be taken back is asked for once more before. */
 import { Schema, String } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Button } from "./Button.ts";
@@ -20,7 +21,7 @@ export const wayBack = ({ back, cancel }: Wording["messages"]["common"], label: 
   String.includes(cancel)(label) ? back : cancel;
 
 /** The question in front of the page. The focus is on the way back, as someone who presses twice should lose nothing. */
-export const Doubting = <M>(
+export const Doubting = <M, Others extends View.Children<M>>(
   h: Html.H<M>,
   words: Pick<Wording, "messages">,
   {
@@ -40,6 +41,8 @@ export const Doubting = <M>(
     readonly onClosed: M;
     readonly onConfirmed: M;
   },
+  /** What else can be done instead. It comes first. */
+  ...others: Others
 ) =>
   Dialog(
     h,
@@ -47,6 +50,7 @@ export const Doubting = <M>(
     { title: question, isOpen, isQuestion: true, onClosed },
     consequence !== undefined && h.p(consequence),
     h.div.class("finish").children(
+      ...others,
       Button(h, { label, look: isBad ? "bad" : "main", onPress: onConfirmed }),
       // While it is closed it asks for nothing, or the page that somebody comes to would not get the focus.
       Button(h, { label: wayBack(words.messages.common, label), onPress: onClosed }).attr(

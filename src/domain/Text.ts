@@ -150,17 +150,27 @@ export const slugOf = (name: string): string =>
 
 const isOnWeb = (text: string): boolean => /^https?:\/\//i.test(text) && URL.canParse(text);
 
+/**
+ * An address as people write it, which is often without what a browser puts in front: `example.com/help` is a page just as
+ * well. What looks like something else, such as half a name or an address for mail, stays as it is.
+ */
+export const wholeAddress = (text: string): string =>
+  /^[^\s/?#:@]+\.[^\s/?#:@]+(?::\d+)?(?:[/?#]\S*)?$/u.test(String.trim(text)) ? `https://${String.trim(text)}` : text;
+
 /** The address of a page that people follow. Only the web is meant, as an address can also hold a script. */
 export const WebAddress = Schema.String.check(Schema.makeFilter(isOnWeb, expects("web_address"))).pipe(
   Schema.decodeTo(Schema.URLFromString),
 );
+
+/** Whether an address is the path of a page here. With two slashes it would be that of another site. */
+export const isPageHere = (text: string): boolean => /^\/(?![/\\])[^\s\\]*$/u.test(text);
 
 /**
  * A page that the operator leads to: one anywhere on the web, or one of the pages here for customers by its path, such as
  * `/help/terms`, which everybody reads in their own language.
  */
 export const PageAddress = Schema.String.check(
-  Schema.makeFilter((text) => isOnWeb(text) || /^\/(?![/\\])[^\s\\]*$/u.test(text), expects("page_address")),
+  Schema.makeFilter((text) => isOnWeb(text) || isPageHere(text), expects("page_address")),
 );
 
 /** What something of a plugin leads to: a page of wsctl by its path, or an address of the web over HTTPS, and nothing else. */
