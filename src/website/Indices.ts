@@ -84,6 +84,11 @@ export const indices = (pages: ReadonlyArray<Page>): ReadonlyArray<Page> => [
           link(fileAt("AGENTS.md"), text("the rules of the code")),
           text("."),
         ),
+        paragraph(
+          text("A type that would fill more than a screen is shown without what is deep in it, where "),
+          name("/* … */"),
+          text(" stands. The source below it has all of it."),
+        ),
         ...listed(pages, "modules", ["Module", "What it is"]),
       ],
     },

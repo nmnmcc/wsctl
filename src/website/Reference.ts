@@ -25,6 +25,7 @@ import { chaptersOf } from "#domain/Markdown";
 import { catalogs } from "#localization/Catalogs";
 import { hooks } from "#localization/catalogs/en/staff/hooks";
 import { permissions } from "#localization/catalogs/en/staff/permissions";
+import type { RulesOf } from "#server/http/CallRules";
 import { accessOf, dictionary, nounOf, phraseOf, summaryOf, takesKey, versionFor } from "#server/http/Contract";
 import { exampleOf, singular } from "#server/http/Examples";
 import { remarks } from "#server/http/Remarks";
@@ -34,7 +35,6 @@ import * as Notation from "./Notation.ts";
 import type { Page } from "./Page.ts";
 import { site } from "./Project.ts";
 import { saidIn } from "./Reading.ts";
-import { rules } from "./Rules.ts";
 
 /** Where the pages are. The guide to the API is one level above. */
 const root = "docs/api/reference/";
@@ -173,10 +173,9 @@ const calledBy = (call: string, endpoint: HttpApiEndpoint.Top, annotations: Cont
 };
 
 /** All that can be called, in the order of the contract. */
-const endpoints = Effect.gen(function* () {
+const endpoints = Effect.fnUntraced(function* (rulesOf: RulesOf) {
   const said = yield* remarks;
   const typeOf = Notation.of(yield* dictionary);
-  const rulesOf = yield* rules;
   const found = Array.empty<Result.Result<Endpoint, MarkdownParser.ParseError>>();
   HttpApi.reflect(Api, {
     onGroup: Function.constVoid,
@@ -359,21 +358,19 @@ const events = Effect.map(dictionary, (known): ReadonlyArray<Page> => {
   ];
 });
 
-export const reference = Effect.map(
-  Effect.all([endpoints, events]),
-  ([{ found, groups }, told]): ReadonlyArray<Page> => {
-    const pages = Array.map(Record.toEntries(Array.groupBy(found, ({ group }) => group)), ([group, members]) =>
-      pageOf(group, groups[group] ?? "", members),
-    );
-    return pipe(
-      [...pages, ...told],
-      Array.sortBy(
-        Order.mapInput(Order.flip(Order.String), ({ group }: Page) => group ?? ""),
-        Order.mapInput(Order.String, ({ title }: Page) => title),
-      ),
-    );
-  },
-);
+export const reference = Effect.fnUntraced(function* (rulesOf: RulesOf) {
+  const { found, groups } = yield* endpoints(rulesOf);
+  const pages = Array.map(Record.toEntries(Array.groupBy(found, ({ group }) => group)), ([group, members]) =>
+    pageOf(group, groups[group] ?? "", members),
+  );
+  return pipe(
+    [...pages, ...(yield* events)],
+    Array.sortBy(
+      Order.mapInput(Order.flip(Order.String), ({ group }: Page) => group ?? ""),
+      Order.mapInput(Order.String, ({ title }: Page) => title),
+    ),
+  );
+});
 
 /** What these pages have in them besides text. */
 const islands = {

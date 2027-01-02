@@ -6,6 +6,7 @@ import type { MailboxEdit, NewMailbox, SiteForward } from "#domain/SiteMail";
 import { Email } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Limits from "#server/Limits";
 import { operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as SiteMail from "#server/SiteMail";
@@ -237,6 +238,19 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
       const { trouble } = yield* World.Outside;
       yield* Ref.set(trouble, World.unreachable);
       assert.deepStrictEqual(yield* all, []);
+    }),
+  );
+
+  test.effect("counts a look for each of the services that are listed at once", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(customerId, productId);
+      yield* World.running(customerId, productId);
+      const all = World.asCustomer(customerId)(SiteMail.allMailboxes(customerId));
+      yield* Limits.allowLooks(customerId, 117);
+      assert.lengthOf(yield* all, 2);
+      assert.strictEqual((yield* Effect.flip(all))._tag, "TooMany");
     }),
   );
 });

@@ -524,6 +524,7 @@ export const contract = Effect.fnUntraced(function* (
       };
       const bodies = endpoint.payload.get(json)?.schemas ?? [];
       const about = singular(nounOf(group.identifier));
+      const rules = rulesOf(`${group.identifier}.${endpoint.identifier}`);
       const called = `${String.capitalize(group.identifier)}${String.capitalize(endpoint.identifier)}`;
       described.push({
         path,
@@ -568,7 +569,7 @@ export const contract = Effect.fnUntraced(function* (
               shown(
                 {
                   ...response,
-                  description: answered(status, response, rulesOf(`${group.identifier}.${endpoint.identifier}`)),
+                  description: answered(status, response, rules),
                   ...(response.content === undefined ? {} : { content: contentOf(response.content) }),
                   ...(method === "get" && status === "200" && isWhole(response) ? { headers: version } : {}),
                 },

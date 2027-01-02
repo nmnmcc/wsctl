@@ -1,5 +1,6 @@
 /** What panels, registrars and payment processors did not do, as whoever calls the API learns of it. */
 import { Effect, Schema, Struct } from "effect";
+import { HttpMethod, HttpServerRequest } from "effect/http";
 
 import { Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
@@ -26,10 +27,19 @@ export const summarized = <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>
     ),
   );
 
-const wishes = { limit: 60, window: "10 minutes" } as const;
+const changes = { limit: 60, window: "10 minutes" } as const;
 
-/** The customer who is signed in and wants something of a panel or a registrar, as often as people would want that. */
-export const wisher = own((id) => Effect.as(Limits.allow(["elsewhere", id], wishes), id));
+/**
+ * The customer who is signed in and wants something of a panel or a registrar, as often as people would want that. Whoever
+ * only looks takes nothing of what there is for changes, and still can when that is used up.
+ */
+export const wisher = own((id) =>
+  Effect.gen(function* () {
+    const { method } = yield* HttpServerRequest.HttpServerRequest;
+    yield* HttpMethod.hasBody(method) ? Limits.allow(["elsewhere", id], changes) : Limits.allowLooks(id);
+    return id;
+  }),
+);
 
 /** Changes of many domains at once, each of which asks a registrar up to a hundred times. */
 const manyWishes = { limit: 5, window: "10 minutes" } as const;

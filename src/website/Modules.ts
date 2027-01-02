@@ -87,8 +87,10 @@ export const tryOut = Effect.fn("Modules.tryOut")(function* (examples: ReadonlyA
     ({ code, name }) => fs.writeFileString(path.join(trials, name), code),
     { concurrency: "unbounded", discard: true },
   );
-  yield* run("pnpm", "exec", "tsc", "--project", trials);
-  yield* run("node", path.join(trials, "index.ts"));
+  yield* Effect.all([run("pnpm", "exec", "tsc", "--project", trials), run("node", path.join(trials, "index.ts"))], {
+    concurrency: "unbounded",
+    discard: true,
+  });
 });
 
 /** Has the source read, and answers with the page of each module and with all examples. */
