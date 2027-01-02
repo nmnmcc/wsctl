@@ -156,19 +156,18 @@ const ways: ReadonlyArray<(account: Listed, service: Kept) => boolean> = [
 /** Whether an account has the mark of another service. Whatever else it has in common with one, it is not that one's. */
 const isOfAnother = ({ mark = null }: Listed, { id }: Kept): boolean => mark !== null && mark !== id;
 
-interface Pairing {
+interface Pairs {
   readonly pairs: ReadonlyArray<readonly [Listed, Kept]>;
   readonly accounts: ReadonlyArray<Listed>;
   readonly services: ReadonlyArray<Kept>;
 }
 
-/** Each account with the service that has it, and what is left on either side. */
-export const pair = (accounts: ReadonlyArray<Listed>, services: ReadonlyArray<Kept>): Pairing =>
-  Array.reduce(ways, { pairs: [], accounts, services } satisfies Pairing, (before: Pairing, isSame) =>
+const paired = (accounts: ReadonlyArray<Listed>, services: ReadonlyArray<Kept>): Pairs =>
+  Array.reduce(ways, { pairs: [], accounts, services } satisfies Pairs, (before: Pairs, isSame) =>
     Array.reduce(
       before.accounts,
       { pairs: before.pairs, accounts: [], services: before.services },
-      (pairing: Pairing, account) =>
+      (pairing: Pairs, account) =>
         Option.match(
           Array.findFirst(pairing.services, (service) => isSame(account, service) && !isOfAnother(account, service)),
           {
@@ -182,6 +181,16 @@ export const pair = (accounts: ReadonlyArray<Listed>, services: ReadonlyArray<Ke
         ),
     ),
   );
+
+/**
+ * Each account with the service that has it, and what is left on either side. An account without a service that a reseller
+ * has made is only counted: resellers choose its name and its domain, so neither says that it is that of a service.
+ */
+export const pair = (accounts: ReadonlyArray<Listed>, services: ReadonlyArray<Kept>) => {
+  const { accounts: left, ...others } = paired(accounts, services);
+  const ours = Array.filter(left, ({ reseller }) => reseller === null);
+  return { ...others, accounts: ours, resold: left.length - ours.length };
+};
 
 /** What an account is called in lists. */
 const nameOf = (account: PanelAccount) => account.domain ?? calledOf(account);
@@ -265,13 +274,8 @@ const customersAt = Effect.fnUntraced(function* (addresses: ReadonlyArray<Email>
 const compare = Effect.fnUntraced(function* (records: Records, accounts: ReadonlyArray<Listed>) {
   const { read } = yield* Database;
   const { products, services } = records;
-  const pairing = pair(accounts, services);
-  const ours = pipe(
-    pairing.accounts,
-    Array.filter(({ reseller }) => reseller === null),
-    Array.sortWith(nameOf, String.Order),
-  );
-  const resold = pairing.accounts.length - ours.length;
+  const { resold, ...pairing } = pair(accounts, services);
+  const ours = Array.sortWith(pairing.accounts, nameOf, String.Order);
   const owned = Array.map(ours, (account) => ({ account, address: addressOf(records, account) }));
   const customers = yield* customersAt(Array.filter(Array.map(owned, Struct.get("address")), Predicate.isNotNull));
   const stray = Array.map(owned, ({ account, address }): StrayAccount => {
@@ -614,7 +618,7 @@ const enterAll = Effect.fnUntraced(function* (
   { customerId, due, groupId, invites, plans }: Takeover,
 ) {
   const { hasPlans, server, services } = records;
-  const stray = Array.filter(pair(accounts, services).accounts, ({ reseller }) => reseller === null);
+  const { accounts: stray } = pair(accounts, services);
   // An account is taken over with the plan under which staff saw it, unless it has changed since.
   const chosen = Array.flatMap(plans, (plan) =>
     Array.map(plan.accounts, (accountId) => ({
@@ -682,7 +686,7 @@ export const enterChosen = Effect.fn("Comparison.enterChosen")(function* (
   { isAligned, isMailed }: Pick<Entries, "isAligned" | "isMailed">,
 ) {
   return yield* anew(id, ({ server, services }, accounts) => {
-    const stray = Array.filter(pair(accounts, services).accounts, ({ reseller }) => reseller === null);
+    const { accounts: stray } = pair(accounts, services);
     return Effect.forEach(entries, ({ account: accountId, customerId, cycle, nextDue, price, productId }) =>
       Option.match(
         Array.findFirst(stray, (account) => account.id === accountId),

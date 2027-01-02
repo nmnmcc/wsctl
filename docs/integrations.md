@@ -559,7 +559,7 @@ For [snapshots](#snapshots-that-customers-make) it needs `VM.Snapshot` and `VM.S
 - If making a guest fails for good, look for one that was left behind.
 - To reinstall means to stop the guest and make it anew from the template, with the same ID and the same settings. A
   virtual machine is deleted and cloned again. What was on its disks is lost, and so are its snapshots.
-- To go back to a snapshot brings back what was set of the guest on that day as well. wsctl then gives it the processors, the memory and
+- To go back to a snapshot brings back what was set of the guest on that day as well. wsctl then gives it the processors, the memory, the network cards with their addresses and
   the [stopped connections](#connections-of-a-machine) that it had before. Customers see only the snapshots that they have
   made, whose names begin with `wsctl-`, and none of yours. The storage has to be one that can make snapshots, and ZFS goes back only to
   the latest one.
@@ -1045,7 +1045,7 @@ What to know at Proxmox VE:
 - A container has its addresses at once. A virtual machine hears of them from cloud-init when it starts the next time, so it needs
   **Use cloud-init**.
 - With a number under **IPv4 addresses**, a guest can send only from its own addresses. wsctl makes the lists `ipfilter-net0` and so on in the
-  firewall of the guest for that and switches that firewall on, which stops nothing else. This holds only while the firewall of the data
+  firewall of the guest for that and switches that firewall on. It also stops what comes from another MAC address than that of its card, and nothing else. This holds only while the firewall of the data
   center is on. Without a number under **IPv4 addresses**, nothing of that is set up, as an address from DHCP would be stopped too. A guest that had one from
   DHCP gets no further with it once the product has a number, so restart it after the change.
 - Each service gets single addresses, and no network of its own, also of IPv6.
