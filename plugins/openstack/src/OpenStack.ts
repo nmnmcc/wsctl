@@ -127,7 +127,8 @@ const Volume = Schema.Struct({
 const Screen = Schema.Struct({ remote_console: Schema.Struct({ url: Schema.URLFromString }) });
 
 /** What wsctl keeps of a machine. */
-const Kept = Schema.Struct({ id: Schema.String, region: Schema.String });
+const Id = Schema.String.check(Schema.isUUID());
+const Kept = Schema.Struct({ id: Id, region: Schema.String });
 
 const Choices = Schema.toCodecStringTree(Settings.mapFields(Struct.map(Schema.optionalKey)));
 
@@ -143,7 +144,7 @@ const settingsFor = Effect.fnUntraced(function* ({ options }: Panel.Account, set
     : { ...settings, ...choices };
 });
 
-const isId = Schema.is(Schema.String.check(Schema.isUUID()));
+const isId = Schema.is(Id);
 
 const { bodyJsonUnsafe, delete: del, get, post, put } = HttpClientRequest;
 
