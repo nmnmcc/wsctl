@@ -507,6 +507,7 @@ export const needsOfEvent = {
   SiteClosingPlanned: "logs",
   SiteClosingDropped: "logs",
   SiteOpened: "logs",
+  EventReported: "logs",
   ColleagueStays: "admins",
   ColleagueReturned: "admins",
   ColleagueArrived: "admins",
@@ -849,6 +850,8 @@ export const subjectsOf = (name: Activity["_tag"]) => {
     invoice: "invoiceId" in fields,
     service: "serviceId" in fields,
     domain: "domainId" in fields,
+    /** It has a subject or a name that somebody wrote. */
+    words: "ticketId" in fields || name === "EventReported",
     amount: Array.some(["amount", "fee", "total", "orderId", "invoiceId"], (field) => field in fields),
   };
 };
@@ -876,6 +879,10 @@ const says = (entries: ReadonlyArray<string>, text: string): boolean => {
   });
 };
 
+/** What somebody wrote of it in a line: the subject of a ticket, or how another program calls it. */
+const wordsOf = ({ activity, ticket }: Event): string =>
+  activity._tag === "EventReported" ? activity.name : (ticket?.subject ?? "");
+
 /**
  * Whether an event is one that a hook waits for. `worth` is its amount in the currency of the operator, and the event has
  * the contact data of its customer, whether the hook tells them or not.
@@ -890,9 +897,9 @@ export const fits = (conditions: HookConditions, event: Event, worth: Amount | n
   return (
     admits(conditions.groups, [customer?.group?.id]) &&
     admits(conditions.countries, [customer?.contact?.country]) &&
+    (!about.words || Array.isReadonlyArrayEmpty(conditions.words) || says(conditions.words, wordsOf(event))) &&
     (!about.ticket ||
       (admits(conditions.departments, [ticket?.department.id]) &&
-        (Array.isReadonlyArrayEmpty(conditions.words) || says(conditions.words, ticket?.subject ?? "")) &&
         admits(conditions.priorities, [ticket?.priority]) &&
         admits(conditions.ticketStatuses, [ticket?.status]))) &&
     (!(about.service || about.order) ||

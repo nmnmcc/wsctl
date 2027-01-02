@@ -41,6 +41,7 @@ export const logs: StaffTexts["logs"] = {
   by: "Fait par",
   person: "Personne",
   address: "Adresse IP",
+  more: "En savoir plus",
   kinds: {
     Activity: "Activité",
     Call: "Appel à un module",

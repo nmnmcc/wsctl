@@ -30,7 +30,7 @@ export const hooks: StaffTexts["hooks"] = {
   countries: "顧客の国・地域",
   findCountry: "国・地域を検索",
   departments: "お問い合わせの部署",
-  words: "件名に含まれる言葉",
+  words: "件名または名前に含まれる言葉",
   wordsHint: "複数ある場合はコンマで区切り",
   said: (word: string) => `「${word}」`,
   priorities: "お問い合わせの優先度",
@@ -546,6 +546,7 @@ export const hooks: StaffTexts["hooks"] = {
     BackupTaken: "バックアップのダウンロード",
     ImportDone: "他のシステムからのデータの引き継ぎ",
     WorkResumed: "復元後の処理の再開",
+    EventReported: "プログラムからのイベント報告",
     VersionChanged: "wsctl の更新",
   },
 };

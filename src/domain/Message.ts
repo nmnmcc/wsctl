@@ -567,6 +567,8 @@ export const Message = Schema.TaggedUnion({
     checks: Schema.NonEmptyArray(ServerCheck),
     isAnswering: Schema.Boolean,
   },
+  /** Another program has told of something that happened elsewhere. */
+  StaffReported: { activityId: ActivityId },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Somebody signed in with an emergency account, while everybody else needs the service of the company for that. */
@@ -635,6 +637,7 @@ export const noticeOf = {
   StaffMailReturned: "mails",
   StaffCampaignHalted: "failures",
   StaffServer: "servers",
+  StaffReported: "reported",
   StaffVisitorBlocked: "security",
   StaffEmergencySignIn: "security",
   StaffFilesHeld: "security",
@@ -848,6 +851,7 @@ const mails = {
   StaffMailReturned: ["staff", "logs"],
   StaffCampaignHalted: ["staff", "logs"],
   StaffServer: ["staff", "settings"],
+  StaffReported: ["staff", "logs"],
   StaffVisitorBlocked: ["staff", "all"],
   StaffEmergencySignIn: ["staff", "admins"],
   StaffFilesHeld: ["staff", "settings"],

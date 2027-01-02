@@ -139,6 +139,7 @@ const noticeNeeds: Record<StaffNotice, Permission | "any"> = {
   einvoices: "billing",
   security: "all",
   domains: "services",
+  reported: "logs",
 };
 
 /** Whether somebody can have mails about a topic. */

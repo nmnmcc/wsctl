@@ -11,6 +11,7 @@ import type { Obstacle } from "#domain/Applications";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
 import type {
+  ActivityId,
   AdminId,
   AnnouncementId,
   ApiKeyId,
@@ -331,6 +332,7 @@ export const staffTransactionPage = (id: TransactionId) => link(() => StaffRoute
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
 export const staffSupplierInvoicePage = (id: SupplierInvoiceId) =>
   link(() => StaffRoute.SupplierInvoices.href({ search: { id } }));
+export const staffEntryPage = (id: ActivityId) => link(() => StaffRoute.LogEntry.href({ params: { id } }));
 export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.LogEntry.href({ params: { id } }));
 export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campaign.href({ params: { id } }));
 export const staffReportPage = (name: AnyReport, span: Span | null) =>

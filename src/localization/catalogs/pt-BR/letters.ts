@@ -187,6 +187,7 @@ export const letters: LetterWords = {
     StaffMailReturned: "E-mail para {{email}} devolvido",
     StaffCampaignHalted: "Campanha interrompida: {{event}}",
     StaffServer: "{{event}}",
+    StaffReported: "{{event}}",
     StaffVisitorBlocked: "Tentativas demais de acesso como {{email}}",
     StaffEmergencySignIn: "Conta de emergência de {{actor}} usada",
     StaffFilesHeld: "Arquivos enviados bloqueados pela verificação de vírus",

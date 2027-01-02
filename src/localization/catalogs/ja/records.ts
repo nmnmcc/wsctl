@@ -906,6 +906,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BackupTaken: ({ name }) => `バックアップ ${name} をダウンロード`,
   ImportDone: ({ added, source }) => `${source} から ${format.number(added)} 件のデータを引き継ぎ`,
   WorkResumed: ({ madeAt }) => `${format.instant(madeAt)} のバックアップの復元後に処理を再開`,
+  EventReported: ({ address, name, text }) =>
+    `${name}${text === "" ? "" : `：${text}`}${address === null ? "" : `（${address}）`}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `wsctl ${to} のプラグインを更新（直前のバックアップ：${backup}）`

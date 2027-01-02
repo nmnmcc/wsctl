@@ -871,6 +871,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BackupTaken: ({ name }) => `下载备份 ${name}`,
   ImportDone: ({ added, source }) => `从 ${source} 导入了 ${format.number(added)} 条记录`,
   WorkResumed: ({ madeAt }) => `恢复 ${format.instant(madeAt)} 的备份后继续工作`,
+  EventReported: ({ address, name, text }) =>
+    `${name}${text === "" ? "" : `：${text}`}${address === null ? "" : `（${address}）`}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `更新 wsctl ${to} 的插件；更新前的备份：${backup}`

@@ -188,6 +188,7 @@ export const letters: LetterWords = {
     StaffMailReturned: "{{email}} 宛のメールが届きませんでした",
     StaffCampaignHalted: "キャンペーンの停止：{{event}}",
     StaffServer: "{{event}}",
+    StaffReported: "{{event}}",
     StaffVisitorBlocked: "{{email}} でのログイン失敗が続いています",
     StaffEmergencySignIn: "{{actor}} の緊急用アカウントでログインがありました",
     StaffFilesHeld: "アップロードされたファイルがウイルス検査でブロックされました",

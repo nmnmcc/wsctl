@@ -187,6 +187,7 @@ export const letters: LetterWords = {
     StaffMailReturned: "发往 {{email}} 的邮件被退回",
     StaffCampaignHalted: "邮件活动已停止：{{event}}",
     StaffServer: "{{event}}",
+    StaffReported: "{{event}}",
     StaffVisitorBlocked: "以 {{email}} 登录失败次数过多",
     StaffEmergencySignIn: "{{actor}} 的应急账户已登录",
     StaffFilesHeld: "上传的文件被病毒扫描拦截",

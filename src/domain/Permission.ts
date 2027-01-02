@@ -73,6 +73,8 @@ export const OwnPermission = Schema.Literals([
   "admins.change",
   "admins.delete",
   "logs",
+  /** To have the log and whoever is to hear of it told what happened elsewhere, as a monitoring does. It sees nothing. */
+  "events.report",
 ]);
 
 /** With one more for each report that a plugin brings. */
@@ -93,6 +95,7 @@ export const PermissionArea = Schema.Literals([
   "settings",
   "admins",
   "logs",
+  "events",
 ]);
 export type PermissionArea = typeof PermissionArea.Type;
 

@@ -32,6 +32,7 @@ export const profile = {
       servers: "Servers down or available again",
       disputes: "Disputed payments",
       einvoices: "E-invoices through Peppol and national systems",
+      reported: "Events reported by programs",
       security: "Security alerts",
       domains: "Differences at registrars",
     },

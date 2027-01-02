@@ -17,7 +17,7 @@ import {
   DailyTask,
   DailyTaskHistory,
 } from "../DailyWork.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { FailureEntry } from "../Failures.ts";
 import { FirstSteps, Health } from "../Health.ts";
 import { DailyRunId, FailureId } from "../Ids.ts";
@@ -35,6 +35,7 @@ import { RecordId, RelatedKind, Watchable } from "../Matter.ts";
 import { Notice, Reading } from "../Notices.ts";
 import { Numbered, NumberedKind } from "../Numbered.ts";
 import { Page, partOf } from "../Page.ts";
+import { EventNoted, ReportedEvent } from "../ReportedEvents.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Hit, Search, SearchFilter, SearchList } from "../Search.ts";
 import { Present } from "../Staff.ts";
@@ -137,6 +138,15 @@ export class LogsApi extends HttpApiGroup.make("logs")
       success: DailyTaskHistory,
       error,
     }),
+    /**
+     * Notes in the log what happened elsewhere, such as what a monitoring has found, and passes it on: to the notifications
+     * and administrators that want to hear of reported events. A key with the permission for this alone sees nothing.
+     */
+    HttpApiEndpoint.post("report", "/events", {
+      payload: ReportedEvent,
+      success: EventNoted,
+      error: [...error, TooMany],
+    }).annotate(NeedsOfStaff, "events.report"),
     /**
      * Switches a task on or off by the rules that decide when it does something. Switched on, it has the rules again that
      * it had the last time.

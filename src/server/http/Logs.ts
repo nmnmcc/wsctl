@@ -17,6 +17,7 @@ import * as Health from "../Health.ts";
 import * as Notices from "../Notices.ts";
 import * as Numbered from "../Numbered.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as ReportedEvents from "../ReportedEvents.ts";
 import * as Reports from "../Reports.ts";
 import * as Search from "../Search.ts";
 import * as Systems from "../Systems.ts";
@@ -39,6 +40,8 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     retry: ({ params }) => operation(Failures.retry(params.id)),
     retryAll: ({ payload }) => operation(Failures.retryAll(payload)),
     dismiss: ({ params }) => operation(Failures.dismiss(params.id)),
+    report: ({ payload }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => operation(ReportedEvents.report(session.id, payload))),
     dailyRuns: ({ query }) => inquiry(DailyHistory.runs(query)),
     dailyLatest: () => inquiry(DailyHistory.latest),
     dailyRun: ({ params, query }) => inquiry(DailyHistory.report(params.id, query)),

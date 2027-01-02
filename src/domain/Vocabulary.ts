@@ -654,6 +654,7 @@ export const NoticeWays = Schema.Struct({
   domains: way,
   disputes: way,
   einvoices: way,
+  reported: way,
 });
 export type NoticeWays = typeof NoticeWays.Type;
 

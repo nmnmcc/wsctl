@@ -1053,6 +1053,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ImportDone: ({ added, source }) =>
     `${plural(format.count(added), { one: `${format.number(added)} enregistrement repris`, many: `${format.number(added)} d’enregistrements repris`, other: `${format.number(added)} enregistrements repris` })} de ${source}`,
   WorkResumed: ({ madeAt }) => `Travail repris après la restauration de la sauvegarde du ${format.instant(madeAt)}`,
+  EventReported: ({ address, name, text }) =>
+    `${name}${text === "" ? "" : ` : ${text}`}${address === null ? "" : ` (${address})`}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Extensions de wsctl ${to} mises à jour ; sauvegarde préalable : ${backup}`

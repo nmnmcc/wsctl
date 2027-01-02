@@ -196,10 +196,10 @@ export const conditionsOf = (
   return [
     ...named(groups, conditions.groups, ({ name }) => name),
     ...Array.map(conditions.countries, (code) => format.country(code)),
+    ...(about.words ? Array.map(conditions.words, own.said) : []),
     ...(about.ticket
       ? [
           ...named(departments, conditions.departments, ({ name }) => translate(name)),
-          ...Array.map(conditions.words, own.said),
           ...Array.map(conditions.priorities, (one) => vocabulary.priority[one]),
           ...named(ticketStatuses, conditions.ticketStatuses, (status) => statusName(words, status)),
         ]
@@ -354,7 +354,7 @@ export const HookInputs = <M, Whole extends object>(
       ),
       may("customers") && CountryChecks(h, words, own, fields, Form.at(conditions, "countries"), present),
       any("departments", concerns("ticket"), translated(departments)),
-      concerns("ticket") && fields.phrases(Form.at(conditions, "words"), { label: own.words, hint: own.wordsHint }),
+      concerns("words") && fields.phrases(Form.at(conditions, "words"), { label: own.words, hint: own.wordsHint }),
       any("priorities", concerns("ticket"), literal(Priority.literals, vocabulary.priority)),
       any(
         "ticketStatuses",

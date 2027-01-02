@@ -30,7 +30,7 @@ export const hooks = {
   countries: "Customer countries and regions",
   findCountry: "Find country or region",
   departments: "Ticket departments",
-  words: "Words in the subject",
+  words: "Words in the subject or name",
   wordsHint: "Several with commas between them",
   said: (word: string) => `“${word}”`,
   priorities: "Ticket priorities",
@@ -553,6 +553,7 @@ export const hooks = {
     BackupTaken: "Backup downloaded",
     ImportDone: "Records imported from another system",
     WorkResumed: "Work resumed after a restore",
+    EventReported: "Event reported by a program",
     VersionChanged: "wsctl updated",
   },
 };

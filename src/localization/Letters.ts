@@ -620,6 +620,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffMailReturned: [rows("email", maybe("customer"), "reason"), say("returned"), link],
   StaffCampaignHalted: [rows("reason"), link],
   StaffServer: [link],
+  StaffReported: [rows(maybe("customer")), details, link],
   StaffVisitorBlocked: [rows("network", "triedAs", "lockedUntil"), say("blocked"), link],
   StaffEmergencySignIn: [rows("at", "device", maybe("origin")), say("emergency"), link],
   StaffFilesHeld: [rows("file", maybe("reason")), say("files_held"), link],

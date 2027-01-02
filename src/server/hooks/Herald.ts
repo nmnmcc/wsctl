@@ -173,6 +173,7 @@ const recordsOf = Effect.fnUntraced(function* (reader: Reader, activity: Activit
 /** The page that says more. Work that has failed has one of its own, whatever record it was to be done for. */
 const pageFor = Effect.fnUntraced(function* (activity: Activity, about: Parameters<typeof staffPage>[0]) {
   if (activity._tag === "JobFailed") return (yield* staffFailurePage(activity.failureId)).href;
+  if (activity._tag === "EventReported" && activity.address !== null) return activity.address;
   if (activity._tag === "DomainsDiffer") return (yield* staffFindingsPage).href;
   // The ticket is told of as it was, and its page goes with it.
   if (activity._tag === "TicketDeleted") return yield* staffPage(Struct.pick(about, ["customer"]));

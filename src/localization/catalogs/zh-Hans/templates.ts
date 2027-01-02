@@ -185,6 +185,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDelivery: "致员工：电子账单已送达或发送失败",
     StaffClearance: "致员工：单据被国家账单系统拒绝",
     StaffServer: "致员工：服务器停止响应或恢复响应",
+    StaffReported: "致员工：程序报告的事件",
     StaffSupplierInvoice: "致员工：供应商账单",
     StaffMailReturned: "致员工：邮件被退回",
     StaffCampaignHalted: "致员工：邮件活动已停止",

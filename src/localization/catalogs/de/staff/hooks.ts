@@ -35,7 +35,7 @@ export const hooks: StaffTexts["hooks"] = {
   countries: "Länder und Regionen der Kundschaft",
   findCountry: "Land oder Region suchen",
   departments: "Abteilungen der Anfragen",
-  words: "Wörter im Betreff",
+  words: "Wörter im Betreff oder Namen",
   wordsHint: "Mehrere durch Kommas getrennt",
   said: (word: string) => `„${word}“`,
   priorities: "Prioritäten der Anfragen",
@@ -551,6 +551,7 @@ export const hooks: StaffTexts["hooks"] = {
     BackupTaken: "Sicherung heruntergeladen",
     ImportDone: "Daten aus einem anderen System übernommen",
     WorkResumed: "Arbeit nach einer Wiederherstellung fortgesetzt",
+    EventReported: "Ereignis von einem Programm gemeldet",
     VersionChanged: "wsctl aktualisiert",
   },
 };

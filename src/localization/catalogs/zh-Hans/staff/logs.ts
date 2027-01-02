@@ -27,6 +27,7 @@ export const logs: StaffTexts["logs"] = {
   by: "操作者",
   person: "用户",
   address: "IP 地址",
+  more: "详细信息",
   kinds: {
     Activity: "活动",
     Call: "模块调用",

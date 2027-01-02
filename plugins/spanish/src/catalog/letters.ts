@@ -186,6 +186,7 @@ export const letters: Language.LetterWords = {
     StaffMailReturned: "Correo electrónico a {{email}} devuelto",
     StaffCampaignHalted: "Campaña detenida: {{event}}",
     StaffServer: "{{event}}",
+    StaffReported: "{{event}}",
     StaffVisitorBlocked: "Demasiados inicios de sesión fallidos con {{email}}",
     StaffEmergencySignIn: "Cuenta de emergencia de {{actor}} utilizada",
     StaffFilesHeld: "Archivos subidos bloqueados por el análisis antivirus",

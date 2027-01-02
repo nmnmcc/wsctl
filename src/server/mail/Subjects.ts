@@ -3240,6 +3240,21 @@ const abouts = {
     const tell = yield* telling;
     return { facts: (wording) => ({ event: tell(wording, activity), link }) };
   }),
+  StaffReported: Effect.fnUntraced(function* ({ activityId: id }) {
+    const { read } = yield* Database;
+    const entry = read.query.activities.findFirst({
+      columns: { activity: true },
+      where: { id },
+      with: { customer: { columns: { name: true } } },
+    });
+    const { address, customer, name, text } = yield* asked(
+      Effect.map(entry, (found) =>
+        found?.activity._tag === "EventReported" ? { ...found.activity, customer: found.customer } : undefined,
+      ),
+    );
+    const { href } = yield* Site.staffEntryPage(id);
+    return { facts: () => ({ event: name, customer: customer?.name ?? "", details: text, link: address ?? href }) };
+  }),
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {
     const { href: link } = yield* Site.staffBlocksPage;
     return { facts: ({ format }) => ({ network, email, until: format.instantWithZone(until), link }) };

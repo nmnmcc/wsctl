@@ -49,6 +49,13 @@ others as well, except of somebody who may do more than they do.
 **Job failed** tells of [work](operating.md#work-in-the-background) that wsctl has given up, such as an account that a server
 did not create. That a notification has not arrived is not among it, as that could not be told in the same way.
 
+### What other programs report
+
+A monitoring, a script or any other program can [report an event of its own](api.md#report-an-event): a name, a text, the address of a page and
+a customer. It stands in the activity log, and goes wherever you want to hear of **Event reported by a program**. So what you watch with
+something else comes to the same channels, and to the same people, as what wsctl does itself. With [words](#conditions) that its name has to
+have you send some of them to one channel and some to another.
+
 ## Conditions
 
 A condition holds back the events that it can apply to. If you choose the department Sales and the priority high, tickets of
@@ -56,7 +63,7 @@ other departments stay away, and payments still come, as they have no department
 that belongs to no customer, and so does the one on countries, which goes by the address of the customer. As it tells where
 customers are, it needs the permission to see them.
 
-**Words in the subject** are for tickets. One of the entries has to be there. Of an entry with several words, such as
+**Words in the subject or name** are for tickets and for [what other programs report](#what-other-programs-report). One of the entries has to be there. Of an entry with several words, such as
 `refund domain`, each has to be there, in any order. Upper and lower case and accents make no difference, and parts of words
 count too: `invoice` also finds _Invoices_.
 
@@ -96,7 +103,8 @@ An event says what happened, when, who did it, the name and group of the custome
 their numbers, names, statuses, amounts and dates. [The
 reference](https://nmnmcc.github.io/wsctl/docs/api/reference/staff/events/) has every event with all its fields.
 
-These are never in it: passwords and keys, transfer codes, what people write in tickets and what staff note there, notes
+What [another program reports](#what-other-programs-report) is sent on as that program has written it. Of everything else, these are never
+in it: passwords and keys, transfer codes, what people write in tickets and what staff note there, notes
 about customers, and IP addresses.
 
 How to reach the customer is in it only if you switch on **Include email address, language, country and consent**: the

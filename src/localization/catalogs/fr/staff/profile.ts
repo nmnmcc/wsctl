@@ -34,6 +34,7 @@ export const profile: StaffTexts["profile"] = {
       servers: "Serveurs indisponibles ou rétablis",
       disputes: "Paiements contestés",
       einvoices: "Factures électroniques par Peppol et systèmes nationaux",
+      reported: "Événements signalés par des programmes",
       security: "Alertes de sécurité",
       domains: "Écarts avec les bureaux d’enregistrement",
     },

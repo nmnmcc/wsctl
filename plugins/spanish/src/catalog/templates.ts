@@ -185,6 +185,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDelivery: "Al personal: factura electrónica entregada o no entregada",
     StaffClearance: "Al personal: documento rechazado por un sistema nacional de facturación",
     StaffServer: "Al personal: servidor no disponible o disponible de nuevo",
+    StaffReported: "Al personal: evento comunicado por un programa",
     StaffSupplierInvoice: "Al personal: factura de un proveedor",
     StaffMailReturned: "Al personal: correo electrónico devuelto",
     StaffCampaignHalted: "Al personal: campaña detenida",

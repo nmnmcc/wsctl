@@ -27,6 +27,7 @@ export const permissions: StaffTexts["permissions"] = {
     settings: "设置",
     admins: "管理员",
     logs: "日志",
+    events: "外部报告的事件",
     projects: "项目",
   },
   verbs: {
@@ -52,6 +53,7 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.edit": "编辑项目",
     "projects.bill": "项目计费",
     "settings.panels": "服务器面板",
+    "events.report": "报告事件",
   },
   granted: (area: string, what: string) => `${area}：${what}`,
 };

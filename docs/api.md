@@ -286,6 +286,32 @@ Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is lef
 they have by them. `/api/staff/search/list?q=lovelace` has the same in one list, in parts like any other, with the number of
 results of each kind, and `kind=Invoice` takes one kind out of it.
 
+### Report an event
+
+A program can have wsctl note and pass on what happened elsewhere, such as what a monitoring has found or that a job of yours is
+done:
+
+```bash
+curl "$WSCTL/api/staff/events" --header "Authorization: Bearer $KEY" --json '{
+  "name": "Disk of web1 almost full",
+  "text": "95 % of 2 TB are used.",
+  "address": "https://monitoring.example.com/hosts/web1",
+  "customerId": null
+}'
+```
+
+`name` says in a few words what happened. `text` can say more, in up to 2,000 characters, and can be empty. `address` is a page about it, and
+`customerId` is the ID of the customer whose account it is about. Both can be `null`. The answer has the ID of the entry in the log, which
+`GET /api/staff/timeline/{id}` shows.
+
+[Notifications](notifications.md) pass it on as the event **Event reported by a program**, which a program knows as `EventReported`, and
+administrators get a [mail](mail.md#what-is-sent-and-to-whom) about it if they want to hear of **Events reported by programs**. Both
+lead to `address`, or to wsctl without one. Customers never see it, also if it is about their account.
+
+It needs the permission **Report events**, and no other. A key that has only this one sees nothing of wsctl, so it can lie on every server that
+you watch. If a key like this is stolen, somebody can write into your log, in your mailbox and in your chat with it, and no more. wsctl
+takes [120 events in an hour](security.md#limits) from all keys of an administrator together.
+
 ## Errors
 
 An error has a status, and a body in JSON that says what is wrong and what helps:

@@ -870,6 +870,8 @@ changed the role, and when:
   another customer or to have it stand for another account at a panel, and **Panel and registrar actions**, which is also
   needed to end one at once. The activity log keeps who has looked at a password.
 - For settings: **Server panels**, to get into them as the user that wsctl has there.
+- For programs: **Report events**, to have wsctl note and pass on [what happened elsewhere](api.md#report-an-event). It sees nothing and
+  includes nothing else, so it stands alone.
 - For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
   and **Bill projects**, which has time worked invoiced. Without the first, **View**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
@@ -962,6 +964,7 @@ stays with them. The last administrator who may do everything can neither be loc
 | Changes of many domains at once             | 5 in 10 minutes for an account                                 |
 | Messages and files                          | 60 in an hour for a visitor, and for a person who is signed in |
 | Mails to the departments                    | 10 in 15 minutes for an address                                |
+| Events that other programs report           | 120 in an hour for an administrator, with all of their keys    |
 | Searches in the help that find nothing      | 20 in a day for a visitor. More are not noted                  |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. A stranger is a whole network, as [above](#wrong-passwords), and

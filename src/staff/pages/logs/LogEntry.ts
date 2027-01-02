@@ -115,6 +115,14 @@ export const LogEntry = Html.component({
                 : link("User", StaffRoute.User.href({ params: { id: entry.person.id } }), entry.person.name),
             ],
             [own.daily.subject, about(relatedIn(entry.activity))],
+            [
+              own.more,
+              entry.activity._tag === "EventReported" && entry.activity.address !== null
+                ? h.a
+                    .attrs({ href: entry.activity.address, rel: "external noreferrer" })
+                    .children(entry.activity.address)
+                : null,
+            ],
             [own.address, entry.ip],
           ]),
         Call: (entry) => {

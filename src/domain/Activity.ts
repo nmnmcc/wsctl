@@ -1032,9 +1032,16 @@ export const Activity = Schema.TaggedUnion({
   BackupTaken: { name: Text },
   /** Records of another system were taken over: so many that are new. */
   ImportDone: { source: Text, added: Schema.Int },
-  /** Another version of wsctl has taken over, or others of its plugins. The backup was made before, and is the way back. */
   /** A backup was restored, and wsctl works again by itself. */
   WorkResumed: { madeAt: Schema.DateTimeUtc },
+  /** Another program has told of something that happened elsewhere. The words are its own. */
+  EventReported: {
+    name: Text,
+    text: Text,
+    /** A page that says more. */
+    address: Schema.NullOr(Text),
+  },
+  /** Another version of wsctl has taken over, or others of its plugins. The backup was made before, and is the way back. */
   VersionChanged: { from: Schema.NullOr(Text), to: Text, backup: Text },
 });
 export type Activity = typeof Activity.Type;

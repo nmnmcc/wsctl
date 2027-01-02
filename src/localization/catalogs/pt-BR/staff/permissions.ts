@@ -27,6 +27,7 @@ export const permissions: StaffTexts["permissions"] = {
     settings: "Configurações",
     admins: "Contas de administrador",
     logs: "Registros",
+    events: "Eventos informados",
     projects: "Projetos",
   },
   verbs: {
@@ -52,6 +53,7 @@ export const permissions: StaffTexts["permissions"] = {
     "projects.edit": "Editar projetos",
     "projects.bill": "Cobrar projetos",
     "settings.panels": "Painéis dos servidores",
+    "events.report": "Informar eventos",
   },
   granted: (area: string, what: string) => `${area}: ${what}`,
 };

@@ -30,7 +30,7 @@ export const hooks: StaffTexts["hooks"] = {
   countries: "客户的国家或地区",
   findCountry: "查找国家或地区",
   departments: "工单部门",
-  words: "主题中的词语",
+  words: "主题或名称中的词语",
   wordsHint: "多个词语用逗号分隔",
   said: (word: string) => `“${word}”`,
   priorities: "工单优先级",
@@ -546,6 +546,7 @@ export const hooks: StaffTexts["hooks"] = {
     BackupTaken: "已下载备份",
     ImportDone: "已从其他系统导入数据",
     WorkResumed: "恢复备份后继续工作",
+    EventReported: "程序报告的事件",
     VersionChanged: "已更新 wsctl",
   },
 };

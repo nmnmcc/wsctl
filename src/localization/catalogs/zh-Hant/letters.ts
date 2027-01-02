@@ -187,6 +187,7 @@ export const letters: LetterWords = {
     StaffMailReturned: "寄往 {{email}} 的郵件被退回",
     StaffCampaignHalted: "郵件活動已停止：{{event}}",
     StaffServer: "{{event}}",
+    StaffReported: "{{event}}",
     StaffVisitorBlocked: "以 {{email}} 登入失敗次數過多",
     StaffEmergencySignIn: "{{actor}} 的緊急帳戶已登入",
     StaffFilesHeld: "上傳的檔案遭病毒掃描封鎖",

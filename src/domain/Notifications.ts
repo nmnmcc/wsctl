@@ -31,6 +31,7 @@ export const eventsOfNotice: Readonly<Record<StaffNotice, Array.NonEmptyReadonly
   domains: ["DomainsDiffer"],
   disputes: ["DisputeOpened", "DisputeChanged"],
   einvoices: ["DeliveryChanged", "DocumentCleared"],
+  reported: ["EventReported"],
 };
 
 /** The topic that covers an event, if one does. */
@@ -61,6 +62,7 @@ export const usualEvents: ReadonlyArray<EventName> = [
   "TodoAdded",
   "WorkAssigned",
   "DailyWorkDone",
+  "EventReported",
 ];
 
 /** For so many days before now it is counted how often events happen. */

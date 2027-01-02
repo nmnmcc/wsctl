@@ -36,6 +36,7 @@ export const profile: StaffTexts["profile"] = {
       domains: "與註冊商的差異",
       disputes: "有爭議的付款",
       einvoices: "透過 Peppol 和國家系統傳送的電子帳單",
+      reported: "程式回報的事件",
     },
   },
   keys: {

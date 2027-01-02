@@ -894,6 +894,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ImportDone: ({ added, source }) =>
     `Imported ${plural(format.count(added), { one: `${format.number(added)} record`, other: `${format.number(added)} records` })} from ${source}`,
   WorkResumed: ({ madeAt }) => `Resumed the work after restoring the backup of ${format.instant(madeAt)}`,
+  EventReported: ({ address, name, text }) =>
+    `${name}${text === "" ? "" : `: ${text}`}${address === null ? "" : ` (${address})`}`,
   VersionChanged: ({ backup, from, to }) =>
     from === null
       ? `Updated the plugins of wsctl ${to}; backup before: ${backup}`

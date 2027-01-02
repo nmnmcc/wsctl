@@ -158,6 +158,7 @@ services give. For all others, and if you have chosen another there, you can als
 | To staff: mentioned in a note                                            | A colleague has named them with an `@`                                                                                                                                                                     |
 | To staff: email to a ticket from a non-participant                       | It [waits for the staff](#mails-from-others)                                                                                                                                                               |
 | To staff: server unavailable, or available again                         | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                                                                                                   |
+| To staff: event reported by a program                                    | A program of yours has [reported](api.md#report-an-event) something that happened elsewhere                                                                                                                |
 | To staff: email bounced                                                  | A mail to somebody outside of the staff [could not be delivered](#mails-that-come-back)                                                                                                                    |
 | To staff: campaign stopped                                               | wsctl has [paused a campaign](#campaigns), or could not begin it                                                                                                                                           |
 | To staff: payment disputed                                               | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                                                                                               |
@@ -193,7 +194,7 @@ as somebody else gets that kind. If nobody else gets it any more, it goes to the
 is lost. What staff write to somebody by hand goes there in any case. Without the setting the address gets everything.
 
 **Staff** choose in their profile what they get mails about: messages in tickets, new orders, cancellations and changed
-details of customers, failed tasks, servers that no longer answer, mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences
+details of customers, failed tasks, servers that no longer answer, [events that other programs report](api.md#report-an-event), mails to customers that come back, work on domains that is left to them, a summary of the daily work, differences
 at registrars, [too many failed sign-ins](security.md#block-list), and the use of an [emergency
 account](security.md#staff-with-the-account-of-your-company). Everybody reads
 them in their own language, and only hears of what their [role](first-steps.md#9-colleagues) lets them see. **Settings → Event

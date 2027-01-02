@@ -30,6 +30,8 @@ export const logs = {
   by: "Done by",
   person: "Person",
   address: "IP address",
+  /** The page that a program has named for an event that it reported. */
+  more: "More information",
   /** Who acted through a program. */
   /** What an entry is. */
   kinds: {
