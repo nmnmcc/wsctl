@@ -3,21 +3,23 @@
  * through which nothing gets any more is told to the staff once, and not
  * with each event that is given up.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, pipe, Result, Schema, String } from "effect";
 
+import type { ConnectionTrial } from "#domain/Connections";
 import type { NotFound, Refused } from "#domain/Errors";
 import { type Attempt, Event, type HookTrial, placeOf } from "#domain/Hooks";
-import { type HookDeliveryId, MailId } from "#domain/Ids";
+import { type HookDeliveryId, type HookId, MailId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Channels from "../modules/Channels.ts";
-import type { ModuleError } from "../modules/ModuleError.ts";
+import { isModuleError, type ModuleError } from "../modules/ModuleError.ts";
 import { asked, audit, inquiry, known, Office, operation } from "../Operation.ts";
 import { Postman } from "../Postman.ts";
 import { last } from "./Herald.ts";
+import * as Hooks from "./Hooks.ts";
 import { destinationOf, newSecret, requireReachable, secretsOf } from "./Hooks.ts";
 import { tellingIn } from "./Telling.ts";
 
@@ -131,6 +133,28 @@ export const deliver = Effect.fn("Courier.deliver")(function* (id: HookDeliveryI
     }),
   );
   yield* Effect.fromResult(verdict);
+});
+
+/** Sends a test through a hook, even through one that is off, and answers with what came of it. */
+export const test = Effect.fn("Courier.test")(function* (hookId: HookId) {
+  const event = yield* operation(Hooks.test(hookId));
+  const delivery = yield* inquiry(
+    Database.use(({ read }) =>
+      known(
+        read.query.hookDeliveries.findFirst({
+          where: { hookId, RAW: (table) => sql`${table.event} ->> 'id' = ${event}` },
+          columns: { id: true },
+        }),
+      ),
+    ),
+  );
+  return yield* Effect.matchEffect(deliver(delivery.id), {
+    onSuccess: () => Effect.succeed<ConnectionTrial>({ _tag: "Works" }),
+    onFailure: (error) =>
+      isModuleError(error)
+        ? Effect.succeed<ConnectionTrial>({ _tag: "Fails", detail: error.detail })
+        : Effect.fail(error),
+  });
 });
 
 /** Notes that it is not tried any more. Answers whether it is the first that does not get through its hook. */

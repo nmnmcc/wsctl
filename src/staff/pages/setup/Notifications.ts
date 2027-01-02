@@ -37,7 +37,8 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { conditionsOf, GetHookChoices, HookState, TestButton, TestHook } from "./HookForm.ts";
+import { ConnectionTest } from "./ConnectionTest.ts";
+import { conditionsOf, GetHookChoices, HookState } from "./HookForm.ts";
 
 const group = "hooks";
 
@@ -375,15 +376,9 @@ export const Notifications = Html.component({
                           cell: (hook) =>
                             mayChange &&
                             Array.every(needsOfHook(hook), visit.may) &&
-                            TestButton(h, {
+                            ConnectionTest(h, {
                               key: hook.id,
-                              props: {
-                                subject: hook.id,
-                                label: own.test,
-                                success: own.tested,
-                                look: "text",
-                                object: hook.name,
-                              },
+                              props: { connection: { _tag: "Hook", id: hook.id }, name: hook.name, look: "text" },
                             }),
                         },
                       ],
@@ -395,12 +390,4 @@ export const Notifications = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      ListHooks.layer,
-      GetHookChoices.layer,
-      GetNotifications.layer,
-      ChangeNotifications.layer,
-      TestHook.layer,
-    ]),
-  );
+  .pipe(Component.provide([ListHooks.layer, GetHookChoices.layer, GetNotifications.layer, ChangeNotifications.layer]));

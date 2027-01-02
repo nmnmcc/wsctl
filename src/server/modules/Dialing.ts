@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import { connect, type TLSSocket } from "node:tls";
 
 import * as NodeSocket from "@effect/platform-node/NodeSocket";
-import { DateTime, Duration, Effect, MutableRef, Option, Schedule, Schema, Struct } from "effect";
+import { DateTime, Duration, Effect, MutableRef, Option, Schedule, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { Fingerprint, type ShownCertificate, Storage, type TrialStep } from "#domain/Servers";
@@ -11,7 +11,7 @@ import type { HostName } from "#domain/Text";
 import { unanswered } from "#domain/Unanswered";
 
 import { issuerOf } from "./Certificates.ts";
-import { clientFor, exchange, Http, isSuccess, json } from "./Http.ts";
+import { clientFor, exchange, failureAt, Http, isSuccess, json, meaningAt } from "./Http.ts";
 import { unreachable } from "./ModuleError.ts";
 import { type Knocked, Probe } from "./Probe.ts";
 
@@ -30,12 +30,6 @@ const Told = json(
 
 /** The steps before anyone signs in, up to which one may come. */
 type Reached = Exclude<TrialStep, "enter">;
-
-const Coded = Schema.Struct({ code: Schema.String });
-
-/** What Node.js calls the failure of a connection, or what it says about it. */
-const reasonOf = (error: Error): string =>
-  Option.match(Schema.decodeUnknownOption(Coded)(error), { onNone: () => error.message, onSome: Struct.get("code") });
 
 /** What a certificate says of itself. Without one, or with one that is none, there is nothing to show. */
 const shownBy = (socket: TLSSocket): Option.Option<ShownCertificate> => {
@@ -75,7 +69,7 @@ const knock = (host: HostName, port: number) =>
         const { address, took } = MutableRef.get(known);
         return address === null ? "resolve" : took === null ? "connect" : "certificate";
       };
-      socket.setTimeout(Duration.toMillis("10 seconds"), () => ends(reached(), "ETIMEDOUT"));
+      socket.setTimeout(Duration.toMillis("10 seconds"), () => ends(reached(), meaningAt(host, "ETIMEDOUT")));
       socket.on("lookup", (_error, address) => {
         // Where nothing was found, there is no address, whatever the types say.
         if (isIP(address) !== 0) MutableRef.update(known, (before) => ({ ...before, address }));
@@ -84,7 +78,7 @@ const knock = (host: HostName, port: number) =>
         const took = Math.round(clock.currentTimeMillisUnsafe() - begun);
         MutableRef.set(known, { address: socket.remoteAddress ?? host, took });
       });
-      socket.on("error", (error) => ends(reached(), reasonOf(error)));
+      socket.on("error", (error) => ends(reached(), failureAt(host, error)));
       socket.on("secureConnect", () => {
         const certificate = shownBy(socket);
         socket.end();
@@ -94,7 +88,7 @@ const knock = (host: HostName, port: number) =>
               onNone: () => ({
                 ...MutableRef.get(known),
                 certificate: null,
-                trouble: { step: "certificate", detail: "ERR_NO_CERTIFICATE" },
+                trouble: { step: "certificate", detail: meaningAt(host, "ERR_NO_CERTIFICATE") },
               }),
               onSome: (shown) => ({ ...MutableRef.get(known), certificate: shown, trouble: null }),
             }),

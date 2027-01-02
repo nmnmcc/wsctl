@@ -4,6 +4,7 @@
  * address or a header, which may hold a secret.
  */
 import {
+  Array,
   ByteSize,
   Context,
   Effect,
@@ -102,20 +103,36 @@ const meanings = {
   UND_ERR_BODY_TIMEOUT: "slow",
   CERT_HAS_EXPIRED: "expired",
   DEPTH_ZERO_SELF_SIGNED_CERT: "selfSigned",
+  SELF_SIGNED_CERT_IN_CHAIN: "selfSigned",
   ERR_TLS_CERT_ALTNAME_INVALID: "otherName",
+  UNABLE_TO_GET_ISSUER_CERT: "otherIssuer",
+  UNABLE_TO_GET_ISSUER_CERT_LOCALLY: "otherIssuer",
+  UNABLE_TO_VERIFY_LEAF_SIGNATURE: "otherIssuer",
+  ERR_SSL_WRONG_VERSION_NUMBER: "withoutTls",
+  ERR_SSL_PACKET_LENGTH_TOO_LONG: "withoutTls",
 } as const satisfies Readonly<Record<string, Unanswered>>;
 const isKnown = Schema.is(Schema.Literals(Struct.keys(meanings)));
 
 /** The host of an address. The rest of it may hold a secret. */
 const hostOf = (url: string): string => URL.parse(url)?.host ?? "";
 
-/** Why a host was not reached, in words, with the code by which one finds more. The message of the cause may hold a secret. */
-export const failureAt = (host: string, cause: unknown): string => {
-  const known = Option.getOrNull(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause));
-  if (known === null) return unanswered("disconnected", { host });
-  const { code } = known;
-  return unanswered(isKnown(code) ? meanings[code] : "notAsked", { host, code });
-};
+/** What one of the codes means at a host, with the code itself, by which one finds more. */
+export const meaningAt = (host: string, code: string): string =>
+  unanswered(isKnown(code) ? meanings[code] : "notAsked", { host, code });
+
+/** Why a host was not reached, in words. The message of the cause may hold a secret. */
+export const failureAt = (host: string, cause: unknown): string =>
+  Option.match(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause), {
+    onNone: () => unanswered("disconnected", { host }),
+    onSome: ({ code }) => meaningAt(host, code),
+  });
+
+/** The same of a library that has put the code into a message without secrets, which stays as it is where no code is in it. */
+export const failureIn = (host: string, message: string): string =>
+  Option.match(Array.findFirst(String.split(/[^A-Z_]+/u)(message), isKnown), {
+    onNone: () => message,
+    onSome: (code) => meaningAt(host, code),
+  });
 
 /** Measures a call. Of its address only the host is told, as the rest may hold a secret. */
 const observed = <A extends Pick<Answer, "status">, R>(

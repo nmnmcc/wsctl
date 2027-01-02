@@ -642,7 +642,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         instead.set(`POST ${issuer}/token`, { status: 401, body: over });
         assert.strictEqual(yield* refusal(arrive(yield* visit({ sub: "7" }))), "elsewhere_failed");
         assert.deepStrictEqual(yield* standing, ["failing", "The secret is over."]);
-        assert.strictEqual(yield* inquiry(Connections.broken), 1);
+        assert.strictEqual((yield* inquiry(Connections.tally)).broken, 1);
 
         yield* later;
         instead.clear();

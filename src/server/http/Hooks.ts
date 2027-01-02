@@ -25,7 +25,6 @@ export const HooksLive = HttpApiBuilder.group(Api, "hooks", (handlers) =>
     remove: ({ params }) => operation(Hooks.remove(params.id)),
     redirect: ({ params, payload }) => operation(Hooks.redirect(params.id, payload)),
     copy: ({ params }) => operation(Hooks.copy(params.id)),
-    test: ({ params }) => operation(Hooks.test(params.id)),
     replaceSecret: ({ params, payload }) => operation(Hooks.replaceSecret(params.id, payload)),
     endSecret: ({ params }) => operation(Hooks.endSecret(params.id, params.secret)),
     deliveries: ({ params, query }) => inquiry(Hooks.deliveryList(params.id, query)),

@@ -281,8 +281,6 @@ export const isEnding = (endsOn: CalendarDate | null, today: CalendarDate): ends
 /** What a test has shown. */
 export const ConnectionTrial = Schema.TaggedUnion({
   Works: {},
-  /** Something was sent, and the list of what was sent shows whether it arrives. */
-  Sent: {},
   /** There is nothing to ask, such as for payments by bank transfer. */
   Untried: {},
   Fails: { detail: Schema.String },

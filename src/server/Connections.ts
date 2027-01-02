@@ -47,6 +47,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Funds from "./Funds.ts";
 import * as GatewayReplacement from "./GatewayReplacement.ts";
+import * as Courier from "./hooks/Courier.ts";
 import * as Hooks from "./hooks/Hooks.ts";
 import * as Identities from "./Identities.ts";
 import { unread } from "./Incoming.ts";
@@ -55,7 +56,7 @@ import * as MailDomains from "./MailDomains.ts";
 import * as MailingLists from "./MailingLists.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { asked, inquiry, Office, officeWording, operation } from "./Operation.ts";
+import { asked, inquiry, Office, officeWording } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
 import * as SignInServices from "./SignInServices.ts";
@@ -391,8 +392,11 @@ export const ending = Effect.gen(function* () {
   );
 });
 
-/** How many need somebody. */
-export const broken = Effect.map(standing, Array.countBy(needsSomebody));
+/** How many there are, and how many of them need somebody. */
+export const tally = Effect.map(standing, (all) => ({
+  connections: all.length,
+  broken: Array.countBy(all, needsSomebody),
+}));
 
 /** How often it was so. */
 export const often = (condition: SQL) => sql`count(*) filter (where ${condition})`.mapWith(Number);
@@ -731,7 +735,7 @@ export const test = Effect.fn("Connections.test")((connection: Connection) =>
         ),
       ),
     Mail: ({ id }) => kept(connection, Effect.as(inquiry(MailAccounts.test(id)), true)),
-    Hook: ({ id }) => Effect.as(operation(Hooks.test(id)), { _tag: "Sent" } satisfies ConnectionTrial),
+    Hook: ({ id }) => Courier.test(id),
     SignIn: ({ id }) => kept(connection, Effect.as(inquiry(Identities.check(id)), true)),
     Application: ({ id }) => kept(connection, inquiry(Applications.check(id))),
   }),

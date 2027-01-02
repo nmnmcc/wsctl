@@ -15,7 +15,7 @@ import type { Fingerprint } from "#domain/Servers";
 import { leaving } from "../database/Changes.ts";
 import { Reach } from "../security/Reach.ts";
 import { connector } from "./Guard.ts";
-import { Http, type Identity, untrusted, Visited } from "./Http.ts";
+import { failureAt, Http, type Identity, untrusted, Visited } from "./Http.ts";
 import { type ModuleError, refused, unreachable } from "./ModuleError.ts";
 import { type Beginning, Sockets } from "./Sockets.ts";
 
@@ -91,9 +91,7 @@ const speaking = (connect: buildConnector.connector) =>
     const opened = yield* Effect.acquireRelease(
       Effect.callback<Connection, ModuleError>((resume) =>
         connect({ protocol: "https:", host, hostname, port: port || "443" }, (error, socket) =>
-          resume(
-            error === null ? Effect.succeed(socket) : unreachable(`${host} could not be reached: ${error.message}`),
-          ),
+          resume(error === null ? Effect.succeed(socket) : unreachable(failureAt(host, error))),
         ),
       ),
       (socket) => Effect.sync(() => socket.destroy()),

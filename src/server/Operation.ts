@@ -463,7 +463,8 @@ export const auditDeletion = Effect.fnUntraced(function* (activity: Activity, cu
 });
 
 /** The same for whoever has more to say of the entry than the log does, such as to whom something was given by it. */
-export const audited = (activity: Activity, customerId: CustomerId | null = null) => note(activity, { customerId });
+export const audited = (activity: Activity, customerId: CustomerId | null = null, hook?: HookId) =>
+  note(activity, { customerId }, hook);
 
 /**
  * Writes into the log that an administrator works on something, and then not again for some minutes. A draft that saves

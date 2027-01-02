@@ -6,7 +6,7 @@ import type * as SmtpTransport from "nodemailer/lib/smtp-transport";
 import { usualPorts } from "#domain/MailAccounts";
 
 import { leaving } from "../database/Changes.ts";
-import { Http } from "../modules/Http.ts";
+import { failureIn, Http } from "../modules/Http.ts";
 import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
 import * as Graph from "./Graph.ts";
@@ -43,7 +43,11 @@ const explain = (login: Login, isRefusal: (failure: typeof Failure.Type) => bool
         refusesStartTls: command === "STARTTLS" && response !== undefined,
         isSilent: timeoutType === "GREETING_TIMEOUT",
       }),
-      () => new ModuleError({ reason: isRefusal(failure) ? "Refused" : "Unreachable", detail: response ?? message }),
+      () =>
+        new ModuleError({
+          reason: isRefusal(failure) ? "Refused" : "Unreachable",
+          detail: response ?? failureIn(login.hostname, message),
+        }),
     );
   });
 

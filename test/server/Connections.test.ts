@@ -368,8 +368,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
     Effect.gen(function* () {
       const { id } = yield* addHook;
       World.isWith(yield* of("Accounting"), { state: "unused", succeededAt: null });
-      assert.deepStrictEqual(yield* Connections.test({ _tag: "Hook", id }), { _tag: "Sent" });
-      yield* World.work;
+      assert.deepStrictEqual(yield* Connections.test({ _tag: "Hook", id }), { _tag: "Works" });
       const accounting = yield* of("Accounting");
       assert.deepStrictEqual(accounting.what, { _tag: "Hook", id, name: "Accounting", channel: "Program" });
       assert.strictEqual(accounting.state, "good");
