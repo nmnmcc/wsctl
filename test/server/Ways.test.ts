@@ -514,10 +514,7 @@ layer(World.layer, { buildPerTest: true })("A product that is paid in some ways 
       const { id } = yield* World.addCustomer();
       assert.deepStrictEqual(yield* quoted(id, any), { rule: null, ways: ["banktransfer", "stripe"] });
       assert.deepStrictEqual(yield* quoted(id, any, card), { rule: null, ways: ["stripe"] });
-      assert.deepStrictEqual(yield* quoted(id, card, transfer), {
-        rule: "ways_apart",
-        ways: ["banktransfer", "stripe"],
-      });
+      assert.deepStrictEqual(yield* quoted(id, card, transfer), { rule: "ways_apart", ways: [] });
 
       World.isWith(yield* Effect.flip(ordered(id, "banktransfer", any, card)), { rule: "way_not_offered" });
       World.isWith(yield* Effect.flip(ordered(id, null, card, transfer)), { rule: "ways_apart" });
