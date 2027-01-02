@@ -21,6 +21,7 @@ import {
   listenTo,
   obstacles,
   opened,
+  settled,
   signIn,
   thereAre,
   visitor,
@@ -597,8 +598,21 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => inFront.getByRole("combobox", { name: "Operating system" }).selectOption("Ubuntu 24.04"));
       yield* asked(() => inFront.getByRole("combobox", { name: "SSH key" }).selectOption("Another key"));
       yield* asked(() => inFront.getByRole("textbox", { name: "Public key" }).fill(edKey));
+      const host = inFront.getByRole("textbox", { name: "Host name to confirm" });
+      const orders = Array.empty<string>();
+      page.on("request", (request) => {
+        if (request.method() === "POST" && String.endsWith("/reinstallation")(request.url()))
+          orders.push(request.url());
+      });
+      yield* asked(() => host.fill("vps2.toechter.example"));
       assert.isTrue(yield* asked(() => send.isDisabled()), "nobody has said that they mean it");
-      yield* asked(() => inFront.getByRole("textbox", { name: "Host name to confirm" }).fill("vps1.toechter.example"));
+      // What is off does nothing, whatever it is pressed with.
+      yield* asked(() => send.click({ force: true }));
+      yield* asked(() => host.press("Enter"));
+      yield* asked(() => host.press("Control+Enter"));
+      yield* settled(page);
+      assert.deepStrictEqual(orders, []);
+      yield* asked(() => host.fill("vps1.toechter.example"));
       yield* looksRightOn(page, problems);
 
       // The panel does not answer here, and whoever asks is told so. After that it is played to have done it.

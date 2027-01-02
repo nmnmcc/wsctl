@@ -828,7 +828,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
             .ref(Root)
             .attrs({ method: "post", novalidate: "", [unsentMark]: p.props.kept?.name })
             .on("submit", Message.Pressed({ along: null, isOtherwise: false }))
-            .onMount(SentByKey().pipe(Mount.map(() => Message.Pressed({ along: null, isOtherwise: false })))),
+            .onMount(SentByKey()),
         ),
         control: ((h, key, draw) =>
           Control(h, {
